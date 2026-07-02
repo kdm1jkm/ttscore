@@ -1,65 +1,63 @@
-import Image from "next/image";
+import Link from "next/link";
+import { logoutAction } from "@/app/actions/auth";
+import { getCurrentUser } from "@/server/auth";
 
-export default function Home() {
+export default async function Home() {
+  const user = await getCurrentUser();
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main className="home-shell">
+      <section className="home-hero">
+        <div className="score-mark" aria-hidden="true">
+          <span>11</span>
+          <span>07</span>
+        </div>
+        <div className="hero-copy">
+          <p className="eyebrow">TTScore</p>
+          <h1>탁구 경기 결과를 바로 기록하고 공유하세요</h1>
+          <p>
+            방을 만들고 링크를 공유하면 참가자가 각자 결과를 올립니다. 순위,
+            다음 상대, 가능한 테이블 배정을 같은 화면에서 확인합니다.
           </p>
+          <div className="hero-actions">
+            {user ? (
+              <>
+                <Link className="button primary" href="/rooms/new">
+                  새 방 만들기
+                </Link>
+                <form action={logoutAction}>
+                  <button className="button ghost" type="submit">
+                    로그아웃
+                  </button>
+                </form>
+              </>
+            ) : (
+              <>
+                <Link className="button primary" href="/login">
+                  로그인
+                </Link>
+                <Link className="button ghost" href="/signup">
+                  관리자 가입
+                </Link>
+              </>
+            )}
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+      <section className="feature-strip" aria-label="핵심 기능">
+        <div>
+          <strong>링크 입장</strong>
+          <span>랜덤 방 코드와 선택 비밀번호</span>
         </div>
-      </main>
-    </div>
+        <div>
+          <strong>실시간 현황</strong>
+          <span>참가자 입력 결과 즉시 취합</span>
+        </div>
+        <div>
+          <strong>다음 경기</strong>
+          <span>테이블 수에 맞춘 자동 배정</span>
+        </div>
+      </section>
+    </main>
   );
 }
