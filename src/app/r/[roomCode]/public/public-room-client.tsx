@@ -1,25 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
-import type { RoomSnapshot } from "@/server/rooms";
+import type { PublicRoomSnapshot } from "@/server/rooms";
 
 type Props = {
-  initialSnapshot: RoomSnapshot;
+  initialSnapshot: PublicRoomSnapshot;
 };
 
 export function PublicRoomClient({ initialSnapshot }: Props) {
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const roomCode = snapshot.room.code;
-  const membersById = useMemo(
-    () => new Map(snapshot.members.map((member) => [member.id, member])),
-    [snapshot.members],
-  );
 
   useEffect(() => {
     const socket = io({ path: "/socket.io" });
-    socket.emit("room:join", roomCode);
-    socket.on("room:update", (next: RoomSnapshot) => {
+    socket.emit("room:join-public", roomCode);
+    socket.on("room:public-update", (next: PublicRoomSnapshot) => {
       setSnapshot(next);
     });
 
@@ -101,10 +97,8 @@ export function PublicRoomClient({ initialSnapshot }: Props) {
                   </thead>
                   <tbody>
                     {group.standings.map((standing) => (
-                      <tr key={standing.memberId}>
-                        <td>
-                          {membersById.get(standing.memberId)?.displayName}
-                        </td>
+                      <tr key={standing.displayName}>
+                        <td>{standing.displayName}</td>
                         <td>{standing.wins}</td>
                         <td>{standing.losses}</td>
                         <td>{standing.setDiff}</td>
@@ -127,15 +121,15 @@ export function PublicRoomClient({ initialSnapshot }: Props) {
           </div>
           <div className="match-list">
             {snapshot.bracket.matches.map((match) => (
-              <article className="match-card" key={match.id}>
+              <article className="match-card" key={match.key}>
                 <div className="match-meta">
-                  <span>R{match.bracket_round}</span>
+                  <span>R{match.bracketRound}</span>
                   <span>{statusLabel(match.status)}</span>
                 </div>
                 <h3>
-                  <span className="player-name">{match.player_a_name}</span>
+                  <span className="player-name">{match.playerAName}</span>
                   <span className="versus">vs</span>
-                  <span className="player-name">{match.player_b_name}</span>
+                  <span className="player-name">{match.playerBName}</span>
                 </h3>
                 {match.sets.length > 0 ? (
                   <p className="score-line">
@@ -157,24 +151,24 @@ export function PublicRoomClient({ initialSnapshot }: Props) {
         </div>
         <div className="match-list">
           {snapshot.matches.map((match) => (
-            <article className="match-card" key={match.id}>
+            <article className="match-card" key={match.key}>
               <div className="match-meta">
                 <span>
                   {match.stage === "knockout"
-                    ? `본선 R${match.bracket_round}`
-                    : match.group_label
-                      ? `${match.group_label}조 R${match.round_index}`
-                      : `R${match.round_index}`}
+                    ? `본선 R${match.bracketRound}`
+                    : match.groupLabel
+                      ? `${match.groupLabel}조 R${match.roundIndex}`
+                      : `R${match.roundIndex}`}
                 </span>
                 <span>{statusLabel(match.status)}</span>
-                {match.table_number ? (
-                  <span>{match.table_number}번 테이블</span>
+                {match.tableNumber ? (
+                  <span>{match.tableNumber}번 테이블</span>
                 ) : null}
               </div>
               <h3>
-                <span className="player-name">{match.player_a_name}</span>
+                <span className="player-name">{match.playerAName}</span>
                 <span className="versus">vs</span>
-                <span className="player-name">{match.player_b_name}</span>
+                <span className="player-name">{match.playerBName}</span>
               </h3>
               {match.sets.length > 0 ? (
                 <p className="score-line">

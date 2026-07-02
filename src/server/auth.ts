@@ -63,7 +63,7 @@ export async function createSession(userId: string) {
     expires: expiresAt,
     httpOnly: true,
     path: "/",
-    sameSite: "lax",
+    sameSite: "strict",
     secure: process.env.NODE_ENV === "production",
   });
 }

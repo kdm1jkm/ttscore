@@ -163,6 +163,62 @@ export type RoomSnapshot = {
   assignable: Array<{ matchId: string; tableNumber: string }>;
 };
 
+export type PublicRoomSnapshot = {
+  room: {
+    code: string;
+    name: string;
+    publicShareUrl: string;
+    tournamentMode: TournamentMode;
+    phase: "setup" | "league" | "knockout" | "completed";
+    tableNumbers: string[];
+    isCompleted: boolean;
+  };
+  members: Array<{
+    displayName: string;
+    status: "pending" | "approved";
+    groupLabel: string | null;
+  }>;
+  matches: PublicMatchSnapshot[];
+  standings: PublicStandingSnapshot[];
+  groups: Array<{
+    label: string;
+    members: Array<{ displayName: string; status: "pending" | "approved" }>;
+    standings: PublicStandingSnapshot[];
+  }>;
+  bracket: {
+    seeds: Array<{
+      seedIndex: number;
+      displayName: string | null;
+      sourceLabel: string | null;
+    }>;
+    matches: PublicMatchSnapshot[];
+  };
+};
+
+export type PublicMatchSnapshot = {
+  key: string;
+  roundIndex: number;
+  sequenceIndex: number;
+  stage: MatchRow["stage"];
+  groupLabel: string | null;
+  bracketRound: number | null;
+  bracketPosition: number | null;
+  tableNumber: string | null;
+  status: MatchRow["status"];
+  playerAName: string;
+  playerBName: string;
+  sets: SetScore[];
+};
+
+export type PublicStandingSnapshot = {
+  displayName: string;
+  played: number;
+  wins: number;
+  losses: number;
+  setDiff: number;
+  pointDiff: number;
+};
+
 const DEFAULT_ROOM_NAME = "탁구 경기방";
 
 function displayRoomName(name: string) {
@@ -446,7 +502,7 @@ export async function joinRoom(input: {
   cookieStore.set(cookieName, guestToken, {
     httpOnly: true,
     path: "/",
-    sameSite: "lax",
+    sameSite: "strict",
     secure: process.env.NODE_ENV === "production",
   });
 
@@ -819,6 +875,7 @@ export function parseSetScores(value: string) {
     .split(/[\n,;]+/)
     .map((line) => line.trim())
     .filter(Boolean)
+    .slice(0, 9)
     .map((line) => {
       const [left, right] = line.split(/\D+/).filter(Boolean);
       return {
@@ -1111,6 +1168,10 @@ export async function confirmResult(room: RoomRow, submissionId: string) {
     (member.id === match.player_a_member_id ||
       member.id === match.player_b_member_id);
   const isOwner = member.role === "owner";
+
+  if (room.result_policy === "admin" && !isOwner) {
+    throw new Error("관리자만 결과를 확정할 수 있습니다.");
+  }
 
   if (!isOwner && !isOpponent) {
     throw new Error("상대 참가자 또는 관리자만 결과를 확정할 수 있습니다.");
@@ -1442,4 +1503,96 @@ export async function loadRoomSnapshot(roomCode: string) {
     nextForViewer,
     assignable,
   } satisfies RoomSnapshot;
+}
+
+export async function loadPublicRoomSnapshot(roomCode: string) {
+  const snapshot = await loadRoomSnapshot(roomCode);
+
+  if (!snapshot) {
+    return null;
+  }
+
+  const membersById = new Map(
+    snapshot.members.map((member) => [member.id, member]),
+  );
+
+  return {
+    room: {
+      code: snapshot.room.code,
+      name: snapshot.room.name,
+      publicShareUrl: snapshot.room.publicShareUrl,
+      tournamentMode: snapshot.room.tournamentMode,
+      phase: snapshot.room.phase,
+      tableNumbers: snapshot.room.tableNumbers,
+      isCompleted: snapshot.room.isCompleted,
+    },
+    members: snapshot.members.map((member) => ({
+      displayName: member.displayName,
+      status: member.status,
+      groupLabel: member.groupLabel,
+    })),
+    matches: snapshot.matches.map(publicMatch),
+    standings: snapshot.standings.map((standing) =>
+      publicStanding(standing, membersById),
+    ),
+    groups: snapshot.groups.map((group) => ({
+      label: group.label,
+      members: group.members.map((member) => ({
+        displayName: member.displayName,
+        status: member.status,
+      })),
+      standings: group.standings.map((standing) =>
+        publicStanding(standing, membersById),
+      ),
+    })),
+    bracket: {
+      seeds: snapshot.bracket.seeds.map((seed) => ({
+        seedIndex: seed.seedIndex,
+        displayName: seed.displayName,
+        sourceLabel: seed.sourceLabel,
+      })),
+      matches: snapshot.bracket.matches.map(publicMatch),
+    },
+  } satisfies PublicRoomSnapshot;
+}
+
+function publicMatch(
+  match: RoomSnapshot["matches"][number],
+): PublicMatchSnapshot {
+  return {
+    key: [
+      match.stage,
+      match.group_label ?? "all",
+      match.bracket_round ?? match.round_index,
+      match.bracket_position ?? match.sequence_index,
+      match.player_a_name,
+      match.player_b_name,
+    ].join(":"),
+    roundIndex: match.round_index,
+    sequenceIndex: match.sequence_index,
+    stage: match.stage,
+    groupLabel: match.group_label,
+    bracketRound: match.bracket_round,
+    bracketPosition: match.bracket_position,
+    tableNumber: match.table_number,
+    status: match.status,
+    playerAName: match.player_a_name,
+    playerBName: match.player_b_name,
+    sets: match.sets,
+  };
+}
+
+function publicStanding(
+  standing: RoomSnapshot["standings"][number],
+  membersById: Map<string, RoomSnapshot["members"][number]>,
+): PublicStandingSnapshot {
+  return {
+    displayName:
+      membersById.get(standing.memberId)?.displayName ?? "알 수 없음",
+    played: standing.played,
+    wins: standing.wins,
+    losses: standing.losses,
+    setDiff: standing.setDiff,
+    pointDiff: standing.pointDiff,
+  };
 }

@@ -1,7 +1,11 @@
 import { createServer } from "node:http";
 import next from "next";
 import { Server } from "socket.io";
-import { setRealtimeServer } from "./src/server/realtime.ts";
+import {
+  realtimePublicRoomName,
+  realtimeRoomName,
+  setRealtimeServer,
+} from "./src/server/realtime.ts";
 
 const dev =
   process.argv.includes("--dev") || process.env.NODE_ENV === "development";
@@ -10,6 +14,7 @@ const port = Number.parseInt(process.env.PORT || "3000", 10);
 
 const app = next({ dev, hostname, port });
 const handle = app.getRequestHandler();
+const roomCodePattern = /^[A-Za-z0-9_-]{22}$/;
 
 await app.prepare();
 
@@ -25,12 +30,21 @@ setRealtimeServer(io);
 
 io.on("connection", (socket) => {
   socket.on("room:join", (roomCode: string) => {
-    if (typeof roomCode !== "string" || roomCode.length === 0) {
+    if (typeof roomCode !== "string" || !roomCodePattern.test(roomCode)) {
       socket.emit("room:error", { message: "Invalid room code." });
       return;
     }
 
-    socket.join(`room:${roomCode}`);
+    socket.join(realtimeRoomName(roomCode));
+  });
+
+  socket.on("room:join-public", (roomCode: string) => {
+    if (typeof roomCode !== "string" || !roomCodePattern.test(roomCode)) {
+      socket.emit("room:error", { message: "Invalid room code." });
+      return;
+    }
+
+    socket.join(realtimePublicRoomName(roomCode));
   });
 });
 

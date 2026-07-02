@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { loadRoomSnapshot } from "@/server/rooms";
+import { loadPublicRoomSnapshot } from "@/server/rooms";
 import { PublicRoomClient } from "./public-room-client";
 
 export default async function PublicRoomPage({
@@ -8,7 +8,7 @@ export default async function PublicRoomPage({
   params: Promise<{ roomCode: string }>;
 }) {
   const { roomCode } = await params;
-  const snapshot = await loadRoomSnapshot(roomCode);
+  const snapshot = await loadPublicRoomSnapshot(roomCode);
 
   if (!snapshot) {
     notFound();

@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/server/auth";
-import { broadcastRoom } from "@/server/realtime";
+import { assertRateLimit } from "@/server/rate-limit";
+import { broadcastPublicRoom, broadcastRoom } from "@/server/realtime";
 import {
   approveMember,
   assignMemberGroup,
@@ -16,6 +17,7 @@ import {
   generateSchedule,
   getRoomByCode,
   joinRoom,
+  loadPublicRoomSnapshot,
   loadRoomSnapshot,
   parseSetScores,
   submitResult,
@@ -34,6 +36,32 @@ export type RoomFormState = {
   message: string;
 };
 
+const maxRoomNameLength = 80;
+const maxDisplayNameLength = 40;
+const maxRoomPasswordLength = 128;
+const maxTables = 32;
+const maxTableNameLength = 12;
+const maxGroupCount = 16;
+const maxQualifiersPerGroup = 16;
+const maxTargetPoints = 99;
+const maxWinBy = 10;
+const maxBestOfSets = 9;
+const maxSetsTextLength = 200;
+
+async function checkRateLimit(
+  scope: string,
+  options: { max: number; windowMs: number; key?: string },
+) {
+  try {
+    await assertRateLimit(scope, options);
+    return null;
+  } catch (error) {
+    return error instanceof Error
+      ? error.message
+      : "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.";
+  }
+}
+
 function readBoolean(formData: FormData, name: string) {
   return formData.get(name) === "on";
 }
@@ -41,25 +69,47 @@ function readBoolean(formData: FormData, name: string) {
 function readTableNumbers(formData: FormData) {
   const explicit = String(formData.get("tableNumbers") ?? "")
     .split(/[,\n]+/)
-    .map((value) => value.trim())
+    .map((value) => sanitizeShortText(value, maxTableNameLength))
     .filter(Boolean);
 
   if (explicit.length > 0) {
-    return explicit;
+    return explicit.slice(0, maxTables);
   }
 
-  const tableCount = Number.parseInt(
-    String(formData.get("tableCount") ?? "1"),
-    10,
-  );
-  return Array.from({ length: Math.max(1, tableCount) }, (_, index) =>
-    String(index + 1),
-  );
+  const tableCount = readBoundedInt(formData, "tableCount", 1, 1, maxTables);
+  return Array.from({ length: tableCount }, (_, index) => String(index + 1));
 }
 
-function readPositiveInt(formData: FormData, name: string, fallback: number) {
+function readBoundedInt(
+  formData: FormData,
+  name: string,
+  fallback: number,
+  min: number,
+  max: number,
+) {
   const value = Number.parseInt(String(formData.get(name) ?? ""), 10);
-  return Number.isFinite(value) && value > 0 ? value : fallback;
+
+  if (!Number.isFinite(value)) {
+    return fallback;
+  }
+
+  return Math.min(max, Math.max(min, value));
+}
+
+function sanitizeShortText(value: unknown, maxLength: number) {
+  return String(value ?? "")
+    .split("")
+    .filter((char) => {
+      const code = char.charCodeAt(0);
+      return code > 31 && code !== 127;
+    })
+    .join("")
+    .trim()
+    .slice(0, maxLength);
+}
+
+function readPassword(formData: FormData, name: string) {
+  return String(formData.get(name) ?? "").slice(0, maxRoomPasswordLength);
 }
 
 function readMatchFormat(formData: FormData) {
@@ -73,20 +123,38 @@ function readTournamentMode(formData: FormData): TournamentMode {
     : "round_robin";
 }
 
+function readResultPolicy(formData: FormData): ResultPolicy {
+  const value = String(formData.get("resultPolicy") ?? "confirm");
+
+  if (value === "latest" || value === "admin") {
+    return value;
+  }
+
+  return "confirm";
+}
+
 function readScoringRule(
   formData: FormData,
   matchFormat: MatchFormat,
 ): ScoringRule {
   const preset = scoringRuleForFormat(matchFormat);
-  const bestOfSets = readPositiveInt(formData, "bestOfSets", preset.bestOfSets);
+  const bestOfSets = readBoundedInt(
+    formData,
+    "bestOfSets",
+    preset.bestOfSets,
+    1,
+    maxBestOfSets,
+  );
 
   return {
-    targetPoints: readPositiveInt(
+    targetPoints: readBoundedInt(
       formData,
       "targetPoints",
       preset.targetPoints,
+      1,
+      maxTargetPoints,
     ),
-    winBy: readPositiveInt(formData, "winBy", preset.winBy),
+    winBy: readBoundedInt(formData, "winBy", preset.winBy, 1, maxWinBy),
     bestOfSets: bestOfSets % 2 === 1 ? bestOfSets : preset.bestOfSets,
   };
 }
@@ -98,7 +166,14 @@ async function refreshRoom(roomCode: string) {
     broadcastRoom(roomCode, "room:update", snapshot);
   }
 
+  const publicSnapshot = await loadPublicRoomSnapshot(roomCode);
+
+  if (publicSnapshot) {
+    broadcastPublicRoom(roomCode, "room:public-update", publicSnapshot);
+  }
+
   revalidatePath(`/r/${roomCode}`);
+  revalidatePath(`/r/${roomCode}/public`);
 }
 
 export async function createRoomAction(
@@ -111,31 +186,38 @@ export async function createRoomAction(
     redirect("/login");
   }
 
-  const name = String(formData.get("name") ?? "").trim();
-  const maxPlayersRaw = Number.parseInt(
-    String(formData.get("maxPlayers") ?? ""),
-    10,
-  );
+  const rateLimitMessage = await checkRateLimit("room:create", {
+    max: 20,
+    windowMs: 60 * 60 * 1000,
+    key: user.id,
+  });
+
+  if (rateLimitMessage) {
+    return { message: rateLimitMessage };
+  }
+
+  const name = sanitizeShortText(formData.get("name"), maxRoomNameLength);
+  const maxPlayersRaw = readBoundedInt(formData, "maxPlayers", 0, 0, 512);
   const matchFormat = readMatchFormat(formData);
   const code = await createRoom({
     creatorUserId: user.id,
     creatorName: user.display_name,
     name,
-    password: String(formData.get("password") ?? ""),
-    maxPlayers: Number.isFinite(maxPlayersRaw) ? maxPlayersRaw : null,
+    password: readPassword(formData, "password"),
+    maxPlayers: maxPlayersRaw > 0 ? maxPlayersRaw : null,
     allowGuests: readBoolean(formData, "allowGuests"),
     autoApprove: readBoolean(formData, "autoApprove"),
     matchFormat,
-    resultPolicy: String(
-      formData.get("resultPolicy") ?? "confirm",
-    ) as ResultPolicy,
+    resultPolicy: readResultPolicy(formData),
     tournamentMode: readTournamentMode(formData),
     scoringRule: readScoringRule(formData, matchFormat),
-    groupCount: readPositiveInt(formData, "groupCount", 2),
-    knockoutQualifiersPerGroup: readPositiveInt(
+    groupCount: readBoundedInt(formData, "groupCount", 2, 1, maxGroupCount),
+    knockoutQualifiersPerGroup: readBoundedInt(
       formData,
       "knockoutQualifiersPerGroup",
       2,
+      1,
+      maxQualifiersPerGroup,
     ),
     tableNumbers: readTableNumbers(formData),
   });
@@ -148,7 +230,29 @@ export async function joinRoomAction(
   formData: FormData,
 ): Promise<RoomFormState> {
   const roomCode = String(formData.get("roomCode") ?? "");
-  const displayName = String(formData.get("displayName") ?? "").trim();
+  const displayName = sanitizeShortText(
+    formData.get("displayName"),
+    maxDisplayNameLength,
+  );
+
+  const ipRateLimitMessage = await checkRateLimit("room:join", {
+    max: 30,
+    windowMs: 10 * 60 * 1000,
+  });
+  const roomRateLimitMessage = await checkRateLimit("room:join-code", {
+    max: 60,
+    windowMs: 10 * 60 * 1000,
+    key: roomCode,
+  });
+
+  if (ipRateLimitMessage || roomRateLimitMessage) {
+    return {
+      message:
+        ipRateLimitMessage ??
+        roomRateLimitMessage ??
+        "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+    };
+  }
 
   if (displayName.length < 2) {
     return { message: "표시 이름을 2자 이상 입력해 주세요." };
@@ -157,7 +261,7 @@ export async function joinRoomAction(
   const result = await joinRoom({
     roomCode,
     displayName,
-    password: String(formData.get("password") ?? ""),
+    password: readPassword(formData, "password"),
   });
 
   if (!result.ok) {
@@ -176,27 +280,24 @@ export async function updateSettingsAction(formData: FormData) {
     throw new Error("방을 찾을 수 없습니다.");
   }
 
-  const maxPlayersRaw = Number.parseInt(
-    String(formData.get("maxPlayers") ?? ""),
-    10,
-  );
+  const maxPlayersRaw = readBoundedInt(formData, "maxPlayers", 0, 0, 512);
   const matchFormat = readMatchFormat(formData);
 
   await updateRoomSettings(room, {
-    maxPlayers: Number.isFinite(maxPlayersRaw) ? maxPlayersRaw : null,
+    maxPlayers: maxPlayersRaw > 0 ? maxPlayersRaw : null,
     allowGuests: readBoolean(formData, "allowGuests"),
     autoApprove: readBoolean(formData, "autoApprove"),
     matchFormat,
-    resultPolicy: String(
-      formData.get("resultPolicy") ?? "confirm",
-    ) as ResultPolicy,
+    resultPolicy: readResultPolicy(formData),
     tournamentMode: readTournamentMode(formData),
     scoringRule: readScoringRule(formData, matchFormat),
-    groupCount: readPositiveInt(formData, "groupCount", 2),
-    knockoutQualifiersPerGroup: readPositiveInt(
+    groupCount: readBoundedInt(formData, "groupCount", 2, 1, maxGroupCount),
+    knockoutQualifiersPerGroup: readBoundedInt(
       formData,
       "knockoutQualifiersPerGroup",
       2,
+      1,
+      maxQualifiersPerGroup,
     ),
     tableNumbers: readTableNumbers(formData),
   });
@@ -225,7 +326,10 @@ export async function updateMemberAction(formData: FormData) {
 
   await updateMember(room, {
     memberId: String(formData.get("memberId") ?? ""),
-    displayName: String(formData.get("displayName") ?? ""),
+    displayName: sanitizeShortText(
+      formData.get("displayName"),
+      maxDisplayNameLength,
+    ),
   });
   await refreshRoom(roomCode);
 }
@@ -279,7 +383,9 @@ export async function submitResultAction(formData: FormData) {
 
   await submitResult(room, {
     matchId: String(formData.get("matchId") ?? ""),
-    sets: parseSetScores(String(formData.get("sets") ?? "")),
+    sets: parseSetScores(
+      String(formData.get("sets") ?? "").slice(0, maxSetsTextLength),
+    ),
   });
   await refreshRoom(roomCode);
 }
@@ -306,7 +412,9 @@ export async function correctResultAction(formData: FormData) {
 
   await correctResult(room, {
     matchId: String(formData.get("matchId") ?? ""),
-    sets: parseSetScores(String(formData.get("sets") ?? "")),
+    sets: parseSetScores(
+      String(formData.get("sets") ?? "").slice(0, maxSetsTextLength),
+    ),
   });
   await refreshRoom(roomCode);
 }
