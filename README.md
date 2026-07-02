@@ -34,9 +34,6 @@ TTSCORE_TRUST_PROXY=false
 값이 없으면 공유 주소는 `/r/{roomCode}` 상대경로로 표시됩니다.
 `TTSCORE_TRUST_PROXY=true`는 신뢰하는 reverse proxy 뒤에서만 켜세요.
 `TTSCORE_DB_PATH`의 상대경로는 앱 실행 working directory의 `.data` 기준입니다.
-Vercel에서는 상대경로가 `/tmp` 기준으로 바뀌며, 이 저장소는 서버리스 SQLite
-영속 저장을 보장하지 않습니다. 실서비스 데이터 보존은 단일 Node 프로세스 배포나
-외부 DB를 사용하세요.
 `dev/start`는 Node 내장 SQLite의 experimental warning만 숨깁니다.
 
 ## Scripts
@@ -49,9 +46,8 @@ pnpm build
 
 ## Data
 
-SQLite 파일은 기본적으로 `.data/ttscore.sqlite`에 생성됩니다. Vercel에서는
-런타임 쓰기 가능 위치인 `/tmp/ttscore.sqlite`를 사용합니다. 다른 위치를 쓰려면
-`TTSCORE_DB_PATH` 환경 변수를 지정합니다.
+SQLite 파일은 기본적으로 `.data/ttscore.sqlite`에 생성됩니다. 다른 위치를
+쓰려면 `TTSCORE_DB_PATH` 환경 변수를 지정합니다.
 
 ## v1.0 Flow
 
