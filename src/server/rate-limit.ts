@@ -1,6 +1,7 @@
 import "server-only";
 
 import { headers } from "next/headers";
+import { normalizeRateLimitKey } from "./rate-limit-key";
 
 type Bucket = {
   count: number;
@@ -8,14 +9,18 @@ type Bucket = {
 };
 
 const buckets = new Map<string, Bucket>();
+let lastSweepAt = 0;
 
 export async function assertRateLimit(
   scope: string,
   options: { max: number; windowMs: number; key?: string },
 ) {
-  const key = options.key ?? (await requestIp());
+  const key = normalizeRateLimitKey(options.key ?? (await requestIp()));
   const bucketKey = `${scope}:${key}`;
   const now = Date.now();
+
+  sweepExpiredBuckets(now);
+
   const bucket = buckets.get(bucketKey);
 
   if (!bucket || bucket.resetAt <= now) {
@@ -27,6 +32,20 @@ export async function assertRateLimit(
 
   if (bucket.count > options.max) {
     throw new Error("요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.");
+  }
+}
+
+function sweepExpiredBuckets(now: number) {
+  if (now - lastSweepAt < 60_000) {
+    return;
+  }
+
+  lastSweepAt = now;
+
+  for (const [key, bucket] of buckets) {
+    if (bucket.resetAt <= now) {
+      buckets.delete(key);
+    }
   }
 }
 
