@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TTScore
 
-## Getting Started
+탁구 경기방을 만들고 참가자들이 각자 결과를 입력하면, 순위와 다음 경기,
+테이블 배정을 실시간으로 공유하는 Next.js MVP입니다.
 
-First, run the development server:
+## Stack
+
+- Next.js 16 App Router
+- React 19
+- SQLite via Node `node:sqlite`
+- Socket.IO custom server
+- 직접 구현한 이메일/비밀번호 세션 인증
+
+## Run
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+기본 주소는 <http://localhost:3000> 입니다. `npm run dev`와 `npm start`는
+`server.ts` custom server를 실행하므로 Socket.IO가 같은 포트에서 동작합니다.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run lint
+npm run test
+npm run build
+```
 
-## Learn More
+## Data
 
-To learn more about Next.js, take a look at the following resources:
+SQLite 파일은 기본적으로 `.data/ttscore.sqlite`에 생성됩니다. 다른 위치를
+쓰려면 `TTSCORE_DB_PATH` 환경 변수를 지정합니다.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## MVP Flow
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. `/signup`에서 관리자 계정을 만듭니다.
+2. `/rooms/new`에서 경기방 설정을 입력합니다.
+3. 생성된 `/r/{roomCode}` 링크를 참가자에게 공유합니다.
+4. 참가자는 이름과 선택 비밀번호로 방에 참가합니다.
+5. 관리자는 대진 생성 후 가능한 경기들을 테이블에 배정합니다.
+6. 참가자 또는 관리자가 세트 점수를 입력하고, 방 설정에 따라 결과가 확정됩니다.

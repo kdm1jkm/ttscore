@@ -2,12 +2,14 @@
   "name": "ttscore",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "node server.ts",
     "build": "next build",
     "start": "node server.ts",
     "lint": "biome check",
-    "format": "biome format --write"
+    "format": "biome format --write",
+    "test": "node --test tests/*.test.ts"
   },
   "dependencies": {
     "next": "16.2.10",
