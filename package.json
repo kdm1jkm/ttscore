@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.7.0",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "node --disable-warning=ExperimentalWarning server.ts --dev",
     "build": "next build",

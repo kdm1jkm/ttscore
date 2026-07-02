@@ -49,6 +49,20 @@ pnpm build
 SQLite 파일은 기본적으로 `.data/ttscore.sqlite`에 생성됩니다. 다른 위치를
 쓰려면 `TTSCORE_DB_PATH` 환경 변수를 지정합니다.
 
+## Railway Deploy
+
+1. Railway에서 이 저장소를 새 서비스로 배포합니다.
+2. 서비스에 Volume을 추가하고 mount path를 `/data`로 설정합니다.
+3. 환경 변수를 설정합니다.
+
+```bash
+TTSCORE_DB_PATH=/data/ttscore.sqlite
+TTSCORE_EXTERNAL_URL=https://your-service.up.railway.app
+TTSCORE_TRUST_PROXY=true
+```
+
+`railway.json`은 Nixpacks build와 `pnpm start` 실행을 지정합니다.
+
 ## v1.0 Flow
 
 1. `/signup`에서 관리자 계정을 만듭니다.
