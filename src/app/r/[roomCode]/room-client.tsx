@@ -59,7 +59,7 @@ export function RoomClient({ initialSnapshot }: Props) {
         <div>
           <p className="eyebrow">경기방</p>
           <h1>{snapshot.room.name}</h1>
-          <p>{shareUrl}</p>
+          <p className="share-url">{shareUrl}</p>
         </div>
         <div className="room-status">
           <span>{snapshot.room.matchFormat}</span>
@@ -111,7 +111,7 @@ export function RoomClient({ initialSnapshot }: Props) {
                 {snapshot.nextForViewer.player_a_name} vs{" "}
                 {snapshot.nextForViewer.player_b_name}
               </h2>
-              <p>
+              <p className="desk-note">
                 {statusLabel(snapshot.nextForViewer.status)}
                 {snapshot.nextForViewer.table_number
                   ? ` · ${snapshot.nextForViewer.table_number}번 테이블`
@@ -174,7 +174,11 @@ export function RoomClient({ initialSnapshot }: Props) {
             <tbody>
               {snapshot.standings.map((standing) => (
                 <tr key={standing.memberId}>
-                  <td>{membersById.get(standing.memberId)?.displayName}</td>
+                  <td>
+                    <strong>
+                      {membersById.get(standing.memberId)?.displayName}
+                    </strong>
+                  </td>
                   <td>{standing.wins}</td>
                   <td>{standing.losses}</td>
                   <td>{standing.setDiff}</td>
@@ -210,7 +214,9 @@ export function RoomClient({ initialSnapshot }: Props) {
                 ) : null}
               </div>
               <h3>
-                {match.player_a_name} <span>vs</span> {match.player_b_name}
+                <span className="player-name">{match.player_a_name}</span>
+                <span className="versus">vs</span>
+                <span className="player-name">{match.player_b_name}</span>
               </h3>
               {match.sets.length > 0 ? (
                 <p className="score-line">

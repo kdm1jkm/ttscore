@@ -15,7 +15,7 @@ export function NewRoomForm() {
     <form action={action} className="control-surface wide">
       <div className="surface-heading">
         <p className="eyebrow">새 경기방</p>
-        <h1>운영 규칙을 정하세요</h1>
+        <h1>오늘의 경기판을 세팅하세요</h1>
       </div>
       <div className="form-grid">
         <label className="span-2">

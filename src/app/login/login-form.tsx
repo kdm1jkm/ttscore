@@ -13,7 +13,7 @@ export function LoginForm() {
     <form action={action} className="auth-panel">
       <div>
         <p className="eyebrow">관리자 로그인</p>
-        <h1>방을 만들고 경기를 시작하세요</h1>
+        <h1>운영 데스크로 들어가기</h1>
       </div>
       <label>
         이메일
@@ -29,7 +29,7 @@ export function LoginForm() {
         />
       </label>
       {state.message ? <p className="form-error">{state.message}</p> : null}
-      <button type="submit" disabled={pending}>
+      <button className="button primary" type="submit" disabled={pending}>
         {pending ? "로그인 중" : "로그인"}
       </button>
       <p className="muted">

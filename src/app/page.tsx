@@ -9,15 +9,22 @@ export default async function Home() {
     <main className="home-shell">
       <section className="home-hero">
         <div className="score-mark" aria-hidden="true">
-          <span>11</span>
-          <span>07</span>
+          <div className="score-flap">
+            <span>11</span>
+            <small>HOME</small>
+          </div>
+          <div className="score-net" />
+          <div className="score-flap away">
+            <span>07</span>
+            <small>AWAY</small>
+          </div>
         </div>
         <div className="hero-copy">
           <p className="eyebrow">TTScore</p>
-          <h1>탁구 경기 결과를 바로 기록하고 공유하세요</h1>
+          <h1>경기 흐름이 끊기지 않는 탁구 스코어 데스크</h1>
           <p>
-            방을 만들고 링크를 공유하면 참가자가 각자 결과를 올립니다. 순위,
-            다음 상대, 가능한 테이블 배정을 같은 화면에서 확인합니다.
+            링크 하나로 참가자를 모으고, 결과 입력과 순위 계산, 다음 경기와
+            테이블 배정을 한 화면에서 정리합니다.
           </p>
           <div className="hero-actions">
             {user ? (
@@ -46,16 +53,19 @@ export default async function Home() {
       </section>
       <section className="feature-strip" aria-label="핵심 기능">
         <div>
-          <strong>링크 입장</strong>
-          <span>랜덤 방 코드와 선택 비밀번호</span>
+          <span className="feature-code">JOIN</span>
+          <strong>링크로 입장</strong>
+          <span>이름만 적고 바로 참가</span>
         </div>
         <div>
-          <strong>실시간 현황</strong>
-          <span>참가자 입력 결과 즉시 취합</span>
+          <span className="feature-code">LIVE</span>
+          <strong>현황 동기화</strong>
+          <span>결과 제출 즉시 전체 반영</span>
         </div>
         <div>
-          <strong>다음 경기</strong>
-          <span>테이블 수에 맞춘 자동 배정</span>
+          <span className="feature-code">NEXT</span>
+          <strong>다음 경기 배정</strong>
+          <span>비는 테이블에 자동 연결</span>
         </div>
       </section>
     </main>

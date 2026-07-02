@@ -13,7 +13,7 @@ export function SignupForm() {
     <form action={action} className="auth-panel">
       <div>
         <p className="eyebrow">관리자 계정</p>
-        <h1>대회 운영자를 등록하세요</h1>
+        <h1>첫 경기방을 열 준비</h1>
       </div>
       <label>
         이름
@@ -34,7 +34,7 @@ export function SignupForm() {
         />
       </label>
       {state.message ? <p className="form-error">{state.message}</p> : null}
-      <button type="submit" disabled={pending}>
+      <button className="button primary" type="submit" disabled={pending}>
         {pending ? "가입 중" : "회원가입"}
       </button>
       <p className="muted">
