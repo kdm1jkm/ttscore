@@ -4,8 +4,7 @@ import { Server } from "socket.io";
 import { setRealtimeServer } from "./src/server/realtime.ts";
 
 const dev =
-  process.env.NODE_ENV !== "production" &&
-  process.env.npm_lifecycle_event !== "start";
+  process.argv.includes("--dev") || process.env.NODE_ENV === "development";
 const hostname = process.env.HOSTNAME || "localhost";
 const port = Number.parseInt(process.env.PORT || "3000", 10);
 

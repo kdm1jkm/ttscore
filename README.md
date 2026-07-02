@@ -14,19 +14,19 @@
 ## Run
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
-기본 주소는 <http://localhost:3000> 입니다. `npm run dev`와 `npm start`는
+기본 주소는 <http://localhost:3000> 입니다. `pnpm dev`와 `pnpm start`는
 `server.ts` custom server를 실행하므로 Socket.IO가 같은 포트에서 동작합니다.
 
 ## Scripts
 
 ```bash
-npm run lint
-npm run test
-npm run build
+pnpm lint
+pnpm test
+pnpm build
 ```
 
 ## Data
