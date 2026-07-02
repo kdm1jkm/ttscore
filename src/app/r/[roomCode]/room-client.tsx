@@ -24,11 +24,11 @@ export function RoomClient({ initialSnapshot }: Props) {
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [joinState, joinAction] = useState(joinInitialState);
   const roomCode = snapshot.room.code;
-  const shareUrl =
-    typeof window === "undefined" ? `/r/${roomCode}` : window.location.href;
+  const [shareUrl, setShareUrl] = useState(`/r/${roomCode}`);
 
   useEffect(() => {
     const socket = io({ path: "/socket.io" });
+    setShareUrl(window.location.href);
     socket.emit("room:join", roomCode);
     socket.on("room:update", (next: RoomSnapshot) => {
       setSnapshot(next);
