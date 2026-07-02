@@ -1,9 +1,8 @@
-import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { resolveDatabasePath } from "./database-path.ts";
 
 let db: DatabaseSync | undefined;
-const databasePath =
-  process.env.TTSCORE_DB_PATH || join(process.cwd(), ".data", "ttscore.sqlite");
+const databasePath = resolveDatabasePath();
 
 type RoomAuthRow = {
   id: Uint8Array;

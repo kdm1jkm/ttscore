@@ -33,6 +33,8 @@ TTSCORE_TRUST_PROXY=false
 만들 때 쓰는 prefix입니다. 배포 환경에서는 실제 공개 도메인으로 지정하세요.
 값이 없으면 공유 주소는 `/r/{roomCode}` 상대경로로 표시됩니다.
 `TTSCORE_TRUST_PROXY=true`는 신뢰하는 reverse proxy 뒤에서만 켜세요.
+`TTSCORE_DB_PATH`의 상대경로는 앱 실행 working directory의 `.data` 기준입니다.
+`dev/start`는 Node 내장 SQLite의 experimental warning만 숨깁니다.
 
 ## Scripts
 
