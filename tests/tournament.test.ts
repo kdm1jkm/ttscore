@@ -6,6 +6,7 @@ import {
   generateGroups,
   generateKnockoutFirstRound,
   generateRoundRobin,
+  pairKnockoutWinners,
   selectGroupQualifiers,
   validateResult,
 } from "../src/server/tournament.ts";
@@ -195,6 +196,15 @@ test("knockout first round reports byes for non-power-of-two seed counts", () =>
   ]);
   assert.deepEqual(bracket.byes, [
     { seedIndex: 1, memberId: "s1", advancesToRoundIndex: 2 },
+  ]);
+});
+
+test("knockout winners pair into the next round", () => {
+  const pairs = pairKnockoutWinners(["w1", "w2", "w3", "w4"], 2);
+
+  assert.deepEqual(pairs, [
+    { roundIndex: 2, positionIndex: 1, playerAId: "w1", playerBId: "w2" },
+    { roundIndex: 2, positionIndex: 2, playerAId: "w3", playerBId: "w4" },
   ]);
 });
 

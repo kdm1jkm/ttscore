@@ -325,6 +325,31 @@ export function generateKnockoutFirstRound(seedMemberIds: string[]) {
   return { bracketSize, pairs, byes };
 }
 
+export function pairKnockoutWinners(
+  winnerMemberIds: string[],
+  nextRoundIndex: number,
+) {
+  const pairs: KnockoutPair[] = [];
+
+  for (let index = 0; index < winnerMemberIds.length; index += 2) {
+    const playerAId = winnerMemberIds[index];
+    const playerBId = winnerMemberIds[index + 1];
+
+    if (!playerAId || !playerBId) {
+      continue;
+    }
+
+    pairs.push({
+      roundIndex: nextRoundIndex,
+      positionIndex: index / 2 + 1,
+      playerAId,
+      playerBId,
+    });
+  }
+
+  return pairs;
+}
+
 export function nextPowerOfTwo(value: number) {
   if (value <= 1) {
     return 1;

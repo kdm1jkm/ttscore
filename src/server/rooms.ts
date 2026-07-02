@@ -12,6 +12,7 @@ import {
   generateKnockoutFirstRound,
   generateRoundRobin,
   type MatchFormat,
+  pairKnockoutWinners,
   type ResultPolicy,
   type ScoringRule,
   type SetScore,
@@ -944,14 +945,7 @@ function advanceKnockoutWinner(room: RoomRow, completedMatch: MatchRow) {
 
   getDb().exec("BEGIN");
   try {
-    for (let index = 0; index < winners.length; index += 2) {
-      const playerAId = winners[index];
-      const playerBId = winners[index + 1];
-
-      if (!playerAId || !playerBId) {
-        continue;
-      }
-
+    for (const match of pairKnockoutWinners(winners, nextRound)) {
       getDb()
         .prepare(
           `INSERT INTO matches (
@@ -964,12 +958,12 @@ function advanceKnockoutWinner(room: RoomRow, completedMatch: MatchRow) {
         .run(
           createOpaqueId(),
           roomIdParam(room),
-          nextRound,
-          nextRound * 100 + index / 2 + 1,
-          playerAId,
-          playerBId,
-          nextRound,
-          index / 2 + 1,
+          match.roundIndex,
+          match.roundIndex * 100 + match.positionIndex,
+          match.playerAId,
+          match.playerBId,
+          match.roundIndex,
+          match.positionIndex,
           nowIso(),
           nowIso(),
         );
