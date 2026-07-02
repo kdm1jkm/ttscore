@@ -1,6 +1,13 @@
 export type MatchFormat = "FT2" | "FT3";
 export type MatchStatus = "scheduled" | "in_progress" | "completed";
 export type ResultPolicy = "latest" | "confirm" | "admin";
+export type TournamentMode = "round_robin" | "groups_knockout";
+
+export type ScoringRule = {
+  targetPoints: number;
+  winBy: number;
+  bestOfSets: number;
+};
 
 export type SetScore = {
   playerAScore: number;
@@ -30,8 +37,46 @@ export type Standing = {
   pointDiff: number;
 };
 
+export type GroupAssignment = {
+  memberId: string;
+  groupLabel: string;
+  seed: number;
+};
+
+export type GroupQualifier = {
+  memberId: string;
+  groupLabel: string;
+  groupRank: number;
+  seedIndex: number;
+};
+
+export type KnockoutPair = {
+  roundIndex: number;
+  positionIndex: number;
+  playerAId: string;
+  playerBId: string;
+};
+
+export type KnockoutBye = {
+  seedIndex: number;
+  memberId: string;
+  advancesToRoundIndex: number;
+};
+
 export function winsRequired(format: MatchFormat) {
   return format === "FT3" ? 3 : 2;
+}
+
+export function scoringRuleForFormat(format: MatchFormat): ScoringRule {
+  return {
+    targetPoints: 11,
+    winBy: 2,
+    bestOfSets: format === "FT3" ? 5 : 3,
+  };
+}
+
+export function winsRequiredForRule(rule: ScoringRule) {
+  return Math.floor(rule.bestOfSets / 2) + 1;
 }
 
 export function countSets(sets: SetScore[]) {
@@ -49,8 +94,12 @@ export function countSets(sets: SetScore[]) {
   );
 }
 
-export function validateResult(format: MatchFormat, sets: SetScore[]) {
-  const target = winsRequired(format);
+export function validateResult(
+  format: MatchFormat,
+  sets: SetScore[],
+  scoringRule = scoringRuleForFormat(format),
+) {
+  const target = winsRequiredForRule(scoringRule);
   const counted = countSets(sets);
   const winnerSets = Math.max(counted.playerASets, counted.playerBSets);
   const loserSets = Math.min(counted.playerASets, counted.playerBSets);
@@ -63,6 +112,28 @@ export function validateResult(format: MatchFormat, sets: SetScore[]) {
     return { ok: false, message: "A set cannot end in a tie." };
   }
 
+  for (const set of sets) {
+    const winnerScore = Math.max(set.playerAScore, set.playerBScore);
+    const loserScore = Math.min(set.playerAScore, set.playerBScore);
+
+    if (
+      winnerScore < scoringRule.targetPoints ||
+      winnerScore - loserScore < scoringRule.winBy
+    ) {
+      return {
+        ok: false,
+        message: `A set must reach ${scoringRule.targetPoints} points and be won by ${scoringRule.winBy}.`,
+      };
+    }
+  }
+
+  if (sets.length > scoringRule.bestOfSets) {
+    return {
+      ok: false,
+      message: `Match cannot exceed ${scoringRule.bestOfSets} sets.`,
+    };
+  }
+
   if (winnerSets !== target || loserSets >= target) {
     return {
       ok: false,
@@ -71,6 +142,25 @@ export function validateResult(format: MatchFormat, sets: SetScore[]) {
   }
 
   return { ok: true, message: "" };
+}
+
+export function generateGroups(memberIds: string[], groupCount: number) {
+  const safeGroupCount = Math.max(1, Math.min(groupCount, memberIds.length));
+  const labels = Array.from({ length: safeGroupCount }, (_, index) =>
+    String.fromCharCode(65 + index),
+  );
+
+  return memberIds.map((memberId, index) => {
+    const cycle = Math.floor(index / safeGroupCount);
+    const offset = index % safeGroupCount;
+    const groupIndex = cycle % 2 === 0 ? offset : safeGroupCount - offset - 1;
+
+    return {
+      memberId,
+      groupLabel: labels[groupIndex] ?? "A",
+      seed: cycle + 1,
+    } satisfies GroupAssignment;
+  });
 }
 
 export function generateRoundRobin(memberIds: string[]) {
@@ -168,6 +258,85 @@ export function calculateStandings(
       b.pointDiff - a.pointDiff ||
       a.memberId.localeCompare(b.memberId),
   );
+}
+
+export function selectGroupQualifiers(
+  groupStandings: Array<{ groupLabel: string; standings: Standing[] }>,
+  qualifiersPerGroup: number,
+) {
+  const qualifiers: GroupQualifier[] = [];
+  const sortedGroups = [...groupStandings].sort((a, b) =>
+    a.groupLabel.localeCompare(b.groupLabel),
+  );
+
+  for (let rank = 0; rank < qualifiersPerGroup; rank += 1) {
+    for (const group of sortedGroups) {
+      const standing = group.standings[rank];
+
+      if (standing) {
+        qualifiers.push({
+          memberId: standing.memberId,
+          groupLabel: group.groupLabel,
+          groupRank: rank + 1,
+          seedIndex: qualifiers.length + 1,
+        });
+      }
+    }
+  }
+
+  return qualifiers;
+}
+
+export function generateKnockoutFirstRound(seedMemberIds: string[]) {
+  const bracketSize = nextPowerOfTwo(seedMemberIds.length);
+  const seeds = Array.from({ length: bracketSize }, (_, index) =>
+    seedMemberIds[index] ? seedMemberIds[index] : null,
+  );
+  const pairs: KnockoutPair[] = [];
+  const byes: KnockoutBye[] = [];
+
+  for (let index = 0; index < bracketSize / 2; index += 1) {
+    const leftSeedIndex = index + 1;
+    const rightSeedIndex = bracketSize - index;
+    const playerAId = seeds[leftSeedIndex - 1];
+    const playerBId = seeds[rightSeedIndex - 1];
+
+    if (playerAId && playerBId) {
+      pairs.push({
+        roundIndex: 1,
+        positionIndex: index + 1,
+        playerAId,
+        playerBId,
+      });
+      continue;
+    }
+
+    const byeMemberId = playerAId ?? playerBId;
+
+    if (byeMemberId) {
+      byes.push({
+        seedIndex: playerAId ? leftSeedIndex : rightSeedIndex,
+        memberId: byeMemberId,
+        advancesToRoundIndex: 2,
+      });
+    }
+  }
+
+  return { bracketSize, pairs, byes };
+}
+
+export function nextPowerOfTwo(value: number) {
+  if (value <= 1) {
+    return 1;
+  }
+
+  let result = 1;
+
+  while (result < value) {
+    result *= 2;
+  }
+
+  return result;
 }
 
 export function assignTables<
