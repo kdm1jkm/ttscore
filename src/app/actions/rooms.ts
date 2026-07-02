@@ -67,11 +67,6 @@ export async function createRoomAction(
   }
 
   const name = String(formData.get("name") ?? "").trim();
-
-  if (name.length < 2) {
-    return { message: "방 이름을 2자 이상 입력해 주세요." };
-  }
-
   const maxPlayersRaw = Number.parseInt(
     String(formData.get("maxPlayers") ?? ""),
     10,

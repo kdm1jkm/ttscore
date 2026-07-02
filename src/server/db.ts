@@ -49,7 +49,7 @@ function initializeSchema(database: DatabaseSync) {
       id BLOB PRIMARY KEY,
       code TEXT NOT NULL UNIQUE,
       creator_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      name TEXT NOT NULL,
+      name TEXT NOT NULL DEFAULT '',
       password_hash TEXT,
       max_players INTEGER,
       allow_guests INTEGER NOT NULL DEFAULT 1,

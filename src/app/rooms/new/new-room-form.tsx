@@ -19,8 +19,8 @@ export function NewRoomForm() {
       </div>
       <div className="form-grid">
         <label className="span-2">
-          방 이름
-          <input name="name" required minLength={2} placeholder="금요 탁구전" />
+          방 이름 (선택)
+          <input name="name" placeholder="비워두면 탁구 경기방" />
         </label>
         <label>
           참가 가능 인원

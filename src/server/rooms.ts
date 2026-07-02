@@ -108,6 +108,12 @@ export type RoomSnapshot = {
   assignable: Array<{ matchId: string; tableNumber: string }>;
 };
 
+const DEFAULT_ROOM_NAME = "탁구 경기방";
+
+function displayRoomName(name: string) {
+  return name.trim() || DEFAULT_ROOM_NAME;
+}
+
 function roomIdParam(room: RoomRow) {
   return Buffer.from(room.id);
 }
@@ -786,7 +792,7 @@ export async function loadRoomSnapshot(roomCode: string) {
   return {
     room: {
       code: room.code,
-      name: room.name,
+      name: displayRoomName(room.name),
       maxPlayers: room.max_players,
       allowGuests: Boolean(room.allow_guests),
       autoApprove: Boolean(room.auto_approve),
