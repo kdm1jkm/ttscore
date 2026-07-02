@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 
 export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const host = request.nextUrl.host;
   const csp = [
     "default-src 'self'",
     "base-uri 'self'",
@@ -11,7 +12,7 @@ export function proxy(request: NextRequest) {
     "form-action 'self'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    "connect-src 'self' ws: wss:",
+    `connect-src 'self' ws://${host} wss://${host}`,
     `style-src 'self' 'nonce-${nonce}'`,
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
   ].join("; ");

@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import next from "next";
 import { Server } from "socket.io";
+import { isAllowedOrigin } from "./src/server/origin.ts";
 import {
   realtimePublicRoomName,
   realtimeRoomName,
@@ -25,6 +26,9 @@ const httpServer = createServer((req, res) => {
 
 const io = new Server(httpServer, {
   path: "/socket.io",
+  allowRequest(req, callback) {
+    callback(null, isAllowedOrigin(req.headers.origin, req.headers.host));
+  },
 });
 
 setRealtimeServer(io);
