@@ -6,7 +6,7 @@ export default async function SignupPage() {
   const user = await getCurrentUser();
 
   if (user) {
-    redirect("/rooms/new");
+    redirect("/rooms");
   }
 
   return (

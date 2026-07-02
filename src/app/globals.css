@@ -540,6 +540,15 @@ th {
   white-space: nowrap;
 }
 
+.share-stack {
+  display: grid;
+  gap: 4px;
+}
+
+.share-stack .share-url {
+  margin: 0;
+}
+
 .room-status {
   display: flex;
   flex-wrap: wrap;
@@ -566,6 +575,25 @@ th {
   border-color: rgba(229, 168, 39, 0.45);
   background: rgba(229, 168, 39, 0.14);
   font-weight: 800;
+}
+
+.operation-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid rgba(38, 53, 47, 0.14);
+  padding-bottom: 10px;
+}
+
+.operation-tabs a,
+.status-pill {
+  border: 1px solid rgba(38, 53, 47, 0.14);
+  border-radius: 999px;
+  background: #fffdfa;
+  padding: 8px 12px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 900;
 }
 
 .dashboard-grid {
@@ -642,6 +670,85 @@ th {
   grid-template-columns: minmax(0, 1fr) minmax(340px, 430px);
   gap: 14px;
   align-items: start;
+}
+
+.v1-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.8fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.group-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.mini-panel {
+  display: grid;
+  gap: 12px;
+  border-top: 4px solid var(--table);
+  padding-top: 12px;
+}
+
+.mini-panel h3 {
+  margin: 0;
+}
+
+.seed-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.seed-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.seed-list em {
+  color: var(--ink-soft);
+  font-style: normal;
+  font-weight: 800;
+}
+
+.room-list-page {
+  display: grid;
+  gap: 18px;
+  padding: 24px 0 56px;
+}
+
+.room-list {
+  display: grid;
+  gap: 12px;
+}
+
+.room-list-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  border: 1px solid rgba(38, 53, 47, 0.15);
+  border-radius: 8px;
+  background: rgba(251, 252, 247, 0.92);
+  padding: 18px;
+}
+
+.room-list-card h2 {
+  margin: 0;
+}
+
+.room-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .panel-title-row {
@@ -736,7 +843,9 @@ th {
   .home-compact-hero,
   .feature-strip,
   .dashboard-grid,
+  .v1-grid,
   .content-grid,
+  .room-list-card,
   .join-band {
     grid-template-columns: 1fr;
   }

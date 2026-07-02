@@ -30,8 +30,8 @@ export default async function Home() {
           <p>참가, 기록, 순위, 다음 경기 배정을 한 방에서 정리합니다.</p>
           <div className="hero-actions">
             {user ? (
-              <Link className="button primary" href="/rooms/new">
-                새 방 만들기
+              <Link className="button primary" href="/rooms">
+                경기방 관리
               </Link>
             ) : (
               <>

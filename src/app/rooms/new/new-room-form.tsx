@@ -43,12 +43,50 @@ export function NewRoomForm() {
           </select>
         </label>
         <label>
+          대회 구조
+          <select name="tournamentMode" defaultValue="round_robin">
+            <option value="round_robin">전체 풀리그</option>
+            <option value="groups_knockout">조별 리그 + 본선</option>
+          </select>
+        </label>
+        <label>
           결과 확정
           <select name="resultPolicy" defaultValue="confirm">
             <option value="confirm">상대 확인 필요</option>
             <option value="latest">참가자 최신값</option>
             <option value="admin">관리자만 확정</option>
           </select>
+        </label>
+        <label>
+          목표 점수
+          <input name="targetPoints" type="number" min={1} defaultValue={11} />
+        </label>
+        <label>
+          승리 점수 차
+          <input name="winBy" type="number" min={1} defaultValue={2} />
+        </label>
+        <label>
+          최대 세트 수
+          <input
+            name="bestOfSets"
+            type="number"
+            min={1}
+            step={2}
+            defaultValue={3}
+          />
+        </label>
+        <label>
+          조 수
+          <input name="groupCount" type="number" min={1} defaultValue={2} />
+        </label>
+        <label>
+          조별 본선 진출
+          <input
+            name="knockoutQualifiersPerGroup"
+            type="number"
+            min={1}
+            defaultValue={2}
+          />
         </label>
         <label>
           테이블 수

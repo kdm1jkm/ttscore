@@ -249,6 +249,26 @@ export function getRoomByCode(roomCode: string) {
   return getOne<RoomRow>("SELECT * FROM rooms WHERE code = ?", roomCode);
 }
 
+export function listRoomsForUser(userId: string) {
+  return getAll<RoomRow>(
+    `SELECT * FROM rooms
+     WHERE creator_user_id = ?
+     ORDER BY updated_at DESC, created_at DESC`,
+    userId,
+  ).map((room) => ({
+    code: room.code,
+    name: displayRoomName(room.name),
+    shareUrl: buildExternalUrl(`/r/${room.code}`),
+    publicShareUrl: buildExternalUrl(`/r/${room.code}/public`),
+    tournamentMode: room.tournament_mode,
+    phase: room.phase,
+    status: room.status,
+    isCompleted: Boolean(room.is_completed),
+    updatedAt: room.updated_at,
+    createdAt: room.created_at,
+  }));
+}
+
 export async function getViewerMember(room: RoomRow) {
   const user = await getCurrentUser();
 
@@ -566,10 +586,21 @@ export async function generateSchedule(room: RoomRow) {
 
   const groupAssignments =
     room.tournament_mode === "groups_knockout"
-      ? generateGroups(
-          members.map((member) => member.id),
-          room.group_count,
-        )
+      ? [
+          ...members
+            .filter((member) => member.group_label)
+            .map((member) => ({
+              memberId: member.id,
+              groupLabel: member.group_label as string,
+              seed: member.group_seed ?? 1,
+            })),
+          ...generateGroups(
+            members
+              .filter((member) => !member.group_label)
+              .map((member) => member.id),
+            room.group_count,
+          ),
+        ]
       : [];
   const generated =
     room.tournament_mode === "groups_knockout"

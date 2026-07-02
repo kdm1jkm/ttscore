@@ -52,7 +52,7 @@ export async function signupAction(
     .run(userId, email, displayName, passwordHash, nowIso());
 
   await createSession(userId);
-  redirect("/rooms/new");
+  redirect("/rooms");
 }
 
 export async function loginAction(
@@ -67,7 +67,7 @@ export async function loginAction(
   }
 
   await createSession(user.id);
-  redirect("/rooms/new");
+  redirect("/rooms");
 }
 
 export async function logoutAction() {

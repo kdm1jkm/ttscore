@@ -4,12 +4,17 @@ import { useEffect, useMemo, useState } from "react";
 import { io } from "socket.io-client";
 import {
   approveMemberAction,
+  assignMemberGroupAction,
   assignNextTablesAction,
+  completeRoomAction,
   confirmResultAction,
+  correctResultAction,
+  createKnockoutBracketAction,
   generateScheduleAction,
   joinRoomAction,
   type RoomFormState,
   submitResultAction,
+  updateMemberAction,
   updateSettingsAction,
 } from "@/app/actions/rooms";
 import type { RoomSnapshot } from "@/server/rooms";
@@ -57,16 +62,38 @@ export function RoomClient({ initialSnapshot }: Props) {
         <div>
           <p className="eyebrow">경기방</p>
           <h1>{snapshot.room.name}</h1>
-          <p className="share-url">{snapshot.room.shareUrl}</p>
+          <div className="share-stack">
+            <p className="share-url">참가: {snapshot.room.shareUrl}</p>
+            <p className="share-url">
+              공개 결과: {snapshot.room.publicShareUrl}
+            </p>
+          </div>
         </div>
         <div className="room-status">
+          <span>{phaseLabel(snapshot.room.phase)}</span>
+          <span>
+            {snapshot.room.tournamentMode === "groups_knockout"
+              ? "조별 + 본선"
+              : "풀리그"}
+          </span>
           <span>{snapshot.room.matchFormat}</span>
           <span>{policyLabel(snapshot.room.resultPolicy)}</span>
+          <span>
+            {snapshot.room.scoringRule.targetPoints}점 ·{" "}
+            {snapshot.room.scoringRule.winBy}점 차 · best of{" "}
+            {snapshot.room.scoringRule.bestOfSets}
+          </span>
           <span>{snapshot.room.tableNumbers.length} tables</span>
         </div>
       </header>
 
-      {!snapshot.viewer.memberId ? (
+      {snapshot.room.isCompleted ? (
+        <section className="notice-band">
+          종료된 경기방입니다. 결과는 보존됩니다.
+        </section>
+      ) : null}
+
+      {!snapshot.viewer.memberId && !snapshot.room.isCompleted ? (
         <form
           action={async (formData) => {
             const result = await joinRoomAction(joinState, formData);
@@ -99,6 +126,19 @@ export function RoomClient({ initialSnapshot }: Props) {
           관리자 승인을 기다리고 있습니다.
         </section>
       ) : null}
+
+      <nav className="operation-tabs" aria-label="운영 섹션">
+        <a href="#participants">참가자</a>
+        <a href="#matches">경기</a>
+        <a href="#standings">순위</a>
+        {snapshot.room.tournamentMode === "groups_knockout" ? (
+          <>
+            <a href="#groups">조별</a>
+            <a href="#bracket">본선</a>
+          </>
+        ) : null}
+        {snapshot.viewer.isOwner ? <a href="#settings">설정</a> : null}
+      </nav>
 
       <section className="dashboard-grid">
         <div className="board-panel focus-panel">
@@ -153,8 +193,81 @@ export function RoomClient({ initialSnapshot }: Props) {
         </div>
       </section>
 
+      {snapshot.room.tournamentMode === "groups_knockout" ? (
+        <section className="v1-grid">
+          <div className="board-panel" id="groups">
+            <div className="panel-title-row">
+              <h2>조별 리그</h2>
+              <span>{snapshot.groups.length} groups</span>
+            </div>
+            {snapshot.groups.length > 0 ? (
+              <div className="group-grid">
+                {snapshot.groups.map((group) => (
+                  <article className="mini-panel" key={group.label}>
+                    <h3>{group.label}조</h3>
+                    <ul className="compact-list">
+                      {group.members.map((member) => (
+                        <li key={member.id}>
+                          <span>{member.displayName}</span>
+                          <strong>
+                            {member.status === "approved" ? "승인" : "대기"}
+                          </strong>
+                        </li>
+                      ))}
+                    </ul>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>선수</th>
+                          <th>승</th>
+                          <th>세트</th>
+                          <th>점수</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {group.standings.map((standing) => (
+                          <tr key={standing.memberId}>
+                            <td>
+                              {membersById.get(standing.memberId)?.displayName}
+                            </td>
+                            <td>{standing.wins}</td>
+                            <td>{standing.setDiff}</td>
+                            <td>{standing.pointDiff}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="muted">대진 생성 후 조별 현황이 표시됩니다.</p>
+            )}
+          </div>
+          <div className="board-panel" id="bracket">
+            <div className="panel-title-row">
+              <h2>본선</h2>
+              <span>{snapshot.bracket.matches.length} matches</span>
+            </div>
+            {snapshot.bracket.seeds.length > 0 ? (
+              <ol className="seed-list">
+                {snapshot.bracket.seeds.map((seed) => (
+                  <li key={seed.seedIndex}>
+                    <strong>#{seed.seedIndex}</strong>
+                    <span>{seed.displayName ?? "미정"}</span>
+                    <em>{seed.sourceLabel}</em>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="muted">조별 리그 완료 후 본선을 생성하세요.</p>
+            )}
+          </div>
+        </section>
+      ) : null}
+
       <section className="content-grid">
-        <div className="board-panel standings-panel">
+        <div className="board-panel standings-panel" id="standings">
           <div className="panel-title-row">
             <h2>순위</h2>
             <span>승 · 세트 · 점수</span>
@@ -196,7 +309,7 @@ export function RoomClient({ initialSnapshot }: Props) {
         ) : null}
       </section>
 
-      <section className="match-section">
+      <section className="match-section" id="matches">
         <div className="panel-title-row">
           <h2>경기 목록</h2>
           <span>{snapshot.matches.length} matches</span>
@@ -205,7 +318,13 @@ export function RoomClient({ initialSnapshot }: Props) {
           {snapshot.matches.map((match) => (
             <article className="match-card" key={match.id}>
               <div className="match-meta">
-                <span>R{match.round_index}</span>
+                <span>
+                  {match.stage === "knockout"
+                    ? `본선 R${match.bracket_round}`
+                    : match.group_label
+                      ? `${match.group_label}조 R${match.round_index}`
+                      : `R${match.round_index}`}
+                </span>
                 <span>{statusLabel(match.status)}</span>
                 {match.table_number ? (
                   <span>{match.table_number}번 테이블</span>
@@ -233,6 +352,19 @@ export function RoomClient({ initialSnapshot }: Props) {
                   </label>
                   <button className="button ghost small" type="submit">
                     결과 제출
+                  </button>
+                </form>
+              ) : null}
+              {snapshot.viewer.isOwner && isFinalMatch(match.status) ? (
+                <form action={correctResultAction} className="result-form">
+                  <input type="hidden" name="roomCode" value={roomCode} />
+                  <input type="hidden" name="matchId" value={match.id} />
+                  <label>
+                    결과 정정
+                    <textarea name="sets" placeholder={"11-7\n11-8"} />
+                  </label>
+                  <button className="button ghost small" type="submit">
+                    정정 저장
                   </button>
                 </form>
               ) : null}
@@ -284,7 +416,7 @@ function AdminPanel({
   roomCode: string;
 }) {
   return (
-    <div className="board-panel admin-panel">
+    <div className="board-panel admin-panel" id="settings">
       <div className="panel-title-row">
         <h2>관리</h2>
         <span>설정과 진행</span>
@@ -308,12 +440,68 @@ function AdminPanel({
           </select>
         </label>
         <label>
+          대회 구조
+          <select
+            name="tournamentMode"
+            defaultValue={snapshot.room.tournamentMode}
+          >
+            <option value="round_robin">전체 풀리그</option>
+            <option value="groups_knockout">조별 리그 + 본선</option>
+          </select>
+        </label>
+        <label>
           결과 확정
           <select name="resultPolicy" defaultValue={snapshot.room.resultPolicy}>
             <option value="confirm">상대 확인 필요</option>
             <option value="latest">참가자 최신값</option>
             <option value="admin">관리자만 확정</option>
           </select>
+        </label>
+        <label>
+          목표 점수
+          <input
+            name="targetPoints"
+            type="number"
+            min={1}
+            defaultValue={snapshot.room.scoringRule.targetPoints}
+          />
+        </label>
+        <label>
+          승리 점수 차
+          <input
+            name="winBy"
+            type="number"
+            min={1}
+            defaultValue={snapshot.room.scoringRule.winBy}
+          />
+        </label>
+        <label>
+          최대 세트 수
+          <input
+            name="bestOfSets"
+            type="number"
+            min={1}
+            step={2}
+            defaultValue={snapshot.room.scoringRule.bestOfSets}
+          />
+        </label>
+        <label>
+          조 수
+          <input
+            name="groupCount"
+            type="number"
+            min={1}
+            defaultValue={snapshot.room.groupCount}
+          />
+        </label>
+        <label>
+          조별 본선 진출
+          <input
+            name="knockoutQualifiersPerGroup"
+            type="number"
+            min={1}
+            defaultValue={snapshot.room.knockoutQualifiersPerGroup}
+          />
         </label>
         <label>
           테이블 번호
@@ -349,12 +537,61 @@ function AdminPanel({
             대진 생성
           </button>
         </form>
+        {snapshot.room.tournamentMode === "groups_knockout" ? (
+          <form action={createKnockoutBracketAction}>
+            <input type="hidden" name="roomCode" value={roomCode} />
+            <button className="button ghost small" type="submit">
+              본선 생성
+            </button>
+          </form>
+        ) : null}
         <form action={assignNextTablesAction}>
           <input type="hidden" name="roomCode" value={roomCode} />
           <button className="button ghost small" type="submit">
             다음 경기 배정
           </button>
         </form>
+        <form action={completeRoomAction}>
+          <input type="hidden" name="roomCode" value={roomCode} />
+          <button className="button ghost small" type="submit">
+            대회 종료
+          </button>
+        </form>
+      </div>
+      <div className="pending-list" id="participants">
+        <p className="eyebrow">참가자 관리</p>
+        {snapshot.members.map((member) => (
+          <form action={updateMemberAction} key={member.id}>
+            <input type="hidden" name="roomCode" value={roomCode} />
+            <input type="hidden" name="memberId" value={member.id} />
+            <input
+              name="displayName"
+              defaultValue={member.displayName}
+              aria-label={`${member.displayName} 이름`}
+            />
+            <button className="button ghost small" type="submit">
+              이름 저장
+            </button>
+          </form>
+        ))}
+        {snapshot.room.tournamentMode === "groups_knockout"
+          ? snapshot.members.map((member) => (
+              <form action={assignMemberGroupAction} key={`${member.id}-group`}>
+                <input type="hidden" name="roomCode" value={roomCode} />
+                <input type="hidden" name="memberId" value={member.id} />
+                <span>{member.displayName}</span>
+                <input
+                  name="groupLabel"
+                  defaultValue={member.groupLabel ?? ""}
+                  placeholder="A"
+                  aria-label={`${member.displayName} 조`}
+                />
+                <button className="button ghost small" type="submit">
+                  조 저장
+                </button>
+              </form>
+            ))
+          : null}
       </div>
       {pendingMembers.length > 0 ? (
         <div className="pending-list">
@@ -379,7 +616,11 @@ function canSubmit(
   snapshot: RoomSnapshot,
   match: RoomSnapshot["matches"][number],
 ) {
-  if (match.status === "completed" || !snapshot.viewer.memberId) {
+  if (
+    snapshot.room.isCompleted ||
+    isFinalMatch(match.status) ||
+    !snapshot.viewer.memberId
+  ) {
     return false;
   }
 
@@ -399,7 +640,31 @@ function statusLabel(status: string) {
     return "진행 중";
   }
 
+  if (status === "corrected") {
+    return "정정";
+  }
+
   return "완료";
+}
+
+function isFinalMatch(status: string) {
+  return status === "completed" || status === "corrected";
+}
+
+function phaseLabel(phase: string) {
+  if (phase === "knockout") {
+    return "본선";
+  }
+
+  if (phase === "league") {
+    return "리그";
+  }
+
+  if (phase === "completed") {
+    return "종료";
+  }
+
+  return "준비";
 }
 
 function policyLabel(policy: string) {

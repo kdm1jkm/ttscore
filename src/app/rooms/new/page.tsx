@@ -18,6 +18,9 @@ export default async function NewRoomPage() {
           TTScore
         </Link>
         <div className="topbar-actions">
+          <Link className="button ghost small" href="/rooms">
+            방 목록
+          </Link>
           <span>{user.display_name}</span>
           <form action={logoutAction}>
             <button className="button ghost small" type="submit">
