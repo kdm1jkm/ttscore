@@ -6,66 +6,49 @@ export default async function Home() {
   const user = await getCurrentUser();
 
   return (
-    <main className="home-shell">
-      <section className="home-hero">
-        <div className="score-mark" aria-hidden="true">
-          <div className="score-flap">
-            <span>11</span>
-            <small>HOME</small>
-          </div>
-          <div className="score-net" />
-          <div className="score-flap away">
-            <span>07</span>
-            <small>AWAY</small>
-          </div>
-        </div>
+    <main className="home-shell compact-home">
+      <nav className="home-nav" aria-label="메인">
+        <Link href="/" className="brand">
+          TTScore
+        </Link>
+        {user ? (
+          <form action={logoutAction}>
+            <button className="button ghost small" type="submit">
+              로그아웃
+            </button>
+          </form>
+        ) : (
+          <Link className="button ghost small" href="/signup">
+            관리자 가입
+          </Link>
+        )}
+      </nav>
+      <section className="home-compact-hero">
         <div className="hero-copy">
           <p className="eyebrow">TTScore</p>
-          <h1>경기 흐름이 끊기지 않는 탁구 스코어 데스크</h1>
-          <p>
-            링크 하나로 참가자를 모으고, 결과 입력과 순위 계산, 다음 경기와
-            테이블 배정을 한 화면에서 정리합니다.
-          </p>
+          <h1>탁구 경기방을 만들고 결과를 바로 공유하세요</h1>
+          <p>참가, 기록, 순위, 다음 경기 배정을 한 방에서 정리합니다.</p>
           <div className="hero-actions">
             {user ? (
-              <>
-                <Link className="button primary" href="/rooms/new">
-                  새 방 만들기
-                </Link>
-                <form action={logoutAction}>
-                  <button className="button ghost" type="submit">
-                    로그아웃
-                  </button>
-                </form>
-              </>
+              <Link className="button primary" href="/rooms/new">
+                새 방 만들기
+              </Link>
             ) : (
               <>
                 <Link className="button primary" href="/login">
                   로그인
                 </Link>
-                <Link className="button ghost" href="/signup">
-                  관리자 가입
-                </Link>
+                <span className="home-note">
+                  방 생성은 관리자 계정이 필요합니다.
+                </span>
               </>
             )}
           </div>
         </div>
-      </section>
-      <section className="feature-strip" aria-label="핵심 기능">
-        <div>
-          <span className="feature-code">JOIN</span>
-          <strong>링크로 입장</strong>
-          <span>이름만 적고 바로 참가</span>
-        </div>
-        <div>
-          <span className="feature-code">LIVE</span>
-          <strong>현황 동기화</strong>
-          <span>결과 제출 즉시 전체 반영</span>
-        </div>
-        <div>
-          <span className="feature-code">NEXT</span>
-          <strong>다음 경기 배정</strong>
-          <span>비는 테이블에 자동 연결</span>
+        <div className="mini-score" aria-hidden="true">
+          <span>11</span>
+          <i />
+          <span>07</span>
         </div>
       </section>
     </main>

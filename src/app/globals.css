@@ -128,6 +128,72 @@ th {
   padding: 28px 0;
 }
 
+.compact-home {
+  display: grid;
+  min-height: 100vh;
+  grid-template-rows: auto 1fr;
+  padding: 22px 0;
+}
+
+.home-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid rgba(38, 53, 47, 0.14);
+  padding-bottom: 18px;
+}
+
+.home-compact-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 300px);
+  align-items: center;
+  gap: 42px;
+}
+
+.home-note {
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.mini-score {
+  display: grid;
+  grid-template-columns: 1fr 8px 1fr;
+  align-items: stretch;
+  min-height: 180px;
+  border: 10px solid var(--line-strong);
+  border-radius: 8px;
+  background:
+    radial-gradient(circle at 78% 24%, var(--chalk) 0 5px, transparent 6px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px),
+    var(--table);
+  background-size:
+    auto,
+    24px 24px,
+    auto;
+  box-shadow: 0 22px 48px rgba(17, 28, 24, 0.16);
+  color: #fff7ef;
+}
+
+.mini-score span {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: clamp(54px, 8vw, 92px);
+  font-weight: 950;
+  line-height: 1;
+}
+
+.mini-score i {
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(248, 251, 242, 0.75) 0 3px,
+      rgba(248, 251, 242, 0.18) 3px 8px
+    ), rgba(17, 28, 24, 0.7);
+}
+
 .home-hero {
   display: grid;
   min-height: min(680px, calc(100vh - 84px));
@@ -255,6 +321,21 @@ th {
   font-size: 18px;
   line-height: 1.7;
   word-break: keep-all;
+}
+
+.compact-home .hero-copy {
+  max-width: 720px;
+}
+
+.compact-home .hero-copy h1 {
+  max-width: 680px;
+  font-size: clamp(38px, 6vw, 72px);
+  line-height: 1;
+}
+
+.compact-home .hero-copy > p {
+  max-width: 520px;
+  font-size: 17px;
 }
 
 .eyebrow {
@@ -652,6 +733,7 @@ th {
 
 @media (max-width: 860px) {
   .home-hero,
+  .home-compact-hero,
   .feature-strip,
   .dashboard-grid,
   .content-grid,
@@ -661,6 +743,10 @@ th {
 
   .score-mark {
     max-width: 360px;
+  }
+
+  .mini-score {
+    width: min(100%, 340px);
   }
 
   .room-header {
@@ -696,6 +782,14 @@ th {
   .score-mark {
     border-width: 10px;
     grid-template-columns: 1fr 7px 1fr;
+  }
+
+  .compact-home {
+    min-height: auto;
+  }
+
+  .compact-home .hero-copy h1 {
+    font-size: clamp(34px, 12vw, 48px);
   }
 
   .score-flap {
