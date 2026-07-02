@@ -1,0 +1,48 @@
+import { randomBytes, randomUUID } from "node:crypto";
+
+export function createUuidV7Bytes(date = new Date()) {
+  const bytes = randomBytes(16);
+  const timestamp = BigInt(date.getTime());
+
+  bytes[0] = Number((timestamp >> 40n) & 0xffn);
+  bytes[1] = Number((timestamp >> 32n) & 0xffn);
+  bytes[2] = Number((timestamp >> 24n) & 0xffn);
+  bytes[3] = Number((timestamp >> 16n) & 0xffn);
+  bytes[4] = Number((timestamp >> 8n) & 0xffn);
+  bytes[5] = Number(timestamp & 0xffn);
+  bytes[6] = (bytes[6] & 0x0f) | 0x70;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+  return bytes;
+}
+
+export function uuidBytesToBase64Url(bytes: Uint8Array) {
+  return Buffer.from(bytes)
+    .toString("base64")
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/, "");
+}
+
+export function base64UrlToUuidBytes(value: string) {
+  const normalized = value.replaceAll("-", "+").replaceAll("_", "/");
+  const padded = normalized.padEnd(
+    normalized.length + ((4 - (normalized.length % 4)) % 4),
+    "=",
+  );
+  const bytes = Buffer.from(padded, "base64");
+
+  if (bytes.length !== 16) {
+    throw new Error("Room code must decode to 16 UUID bytes.");
+  }
+
+  return bytes;
+}
+
+export function createRoomCode() {
+  return uuidBytesToBase64Url(createUuidV7Bytes());
+}
+
+export function createOpaqueId() {
+  return randomUUID();
+}
