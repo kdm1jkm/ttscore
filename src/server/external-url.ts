@@ -12,11 +12,21 @@ export function buildExternalUrl(path: string) {
 }
 
 export function normalizeExternalUrlPrefix(value: string) {
-  const trimmed = value.trim();
+  const trimmed = value.trim().replace(/\/+$/, "");
 
   if (!trimmed) {
     return "";
   }
 
-  return trimmed.replace(/\/+$/, "");
+  try {
+    const url = new URL(trimmed);
+
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      return "";
+    }
+
+    return `${url.origin}${url.pathname}`.replace(/\/+$/, "");
+  } catch {
+    return "";
+  }
 }
