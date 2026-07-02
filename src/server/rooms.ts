@@ -3,6 +3,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { getCurrentUser, hashPassword, verifyPassword } from "./auth";
 import { getAll, getDb, getOne, nowIso } from "./db";
+import { buildExternalUrl } from "./external-url";
 import { base64UrlToUuidBytes, createOpaqueId, createRoomCode } from "./ids";
 import {
   calculateStandings,
@@ -76,6 +77,7 @@ export type RoomSnapshot = {
   room: {
     code: string;
     name: string;
+    shareUrl: string;
     maxPlayers: number | null;
     allowGuests: boolean;
     autoApprove: boolean;
@@ -793,6 +795,7 @@ export async function loadRoomSnapshot(roomCode: string) {
     room: {
       code: room.code,
       name: displayRoomName(room.name),
+      shareUrl: buildExternalUrl(`/r/${room.code}`),
       maxPlayers: room.max_players,
       allowGuests: Boolean(room.allow_guests),
       autoApprove: Boolean(room.auto_approve),

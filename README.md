@@ -21,6 +21,17 @@ pnpm dev
 기본 주소는 <http://localhost:3000> 입니다. `pnpm dev`와 `pnpm start`는
 `server.ts` custom server를 실행하므로 Socket.IO가 같은 포트에서 동작합니다.
 
+## Environment
+
+```bash
+TTSCORE_EXTERNAL_URL=https://ttscore.example.com
+TTSCORE_DB_PATH=.data/ttscore.sqlite
+```
+
+`TTSCORE_EXTERNAL_URL`은 방 공유 주소처럼 앱 내부에서 외부 접속용 URL을
+만들 때 쓰는 prefix입니다. 배포 환경에서는 실제 공개 도메인으로 지정하세요.
+값이 없으면 공유 주소는 `/r/{roomCode}` 상대경로로 표시됩니다.
+
 ## Scripts
 
 ```bash
