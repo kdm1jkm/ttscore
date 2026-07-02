@@ -1457,7 +1457,7 @@ export async function loadRoomSnapshot(roomCode: string) {
               match.player_b_member_id === member.id),
         ) ?? null);
 
-  return {
+  const snapshot = {
     room: {
       code: room.code,
       name: displayRoomName(room.name),
@@ -1507,6 +1507,8 @@ export async function loadRoomSnapshot(roomCode: string) {
     nextForViewer,
     assignable,
   } satisfies RoomSnapshot;
+
+  return JSON.parse(JSON.stringify(snapshot)) as RoomSnapshot;
 }
 
 export async function loadPublicRoomSnapshot(roomCode: string) {
