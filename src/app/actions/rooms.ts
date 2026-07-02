@@ -6,8 +6,12 @@ import { getCurrentUser } from "@/server/auth";
 import { broadcastRoom } from "@/server/realtime";
 import {
   approveMember,
+  assignMemberGroup,
   assignNextTables,
+  completeRoom,
   confirmResult,
+  correctResult,
+  createKnockoutBracket,
   createRoom,
   generateSchedule,
   getRoomByCode,
@@ -15,9 +19,16 @@ import {
   loadRoomSnapshot,
   parseSetScores,
   submitResult,
+  updateMember,
   updateRoomSettings,
 } from "@/server/rooms";
-import type { MatchFormat, ResultPolicy } from "@/server/tournament";
+import {
+  type MatchFormat,
+  type ResultPolicy,
+  type ScoringRule,
+  scoringRuleForFormat,
+  type TournamentMode,
+} from "@/server/tournament";
 
 export type RoomFormState = {
   message: string;
@@ -46,6 +57,40 @@ function readTableNumbers(formData: FormData) {
   );
 }
 
+function readPositiveInt(formData: FormData, name: string, fallback: number) {
+  const value = Number.parseInt(String(formData.get(name) ?? ""), 10);
+  return Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+function readMatchFormat(formData: FormData) {
+  const value = String(formData.get("matchFormat") ?? "FT2");
+  return value === "FT3" ? "FT3" : "FT2";
+}
+
+function readTournamentMode(formData: FormData): TournamentMode {
+  return formData.get("tournamentMode") === "groups_knockout"
+    ? "groups_knockout"
+    : "round_robin";
+}
+
+function readScoringRule(
+  formData: FormData,
+  matchFormat: MatchFormat,
+): ScoringRule {
+  const preset = scoringRuleForFormat(matchFormat);
+  const bestOfSets = readPositiveInt(formData, "bestOfSets", preset.bestOfSets);
+
+  return {
+    targetPoints: readPositiveInt(
+      formData,
+      "targetPoints",
+      preset.targetPoints,
+    ),
+    winBy: readPositiveInt(formData, "winBy", preset.winBy),
+    bestOfSets: bestOfSets % 2 === 1 ? bestOfSets : preset.bestOfSets,
+  };
+}
+
 async function refreshRoom(roomCode: string) {
   const snapshot = await loadRoomSnapshot(roomCode);
 
@@ -71,6 +116,7 @@ export async function createRoomAction(
     String(formData.get("maxPlayers") ?? ""),
     10,
   );
+  const matchFormat = readMatchFormat(formData);
   const code = await createRoom({
     creatorUserId: user.id,
     creatorName: user.display_name,
@@ -79,10 +125,18 @@ export async function createRoomAction(
     maxPlayers: Number.isFinite(maxPlayersRaw) ? maxPlayersRaw : null,
     allowGuests: readBoolean(formData, "allowGuests"),
     autoApprove: readBoolean(formData, "autoApprove"),
-    matchFormat: String(formData.get("matchFormat") ?? "FT2") as MatchFormat,
+    matchFormat,
     resultPolicy: String(
       formData.get("resultPolicy") ?? "confirm",
     ) as ResultPolicy,
+    tournamentMode: readTournamentMode(formData),
+    scoringRule: readScoringRule(formData, matchFormat),
+    groupCount: readPositiveInt(formData, "groupCount", 2),
+    knockoutQualifiersPerGroup: readPositiveInt(
+      formData,
+      "knockoutQualifiersPerGroup",
+      2,
+    ),
     tableNumbers: readTableNumbers(formData),
   });
 
@@ -126,15 +180,24 @@ export async function updateSettingsAction(formData: FormData) {
     String(formData.get("maxPlayers") ?? ""),
     10,
   );
+  const matchFormat = readMatchFormat(formData);
 
   await updateRoomSettings(room, {
     maxPlayers: Number.isFinite(maxPlayersRaw) ? maxPlayersRaw : null,
     allowGuests: readBoolean(formData, "allowGuests"),
     autoApprove: readBoolean(formData, "autoApprove"),
-    matchFormat: String(formData.get("matchFormat") ?? "FT2") as MatchFormat,
+    matchFormat,
     resultPolicy: String(
       formData.get("resultPolicy") ?? "confirm",
     ) as ResultPolicy,
+    tournamentMode: readTournamentMode(formData),
+    scoringRule: readScoringRule(formData, matchFormat),
+    groupCount: readPositiveInt(formData, "groupCount", 2),
+    knockoutQualifiersPerGroup: readPositiveInt(
+      formData,
+      "knockoutQualifiersPerGroup",
+      2,
+    ),
     tableNumbers: readTableNumbers(formData),
   });
   await refreshRoom(roomCode);
@@ -152,6 +215,36 @@ export async function approveMemberAction(formData: FormData) {
   await refreshRoom(roomCode);
 }
 
+export async function updateMemberAction(formData: FormData) {
+  const roomCode = String(formData.get("roomCode") ?? "");
+  const room = getRoomByCode(roomCode);
+
+  if (!room) {
+    throw new Error("방을 찾을 수 없습니다.");
+  }
+
+  await updateMember(room, {
+    memberId: String(formData.get("memberId") ?? ""),
+    displayName: String(formData.get("displayName") ?? ""),
+  });
+  await refreshRoom(roomCode);
+}
+
+export async function assignMemberGroupAction(formData: FormData) {
+  const roomCode = String(formData.get("roomCode") ?? "");
+  const room = getRoomByCode(roomCode);
+
+  if (!room) {
+    throw new Error("방을 찾을 수 없습니다.");
+  }
+
+  await assignMemberGroup(room, {
+    memberId: String(formData.get("memberId") ?? ""),
+    groupLabel: String(formData.get("groupLabel") ?? ""),
+  });
+  await refreshRoom(roomCode);
+}
+
 export async function generateScheduleAction(formData: FormData) {
   const roomCode = String(formData.get("roomCode") ?? "");
   const room = getRoomByCode(roomCode);
@@ -161,6 +254,18 @@ export async function generateScheduleAction(formData: FormData) {
   }
 
   await generateSchedule(room);
+  await refreshRoom(roomCode);
+}
+
+export async function createKnockoutBracketAction(formData: FormData) {
+  const roomCode = String(formData.get("roomCode") ?? "");
+  const room = getRoomByCode(roomCode);
+
+  if (!room) {
+    throw new Error("방을 찾을 수 없습니다.");
+  }
+
+  await createKnockoutBracket(room);
   await refreshRoom(roomCode);
 }
 
@@ -191,6 +296,21 @@ export async function confirmResultAction(formData: FormData) {
   await refreshRoom(roomCode);
 }
 
+export async function correctResultAction(formData: FormData) {
+  const roomCode = String(formData.get("roomCode") ?? "");
+  const room = getRoomByCode(roomCode);
+
+  if (!room) {
+    throw new Error("방을 찾을 수 없습니다.");
+  }
+
+  await correctResult(room, {
+    matchId: String(formData.get("matchId") ?? ""),
+    sets: parseSetScores(String(formData.get("sets") ?? "")),
+  });
+  await refreshRoom(roomCode);
+}
+
 export async function assignNextTablesAction(formData: FormData) {
   const roomCode = String(formData.get("roomCode") ?? "");
   const room = getRoomByCode(roomCode);
@@ -200,5 +320,17 @@ export async function assignNextTablesAction(formData: FormData) {
   }
 
   await assignNextTables(room);
+  await refreshRoom(roomCode);
+}
+
+export async function completeRoomAction(formData: FormData) {
+  const roomCode = String(formData.get("roomCode") ?? "");
+  const room = getRoomByCode(roomCode);
+
+  if (!room) {
+    throw new Error("방을 찾을 수 없습니다.");
+  }
+
+  await completeRoom(room);
   await refreshRoom(roomCode);
 }
