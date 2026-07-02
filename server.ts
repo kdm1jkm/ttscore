@@ -6,6 +6,7 @@ import {
   realtimeRoomName,
   setRealtimeServer,
 } from "./src/server/realtime.ts";
+import { canJoinPrivateRealtimeRoom } from "./src/server/realtime-auth.ts";
 
 const dev =
   process.argv.includes("--dev") || process.env.NODE_ENV === "development";
@@ -32,6 +33,13 @@ io.on("connection", (socket) => {
   socket.on("room:join", (roomCode: string) => {
     if (typeof roomCode !== "string" || !roomCodePattern.test(roomCode)) {
       socket.emit("room:error", { message: "Invalid room code." });
+      return;
+    }
+
+    if (
+      !canJoinPrivateRealtimeRoom(roomCode, socket.handshake.headers.cookie)
+    ) {
+      socket.emit("room:error", { message: "Room access denied." });
       return;
     }
 

@@ -26,11 +26,13 @@ pnpm dev
 ```bash
 TTSCORE_EXTERNAL_URL=https://ttscore.example.com
 TTSCORE_DB_PATH=.data/ttscore.sqlite
+TTSCORE_TRUST_PROXY=false
 ```
 
 `TTSCORE_EXTERNAL_URL`은 방 공유 주소처럼 앱 내부에서 외부 접속용 URL을
 만들 때 쓰는 prefix입니다. 배포 환경에서는 실제 공개 도메인으로 지정하세요.
 값이 없으면 공유 주소는 `/r/{roomCode}` 상대경로로 표시됩니다.
+`TTSCORE_TRUST_PROXY=true`는 신뢰하는 reverse proxy 뒤에서만 켜세요.
 
 ## Scripts
 

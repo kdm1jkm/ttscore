@@ -18,7 +18,6 @@ import {
   getRoomByCode,
   joinRoom,
   loadPublicRoomSnapshot,
-  loadRoomSnapshot,
   parseSetScores,
   submitResult,
   updateMember,
@@ -160,11 +159,7 @@ function readScoringRule(
 }
 
 async function refreshRoom(roomCode: string) {
-  const snapshot = await loadRoomSnapshot(roomCode);
-
-  if (snapshot) {
-    broadcastRoom(roomCode, "room:update", snapshot);
-  }
+  broadcastRoom(roomCode, "room:refresh", { roomCode });
 
   const publicSnapshot = await loadPublicRoomSnapshot(roomCode);
 
@@ -269,7 +264,7 @@ export async function joinRoomAction(
   }
 
   await refreshRoom(roomCode);
-  return { message: "" };
+  redirect(`/r/${roomCode}`);
 }
 
 export async function updateSettingsAction(formData: FormData) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { io } from "socket.io-client";
 import {
@@ -26,21 +27,26 @@ type Props = {
 };
 
 export function RoomClient({ initialSnapshot }: Props) {
+  const router = useRouter();
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [joinState, joinAction] = useState(joinInitialState);
   const roomCode = snapshot.room.code;
 
   useEffect(() => {
+    setSnapshot(initialSnapshot);
+  }, [initialSnapshot]);
+
+  useEffect(() => {
     const socket = io({ path: "/socket.io" });
     socket.emit("room:join", roomCode);
-    socket.on("room:update", (next: RoomSnapshot) => {
-      setSnapshot(next);
+    socket.on("room:refresh", () => {
+      router.refresh();
     });
 
     return () => {
       socket.disconnect();
     };
-  }, [roomCode]);
+  }, [roomCode, router]);
 
   const membersById = useMemo(
     () => new Map(snapshot.members.map((member) => [member.id, member])),

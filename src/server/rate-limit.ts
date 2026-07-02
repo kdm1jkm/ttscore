@@ -31,6 +31,10 @@ export async function assertRateLimit(
 }
 
 async function requestIp() {
+  if (process.env.TTSCORE_TRUST_PROXY !== "true") {
+    return "direct";
+  }
+
   const headerStore = await headers();
   const forwardedFor = headerStore.get("x-forwarded-for");
 

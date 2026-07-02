@@ -446,6 +446,10 @@ export async function joinRoom(input: {
     return { ok: false, message: "방을 찾을 수 없습니다." };
   }
 
+  if (room.is_completed || room.phase === "completed") {
+    return { ok: false, message: "종료된 방은 더 이상 참가할 수 없습니다." };
+  }
+
   if (!room.allow_guests) {
     return { ok: false, message: "이 방은 게스트 참가를 허용하지 않습니다." };
   }
@@ -1526,21 +1530,25 @@ export async function loadPublicRoomSnapshot(roomCode: string) {
       tableNumbers: snapshot.room.tableNumbers,
       isCompleted: snapshot.room.isCompleted,
     },
-    members: snapshot.members.map((member) => ({
-      displayName: member.displayName,
-      status: member.status,
-      groupLabel: member.groupLabel,
-    })),
+    members: snapshot.members
+      .filter((member) => member.status === "approved")
+      .map((member) => ({
+        displayName: member.displayName,
+        status: member.status,
+        groupLabel: member.groupLabel,
+      })),
     matches: snapshot.matches.map(publicMatch),
     standings: snapshot.standings.map((standing) =>
       publicStanding(standing, membersById),
     ),
     groups: snapshot.groups.map((group) => ({
       label: group.label,
-      members: group.members.map((member) => ({
-        displayName: member.displayName,
-        status: member.status,
-      })),
+      members: group.members
+        .filter((member) => member.status === "approved")
+        .map((member) => ({
+          displayName: member.displayName,
+          status: member.status,
+        })),
       standings: group.standings.map((standing) =>
         publicStanding(standing, membersById),
       ),
