@@ -1,13 +1,13 @@
 import "server-only";
 
 import { mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { resolveDatabasePath } from "./database-path";
 
 let db: DatabaseSync | undefined;
 
-const databasePath =
-  process.env.TTSCORE_DB_PATH || join(process.cwd(), ".data", "ttscore.sqlite");
+const databasePath = resolveDatabasePath();
 const defaultScoringRuleJson = '{"targetPoints":11,"winBy":2,"bestOfSets":3}';
 
 export function getDb() {

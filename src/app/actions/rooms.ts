@@ -46,6 +46,7 @@ const maxTargetPoints = 99;
 const maxWinBy = 10;
 const maxBestOfSets = 9;
 const maxSetsTextLength = 200;
+const roomCodePattern = /^[A-Za-z0-9_-]{22}$/;
 
 async function checkRateLimit(
   scope: string,
@@ -229,6 +230,10 @@ export async function joinRoomAction(
     formData.get("displayName"),
     maxDisplayNameLength,
   );
+
+  if (!roomCodePattern.test(roomCode)) {
+    return { message: "방을 찾을 수 없습니다." };
+  }
 
   const ipRateLimitMessage = await checkRateLimit("room:join", {
     max: 30,

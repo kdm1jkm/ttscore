@@ -21,6 +21,11 @@ test("normalizes external URL prefix without trailing slashes", () => {
   );
 });
 
+test("ignores unsafe external URL prefixes", () => {
+  assert.equal(normalizeExternalUrlPrefix("javascript:alert(1)"), "");
+  assert.equal(normalizeExternalUrlPrefix("not a url"), "");
+});
+
 test("builds absolute external URLs when prefix is configured", () => {
   const previous = process.env.TTSCORE_EXTERNAL_URL;
   process.env.TTSCORE_EXTERNAL_URL = "https://play.example.com/ttscore/";
