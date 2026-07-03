@@ -14,6 +14,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 const initialState: RoomFormState = { message: "" };
+const selectClass =
+  "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 export function NewRoomForm() {
   const [state, action, pending] = useActionState(
@@ -50,7 +52,7 @@ export function NewRoomForm() {
             <Label>
               경기 방식
               <select
-                className="h-10 rounded-lg border border-input bg-background px-3 text-sm"
+                className={selectClass}
                 name="matchFormat"
                 defaultValue="FT2"
               >
@@ -61,7 +63,7 @@ export function NewRoomForm() {
             <Label>
               대회 구조
               <select
-                className="h-10 rounded-lg border border-input bg-background px-3 text-sm"
+                className={selectClass}
                 name="tournamentMode"
                 defaultValue="round_robin"
               >
@@ -72,7 +74,7 @@ export function NewRoomForm() {
             <Label>
               결과 확정
               <select
-                className="h-10 rounded-lg border border-input bg-background px-3 text-sm"
+                className={selectClass}
                 name="resultPolicy"
                 defaultValue="confirm"
               >
