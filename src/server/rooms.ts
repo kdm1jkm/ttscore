@@ -153,18 +153,17 @@ export type RoomSnapshot = {
   };
 };
 
-function displayRoomName(name: string) {
-  return name.trim() || defaultRoomName(new Date());
+function displayRoomName(name: string, createdAt: string) {
+  return name.trim() || defaultRoomName(new Date(createdAt));
 }
 
 function defaultRoomName(date: Date) {
-  const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   const hours = String(date.getHours()).padStart(2, "0");
   const minutes = String(date.getMinutes()).padStart(2, "0");
 
-  return `${year}-${month}-${day} ${hours}:${minutes}`;
+  return `시합: ${month}/${day} ${hours}:${minutes}`;
 }
 
 function roomIdParam(room: RoomRow) {
@@ -1432,7 +1431,7 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
   const snapshot = {
     room: {
       code: room.code,
-      name: displayRoomName(room.name),
+      name: displayRoomName(room.name, room.created_at),
       shareUrl: `${origin.replace(/\/+$/, "")}/r/${room.code}`,
       maxPlayers: room.max_players,
       allowGuests: Boolean(room.allow_guests),
