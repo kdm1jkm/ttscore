@@ -59,7 +59,7 @@ const runButtonIdle =
 const runButtonDanger =
   "border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/20";
 const optionBase =
-  "grid min-h-20 gap-1 rounded-lg border p-3 text-left transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+  "grid min-h-20 gap-1 rounded-lg border p-3 text-left transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-45";
 const optionIdle =
   "border-border bg-card text-foreground hover:border-table/60 hover:bg-table/5";
 const optionActive =
@@ -896,7 +896,6 @@ type SettingsDraft = {
   matchFormat: RoomSnapshot["room"]["matchFormat"];
   tournamentMode: RoomSnapshot["room"]["tournamentMode"];
   resultPolicy: RoomSnapshot["room"]["resultPolicy"];
-  allowGuests: boolean;
   autoApprove: boolean;
   groupCount: string;
   knockoutQualifiersPerGroup: string;
@@ -907,7 +906,6 @@ function settingsDraftFromSnapshot(snapshot: RoomSnapshot): SettingsDraft {
     matchFormat: snapshot.room.matchFormat,
     tournamentMode: snapshot.room.tournamentMode,
     resultPolicy: snapshot.room.resultPolicy,
-    allowGuests: snapshot.room.allowGuests,
     autoApprove: snapshot.room.autoApprove,
     groupCount: String(snapshot.room.groupCount),
     knockoutQualifiersPerGroup: String(
@@ -926,9 +924,7 @@ function settingsFormData(roomCode: string, draft: SettingsDraft) {
   formData.set("groupCount", draft.groupCount);
   formData.set("knockoutQualifiersPerGroup", draft.knockoutQualifiersPerGroup);
 
-  if (draft.allowGuests) {
-    formData.set("allowGuests", "on");
-  }
+  formData.set("allowGuests", "on");
 
   if (draft.autoApprove) {
     formData.set("autoApprove", "on");
@@ -952,7 +948,6 @@ function AdminPanel({
       matchFormat: snapshot.room.matchFormat,
       tournamentMode: snapshot.room.tournamentMode,
       resultPolicy: snapshot.room.resultPolicy,
-      allowGuests: snapshot.room.allowGuests,
       autoApprove: snapshot.room.autoApprove,
       groupCount: String(snapshot.room.groupCount),
       knockoutQualifiersPerGroup: String(
@@ -963,13 +958,14 @@ function AdminPanel({
     snapshot.room.matchFormat,
     snapshot.room.tournamentMode,
     snapshot.room.resultPolicy,
-    snapshot.room.allowGuests,
     snapshot.room.autoApprove,
     snapshot.room.groupCount,
     snapshot.room.knockoutQualifiersPerGroup,
   ]);
 
   const canDeleteMembers =
+    !snapshot.room.isCompleted && snapshot.matches.length === 0;
+  const canChangeMatchSetup =
     !snapshot.room.isCompleted && snapshot.matches.length === 0;
   const saveSettings = (next: Partial<SettingsDraft>) => {
     const merged = { ...draft, ...next };
@@ -991,6 +987,11 @@ function AdminPanel({
         <div className="grid gap-4">
           <div className="grid gap-3 border-t border-border pt-3">
             <Eyebrow>경기 방식</Eyebrow>
+            {!canChangeMatchSetup ? (
+              <p className="m-0 text-sm font-bold text-muted-foreground">
+                대진 생성 후에는 경기 방식을 변경할 수 없습니다.
+              </p>
+            ) : null}
             <div className="grid grid-cols-3 gap-2 max-[620px]:grid-cols-1">
               {matchFormatOptions.map((option) => (
                 <button
@@ -999,6 +1000,7 @@ function AdminPanel({
                       ? optionActive
                       : optionIdle
                   }`}
+                  disabled={!canChangeMatchSetup}
                   key={option.value}
                   onClick={() => saveSettings({ matchFormat: option.value })}
                   type="button"
@@ -1024,6 +1026,7 @@ function AdminPanel({
                       ? optionActive
                       : optionIdle
                   }`}
+                  disabled={!canChangeMatchSetup}
                   key={option.value}
                   onClick={() => saveSettings({ tournamentMode: option.value })}
                   type="button"
@@ -1050,7 +1053,10 @@ function AdminPanel({
                       type="number"
                       min={1}
                       value={draft.groupCount}
-                      onBlur={() => saveSettings({})}
+                      disabled={!canChangeMatchSetup}
+                      onBlur={() =>
+                        canChangeMatchSetup ? saveSettings({}) : undefined
+                      }
                       onChange={(event) =>
                         setDraft((current) => ({
                           ...current,
@@ -1065,7 +1071,10 @@ function AdminPanel({
                       type="number"
                       min={1}
                       value={draft.knockoutQualifiersPerGroup}
-                      onBlur={() => saveSettings({})}
+                      disabled={!canChangeMatchSetup}
+                      onBlur={() =>
+                        canChangeMatchSetup ? saveSettings({}) : undefined
+                      }
                       onChange={(event) =>
                         setDraft((current) => ({
                           ...current,
@@ -1106,26 +1115,6 @@ function AdminPanel({
               ))}
             </div>
             <div className="grid grid-cols-2 gap-2 max-[620px]:grid-cols-1">
-              <button
-                className={`${optionBase} ${
-                  draft.allowGuests ? optionActive : optionIdle
-                }`}
-                onClick={() =>
-                  saveSettings({ allowGuests: !draft.allowGuests })
-                }
-                type="button"
-              >
-                <strong>게스트 참가</strong>
-                <span
-                  className={
-                    draft.allowGuests
-                      ? "text-xs font-bold text-primary-foreground/75"
-                      : "text-xs font-bold text-muted-foreground"
-                  }
-                >
-                  {draft.allowGuests ? "허용 중" : "차단 중"}
-                </span>
-              </button>
               <button
                 className={`${optionBase} ${
                   draft.autoApprove ? optionActive : optionIdle

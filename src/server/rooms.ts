@@ -457,6 +457,25 @@ export async function updateRoomSettings(
   await assertOwner(room);
   assertRoomIsOpen(room);
 
+  const matchCount = getOne<{ count: number }>(
+    "SELECT COUNT(*) AS count FROM matches WHERE room_id = ?",
+    roomIdParam(room),
+  )?.count;
+  const canChangeMatchSetup = !matchCount;
+  const matchFormat = canChangeMatchSetup
+    ? input.matchFormat
+    : room.match_format;
+  const tournamentMode = canChangeMatchSetup
+    ? input.tournamentMode
+    : room.tournament_mode;
+  const scoringRuleJson = canChangeMatchSetup
+    ? JSON.stringify(input.scoringRule)
+    : room.scoring_rule_json;
+  const groupCount = canChangeMatchSetup ? input.groupCount : room.group_count;
+  const knockoutQualifiersPerGroup = canChangeMatchSetup
+    ? input.knockoutQualifiersPerGroup
+    : room.knockout_qualifiers_per_group;
+
   getDb()
     .prepare(
       `UPDATE rooms
@@ -469,12 +488,12 @@ export async function updateRoomSettings(
       input.maxPlayers,
       input.allowGuests ? 1 : 0,
       input.autoApprove ? 1 : 0,
-      input.matchFormat,
+      matchFormat,
       input.resultPolicy,
-      input.tournamentMode,
-      JSON.stringify(input.scoringRule),
-      input.groupCount,
-      input.knockoutQualifiersPerGroup,
+      tournamentMode,
+      scoringRuleJson,
+      groupCount,
+      knockoutQualifiersPerGroup,
       nowIso(),
       room.code,
     );
