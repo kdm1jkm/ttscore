@@ -1171,75 +1171,102 @@ function ResultEntrySection({
         meta={`${matches.length} matches`}
       />
       <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
-        {matches.map((match) => (
-          <Panel className="border-t-4 border-rubber" key={match.id}>
-            <PanelBody className="grid gap-3">
-              <div className="flex flex-wrap gap-2">
-                <StatusBadge>
-                  {match.group_label
-                    ? `${match.group_label}조 R${match.round_index}`
-                    : match.stage === "knockout"
-                      ? `본선 R${match.bracket_round}`
-                      : `R${match.round_index}`}
-                </StatusBadge>
-                <StatusBadge>{statusLabel(match.status)}</StatusBadge>
-              </div>
-              <h3 className="m-0 grid gap-1 text-lg">
-                <span>{match.player_a_name}</span>
-                <span className="font-mono text-xs font-black text-rubber">
-                  vs
-                </span>
-                <span>{match.player_b_name}</span>
-              </h3>
-              {match.sets.length > 0 ? (
-                <p className="m-0 font-mono font-black text-table">
-                  {formatSets(match.sets)}
-                </p>
-              ) : null}
-              {canSubmit(snapshot, match) ||
-              (snapshot.viewer.isOwner && isFinalMatch(match.status)) ? (
-                <Button asChild variant="outline" size="sm">
-                  <Link href={`/r/${roomCode}/m/${match.id}`}>
-                    경기 들어가기
-                  </Link>
-                </Button>
-              ) : null}
-              {match.submissions
-                .filter((submission) =>
-                  canConfirmSubmission(snapshot, match, submission),
-                )
-                .map((submission) => (
-                  <form
-                    action={confirmResultAction}
-                    className="flex items-center justify-between gap-3 border-t border-border pt-2.5"
-                    key={submission.id}
-                  >
-                    <input type="hidden" name="roomCode" value={roomCode} />
-                    <input
-                      type="hidden"
-                      name="submissionId"
-                      value={submission.id}
-                    />
-                    <span className="min-w-0 text-sm font-bold text-muted-foreground">
-                      {submission.submitter_name}:{" "}
-                      {formatSets(
-                        JSON.parse(submission.sets_json) as Array<{
-                          playerAScore: number;
-                          playerBScore: number;
-                        }>,
-                      )}
-                    </span>
-                    <Button variant="outline" size="sm" type="submit">
-                      확정
-                    </Button>
-                  </form>
-                ))}
-            </PanelBody>
-          </Panel>
-        ))}
+        {matches.map((match) => {
+          const entryTitle = resultEntryTitle(snapshot, match);
+
+          return (
+            <Panel className="border-t-4 border-rubber" key={match.id}>
+              <PanelBody className="grid gap-3">
+                <div className="flex flex-wrap gap-2">
+                  <StatusBadge>
+                    {match.group_label
+                      ? `${match.group_label}조 R${match.round_index}`
+                      : match.stage === "knockout"
+                        ? `본선 R${match.bracket_round}`
+                        : `R${match.round_index}`}
+                  </StatusBadge>
+                  <StatusBadge>{statusLabel(match.status)}</StatusBadge>
+                </div>
+                <h3 className="m-0 text-lg font-black">
+                  {entryTitle.isViewerMatch ? (
+                    <>
+                      <span className="font-mono text-xs text-rubber">vs </span>
+                      <span>{entryTitle.text}</span>
+                    </>
+                  ) : (
+                    entryTitle.text
+                  )}
+                </h3>
+                {match.sets.length > 0 ? (
+                  <p className="m-0 font-mono font-black text-table">
+                    {formatSets(match.sets)}
+                  </p>
+                ) : null}
+                {canSubmit(snapshot, match) ||
+                (snapshot.viewer.isOwner && isFinalMatch(match.status)) ? (
+                  <Button asChild variant="outline" size="sm">
+                    <Link href={`/r/${roomCode}/m/${match.id}`}>
+                      경기 들어가기
+                    </Link>
+                  </Button>
+                ) : null}
+                {match.submissions
+                  .filter((submission) =>
+                    canConfirmSubmission(snapshot, match, submission),
+                  )
+                  .map((submission) => (
+                    <form
+                      action={confirmResultAction}
+                      className="flex items-center justify-between gap-3 border-t border-border pt-2.5"
+                      key={submission.id}
+                    >
+                      <input type="hidden" name="roomCode" value={roomCode} />
+                      <input
+                        type="hidden"
+                        name="submissionId"
+                        value={submission.id}
+                      />
+                      <span className="min-w-0 text-sm font-bold text-muted-foreground">
+                        {submission.submitter_name}:{" "}
+                        {formatSets(
+                          JSON.parse(submission.sets_json) as Array<{
+                            playerAScore: number;
+                            playerBScore: number;
+                          }>,
+                        )}
+                      </span>
+                      <Button variant="outline" size="sm" type="submit">
+                        확정
+                      </Button>
+                    </form>
+                  ))}
+              </PanelBody>
+            </Panel>
+          );
+        })}
       </div>
     </section>
   );
+}
+
+function resultEntryTitle(
+  snapshot: RoomSnapshot,
+  match: RoomSnapshot["matches"][number],
+) {
+  const viewerMemberId = snapshot.viewer.memberId;
+
+  if (viewerMemberId === match.player_a_member_id) {
+    return { isViewerMatch: true, text: match.player_b_name };
+  }
+
+  if (viewerMemberId === match.player_b_member_id) {
+    return { isViewerMatch: true, text: match.player_a_name };
+  }
+
+  return {
+    isViewerMatch: false,
+    text: `${match.player_a_name} vs ${match.player_b_name}`,
+  };
 }
 
 function StandingsTable({
