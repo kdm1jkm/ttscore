@@ -1,7 +1,10 @@
 export type MatchFormat = "FT1" | "FT2" | "FT3";
 export type MatchStatus = "scheduled" | "in_progress" | "completed";
 export type ResultPolicy = "latest" | "confirm" | "admin";
-export type TournamentMode = "round_robin" | "groups_knockout";
+export type TournamentMode =
+  | "round_robin"
+  | "single_elimination"
+  | "groups_knockout";
 
 export type ScoringRule = {
   targetPoints: number;

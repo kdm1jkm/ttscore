@@ -121,8 +121,22 @@ function readMatchFormat(formData: FormData) {
 }
 
 function readTournamentMode(formData: FormData): TournamentMode {
-  return formData.get("tournamentMode") === "groups_knockout"
-    ? "groups_knockout"
+  const directMode = String(formData.get("tournamentMode") ?? "");
+
+  if (
+    directMode === "round_robin" ||
+    directMode === "single_elimination" ||
+    directMode === "groups_knockout"
+  ) {
+    return directMode;
+  }
+
+  if (formData.get("hasQualifier") === "yes") {
+    return "groups_knockout";
+  }
+
+  return formData.get("finalMode") === "single_elimination"
+    ? "single_elimination"
     : "round_robin";
 }
 
@@ -189,6 +203,8 @@ export async function createRoomAction(
   const ownerPassword = readPassword(formData, "ownerPassword");
   const maxPlayersRaw = readBoundedInt(formData, "maxPlayers", 0, 0, 512);
   const matchFormat = readMatchFormat(formData);
+  const hasQualifier = formData.get("hasQualifier") === "yes";
+  const finalMode = String(formData.get("finalMode") ?? "round_robin");
 
   if (ownerName.length < 2) {
     return { message: "내 이름을 2자 이상 입력해 주세요." };
@@ -196,6 +212,12 @@ export async function createRoomAction(
 
   if (ownerPassword.length < 4) {
     return { message: "운영 비밀번호를 4자 이상 입력해 주세요." };
+  }
+
+  if (hasQualifier && finalMode !== "single_elimination") {
+    return {
+      message: "예선이 있으면 본선 방식은 싱글 엘리미네이션을 선택해 주세요.",
+    };
   }
 
   const code = await createRoom({

@@ -104,9 +104,7 @@ export function RoomClient({ initialSnapshot }: Props) {
         <div className="flex flex-wrap gap-2">
           <StatusBadge>{phaseLabel(snapshot.room.phase)}</StatusBadge>
           <StatusBadge>
-            {snapshot.room.tournamentMode === "groups_knockout"
-              ? "조별 + 본선"
-              : "풀리그"}
+            {tournamentModeLabel(snapshot.room.tournamentMode)}
           </StatusBadge>
           <StatusBadge>{snapshot.room.matchFormat}</StatusBadge>
           <StatusBadge>{policyLabel(snapshot.room.resultPolicy)}</StatusBadge>
@@ -174,13 +172,24 @@ export function RoomClient({ initialSnapshot }: Props) {
         <StatusBadge asChild>
           <a href="#standings">순위</a>
         </StatusBadge>
-        {snapshot.room.tournamentMode === "groups_knockout" ? (
+        {snapshot.room.tournamentMode === "groups_knockout" ||
+        snapshot.room.tournamentMode === "single_elimination" ? (
           <>
+            {snapshot.room.tournamentMode === "groups_knockout" ? (
+              <StatusBadge asChild>
+                <a href="#groups">조별</a>
+              </StatusBadge>
+            ) : null}
             <StatusBadge asChild>
-              <a href="#groups">조별</a>
-            </StatusBadge>
-            <StatusBadge asChild>
-              <a href="#bracket">본선</a>
+              <a
+                href={
+                  snapshot.room.tournamentMode === "groups_knockout"
+                    ? "#bracket"
+                    : "#matches"
+                }
+              >
+                본선
+              </a>
             </StatusBadge>
           </>
         ) : null}
@@ -845,6 +854,7 @@ function AdminPanel({
               defaultValue={snapshot.room.tournamentMode}
             >
               <option value="round_robin">전체 풀리그</option>
+              <option value="single_elimination">싱글 엘리미네이션</option>
               <option value="groups_knockout">조별 리그 + 본선</option>
             </select>
           </Label>
@@ -1081,6 +1091,18 @@ function phaseLabel(phase: string) {
   }
 
   return "준비";
+}
+
+function tournamentModeLabel(mode: string) {
+  if (mode === "groups_knockout") {
+    return "조별 + 싱글 본선";
+  }
+
+  if (mode === "single_elimination") {
+    return "싱글 엘리미네이션";
+  }
+
+  return "풀리그";
 }
 
 function policyLabel(policy: string) {

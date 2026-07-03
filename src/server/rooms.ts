@@ -586,6 +586,11 @@ export async function generateSchedule(room: RoomRow) {
     throw new Error("승인된 참가자가 2명 이상 필요합니다.");
   }
 
+  if (room.tournament_mode === "single_elimination") {
+    createSingleEliminationSchedule(room, members);
+    return;
+  }
+
   const groupAssignments =
     room.tournament_mode === "groups_knockout"
       ? [
@@ -680,6 +685,77 @@ export async function generateSchedule(room: RoomRow) {
         "UPDATE rooms SET status = 'running', phase = 'league', updated_at = ? WHERE code = ?",
       )
       .run(nowIso(), room.code);
+    getDb().exec("COMMIT");
+  } catch (error) {
+    getDb().exec("ROLLBACK");
+    throw error;
+  }
+}
+
+function createSingleEliminationSchedule(room: RoomRow, members: MemberRow[]) {
+  const bracket = generateKnockoutFirstRound(
+    members.map((member) => member.id),
+  );
+
+  getDb().exec("BEGIN");
+  try {
+    getDb()
+      .prepare("DELETE FROM matches WHERE room_id = ?")
+      .run(roomIdParam(room));
+    getDb()
+      .prepare("DELETE FROM bracket_seeds WHERE room_id = ?")
+      .run(roomIdParam(room));
+
+    for (const [index, member] of members.entries()) {
+      getDb()
+        .prepare(
+          `INSERT INTO bracket_seeds (
+            id, room_id, seed_index, member_id, source_label, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          createOpaqueId(),
+          roomIdParam(room),
+          index + 1,
+          member.id,
+          `#${index + 1}`,
+          nowIso(),
+        );
+    }
+
+    for (const match of bracket.pairs) {
+      getDb()
+        .prepare(
+          `INSERT INTO matches (
+            id, room_id, round_index, sequence_index, player_a_member_id,
+            player_b_member_id, table_number, status, winner_member_id,
+            confirmed_submission_id, stage, group_label, bracket_round,
+            bracket_position, next_match_id, next_slot, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, NULL, 'scheduled', NULL, NULL, 'knockout', NULL, ?, ?, NULL, NULL, ?, ?)`,
+        )
+        .run(
+          createOpaqueId(),
+          roomIdParam(room),
+          match.roundIndex,
+          match.positionIndex,
+          match.playerAId,
+          match.playerBId,
+          match.roundIndex,
+          match.positionIndex,
+          nowIso(),
+          nowIso(),
+        );
+    }
+
+    getDb()
+      .prepare(
+        "UPDATE rooms SET status = 'running', phase = 'knockout', updated_at = ? WHERE code = ?",
+      )
+      .run(nowIso(), room.code);
+    logRoomEvent(room, "knockout.created", {
+      seedMemberIds: members.map((member) => member.id),
+      byes: bracket.byes,
+    });
     getDb().exec("COMMIT");
   } catch (error) {
     getDb().exec("ROLLBACK");
@@ -940,14 +1016,18 @@ function advanceKnockoutWinner(room: RoomRow, completedMatch: MatchRow) {
   const winners = roundMatches
     .map((match) => match.winner_member_id)
     .filter((winnerId): winnerId is string => Boolean(winnerId));
+  const entrants =
+    completedMatch.bracket_round === 1
+      ? [...firstRoundByeMemberIds(room), ...winners]
+      : winners;
 
-  if (winners.length < 2) {
+  if (entrants.length < 2) {
     return;
   }
 
   getDb().exec("BEGIN");
   try {
-    for (const match of pairKnockoutWinners(winners, nextRound)) {
+    for (const match of pairKnockoutWinners(entrants, nextRound)) {
       getDb()
         .prepare(
           `INSERT INTO matches (
@@ -976,6 +1056,26 @@ function advanceKnockoutWinner(room: RoomRow, completedMatch: MatchRow) {
     getDb().exec("ROLLBACK");
     throw error;
   }
+}
+
+function firstRoundByeMemberIds(room: RoomRow) {
+  const seedMemberIds = getAll<{ member_id: string | null }>(
+    `SELECT member_id
+     FROM bracket_seeds
+     WHERE room_id = ?
+     ORDER BY seed_index ASC`,
+    roomIdParam(room),
+  )
+    .map((seed) => seed.member_id)
+    .filter((memberId): memberId is string => Boolean(memberId));
+
+  if (seedMemberIds.length === 0) {
+    return [];
+  }
+
+  return generateKnockoutFirstRound(seedMemberIds).byes.map(
+    (bye) => bye.memberId,
+  );
 }
 
 export async function submitResult(

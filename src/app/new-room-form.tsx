@@ -77,6 +77,51 @@ export function NewRoomForm() {
               </select>
             </Label>
             <Label>
+              예선 존재 여부
+              <select
+                className={selectClass}
+                name="hasQualifier"
+                defaultValue="no"
+              >
+                <option value="no">예선 없음</option>
+                <option value="yes">예선 있음</option>
+              </select>
+            </Label>
+            <Label>
+              예선 방식
+              <select
+                className={selectClass}
+                name="qualifierMode"
+                defaultValue="group_league"
+              >
+                <option value="group_league">조별 풀리그</option>
+              </select>
+            </Label>
+            <Label>
+              본선 방식
+              <select
+                className={selectClass}
+                name="finalMode"
+                defaultValue="round_robin"
+              >
+                <option value="round_robin">전체 풀리그 (예선 없음)</option>
+                <option value="single_elimination">싱글 엘리미네이션</option>
+              </select>
+            </Label>
+            <Label>
+              조 수
+              <Input name="groupCount" type="number" min={1} defaultValue={2} />
+            </Label>
+            <Label>
+              조별 본선 진출
+              <Input
+                name="knockoutQualifiersPerGroup"
+                type="number"
+                min={1}
+                defaultValue={2}
+              />
+            </Label>
+            <Label>
               테이블 수
               <Input name="tableCount" type="number" min={1} defaultValue={1} />
             </Label>
