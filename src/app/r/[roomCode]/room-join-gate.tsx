@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { joinRoomAction, type RoomFormState } from "@/app/actions/rooms";
-import * as ui from "@/app/ui";
+import { Panel, PanelBody, Shell } from "@/components/ttscore/app-chrome";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 const initialState: RoomFormState = { message: "" };
 
@@ -16,33 +19,35 @@ export function RoomJoinGate({
   const [state, setState] = useState(initialState);
 
   return (
-    <main className={`${ui.shell} grid gap-4 py-6 pb-14`}>
-      <section className={ui.joinBand}>
-        <form
-          action={async (formData) => {
-            setState(await joinRoomAction(state, formData));
-          }}
-          className={ui.settingsForm}
-        >
-          <input type="hidden" name="roomCode" value={roomCode} />
-          <label>
-            표시 이름
-            <input name="displayName" required minLength={2} />
-          </label>
-          {hasPassword ? (
-            <label>
-              방 비밀번호
-              <input name="password" type="password" required />
-            </label>
-          ) : null}
-          <button className={ui.buttonPrimary} type="submit">
-            참가하기
-          </button>
-          {state.message ? (
-            <p className={ui.formError}>{state.message}</p>
-          ) : null}
-        </form>
-      </section>
-    </main>
+    <Shell className="grid gap-4 py-6 pb-14">
+      <Panel>
+        <PanelBody>
+          <form
+            action={async (formData) => {
+              setState(await joinRoomAction(state, formData));
+            }}
+            className="grid grid-cols-2 gap-3 max-[620px]:grid-cols-1"
+          >
+            <input type="hidden" name="roomCode" value={roomCode} />
+            <Label>
+              표시 이름
+              <Input name="displayName" required minLength={2} />
+            </Label>
+            {hasPassword ? (
+              <Label>
+                방 비밀번호
+                <Input name="password" type="password" required />
+              </Label>
+            ) : null}
+            <Button type="submit">참가하기</Button>
+            {state.message ? (
+              <p className="m-0 font-extrabold text-destructive">
+                {state.message}
+              </p>
+            ) : null}
+          </form>
+        </PanelBody>
+      </Panel>
+    </Shell>
   );
 }

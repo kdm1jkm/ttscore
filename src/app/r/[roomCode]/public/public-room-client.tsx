@@ -2,7 +2,25 @@
 
 import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
-import * as ui from "@/app/ui";
+import {
+  Eyebrow,
+  FocusPanel,
+  Panel,
+  PanelBody,
+  RoomHeader,
+  RoomTitle,
+  SectionHeading,
+  Shell,
+  StatusBadge,
+} from "@/components/ttscore/app-chrome";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import type { PublicRoomSnapshot } from "@/server/rooms";
 
 type Props = {
@@ -26,187 +44,200 @@ export function PublicRoomClient({ initialSnapshot }: Props) {
   }, [roomCode]);
 
   return (
-    <main className={`${ui.shell} grid gap-4 py-6 pb-14`}>
-      <header className={ui.roomHeader}>
+    <Shell className="grid gap-4 py-6 pb-14">
+      <RoomHeader>
         <div>
-          <p className={ui.eyebrow}>공개 결과</p>
-          <h1 className={ui.roomTitle}>{snapshot.room.name}</h1>
-          <p className={ui.shareUrl}>{snapshot.room.publicShareUrl}</p>
+          <Eyebrow>공개 결과</Eyebrow>
+          <RoomTitle>{snapshot.room.name}</RoomTitle>
+          <p className="m-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[13px] text-muted-foreground">
+            {snapshot.room.publicShareUrl}
+          </p>
         </div>
-        <div className={ui.roomStatus}>
-          <span className={ui.statusPill}>
-            {phaseLabel(snapshot.room.phase)}
-          </span>
-          <span className={ui.statusPill}>
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge>{phaseLabel(snapshot.room.phase)}</StatusBadge>
+          <StatusBadge>
             {snapshot.room.tournamentMode === "groups_knockout"
               ? "조별 + 본선"
               : "풀리그"}
-          </span>
-          <span className={ui.statusPill}>
-            {snapshot.room.tableNumbers.length} tables
-          </span>
+          </StatusBadge>
+          <StatusBadge>{snapshot.room.tableNumbers.length} tables</StatusBadge>
         </div>
-      </header>
+      </RoomHeader>
 
-      <section className={ui.dashboardGrid}>
-        <div className={ui.focusPanel}>
-          <p className={ui.eyebrow}>진행 중</p>
-          <strong className={ui.largeNumber}>
-            {
-              snapshot.matches.filter((match) => match.status === "in_progress")
-                .length
-            }
-          </strong>
-          <p className={ui.muted}>현재 테이블에 배정된 경기</p>
-        </div>
-        <div className={ui.panelPadded}>
-          <p className={ui.eyebrow}>완료</p>
-          <strong className={ui.largeNumber}>
-            {
-              snapshot.matches.filter((match) => isFinalMatch(match.status))
-                .length
-            }
-          </strong>
-          <p className={ui.muted}>확정된 경기</p>
-        </div>
-        <div className={ui.panelPadded}>
-          <p className={ui.eyebrow}>참가자</p>
-          <strong className={ui.largeNumber}>
-            {
-              snapshot.members.filter((member) => member.status === "approved")
-                .length
-            }
-          </strong>
-        </div>
+      <section className="grid gap-3.5 grid-cols-[minmax(0,1.55fr)_minmax(260px,0.95fr)_minmax(180px,0.58fr)] max-[860px]:grid-cols-1">
+        <FocusPanel>
+          <PanelBody>
+            <Eyebrow>진행 중</Eyebrow>
+            <strong className="block font-mono text-6xl font-black leading-none text-table-dark">
+              {
+                snapshot.matches.filter(
+                  (match) => match.status === "in_progress",
+                ).length
+              }
+            </strong>
+            <p className="text-muted-foreground">현재 테이블에 배정된 경기</p>
+          </PanelBody>
+        </FocusPanel>
+        <Panel>
+          <PanelBody>
+            <Eyebrow>완료</Eyebrow>
+            <strong className="block font-mono text-6xl font-black leading-none text-table-dark">
+              {
+                snapshot.matches.filter((match) => isFinalMatch(match.status))
+                  .length
+              }
+            </strong>
+            <p className="text-muted-foreground">확정된 경기</p>
+          </PanelBody>
+        </Panel>
+        <Panel>
+          <PanelBody>
+            <Eyebrow>참가자</Eyebrow>
+            <strong className="block font-mono text-6xl font-black leading-none text-table-dark">
+              {
+                snapshot.members.filter(
+                  (member) => member.status === "approved",
+                ).length
+              }
+            </strong>
+          </PanelBody>
+        </Panel>
       </section>
 
       {snapshot.groups.length > 0 ? (
-        <section className={ui.panelPadded}>
-          <div className={ui.titleRow}>
-            <h2 className="m-0">조별 순위</h2>
-            <span className={ui.titleRowMeta}>
-              {snapshot.groups.length} groups
-            </span>
-          </div>
-          <div className={ui.groupGrid}>
-            {snapshot.groups.map((group) => (
-              <article className={ui.miniPanel} key={group.label}>
-                <h3 className="m-0">{group.label}조</h3>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>선수</th>
-                      <th>승</th>
-                      <th>패</th>
-                      <th>세트</th>
-                      <th>점수</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {group.standings.map((standing) => (
-                      <tr key={standing.displayName}>
-                        <td>{standing.displayName}</td>
-                        <td>{standing.wins}</td>
-                        <td>{standing.losses}</td>
-                        <td>{standing.setDiff}</td>
-                        <td>{standing.pointDiff}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </article>
-            ))}
-          </div>
-        </section>
+        <Panel>
+          <PanelBody>
+            <SectionHeading
+              title="조별 순위"
+              meta={`${snapshot.groups.length} groups`}
+            />
+            <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
+              {snapshot.groups.map((group) => (
+                <article
+                  className="grid gap-3 border-t-4 border-table pt-3"
+                  key={group.label}
+                >
+                  <h3 className="m-0">{group.label}조</h3>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>선수</TableHead>
+                        <TableHead>승</TableHead>
+                        <TableHead>패</TableHead>
+                        <TableHead>세트</TableHead>
+                        <TableHead>점수</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {group.standings.map((standing) => (
+                        <TableRow key={standing.displayName}>
+                          <TableCell>{standing.displayName}</TableCell>
+                          <TableCell>{standing.wins}</TableCell>
+                          <TableCell>{standing.losses}</TableCell>
+                          <TableCell>{standing.setDiff}</TableCell>
+                          <TableCell>{standing.pointDiff}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </article>
+              ))}
+            </div>
+          </PanelBody>
+        </Panel>
       ) : null}
 
       {snapshot.bracket.matches.length > 0 ? (
-        <section className={ui.panelPadded}>
-          <div className={ui.titleRow}>
-            <h2 className="m-0">본선</h2>
-            <span className={ui.titleRowMeta}>
-              {snapshot.bracket.matches.length} matches
-            </span>
-          </div>
-          <div className={ui.matchList}>
-            {snapshot.bracket.matches.map((match) => (
-              <article className={ui.matchCard} key={match.key}>
-                <div className={ui.matchMeta}>
-                  <span className={ui.statusPill}>R{match.bracketRound}</span>
-                  <span className={ui.statusPill}>
-                    {statusLabel(match.status)}
-                  </span>
-                </div>
-                <h3 className={ui.matchTitle}>
-                  <span className={ui.playerName}>{match.playerAName}</span>
-                  <span className={ui.versus}>vs</span>
-                  <span
-                    className={`${ui.playerName} text-right max-[620px]:text-left`}
-                  >
-                    {match.playerBName}
-                  </span>
-                </h3>
-                {match.sets.length > 0 ? (
-                  <p className={ui.scoreLine}>
-                    {match.sets
-                      .map((set) => `${set.playerAScore}-${set.playerBScore}`)
-                      .join(" · ")}
-                  </p>
-                ) : null}
-              </article>
-            ))}
-          </div>
-        </section>
+        <Panel>
+          <PanelBody>
+            <SectionHeading
+              title="본선"
+              meta={`${snapshot.bracket.matches.length} matches`}
+            />
+            <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(300px,1fr))]">
+              {snapshot.bracket.matches.map((match) => (
+                <Panel className="border-t-4 border-table" key={match.key}>
+                  <PanelBody>
+                    <div className="flex flex-wrap gap-2">
+                      <StatusBadge>R{match.bracketRound}</StatusBadge>
+                      <StatusBadge>{statusLabel(match.status)}</StatusBadge>
+                    </div>
+                    <h3 className="m-0 grid items-center gap-2.5 text-xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] max-[620px]:grid-cols-1">
+                      <span className="min-w-0 break-words [overflow-wrap:anywhere]">
+                        {match.playerAName}
+                      </span>
+                      <span className="font-mono text-xs font-black text-rubber">
+                        vs
+                      </span>
+                      <span className="min-w-0 break-words text-right [overflow-wrap:anywhere] max-[620px]:text-left">
+                        {match.playerBName}
+                      </span>
+                    </h3>
+                    {match.sets.length > 0 ? (
+                      <p className="m-0 font-mono font-black text-table">
+                        {match.sets
+                          .map(
+                            (set) => `${set.playerAScore}-${set.playerBScore}`,
+                          )
+                          .join(" · ")}
+                      </p>
+                    ) : null}
+                  </PanelBody>
+                </Panel>
+              ))}
+            </div>
+          </PanelBody>
+        </Panel>
       ) : null}
 
-      <section className={ui.panelPadded}>
-        <div className={ui.titleRow}>
-          <h2 className="m-0">전체 경기</h2>
-          <span className={ui.titleRowMeta}>
-            {snapshot.matches.length} matches
-          </span>
-        </div>
-        <div className={ui.matchList}>
-          {snapshot.matches.map((match) => (
-            <article className={ui.matchCard} key={match.key}>
-              <div className={ui.matchMeta}>
-                <span className={ui.statusPill}>
-                  {match.stage === "knockout"
-                    ? `본선 R${match.bracketRound}`
-                    : match.groupLabel
-                      ? `${match.groupLabel}조 R${match.roundIndex}`
-                      : `R${match.roundIndex}`}
-                </span>
-                <span className={ui.statusPill}>
-                  {statusLabel(match.status)}
-                </span>
-                {match.tableNumber ? (
-                  <span className={ui.statusPill}>
-                    {match.tableNumber}번 테이블
-                  </span>
-                ) : null}
-              </div>
-              <h3 className={ui.matchTitle}>
-                <span className={ui.playerName}>{match.playerAName}</span>
-                <span className={ui.versus}>vs</span>
-                <span
-                  className={`${ui.playerName} text-right max-[620px]:text-left`}
-                >
-                  {match.playerBName}
-                </span>
-              </h3>
-              {match.sets.length > 0 ? (
-                <p className={ui.scoreLine}>
-                  {match.sets
-                    .map((set) => `${set.playerAScore}-${set.playerBScore}`)
-                    .join(" · ")}
-                </p>
-              ) : null}
-            </article>
-          ))}
-        </div>
-      </section>
-    </main>
+      <Panel>
+        <PanelBody>
+          <SectionHeading
+            title="전체 경기"
+            meta={`${snapshot.matches.length} matches`}
+          />
+          <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(300px,1fr))]">
+            {snapshot.matches.map((match) => (
+              <Panel className="border-t-4 border-table" key={match.key}>
+                <PanelBody>
+                  <div className="flex flex-wrap gap-2">
+                    <StatusBadge>
+                      {match.stage === "knockout"
+                        ? `본선 R${match.bracketRound}`
+                        : match.groupLabel
+                          ? `${match.groupLabel}조 R${match.roundIndex}`
+                          : `R${match.roundIndex}`}
+                    </StatusBadge>
+                    <StatusBadge>{statusLabel(match.status)}</StatusBadge>
+                    {match.tableNumber ? (
+                      <StatusBadge>{match.tableNumber}번 테이블</StatusBadge>
+                    ) : null}
+                  </div>
+                  <h3 className="m-0 grid items-center gap-2.5 text-xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] max-[620px]:grid-cols-1">
+                    <span className="min-w-0 break-words [overflow-wrap:anywhere]">
+                      {match.playerAName}
+                    </span>
+                    <span className="font-mono text-xs font-black text-rubber">
+                      vs
+                    </span>
+                    <span className="min-w-0 break-words text-right [overflow-wrap:anywhere] max-[620px]:text-left">
+                      {match.playerBName}
+                    </span>
+                  </h3>
+                  {match.sets.length > 0 ? (
+                    <p className="m-0 font-mono font-black text-table">
+                      {match.sets
+                        .map((set) => `${set.playerAScore}-${set.playerBScore}`)
+                        .join(" · ")}
+                    </p>
+                  ) : null}
+                </PanelBody>
+              </Panel>
+            ))}
+          </div>
+        </PanelBody>
+      </Panel>
+    </Shell>
   );
 }
 

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { logoutAction } from "@/app/actions/auth";
-import * as ui from "@/app/ui";
+import { Actions, Brand, Shell, Topbar } from "@/components/ttscore/app-chrome";
+import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/server/auth";
 import { NewRoomForm } from "./new-room-form";
 
@@ -13,24 +14,22 @@ export default async function NewRoomPage() {
   }
 
   return (
-    <main className={`${ui.shell} pb-14`}>
-      <nav className={ui.topbar}>
-        <Link href="/" className={ui.brand}>
-          TTScore
-        </Link>
-        <div className={ui.topbarActions}>
-          <Link className={ui.buttonGhostSmall} href="/rooms">
-            방 목록
-          </Link>
+    <Shell className="pb-14">
+      <Topbar>
+        <Brand />
+        <Actions>
+          <Button asChild variant="outline" size="sm">
+            <Link href="/rooms">방 목록</Link>
+          </Button>
           <span>{user.display_name}</span>
           <form action={logoutAction}>
-            <button className={ui.buttonGhostSmall} type="submit">
+            <Button variant="outline" size="sm" type="submit">
               로그아웃
-            </button>
+            </Button>
           </form>
-        </div>
-      </nav>
+        </Actions>
+      </Topbar>
       <NewRoomForm />
-    </main>
+    </Shell>
   );
 }
