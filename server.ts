@@ -2,11 +2,7 @@ import { createServer } from "node:http";
 import next from "next";
 import { Server } from "socket.io";
 import { isAllowedOrigin } from "./src/server/origin.ts";
-import {
-  realtimePublicRoomName,
-  realtimeRoomName,
-  setRealtimeServer,
-} from "./src/server/realtime.ts";
+import { realtimeRoomName, setRealtimeServer } from "./src/server/realtime.ts";
 import { canJoinPrivateRealtimeRoom } from "./src/server/realtime-auth.ts";
 
 const dev =
@@ -48,15 +44,6 @@ io.on("connection", (socket) => {
     }
 
     socket.join(realtimeRoomName(roomCode));
-  });
-
-  socket.on("room:join-public", (roomCode: string) => {
-    if (typeof roomCode !== "string" || !roomCodePattern.test(roomCode)) {
-      socket.emit("room:error", { message: "Invalid room code." });
-      return;
-    }
-
-    socket.join(realtimePublicRoomName(roomCode));
   });
 });
 

@@ -41,6 +41,16 @@ export function NewRoomForm() {
                 placeholder="예: 김탁구"
               />
             </Label>
+            <Label>
+              운영 비밀번호
+              <Input
+                name="ownerPassword"
+                type="password"
+                required
+                minLength={4}
+                placeholder="이 이름으로 다시 운영할 때 사용"
+              />
+            </Label>
             <Label className="col-span-2 max-[620px]:col-span-1">
               방 이름 (선택)
               <Input name="name" placeholder="비워두면 탁구 경기방" />
@@ -53,10 +63,6 @@ export function NewRoomForm() {
                 min={2}
                 placeholder="제한 없음"
               />
-            </Label>
-            <Label>
-              방 비밀번호
-              <Input name="password" type="password" placeholder="선택 사항" />
             </Label>
             <Label>
               경기 규칙
@@ -77,14 +83,6 @@ export function NewRoomForm() {
             <Label>
               테이블 번호
               <Input name="tableNumbers" placeholder="1, 2, 3" />
-            </Label>
-            <Label className="flex items-center gap-2.5">
-              <input name="allowGuests" type="checkbox" defaultChecked />
-              게스트 참가 허용
-            </Label>
-            <Label className="flex items-center gap-2.5">
-              <input name="autoApprove" type="checkbox" defaultChecked />
-              참가자 자동 승인
             </Label>
           </div>
           {state.message ? (

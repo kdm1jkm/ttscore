@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   Actions,
   Brand,
@@ -8,7 +7,7 @@ import {
   Shell,
 } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
-import { NewRoomForm } from "./rooms/new/new-room-form";
+import { NewRoomForm } from "./new-room-form";
 
 export default function Home() {
   return (
@@ -19,7 +18,7 @@ export default function Home() {
       >
         <Brand />
         <Button asChild variant="outline" size="sm">
-          <Link href="/rooms/new">새 방</Link>
+          <a href="#create-room">새 방</a>
         </Button>
       </nav>
       <section className="grid items-center gap-10 py-8 grid-cols-[minmax(0,0.85fr)_minmax(360px,1fr)] max-[860px]:grid-cols-1">
@@ -32,15 +31,17 @@ export default function Home() {
           </p>
           <Actions>
             <Button asChild size="lg">
-              <Link href="/rooms/new">방 만들기</Link>
+              <a href="#create-room">방 만들기</a>
             </Button>
             <span className="text-sm font-bold text-ink-soft">
-              만든 브라우저가 운영 권한을 기억합니다.
+              이름과 운영 비밀번호로 다시 들어올 수 있습니다.
             </span>
           </Actions>
           <Scoreboard />
         </div>
-        <NewRoomForm />
+        <div id="create-room">
+          <NewRoomForm />
+        </div>
       </section>
     </Shell>
   );

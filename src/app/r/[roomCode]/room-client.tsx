@@ -99,9 +99,6 @@ export function RoomClient({ initialSnapshot }: Props) {
             <p className="m-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[13px] text-muted-foreground">
               참가: {snapshot.room.shareUrl}
             </p>
-            <p className="m-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[13px] text-muted-foreground">
-              공개 결과: {snapshot.room.publicShareUrl}
-            </p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -141,12 +138,14 @@ export function RoomClient({ initialSnapshot }: Props) {
                 표시 이름
                 <Input name="displayName" required minLength={2} />
               </Label>
-              {snapshot.room.hasPassword ? (
-                <Label>
-                  방 비밀번호
-                  <Input name="password" type="password" required />
-                </Label>
-              ) : null}
+              <Label>
+                방 전용 비밀번호 (선택)
+                <Input
+                  name="password"
+                  type="password"
+                  placeholder="같은 이름으로 다시 들어올 때 사용"
+                />
+              </Label>
               <Button type="submit">참가하기</Button>
               {joinState.message ? (
                 <p className="m-0 font-extrabold text-destructive">

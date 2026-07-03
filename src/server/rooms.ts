@@ -26,7 +26,6 @@ export type RoomRow = {
   id: Uint8Array;
   code: string;
   name: string;
-  password_hash: string | null;
   max_players: number | null;
   allow_guests: number;
   auto_approve: number;
@@ -50,6 +49,7 @@ export type MemberRow = {
   room_id: Uint8Array;
   guest_token: string | null;
   display_name: string;
+  password_hash: string | null;
   role: "owner" | "player";
   status: "pending" | "approved";
   group_label: string | null;
@@ -97,7 +97,6 @@ export type RoomSnapshot = {
     code: string;
     name: string;
     shareUrl: string;
-    publicShareUrl: string;
     maxPlayers: number | null;
     allowGuests: boolean;
     autoApprove: boolean;
@@ -111,7 +110,6 @@ export type RoomSnapshot = {
     tableCount: number;
     tableNumbers: string[];
     status: "setup" | "running" | "completed";
-    hasPassword: boolean;
     isCompleted: boolean;
   };
   viewer: {
@@ -158,62 +156,6 @@ export type RoomSnapshot = {
   };
   nextForViewer: MatchRow | null;
   assignable: Array<{ matchId: string; tableNumber: string }>;
-};
-
-export type PublicRoomSnapshot = {
-  room: {
-    code: string;
-    name: string;
-    publicShareUrl: string;
-    tournamentMode: TournamentMode;
-    phase: "setup" | "league" | "knockout" | "completed";
-    tableNumbers: string[];
-    isCompleted: boolean;
-  };
-  members: Array<{
-    displayName: string;
-    status: "pending" | "approved";
-    groupLabel: string | null;
-  }>;
-  matches: PublicMatchSnapshot[];
-  standings: PublicStandingSnapshot[];
-  groups: Array<{
-    label: string;
-    members: Array<{ displayName: string; status: "pending" | "approved" }>;
-    standings: PublicStandingSnapshot[];
-  }>;
-  bracket: {
-    seeds: Array<{
-      seedIndex: number;
-      displayName: string | null;
-      sourceLabel: string | null;
-    }>;
-    matches: PublicMatchSnapshot[];
-  };
-};
-
-export type PublicMatchSnapshot = {
-  key: string;
-  roundIndex: number;
-  sequenceIndex: number;
-  stage: MatchRow["stage"];
-  groupLabel: string | null;
-  bracketRound: number | null;
-  bracketPosition: number | null;
-  tableNumber: string | null;
-  status: MatchRow["status"];
-  playerAName: string;
-  playerBName: string;
-  sets: SetScore[];
-};
-
-export type PublicStandingSnapshot = {
-  displayName: string;
-  played: number;
-  wins: number;
-  losses: number;
-  setDiff: number;
-  pointDiff: number;
 };
 
 const DEFAULT_ROOM_NAME = "탁구 경기방";
@@ -323,8 +265,8 @@ export async function getViewerMember(room: RoomRow) {
 
 export async function createRoom(input: {
   ownerName: string;
+  ownerPassword: string;
   name: string;
-  password: string;
   maxPlayers: number | null;
   allowGuests: boolean;
   autoApprove: boolean;
@@ -341,9 +283,7 @@ export async function createRoom(input: {
   const tableNumbers =
     input.tableNumbers.length > 0 ? input.tableNumbers : ["1"];
   const now = nowIso();
-  const passwordHash = input.password
-    ? await hashPassword(input.password)
-    : null;
+  const passwordHash = await hashPassword(input.ownerPassword);
   const ownerMemberId = createOpaqueId();
   const ownerToken = createOpaqueId();
 
@@ -352,18 +292,17 @@ export async function createRoom(input: {
     getDb()
       .prepare(
         `INSERT INTO rooms (
-          id, code, name, password_hash, max_players,
+          id, code, name, max_players,
           allow_guests, auto_approve, match_format, result_policy,
           tournament_mode, phase, scoring_rule_json, group_count,
           knockout_qualifiers_per_group, table_count, table_numbers_json,
           status, is_completed, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'setup', ?, ?, ?, ?, ?, 'setup', 0, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'setup', ?, ?, ?, ?, ?, 'setup', 0, ?, ?)`,
       )
       .run(
         roomId,
         code,
         input.name,
-        passwordHash,
         input.maxPlayers,
         input.allowGuests ? 1 : 0,
         input.autoApprove ? 1 : 0,
@@ -382,10 +321,17 @@ export async function createRoom(input: {
     getDb()
       .prepare(
         `INSERT INTO room_members (
-          id, room_id, guest_token, display_name, role, status, created_at
-        ) VALUES (?, ?, ?, ?, 'owner', 'approved', ?)`,
+          id, room_id, guest_token, display_name, password_hash, role, status, created_at
+        ) VALUES (?, ?, ?, ?, ?, 'owner', 'approved', ?)`,
       )
-      .run(ownerMemberId, roomId, ownerToken, input.ownerName, now);
+      .run(
+        ownerMemberId,
+        roomId,
+        ownerToken,
+        input.ownerName,
+        passwordHash,
+        now,
+      );
 
     getDb().exec("COMMIT");
   } catch (error) {
@@ -423,11 +369,49 @@ export async function joinRoom(input: {
     return { ok: false, message: "이 방은 게스트 참가를 허용하지 않습니다." };
   }
 
-  if (
-    room.password_hash &&
-    !(await verifyPassword(input.password, room.password_hash))
-  ) {
-    return { ok: false, message: "방 비밀번호를 확인해 주세요." };
+  const cookieStore = await cookies();
+  const cookieName = guestCookieName(room.code);
+  const existingByName = getOne<MemberRow>(
+    `SELECT * FROM room_members
+     WHERE room_id = ? AND display_name = ?
+     ORDER BY created_at ASC`,
+    roomIdParam(room),
+    input.displayName,
+  );
+  const status = room.auto_approve ? "approved" : "pending";
+
+  if (existingByName) {
+    if (
+      existingByName.password_hash &&
+      !(await verifyPassword(input.password, existingByName.password_hash))
+    ) {
+      return { ok: false, message: "이름 또는 비밀번호를 확인해 주세요." };
+    }
+
+    const guestToken = existingByName.guest_token ?? createOpaqueId();
+    const nextPasswordHash =
+      !existingByName.password_hash && input.password
+        ? await hashPassword(input.password)
+        : existingByName.password_hash;
+
+    getDb()
+      .prepare(
+        "UPDATE room_members SET guest_token = ?, password_hash = ?, status = ? WHERE id = ?",
+      )
+      .run(
+        guestToken,
+        nextPasswordHash,
+        existingByName.status,
+        existingByName.id,
+      );
+    cookieStore.set(cookieName, guestToken, {
+      httpOnly: true,
+      path: "/",
+      sameSite: "strict",
+      secure: process.env.NODE_ENV === "production",
+    });
+
+    return { ok: true, message: "" };
   }
 
   const approvedCount = getOne<{ count: number }>(
@@ -439,38 +423,26 @@ export async function joinRoom(input: {
     return { ok: false, message: "참가 가능 인원이 모두 찼습니다." };
   }
 
-  const cookieStore = await cookies();
-  const cookieName = guestCookieName(room.code);
-  const guestToken = cookieStore.get(cookieName)?.value ?? createOpaqueId();
-  const existing = getOne<MemberRow>(
-    "SELECT * FROM room_members WHERE room_id = ? AND guest_token = ?",
-    roomIdParam(room),
-    guestToken,
-  );
-  const status = room.auto_approve ? "approved" : "pending";
+  const guestToken = createOpaqueId();
+  const passwordHash = input.password
+    ? await hashPassword(input.password)
+    : null;
 
-  if (existing) {
-    getDb()
-      .prepare(
-        "UPDATE room_members SET display_name = ?, status = ? WHERE id = ?",
-      )
-      .run(input.displayName, status, existing.id);
-  } else {
-    getDb()
-      .prepare(
-        `INSERT INTO room_members (
-          id, room_id, guest_token, display_name, role, status, created_at
-        ) VALUES (?, ?, ?, ?, 'player', ?, ?)`,
-      )
-      .run(
-        createOpaqueId(),
-        roomIdParam(room),
-        guestToken,
-        input.displayName,
-        status,
-        nowIso(),
-      );
-  }
+  getDb()
+    .prepare(
+      `INSERT INTO room_members (
+        id, room_id, guest_token, display_name, password_hash, role, status, created_at
+      ) VALUES (?, ?, ?, ?, ?, 'player', ?, ?)`,
+    )
+    .run(
+      createOpaqueId(),
+      roomIdParam(room),
+      guestToken,
+      input.displayName,
+      passwordHash,
+      status,
+      nowIso(),
+    );
 
   cookieStore.set(cookieName, guestToken, {
     httpOnly: true,
@@ -1431,7 +1403,6 @@ export async function loadRoomSnapshot(roomCode: string) {
       code: room.code,
       name: displayRoomName(room.name),
       shareUrl: buildExternalUrl(`/r/${room.code}`),
-      publicShareUrl: buildExternalUrl(`/r/${room.code}/public`),
       maxPlayers: room.max_players,
       allowGuests: Boolean(room.allow_guests),
       autoApprove: Boolean(room.auto_approve),
@@ -1445,7 +1416,6 @@ export async function loadRoomSnapshot(roomCode: string) {
       tableCount: room.table_count,
       tableNumbers,
       status: room.status,
-      hasPassword: Boolean(room.password_hash),
       isCompleted: Boolean(room.is_completed),
     },
     viewer: {
@@ -1477,100 +1447,4 @@ export async function loadRoomSnapshot(roomCode: string) {
   } satisfies RoomSnapshot;
 
   return JSON.parse(JSON.stringify(snapshot)) as RoomSnapshot;
-}
-
-export async function loadPublicRoomSnapshot(roomCode: string) {
-  const snapshot = await loadRoomSnapshot(roomCode);
-
-  if (!snapshot) {
-    return null;
-  }
-
-  const membersById = new Map(
-    snapshot.members.map((member) => [member.id, member]),
-  );
-
-  return {
-    room: {
-      code: snapshot.room.code,
-      name: snapshot.room.name,
-      publicShareUrl: snapshot.room.publicShareUrl,
-      tournamentMode: snapshot.room.tournamentMode,
-      phase: snapshot.room.phase,
-      tableNumbers: snapshot.room.tableNumbers,
-      isCompleted: snapshot.room.isCompleted,
-    },
-    members: snapshot.members
-      .filter((member) => member.status === "approved")
-      .map((member) => ({
-        displayName: member.displayName,
-        status: member.status,
-        groupLabel: member.groupLabel,
-      })),
-    matches: snapshot.matches.map(publicMatch),
-    standings: snapshot.standings.map((standing) =>
-      publicStanding(standing, membersById),
-    ),
-    groups: snapshot.groups.map((group) => ({
-      label: group.label,
-      members: group.members
-        .filter((member) => member.status === "approved")
-        .map((member) => ({
-          displayName: member.displayName,
-          status: member.status,
-        })),
-      standings: group.standings.map((standing) =>
-        publicStanding(standing, membersById),
-      ),
-    })),
-    bracket: {
-      seeds: snapshot.bracket.seeds.map((seed) => ({
-        seedIndex: seed.seedIndex,
-        displayName: seed.displayName,
-        sourceLabel: seed.sourceLabel,
-      })),
-      matches: snapshot.bracket.matches.map(publicMatch),
-    },
-  } satisfies PublicRoomSnapshot;
-}
-
-function publicMatch(
-  match: RoomSnapshot["matches"][number],
-): PublicMatchSnapshot {
-  return {
-    key: [
-      match.stage,
-      match.group_label ?? "all",
-      match.bracket_round ?? match.round_index,
-      match.bracket_position ?? match.sequence_index,
-      match.player_a_name,
-      match.player_b_name,
-    ].join(":"),
-    roundIndex: match.round_index,
-    sequenceIndex: match.sequence_index,
-    stage: match.stage,
-    groupLabel: match.group_label,
-    bracketRound: match.bracket_round,
-    bracketPosition: match.bracket_position,
-    tableNumber: match.table_number,
-    status: match.status,
-    playerAName: match.player_a_name,
-    playerBName: match.player_b_name,
-    sets: match.sets,
-  };
-}
-
-function publicStanding(
-  standing: RoomSnapshot["standings"][number],
-  membersById: Map<string, RoomSnapshot["members"][number]>,
-): PublicStandingSnapshot {
-  return {
-    displayName:
-      membersById.get(standing.memberId)?.displayName ?? "알 수 없음",
-    played: standing.played,
-    wins: standing.wins,
-    losses: standing.losses,
-    setDiff: standing.setDiff,
-    pointDiff: standing.pointDiff,
-  };
 }

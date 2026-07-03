@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { assertRateLimit } from "@/server/rate-limit";
-import { broadcastPublicRoom, broadcastRoom } from "@/server/realtime";
+import { broadcastRoom } from "@/server/realtime";
 import {
   approveMember,
   assignMemberGroup,
@@ -16,7 +16,6 @@ import {
   generateSchedule,
   getRoomByCode,
   joinRoom,
-  loadPublicRoomSnapshot,
   parseSetScores,
   submitResult,
   updateMember,
@@ -36,7 +35,7 @@ export type RoomFormState = {
 
 const maxRoomNameLength = 80;
 const maxDisplayNameLength = 40;
-const maxRoomPasswordLength = 128;
+const maxMemberPasswordLength = 128;
 const maxTables = 32;
 const maxTableNameLength = 12;
 const maxGroupCount = 16;
@@ -108,7 +107,7 @@ function sanitizeShortText(value: unknown, maxLength: number) {
 }
 
 function readPassword(formData: FormData, name: string) {
-  return String(formData.get(name) ?? "").slice(0, maxRoomPasswordLength);
+  return String(formData.get(name) ?? "").slice(0, maxMemberPasswordLength);
 }
 
 function readMatchFormat(formData: FormData) {
@@ -166,14 +165,7 @@ function readScoringRule(
 async function refreshRoom(roomCode: string) {
   broadcastRoom(roomCode, "room:refresh", { roomCode });
 
-  const publicSnapshot = await loadPublicRoomSnapshot(roomCode);
-
-  if (publicSnapshot) {
-    broadcastPublicRoom(roomCode, "room:public-update", publicSnapshot);
-  }
-
   revalidatePath(`/r/${roomCode}`);
-  revalidatePath(`/r/${roomCode}/public`);
 }
 
 export async function createRoomAction(
@@ -194,6 +186,7 @@ export async function createRoomAction(
     formData.get("ownerName"),
     maxDisplayNameLength,
   );
+  const ownerPassword = readPassword(formData, "ownerPassword");
   const maxPlayersRaw = readBoundedInt(formData, "maxPlayers", 0, 0, 512);
   const matchFormat = readMatchFormat(formData);
 
@@ -201,13 +194,17 @@ export async function createRoomAction(
     return { message: "내 이름을 2자 이상 입력해 주세요." };
   }
 
+  if (ownerPassword.length < 4) {
+    return { message: "운영 비밀번호를 4자 이상 입력해 주세요." };
+  }
+
   const code = await createRoom({
     ownerName,
+    ownerPassword,
     name,
-    password: readPassword(formData, "password"),
     maxPlayers: maxPlayersRaw > 0 ? maxPlayersRaw : null,
-    allowGuests: readBoolean(formData, "allowGuests"),
-    autoApprove: readBoolean(formData, "autoApprove"),
+    allowGuests: true,
+    autoApprove: true,
     matchFormat,
     resultPolicy: readResultPolicy(formData),
     tournamentMode: readTournamentMode(formData),

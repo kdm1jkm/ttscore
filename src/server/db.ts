@@ -36,7 +36,6 @@ function initializeSchema(database: DatabaseSync) {
       id BLOB PRIMARY KEY,
       code TEXT NOT NULL UNIQUE,
       name TEXT NOT NULL DEFAULT '',
-      password_hash TEXT,
       max_players INTEGER,
       allow_guests INTEGER NOT NULL DEFAULT 1,
       auto_approve INTEGER NOT NULL DEFAULT 1,
@@ -60,6 +59,7 @@ function initializeSchema(database: DatabaseSync) {
       room_id BLOB NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
       guest_token TEXT,
       display_name TEXT NOT NULL,
+      password_hash TEXT,
       role TEXT NOT NULL DEFAULT 'player',
       status TEXT NOT NULL DEFAULT 'pending',
       group_label TEXT,
@@ -211,6 +211,12 @@ function runMigrations(database: DatabaseSync) {
         removeAccountSchema(database);
       },
     },
+    {
+      version: 3,
+      apply: () => {
+        moveRoomPasswordToOwner(database);
+      },
+    },
   ];
 
   for (const migration of migrations) {
@@ -244,7 +250,6 @@ function removeAccountSchema(database: DatabaseSync) {
           id BLOB PRIMARY KEY,
           code TEXT NOT NULL UNIQUE,
           name TEXT NOT NULL DEFAULT '',
-          password_hash TEXT,
           max_players INTEGER,
           allow_guests INTEGER NOT NULL DEFAULT 1,
           auto_approve INTEGER NOT NULL DEFAULT 1,
@@ -264,14 +269,14 @@ function removeAccountSchema(database: DatabaseSync) {
         );
 
         INSERT INTO rooms_accountless (
-          id, code, name, password_hash, max_players, allow_guests,
+          id, code, name, max_players, allow_guests,
           auto_approve, match_format, result_policy, tournament_mode, phase,
           scoring_rule_json, group_count, knockout_qualifiers_per_group,
           table_count, table_numbers_json, status, is_completed, created_at,
           updated_at
         )
         SELECT
-          id, code, name, password_hash, max_players, allow_guests,
+          id, code, name, max_players, allow_guests,
           auto_approve, match_format, result_policy, tournament_mode, phase,
           scoring_rule_json, group_count, knockout_qualifiers_per_group,
           table_count, table_numbers_json, status, is_completed, created_at,
@@ -290,6 +295,7 @@ function removeAccountSchema(database: DatabaseSync) {
           room_id BLOB NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
           guest_token TEXT,
           display_name TEXT NOT NULL,
+          password_hash TEXT,
           role TEXT NOT NULL DEFAULT 'player',
           status TEXT NOT NULL DEFAULT 'pending',
           group_label TEXT,
@@ -299,11 +305,11 @@ function removeAccountSchema(database: DatabaseSync) {
         );
 
         INSERT INTO room_members_accountless (
-          id, room_id, guest_token, display_name, role, status, group_label,
+          id, room_id, guest_token, display_name, password_hash, role, status, group_label,
           group_seed, created_at
         )
         SELECT
-          id, room_id, guest_token, display_name, role, status, group_label,
+          id, room_id, guest_token, display_name, NULL, role, status, group_label,
           group_seed, created_at
         FROM room_members;
 
@@ -318,6 +324,80 @@ function removeAccountSchema(database: DatabaseSync) {
   database.exec(`
     DROP TABLE IF EXISTS sessions;
     DROP TABLE IF EXISTS users;
+    CREATE INDEX IF NOT EXISTS idx_room_members_room_id ON room_members(room_id);
+    CREATE INDEX IF NOT EXISTS idx_matches_room_id ON matches(room_id);
+    CREATE INDEX IF NOT EXISTS idx_submissions_match_id ON result_submissions(match_id);
+    CREATE INDEX IF NOT EXISTS idx_room_events_room_id ON room_events(room_id);
+    CREATE INDEX IF NOT EXISTS idx_bracket_seeds_room_id ON bracket_seeds(room_id);
+  `);
+}
+
+function moveRoomPasswordToOwner(database: DatabaseSync) {
+  ensureColumn(database, "room_members", "password_hash", "TEXT");
+
+  if (!hasColumn(database, "rooms", "password_hash")) {
+    return;
+  }
+
+  database.exec(`
+    UPDATE room_members
+    SET password_hash = (
+      SELECT rooms.password_hash
+      FROM rooms
+      WHERE rooms.id = room_members.room_id
+    )
+    WHERE role = 'owner'
+      AND password_hash IS NULL
+      AND EXISTS (
+        SELECT 1
+        FROM rooms
+        WHERE rooms.id = room_members.room_id
+          AND rooms.password_hash IS NOT NULL
+      );
+  `);
+
+  database.exec("PRAGMA foreign_keys = OFF;");
+  database.exec(`
+    CREATE TABLE rooms_without_password (
+      id BLOB PRIMARY KEY,
+      code TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL DEFAULT '',
+      max_players INTEGER,
+      allow_guests INTEGER NOT NULL DEFAULT 1,
+      auto_approve INTEGER NOT NULL DEFAULT 1,
+      match_format TEXT NOT NULL DEFAULT 'FT2',
+      result_policy TEXT NOT NULL DEFAULT 'confirm',
+      tournament_mode TEXT NOT NULL DEFAULT 'round_robin',
+      phase TEXT NOT NULL DEFAULT 'setup',
+      scoring_rule_json TEXT NOT NULL DEFAULT '{"targetPoints":11,"winBy":2,"bestOfSets":3}',
+      group_count INTEGER NOT NULL DEFAULT 2,
+      knockout_qualifiers_per_group INTEGER NOT NULL DEFAULT 2,
+      table_count INTEGER NOT NULL DEFAULT 1,
+      table_numbers_json TEXT NOT NULL DEFAULT '["1"]',
+      status TEXT NOT NULL DEFAULT 'setup',
+      is_completed INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    INSERT INTO rooms_without_password (
+      id, code, name, max_players, allow_guests, auto_approve, match_format,
+      result_policy, tournament_mode, phase, scoring_rule_json, group_count,
+      knockout_qualifiers_per_group, table_count, table_numbers_json, status,
+      is_completed, created_at, updated_at
+    )
+    SELECT
+      id, code, name, max_players, allow_guests, auto_approve, match_format,
+      result_policy, tournament_mode, phase, scoring_rule_json, group_count,
+      knockout_qualifiers_per_group, table_count, table_numbers_json, status,
+      is_completed, created_at, updated_at
+    FROM rooms;
+
+    DROP TABLE rooms;
+    ALTER TABLE rooms_without_password RENAME TO rooms;
+  `);
+  database.exec("PRAGMA foreign_keys = ON;");
+  database.exec(`
     CREATE INDEX IF NOT EXISTS idx_room_members_room_id ON room_members(room_id);
     CREATE INDEX IF NOT EXISTS idx_matches_room_id ON matches(room_id);
     CREATE INDEX IF NOT EXISTS idx_submissions_match_id ON result_submissions(match_id);

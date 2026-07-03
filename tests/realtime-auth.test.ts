@@ -10,7 +10,7 @@ import {
   uuidBytesToBase64Url,
 } from "../src/server/ids.ts";
 
-test("private realtime room requires membership for password rooms", async () => {
+test("realtime room join requires an existing room code", async () => {
   const dbPath = join(mkdtempSync(join(tmpdir(), "ttscore-")), "test.sqlite");
   process.env.TTSCORE_DB_PATH = dbPath;
 
@@ -18,47 +18,25 @@ test("private realtime room requires membership for password rooms", async () =>
   setupDb.exec(`
     CREATE TABLE rooms (
       id BLOB PRIMARY KEY,
-      code TEXT NOT NULL UNIQUE,
-      password_hash TEXT
-    );
-    CREATE TABLE room_members (
-      id TEXT PRIMARY KEY,
-      room_id BLOB NOT NULL,
-      guest_token TEXT
+      code TEXT NOT NULL UNIQUE
     );
   `);
 
-  const openCode = roomCode();
-  const lockedCode = roomCode();
-  const openRoomId = Buffer.from(base64UrlToUuidBytes(openCode));
-  const lockedRoomId = Buffer.from(base64UrlToUuidBytes(lockedCode));
+  const existingCode = roomCode();
+  const missingCode = roomCode();
+  const roomId = Buffer.from(base64UrlToUuidBytes(existingCode));
 
   setupDb
-    .prepare("INSERT INTO rooms (id, code, password_hash) VALUES (?, ?, NULL)")
-    .run(openRoomId, openCode);
-  setupDb
-    .prepare("INSERT INTO rooms (id, code, password_hash) VALUES (?, ?, ?)")
-    .run(lockedRoomId, lockedCode, "hash");
-  setupDb
-    .prepare(
-      "INSERT INTO room_members (id, room_id, guest_token) VALUES (?, ?, ?)",
-    )
-    .run("guest-member", lockedRoomId, "guest-token");
+    .prepare("INSERT INTO rooms (id, code) VALUES (?, ?)")
+    .run(roomId, existingCode);
   setupDb.close();
 
   const { canJoinPrivateRealtimeRoom } = await import(
     "../src/server/realtime-auth.ts"
   );
 
-  assert.equal(canJoinPrivateRealtimeRoom(openCode, undefined), true);
-  assert.equal(canJoinPrivateRealtimeRoom(lockedCode, undefined), false);
-  assert.equal(
-    canJoinPrivateRealtimeRoom(
-      lockedCode,
-      `ttscore_guest_${lockedCode}=guest-token`,
-    ),
-    true,
-  );
+  assert.equal(canJoinPrivateRealtimeRoom(existingCode, undefined), true);
+  assert.equal(canJoinPrivateRealtimeRoom(missingCode, undefined), false);
 });
 
 function roomCode() {
