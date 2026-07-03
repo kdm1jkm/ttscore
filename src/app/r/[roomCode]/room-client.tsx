@@ -23,7 +23,6 @@ import {
   confirmResultAction,
   createKnockoutBracketAction,
   deleteMemberAction,
-  enterOwnerModeAction,
   generateScheduleAction,
   joinRoomAction,
   type RoomFormState,
@@ -127,7 +126,6 @@ export function RoomClient({ initialSnapshot }: Props) {
   const router = useRouter();
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [joinState, joinAction] = useState(joinInitialState);
-  const [ownerState, ownerAction] = useState(joinInitialState);
   const [shareCopied, setShareCopied] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState("");
@@ -362,43 +360,6 @@ export function RoomClient({ initialSnapshot }: Props) {
 
       {viewerMember?.status === "pending" ? (
         <Notice>관리자 승인을 기다리고 있습니다.</Notice>
-      ) : null}
-
-      {!snapshot.viewer.isOwner && !snapshot.room.isCompleted ? (
-        <Panel>
-          <PanelBody>
-            <form
-              action={async (formData) => {
-                const result = await enterOwnerModeAction(ownerState, formData);
-                ownerAction(result);
-              }}
-              className="grid items-end gap-4 grid-cols-[repeat(3,minmax(0,1fr))_auto] max-[860px]:grid-cols-1"
-            >
-              <input type="hidden" name="roomCode" value={roomCode} />
-              <Label>
-                운영자 이름
-                <Input
-                  name="displayName"
-                  required
-                  minLength={2}
-                  defaultValue={viewerMember?.displayName ?? ""}
-                />
-              </Label>
-              <Label>
-                운영 비밀번호
-                <Input name="password" type="password" required minLength={4} />
-              </Label>
-              <Button type="submit" variant="outline">
-                관리자로 업그레이드
-              </Button>
-              {ownerState.message ? (
-                <p className="m-0 font-extrabold text-destructive">
-                  {ownerState.message}
-                </p>
-              ) : null}
-            </form>
-          </PanelBody>
-        </Panel>
       ) : null}
 
       {snapshot.room.tournamentMode === "groups_knockout" ? (

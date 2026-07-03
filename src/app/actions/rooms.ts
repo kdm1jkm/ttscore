@@ -13,7 +13,6 @@ import {
   createKnockoutBracket,
   createRoom,
   deleteMember,
-  enterOwnerMode,
   generateSchedule,
   getRoomByCode,
   joinRoom,
@@ -264,48 +263,6 @@ export async function joinRoomAction(
   }
 
   const result = await joinRoom({
-    roomCode,
-    displayName,
-    password: readPassword(formData, "password"),
-  });
-
-  if (!result.ok) {
-    return { message: result.message };
-  }
-
-  await refreshRoom(roomCode);
-  redirect(`/r/${roomCode}`);
-}
-
-export async function enterOwnerModeAction(
-  _state: RoomFormState,
-  formData: FormData,
-): Promise<RoomFormState> {
-  const roomCode = String(formData.get("roomCode") ?? "");
-  const displayName = sanitizeShortText(
-    formData.get("displayName"),
-    maxDisplayNameLength,
-  );
-
-  if (!roomCodePattern.test(roomCode)) {
-    return { message: "방을 찾을 수 없습니다." };
-  }
-
-  if (displayName.length < 2) {
-    return { message: "운영자 이름을 2자 이상 입력해 주세요." };
-  }
-
-  const rateLimitMessage = await checkRateLimit("room:owner-enter", {
-    max: 20,
-    windowMs: 10 * 60 * 1000,
-    key: roomCode,
-  });
-
-  if (rateLimitMessage) {
-    return { message: rateLimitMessage };
-  }
-
-  const result = await enterOwnerMode({
     roomCode,
     displayName,
     password: readPassword(formData, "password"),
