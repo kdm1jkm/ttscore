@@ -823,15 +823,14 @@ function MobileRoundRobinMatch({
         </div>
         <div className="text-right">
           <strong className="font-mono text-[24px] leading-none text-table">
-            {draft && currentDraftSet
-              ? `${rowCurrentScore}:${columnCurrentScore}`
-              : displaySets.length > 0
-                ? `${rowSets}:${columnSets}`
-                : "-"}
+            {displaySets.length > 0 || draft ? `${rowSets}:${columnSets}` : "-"}
           </strong>
           {draft ? (
             <div className="mt-1 font-mono text-[10px] font-black text-muted-foreground">
               SET {rowSets}:{columnSets}
+              {currentDraftSet
+                ? ` · 현재 ${rowCurrentScore}:${columnCurrentScore}`
+                : ""}
             </div>
           ) : null}
         </div>
@@ -941,11 +940,7 @@ function RoundRobinCell({
       <div className="grid h-full content-between gap-2">
         <div className="flex items-start justify-between gap-2">
           <strong className="font-mono text-[28px] leading-none text-table">
-            {draft && currentDraftSet
-              ? `${rowCurrentScore}:${columnCurrentScore}`
-              : displaySets.length > 0
-                ? `${rowSets}:${columnSets}`
-                : "-"}
+            {displaySets.length > 0 || draft ? `${rowSets}:${columnSets}` : "-"}
           </strong>
           <span className="rounded-md bg-background/50 px-1.5 py-1 text-[10px] font-extrabold text-muted-foreground">
             {draft ? `S${draft.activeSetIndex + 1}` : `R${match.round_index}`}
@@ -954,6 +949,9 @@ function RoundRobinCell({
         {draft ? (
           <span className="font-mono text-[10px] font-black text-muted-foreground">
             SET {rowSets}:{columnSets}
+            {currentDraftSet
+              ? ` · 현재 ${rowCurrentScore}:${columnCurrentScore}`
+              : ""}
           </span>
         ) : null}
         {displaySets.length > 0 ? (
