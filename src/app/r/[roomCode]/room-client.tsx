@@ -7,7 +7,6 @@ import { io } from "socket.io-client";
 import {
   approveMemberAction,
   assignMemberGroupAction,
-  assignNextTablesAction,
   completeRoomAction,
   confirmResultAction,
   correctResultAction,
@@ -144,7 +143,6 @@ export function RoomClient({ initialSnapshot }: Props) {
             {snapshot.room.scoringRule.winBy}점 차 · best of{" "}
             {snapshot.room.scoringRule.bestOfSets}
           </StatusBadge>
-          <StatusBadge>{snapshot.room.tableNumbers.length} tables</StatusBadge>
         </div>
       </RoomHeader>
 
@@ -243,9 +241,6 @@ export function RoomClient({ initialSnapshot }: Props) {
                 </h2>
                 <p className="relative z-10 font-extrabold text-muted-foreground">
                   {statusLabel(snapshot.nextForViewer.status)}
-                  {snapshot.nextForViewer.table_number
-                    ? ` · ${snapshot.nextForViewer.table_number}번 테이블`
-                    : ""}
                 </p>
               </>
             ) : (
@@ -257,30 +252,26 @@ export function RoomClient({ initialSnapshot }: Props) {
         </FocusPanel>
         <Panel>
           <PanelBody>
-            <Eyebrow>다음 배정 가능</Eyebrow>
-            {snapshot.assignable.length > 0 ? (
-              <ul className="m-0 grid list-none gap-3 p-0">
-                {snapshot.assignable.map((item) => {
-                  const match = snapshot.matches.find(
-                    (candidate) => candidate.id === item.matchId,
-                  );
-                  return (
-                    <li
-                      className="flex items-center justify-between gap-3 border-t border-border pt-2.5"
-                      key={item.matchId}
-                    >
-                      <span>
-                        {match?.player_a_name} vs {match?.player_b_name}
-                      </span>
-                      <strong>{item.tableNumber}번</strong>
-                    </li>
-                  );
-                })}
-              </ul>
+            <Eyebrow>리그전 순서</Eyebrow>
+            {upcomingLeagueMatches(snapshot.matches).length > 0 ? (
+              <ol className="m-0 grid list-none gap-3 p-0">
+                {upcomingLeagueMatches(snapshot.matches).map((match) => (
+                  <li
+                    className="grid gap-1 border-t border-border pt-2.5"
+                    key={match.id}
+                  >
+                    <span className="font-mono text-xs font-black text-muted-foreground">
+                      R{match.round_index} · #{match.sequence_index} ·{" "}
+                      {statusLabel(match.status)}
+                    </span>
+                    <strong>
+                      {match.player_a_name} vs {match.player_b_name}
+                    </strong>
+                  </li>
+                ))}
+              </ol>
             ) : (
-              <p className="text-muted-foreground">
-                지금 배정할 경기가 없습니다.
-              </p>
+              <p className="text-muted-foreground">남은 리그전이 없습니다.</p>
             )}
           </PanelBody>
         </Panel>
@@ -541,6 +532,7 @@ function RoundRobinCell({
     );
   }
 
+  const completed = isFinalMatch(match.status);
   const rowSets = countSetsForMember(match, rowMember.id);
   const columnSets = countSetsForMember(match, columnMember.id);
   const canEdit =
@@ -548,7 +540,13 @@ function RoundRobinCell({
     (snapshot.viewer.memberId === rowMember.id && canSubmit(snapshot, match));
 
   return (
-    <td className="w-44 min-w-44 border-b border-border bg-card p-2 align-top">
+    <td
+      className={
+        completed
+          ? "w-44 min-w-44 border-b border-border bg-muted/35 p-2 align-top opacity-60"
+          : "w-44 min-w-44 border-b border-border bg-card p-2 align-top"
+      }
+    >
       <div className="grid gap-2">
         <div className="flex items-center justify-between gap-2">
           <strong className="font-mono text-lg leading-none text-table">
@@ -691,6 +689,19 @@ function countSetsForMember(
   }).length;
 }
 
+function upcomingLeagueMatches(matches: RoomSnapshot["matches"]) {
+  return matches
+    .filter(
+      (match) => match.stage !== "knockout" && !isFinalMatch(match.status),
+    )
+    .sort(
+      (left, right) =>
+        left.round_index - right.round_index ||
+        left.sequence_index - right.sequence_index,
+    )
+    .slice(0, 5);
+}
+
 function setsPlaceholder(format: string) {
   if (format === "FT1") {
     return "11-7";
@@ -761,9 +772,6 @@ function MatchCard({
                 : `R${match.round_index}`}
           </StatusBadge>
           <StatusBadge>{statusLabel(match.status)}</StatusBadge>
-          {match.table_number ? (
-            <StatusBadge>{match.table_number}번 테이블</StatusBadge>
-          ) : null}
         </div>
         <h3 className="m-0 grid items-center gap-2.5 text-xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] max-[620px]:grid-cols-1">
           <span className="min-w-0 break-words [overflow-wrap:anywhere]">
@@ -947,13 +955,6 @@ function AdminPanel({
               defaultValue={snapshot.room.knockoutQualifiersPerGroup}
             />
           </Label>
-          <Label>
-            테이블 번호
-            <Input
-              name="tableNumbers"
-              defaultValue={snapshot.room.tableNumbers.join(", ")}
-            />
-          </Label>
           <Label className="flex items-center gap-2.5">
             <input
               name="allowGuests"
@@ -989,12 +990,6 @@ function AdminPanel({
               </Button>
             </form>
           ) : null}
-          <form action={assignNextTablesAction}>
-            <input type="hidden" name="roomCode" value={roomCode} />
-            <Button variant="outline" size="sm" type="submit">
-              다음 경기 배정
-            </Button>
-          </form>
           <form action={completeRoomAction}>
             <input type="hidden" name="roomCode" value={roomCode} />
             <Button variant="outline" size="sm" type="submit">

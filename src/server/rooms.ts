@@ -107,8 +107,6 @@ export type RoomSnapshot = {
     scoringRule: ScoringRule;
     groupCount: number;
     knockoutQualifiersPerGroup: number;
-    tableCount: number;
-    tableNumbers: string[];
     status: "setup" | "running" | "completed";
     isCompleted: boolean;
   };
@@ -155,7 +153,6 @@ export type RoomSnapshot = {
     >;
   };
   nextForViewer: MatchRow | null;
-  assignable: Array<{ matchId: string; tableNumber: string }>;
 };
 
 const DEFAULT_ROOM_NAME = "탁구 경기방";
@@ -169,24 +166,6 @@ function roomIdParam(room: RoomRow) {
 
 function guestCookieName(roomCode: string) {
   return `ttscore_guest_${roomCode}`;
-}
-
-function parseTableNumbers(room: RoomRow) {
-  try {
-    const parsed = JSON.parse(room.table_numbers_json);
-    if (
-      Array.isArray(parsed) &&
-      parsed.every((value) => typeof value === "string")
-    ) {
-      return parsed;
-    }
-  } catch {
-    // Ignore invalid persisted table config and fall back to generated numbers.
-  }
-
-  return Array.from({ length: room.table_count }, (_, index) =>
-    String(index + 1),
-  );
 }
 
 function parseScoringRule(room: RoomRow): ScoringRule {
@@ -276,12 +255,10 @@ export async function createRoom(input: {
   scoringRule: ScoringRule;
   groupCount: number;
   knockoutQualifiersPerGroup: number;
-  tableNumbers: string[];
 }) {
   const code = createRoomCode();
   const roomId = base64UrlToUuidBytes(code);
-  const tableNumbers =
-    input.tableNumbers.length > 0 ? input.tableNumbers : ["1"];
+  const tableNumbers = ["1"];
   const now = nowIso();
   const passwordHash = await hashPassword(input.ownerPassword);
   const ownerMemberId = createOpaqueId();
@@ -476,21 +453,17 @@ export async function updateRoomSettings(
     scoringRule: ScoringRule;
     groupCount: number;
     knockoutQualifiersPerGroup: number;
-    tableNumbers: string[];
   },
 ) {
   await assertOwner(room);
   assertRoomIsOpen(room);
 
-  const tableNumbers =
-    input.tableNumbers.length > 0 ? input.tableNumbers : ["1"];
   getDb()
     .prepare(
       `UPDATE rooms
        SET max_players = ?, allow_guests = ?, auto_approve = ?, match_format = ?,
            result_policy = ?, tournament_mode = ?, scoring_rule_json = ?,
-           group_count = ?, knockout_qualifiers_per_group = ?, table_count = ?,
-           table_numbers_json = ?, updated_at = ?
+           group_count = ?, knockout_qualifiers_per_group = ?, updated_at = ?
        WHERE code = ?`,
     )
     .run(
@@ -503,8 +476,6 @@ export async function updateRoomSettings(
       JSON.stringify(input.scoringRule),
       input.groupCount,
       input.knockoutQualifiersPerGroup,
-      tableNumbers.length,
-      JSON.stringify(tableNumbers),
       nowIso(),
       room.code,
     );
@@ -1295,41 +1266,6 @@ export async function completeRoom(room: RoomRow) {
   }
 }
 
-export async function assignNextTables(room: RoomRow) {
-  await assertOwner(room);
-  assertRoomIsOpen(room);
-
-  const tableNumbers = parseTableNumbers(room);
-  const matches = getMatches(room);
-  const busyTables = new Set(
-    matches
-      .filter((match) => match.status === "in_progress" && match.table_number)
-      .map((match) => match.table_number as string),
-  );
-  const busyMembers = new Set(
-    matches
-      .filter((match) => match.status === "in_progress")
-      .flatMap((match) => [match.player_a_member_id, match.player_b_member_id]),
-  );
-  const freeTables = tableNumbers.filter((table) => !busyTables.has(table));
-  const assignable = matches
-    .filter(
-      (match) =>
-        match.status === "scheduled" &&
-        !busyMembers.has(match.player_a_member_id) &&
-        !busyMembers.has(match.player_b_member_id),
-    )
-    .slice(0, freeTables.length);
-
-  assignable.forEach((match, index) => {
-    getDb()
-      .prepare(
-        "UPDATE matches SET status = 'in_progress', table_number = ?, updated_at = ? WHERE id = ?",
-      )
-      .run(freeTables[index], nowIso(), match.id);
-  });
-}
-
 function getMatch(room: RoomRow, matchId: string) {
   return getOne<MatchRow>(
     `SELECT m.*, a.display_name AS player_a_name, b.display_name AS player_b_name
@@ -1378,7 +1314,6 @@ export async function loadRoomSnapshot(roomCode: string) {
   }
 
   const { member } = await getViewerMember(room);
-  const tableNumbers = parseTableNumbers(room);
   const scoringRule = parseScoringRule(room);
   const members = getAll<MemberRow>(
     "SELECT * FROM room_members WHERE room_id = ? ORDER BY role ASC, created_at ASC",
@@ -1461,33 +1396,6 @@ export async function loadRoomSnapshot(roomCode: string) {
      ORDER BY bs.seed_index ASC`,
     roomIdParam(room),
   );
-  const activeMatches = matches.filter(
-    (match) => match.status === "in_progress",
-  );
-  const busyMembers = new Set(
-    activeMatches.flatMap((match) => [
-      match.player_a_member_id,
-      match.player_b_member_id,
-    ]),
-  );
-  const busyTables = new Set(
-    activeMatches
-      .filter((match) => match.table_number)
-      .map((match) => match.table_number as string),
-  );
-  const freeTables = tableNumbers.filter((table) => !busyTables.has(table));
-  const assignable = matches
-    .filter(
-      (match) =>
-        match.status === "scheduled" &&
-        !busyMembers.has(match.player_a_member_id) &&
-        !busyMembers.has(match.player_b_member_id),
-    )
-    .slice(0, freeTables.length)
-    .map((match, index) => ({
-      matchId: match.id,
-      tableNumber: freeTables[index],
-    }));
   const nextForViewer =
     member === null
       ? null
@@ -1513,8 +1421,6 @@ export async function loadRoomSnapshot(roomCode: string) {
       scoringRule,
       groupCount: room.group_count,
       knockoutQualifiersPerGroup: room.knockout_qualifiers_per_group,
-      tableCount: room.table_count,
-      tableNumbers,
       status: room.status,
       isCompleted: Boolean(room.is_completed),
     },
@@ -1543,7 +1449,6 @@ export async function loadRoomSnapshot(roomCode: string) {
       matches: matches.filter((match) => match.stage === "knockout"),
     },
     nextForViewer,
-    assignable,
   } satisfies RoomSnapshot;
 
   return JSON.parse(JSON.stringify(snapshot)) as RoomSnapshot;

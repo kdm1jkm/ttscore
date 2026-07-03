@@ -188,14 +188,6 @@ export function NewRoomForm() {
                 </Label>
               </>
             ) : null}
-            <Label>
-              테이블 수
-              <Input name="tableCount" type="number" min={1} defaultValue={1} />
-            </Label>
-            <Label>
-              테이블 번호
-              <Input name="tableNumbers" placeholder="1, 2, 3" />
-            </Label>
           </div>
           {state.message ? (
             <p className="m-0 font-extrabold text-destructive">

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  assignTables,
   calculateStandings,
   generateGroups,
   generateKnockoutFirstRound,
@@ -212,18 +211,4 @@ test("knockout winners pair into the next round", () => {
     { roundIndex: 2, positionIndex: 1, playerAId: "w1", playerBId: "w2" },
     { roundIndex: 2, positionIndex: 2, playerAId: "w3", playerBId: "w4" },
   ]);
-});
-
-test("table assignment uses only free tables for scheduled matches", () => {
-  const assignments = assignTables(
-    [
-      { status: "in_progress" as const, tableNumber: "1" },
-      { status: "scheduled" as const, tableNumber: null },
-      { status: "scheduled" as const, tableNumber: null },
-    ],
-    ["1", "2"],
-  );
-
-  assert.equal(assignments.length, 1);
-  assert.equal(assignments[0]?.tableNumber, "2");
 });

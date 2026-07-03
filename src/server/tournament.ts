@@ -370,22 +370,3 @@ export function nextPowerOfTwo(value: number) {
 
   return result;
 }
-
-export function assignTables<
-  T extends { status: MatchStatus; tableNumber: string | null },
->(matches: T[], tableNumbers: string[]) {
-  const busyTables = new Set(
-    matches
-      .filter((match) => match.status === "in_progress" && match.tableNumber)
-      .map((match) => match.tableNumber as string),
-  );
-  const freeTables = tableNumbers.filter((table) => !busyTables.has(table));
-
-  return matches
-    .filter((match) => match.status === "scheduled")
-    .slice(0, freeTables.length)
-    .map((match, index) => ({
-      match,
-      tableNumber: freeTables[index],
-    }));
-}

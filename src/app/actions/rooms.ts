@@ -7,7 +7,6 @@ import { broadcastRoom } from "@/server/realtime";
 import {
   approveMember,
   assignMemberGroup,
-  assignNextTables,
   completeRoom,
   confirmResult,
   correctResult,
@@ -36,8 +35,6 @@ export type RoomFormState = {
 const maxRoomNameLength = 80;
 const maxDisplayNameLength = 40;
 const maxMemberPasswordLength = 128;
-const maxTables = 32;
-const maxTableNameLength = 12;
 const maxGroupCount = 16;
 const maxQualifiersPerGroup = 16;
 const maxTargetPoints = 99;
@@ -62,20 +59,6 @@ async function checkRateLimit(
 
 function readBoolean(formData: FormData, name: string) {
   return formData.get(name) === "on";
-}
-
-function readTableNumbers(formData: FormData) {
-  const explicit = String(formData.get("tableNumbers") ?? "")
-    .split(/[,\n]+/)
-    .map((value) => sanitizeShortText(value, maxTableNameLength))
-    .filter(Boolean);
-
-  if (explicit.length > 0) {
-    return explicit.slice(0, maxTables);
-  }
-
-  const tableCount = readBoundedInt(formData, "tableCount", 1, 1, maxTables);
-  return Array.from({ length: tableCount }, (_, index) => String(index + 1));
 }
 
 function readBoundedInt(
@@ -239,7 +222,6 @@ export async function createRoomAction(
       1,
       maxQualifiersPerGroup,
     ),
-    tableNumbers: readTableNumbers(formData),
   });
 
   redirect(`/r/${code}`);
@@ -323,7 +305,6 @@ export async function updateSettingsAction(formData: FormData) {
       1,
       maxQualifiersPerGroup,
     ),
-    tableNumbers: readTableNumbers(formData),
   });
   await refreshRoom(roomCode);
 }
@@ -440,18 +421,6 @@ export async function correctResultAction(formData: FormData) {
       String(formData.get("sets") ?? "").slice(0, maxSetsTextLength),
     ),
   });
-  await refreshRoom(roomCode);
-}
-
-export async function assignNextTablesAction(formData: FormData) {
-  const roomCode = String(formData.get("roomCode") ?? "");
-  const room = getRoomByCode(roomCode);
-
-  if (!room) {
-    throw new Error("방을 찾을 수 없습니다.");
-  }
-
-  await assignNextTables(room);
   await refreshRoom(roomCode);
 }
 
