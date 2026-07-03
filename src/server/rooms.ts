@@ -152,7 +152,6 @@ export type RoomSnapshot = {
       }
     >;
   };
-  nextForViewer: MatchRow | null;
 };
 
 const DEFAULT_ROOM_NAME = "탁구 경기방";
@@ -1396,16 +1395,6 @@ export async function loadRoomSnapshot(roomCode: string) {
      ORDER BY bs.seed_index ASC`,
     roomIdParam(room),
   );
-  const nextForViewer =
-    member === null
-      ? null
-      : (matches.find(
-          (match) =>
-            !isFinalMatchStatus(match.status) &&
-            (match.player_a_member_id === member.id ||
-              match.player_b_member_id === member.id),
-        ) ?? null);
-
   const snapshot = {
     room: {
       code: room.code,
@@ -1448,7 +1437,6 @@ export async function loadRoomSnapshot(roomCode: string) {
       })),
       matches: matches.filter((match) => match.stage === "knockout"),
     },
-    nextForViewer,
   } satisfies RoomSnapshot;
 
   return JSON.parse(JSON.stringify(snapshot)) as RoomSnapshot;

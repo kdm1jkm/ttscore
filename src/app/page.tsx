@@ -22,8 +22,8 @@ export default function Home() {
             TTScore
           </h1>
           <p className="max-w-[520px] text-[17px] leading-7 text-ink-soft [word-break:keep-all]">
-            방을 만들고 링크만 보내세요. 참가자가 결과를 입력하면 현황표, 다음
-            경기 흐름이 같이 갱신됩니다.
+            방을 만들고 링크만 보내세요. 참가자가 결과를 입력하면 현황표와
+            순위가 같이 갱신됩니다.
           </p>
           <Actions>
             <Button asChild size="lg">

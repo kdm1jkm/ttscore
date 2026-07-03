@@ -21,7 +21,6 @@ import {
 import {
   Actions,
   Eyebrow,
-  FocusPanel,
   Notice,
   Panel,
   PanelBody,
@@ -85,6 +84,13 @@ export function RoomClient({ initialSnapshot }: Props) {
   );
   const approvedMembers = snapshot.members.filter(
     (member) => member.status === "approved",
+  );
+  const memberIndexById = useMemo(
+    () =>
+      new Map(
+        approvedMembers.map((member, index) => [member.id, index + 1] as const),
+      ),
+    [approvedMembers],
   );
   const viewerMember = snapshot.viewer.memberId
     ? membersById.get(snapshot.viewer.memberId)
@@ -229,67 +235,6 @@ export function RoomClient({ initialSnapshot }: Props) {
         ) : null}
       </nav>
 
-      <section className="grid gap-3.5 grid-cols-[minmax(0,1.55fr)_minmax(260px,0.95fr)_minmax(180px,0.58fr)] max-[860px]:grid-cols-1">
-        <FocusPanel>
-          <PanelBody>
-            <Eyebrow>내 다음 경기</Eyebrow>
-            {snapshot.nextForViewer ? (
-              <>
-                <h2 className="m-0">
-                  {snapshot.nextForViewer.player_a_name} vs{" "}
-                  {snapshot.nextForViewer.player_b_name}
-                </h2>
-                <p className="relative z-10 font-extrabold text-muted-foreground">
-                  {statusLabel(snapshot.nextForViewer.status)}
-                </p>
-              </>
-            ) : (
-              <p className="text-muted-foreground">
-                예정된 내 경기가 없습니다.
-              </p>
-            )}
-          </PanelBody>
-        </FocusPanel>
-        <Panel>
-          <PanelBody>
-            <Eyebrow>리그전 순서</Eyebrow>
-            {upcomingLeagueMatches(snapshot.matches).length > 0 ? (
-              <ol className="m-0 grid list-none gap-3 p-0">
-                {upcomingLeagueMatches(snapshot.matches).map((match) => (
-                  <li
-                    className="grid gap-1 border-t border-border pt-2.5"
-                    key={match.id}
-                  >
-                    <span className="font-mono text-xs font-black text-muted-foreground">
-                      R{match.round_index} · #{match.sequence_index} ·{" "}
-                      {statusLabel(match.status)}
-                    </span>
-                    <strong>
-                      {match.player_a_name} vs {match.player_b_name}
-                    </strong>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className="text-muted-foreground">남은 리그전이 없습니다.</p>
-            )}
-          </PanelBody>
-        </Panel>
-        <Panel>
-          <PanelBody>
-            <Eyebrow>참가자</Eyebrow>
-            <strong className="block font-mono text-6xl font-black leading-none text-table-dark">
-              {approvedMembers.length}
-            </strong>
-            <p className="text-muted-foreground">
-              {snapshot.room.maxPlayers
-                ? `${snapshot.room.maxPlayers}명까지`
-                : "인원 제한 없음"}
-            </p>
-          </PanelBody>
-        </Panel>
-      </section>
-
       {snapshot.room.tournamentMode === "groups_knockout" ? (
         <section className="grid items-start gap-3.5 grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)] max-[860px]:grid-cols-1">
           <Panel id="groups">
@@ -389,7 +334,13 @@ export function RoomClient({ initialSnapshot }: Props) {
         <Panel className="overflow-hidden min-[861px]:col-span-2" id="status">
           <PanelBody>
             <SectionHeading title="현황" meta="행 기준 세트" />
+            <RoundRobinOrder
+              matches={snapshot.matches}
+              memberIndexById={memberIndexById}
+              viewerMemberId={snapshot.viewer.memberId}
+            />
             <RoundRobinMatrix
+              memberIndexById={memberIndexById}
               members={approvedMembers}
               roomCode={roomCode}
               snapshot={snapshot}
@@ -439,10 +390,12 @@ export function RoomClient({ initialSnapshot }: Props) {
 function RoundRobinMatrix({
   snapshot,
   members,
+  memberIndexById,
   roomCode,
 }: {
   snapshot: RoomSnapshot;
   members: RoomSnapshot["members"];
+  memberIndexById: Map<string, number>;
   roomCode: string;
 }) {
   if (members.length === 0) {
@@ -466,6 +419,9 @@ function RoundRobinMatrix({
                 className="w-44 min-w-44 border-b border-border bg-card p-2 text-center text-xs font-black text-muted-foreground"
                 key={member.id}
               >
+                <span className="block max-w-28 truncate text-table">
+                  #{memberIndexById.get(member.id)}
+                </span>
                 <span className="block max-w-28 truncate">
                   {member.displayName}
                 </span>
@@ -477,6 +433,9 @@ function RoundRobinMatrix({
           {members.map((rowMember) => (
             <tr key={rowMember.id}>
               <th className="sticky left-0 z-10 w-32 min-w-32 border-b border-border bg-card p-2 text-left font-black shadow-[8px_0_12px_rgba(17,23,21,0.05)]">
+                <span className="block max-w-28 truncate text-xs text-table">
+                  #{memberIndexById.get(rowMember.id)}
+                </span>
                 <span className="block max-w-28 truncate">
                   {rowMember.displayName}
                 </span>
@@ -493,6 +452,7 @@ function RoundRobinMatrix({
                   roomCode={roomCode}
                   rowMember={rowMember}
                   snapshot={snapshot}
+                  viewerMemberId={snapshot.viewer.memberId}
                 />
               ))}
             </tr>
@@ -509,12 +469,14 @@ function RoundRobinCell({
   columnMember,
   match,
   roomCode,
+  viewerMemberId,
 }: {
   snapshot: RoomSnapshot;
   rowMember: RoomSnapshot["members"][number];
   columnMember: RoomSnapshot["members"][number];
   match?: RoomSnapshot["matches"][number];
   roomCode: string;
+  viewerMemberId: string | null;
 }) {
   if (rowMember.id === columnMember.id) {
     return (
@@ -533,6 +495,10 @@ function RoundRobinCell({
   }
 
   const completed = isFinalMatch(match.status);
+  const includesViewer =
+    viewerMemberId !== null &&
+    (match.player_a_member_id === viewerMemberId ||
+      match.player_b_member_id === viewerMemberId);
   const rowSets = countSetsForMember(match, rowMember.id);
   const columnSets = countSetsForMember(match, columnMember.id);
   const canEdit =
@@ -541,11 +507,10 @@ function RoundRobinCell({
 
   return (
     <td
-      className={
-        completed
-          ? "w-44 min-w-44 border-b border-border bg-muted/35 p-2 align-top opacity-60"
-          : "w-44 min-w-44 border-b border-border bg-card p-2 align-top"
-      }
+      className={`w-44 min-w-44 border-b border-border p-2 align-top ${matchToneClass(
+        completed,
+        includesViewer,
+      )}`}
     >
       <div className="grid gap-2">
         <div className="flex items-center justify-between gap-2">
@@ -689,17 +654,72 @@ function countSetsForMember(
   }).length;
 }
 
-function upcomingLeagueMatches(matches: RoomSnapshot["matches"]) {
-  return matches
+function RoundRobinOrder({
+  matches,
+  memberIndexById,
+  viewerMemberId,
+}: {
+  matches: RoomSnapshot["matches"];
+  memberIndexById: Map<string, number>;
+  viewerMemberId: string | null;
+}) {
+  const leagueMatches = matches
     .filter(
-      (match) => match.stage !== "knockout" && !isFinalMatch(match.status),
+      (match) =>
+        match.stage !== "knockout" &&
+        memberIndexById.has(match.player_a_member_id) &&
+        memberIndexById.has(match.player_b_member_id),
     )
     .sort(
       (left, right) =>
         left.round_index - right.round_index ||
         left.sequence_index - right.sequence_index,
-    )
-    .slice(0, 5);
+    );
+
+  if (leagueMatches.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="mb-4 flex flex-wrap gap-1.5">
+      {leagueMatches.map((match) => {
+        const completed = isFinalMatch(match.status);
+        const includesViewer =
+          viewerMemberId !== null &&
+          (match.player_a_member_id === viewerMemberId ||
+            match.player_b_member_id === viewerMemberId);
+
+        return (
+          <span
+            className={`rounded-md px-2 py-1 font-mono text-xs font-black ${matchToneClass(
+              completed,
+              includesViewer,
+            )}`}
+            key={match.id}
+          >
+            {memberIndexById.get(match.player_a_member_id)}:
+            {memberIndexById.get(match.player_b_member_id)}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function matchToneClass(completed: boolean, includesViewer: boolean) {
+  if (completed && includesViewer) {
+    return "bg-table/20 text-table-dark ring-1 ring-table/30";
+  }
+
+  if (completed) {
+    return "bg-muted/45 text-muted-foreground";
+  }
+
+  if (includesViewer) {
+    return "bg-rubber/15 text-rubber ring-1 ring-rubber/30";
+  }
+
+  return "bg-card text-foreground ring-1 ring-border";
 }
 
 function setsPlaceholder(format: string) {
