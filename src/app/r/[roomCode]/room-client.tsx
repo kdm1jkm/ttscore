@@ -5,14 +5,13 @@ import {
   Check,
   Copy,
   Flag,
-  Save,
   Trash2,
   Trophy,
   UserCheck,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { io } from "socket.io-client";
 import {
   approveMemberAction,
@@ -51,8 +50,6 @@ import {
 import type { RoomSnapshot } from "@/server/rooms";
 
 const joinInitialState: RoomFormState = { message: "" };
-const selectClass =
-  "h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 const runButtonBase =
   "group grid min-h-24 w-full gap-2 rounded-lg border p-3 text-left transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-45";
 const runButtonPrimary =
@@ -89,6 +86,24 @@ const tournamentModeOptions = [
     value: "groups_knockout",
     label: "조별 후 본선",
     detail: "예선 풀리그 + 싱글 본선",
+  },
+] as const;
+
+const resultPolicyOptions = [
+  {
+    value: "confirm",
+    label: "상대 확인",
+    detail: "상대가 확인하면 확정",
+  },
+  {
+    value: "latest",
+    label: "최신 입력",
+    detail: "참가자 입력 즉시 반영",
+  },
+  {
+    value: "admin",
+    label: "운영자 확정",
+    detail: "운영자만 결과 확정",
   },
 ] as const;
 
@@ -380,55 +395,127 @@ function RoundRobinMatrix({
   }
 
   return (
-    <div className="-mx-4 overflow-x-auto px-4 max-[620px]:-mx-3.5 max-[620px]:px-3.5">
-      <table className="w-full min-w-[760px] border-separate border-spacing-1 rounded-lg bg-border/70 text-sm">
-        <thead>
-          <tr>
-            <th className="sticky left-0 z-20 w-32 min-w-32 rounded-tl-lg bg-night p-2 text-left text-xs font-black text-primary-foreground shadow-[8px_0_12px_rgba(17,23,21,0.12)]">
-              선수
-            </th>
-            {members.map((member) => (
-              <th
-                className="w-36 min-w-36 bg-night p-2 text-center text-xs font-black text-primary-foreground"
-                key={member.id}
-              >
-                <span className="block truncate font-mono text-score">
-                  #{memberIndexById.get(member.id)}
-                </span>
-                <span className="block truncate">{member.displayName}</span>
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_260px]">
+      <div className="-mx-4 overflow-x-auto px-4 max-[620px]:-mx-3.5 max-[620px]:px-3.5">
+        <table className="w-full min-w-[760px] border-separate border-spacing-1 rounded-lg bg-border/70 text-sm">
+          <thead>
+            <tr>
+              <th className="sticky left-0 z-20 w-40 min-w-40 rounded-tl-lg bg-night p-2 text-left text-xs font-black text-primary-foreground shadow-[8px_0_12px_rgba(17,23,21,0.12)]">
+                선수
               </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {members.map((rowMember) => (
-            <tr key={rowMember.id}>
-              <th className="sticky left-0 z-10 w-32 min-w-32 bg-night p-2 text-left font-black text-primary-foreground shadow-[8px_0_12px_rgba(17,23,21,0.12)]">
-                <span className="block max-w-28 truncate font-mono text-xs text-score">
-                  #{memberIndexById.get(rowMember.id)}
-                </span>
-                <span className="block max-w-28 truncate">
-                  {rowMember.displayName}
-                </span>
-              </th>
-              {members.map((columnMember) => (
-                <RoundRobinCell
-                  columnMember={columnMember}
-                  key={`${rowMember.id}-${columnMember.id}`}
-                  match={findMatrixMatch(
-                    snapshot,
-                    rowMember.id,
-                    columnMember.id,
-                  )}
-                  rowMember={rowMember}
-                  viewerMemberId={snapshot.viewer.memberId}
-                />
+              {members.map((member) => (
+                <th
+                  className="w-40 min-w-40 bg-night p-2 text-center text-xs font-black text-primary-foreground"
+                  key={member.id}
+                >
+                  <span className="inline-flex max-w-36 items-baseline justify-center gap-1 whitespace-nowrap">
+                    <span className="font-mono text-score">
+                      #{memberIndexById.get(member.id)}
+                    </span>
+                    <span className="truncate">{member.displayName}</span>
+                  </span>
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {members.map((rowMember) => (
+              <tr key={rowMember.id}>
+                <th className="sticky left-0 z-10 w-40 min-w-40 bg-night p-2 text-left font-black text-primary-foreground shadow-[8px_0_12px_rgba(17,23,21,0.12)]">
+                  <span className="inline-flex max-w-36 items-baseline gap-1 whitespace-nowrap">
+                    <span className="font-mono text-xs text-score">
+                      #{memberIndexById.get(rowMember.id)}
+                    </span>
+                    <span className="truncate">{rowMember.displayName}</span>
+                  </span>
+                </th>
+                {members.map((columnMember) => (
+                  <RoundRobinCell
+                    columnMember={columnMember}
+                    key={`${rowMember.id}-${columnMember.id}`}
+                    match={findMatrixMatch(
+                      snapshot,
+                      rowMember.id,
+                      columnMember.id,
+                    )}
+                    rowMember={rowMember}
+                    viewerMemberId={snapshot.viewer.memberId}
+                  />
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <MatrixSummary
+        memberIndexById={memberIndexById}
+        members={members}
+        snapshot={snapshot}
+      />
     </div>
+  );
+}
+
+function MatrixSummary({
+  snapshot,
+  members,
+  memberIndexById,
+}: {
+  snapshot: RoomSnapshot;
+  members: RoomSnapshot["members"];
+  memberIndexById: Map<string, number>;
+}) {
+  const membersById = new Map(members.map((member) => [member.id, member]));
+  const setTotals = memberSetTotals(snapshot);
+
+  return (
+    <aside className="grid content-start gap-2 rounded-lg border border-border bg-card p-3">
+      <div className="flex items-center justify-between gap-3">
+        <Eyebrow>집계</Eyebrow>
+        <span className="font-mono text-xs font-extrabold text-muted-foreground">
+          rank
+        </span>
+      </div>
+      <div className="grid gap-2">
+        {snapshot.standings
+          .filter((standing) => membersById.has(standing.memberId))
+          .map((standing, index) => {
+            const member = membersById.get(standing.memberId);
+            const totals = setTotals.get(standing.memberId) ?? {
+              won: 0,
+              lost: 0,
+            };
+
+            if (!member) {
+              return null;
+            }
+
+            return (
+              <div
+                className="grid gap-1 rounded-lg border border-border bg-background p-2"
+                key={standing.memberId}
+              >
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  <strong className="min-w-0 truncate">
+                    {index + 1}. #{memberIndexById.get(member.id)}{" "}
+                    {member.displayName}
+                  </strong>
+                  <span className="font-mono text-xs font-black text-table">
+                    {standing.wins}-{standing.losses}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-1 font-mono text-[11px] font-extrabold text-muted-foreground">
+                  <span>
+                    SET {totals.won}:{totals.lost}
+                  </span>
+                  <span>SD {signedNumber(standing.setDiff)}</span>
+                  <span>PD {signedNumber(standing.pointDiff)}</span>
+                </div>
+              </div>
+            );
+          })}
+      </div>
+    </aside>
   );
 }
 
@@ -514,6 +601,43 @@ function RoundRobinCell({
       </div>
     </td>
   );
+}
+
+function memberSetTotals(snapshot: RoomSnapshot) {
+  const totals = new Map<string, { won: number; lost: number }>();
+
+  for (const member of snapshot.members) {
+    totals.set(member.id, { won: 0, lost: 0 });
+  }
+
+  for (const match of snapshot.matches) {
+    if (match.stage === "knockout" || !isFinalMatch(match.status)) {
+      continue;
+    }
+
+    const playerA = totals.get(match.player_a_member_id);
+    const playerB = totals.get(match.player_b_member_id);
+
+    if (!playerA || !playerB) {
+      continue;
+    }
+
+    for (const set of match.sets) {
+      if (set.playerAScore > set.playerBScore) {
+        playerA.won += 1;
+        playerB.lost += 1;
+      } else if (set.playerBScore > set.playerAScore) {
+        playerB.won += 1;
+        playerA.lost += 1;
+      }
+    }
+  }
+
+  return totals;
+}
+
+function signedNumber(value: number) {
+  return value > 0 ? `+${value}` : String(value);
 }
 
 function findMatrixMatch(
@@ -783,6 +907,51 @@ function MatchCard({ match }: { match: RoomSnapshot["matches"][number] }) {
   );
 }
 
+type SettingsDraft = {
+  matchFormat: RoomSnapshot["room"]["matchFormat"];
+  tournamentMode: RoomSnapshot["room"]["tournamentMode"];
+  resultPolicy: RoomSnapshot["room"]["resultPolicy"];
+  allowGuests: boolean;
+  autoApprove: boolean;
+  groupCount: string;
+  knockoutQualifiersPerGroup: string;
+};
+
+function settingsDraftFromSnapshot(snapshot: RoomSnapshot): SettingsDraft {
+  return {
+    matchFormat: snapshot.room.matchFormat,
+    tournamentMode: snapshot.room.tournamentMode,
+    resultPolicy: snapshot.room.resultPolicy,
+    allowGuests: snapshot.room.allowGuests,
+    autoApprove: snapshot.room.autoApprove,
+    groupCount: String(snapshot.room.groupCount),
+    knockoutQualifiersPerGroup: String(
+      snapshot.room.knockoutQualifiersPerGroup,
+    ),
+  };
+}
+
+function settingsFormData(roomCode: string, draft: SettingsDraft) {
+  const formData = new FormData();
+
+  formData.set("roomCode", roomCode);
+  formData.set("matchFormat", draft.matchFormat);
+  formData.set("tournamentMode", draft.tournamentMode);
+  formData.set("resultPolicy", draft.resultPolicy);
+  formData.set("groupCount", draft.groupCount);
+  formData.set("knockoutQualifiersPerGroup", draft.knockoutQualifiersPerGroup);
+
+  if (draft.allowGuests) {
+    formData.set("allowGuests", "on");
+  }
+
+  if (draft.autoApprove) {
+    formData.set("autoApprove", "on");
+  }
+
+  return formData;
+}
+
 function AdminPanel({
   snapshot,
   roomCode,
@@ -790,43 +959,69 @@ function AdminPanel({
   snapshot: RoomSnapshot;
   roomCode: string;
 }) {
-  const [matchFormat, setMatchFormat] = useState(snapshot.room.matchFormat);
-  const [tournamentMode, setTournamentMode] = useState(
-    snapshot.room.tournamentMode,
-  );
+  const [draft, setDraft] = useState(() => settingsDraftFromSnapshot(snapshot));
+  const [isSaving, startTransition] = useTransition();
 
   useEffect(() => {
-    setMatchFormat(snapshot.room.matchFormat);
-    setTournamentMode(snapshot.room.tournamentMode);
-  }, [snapshot.room.matchFormat, snapshot.room.tournamentMode]);
+    setDraft({
+      matchFormat: snapshot.room.matchFormat,
+      tournamentMode: snapshot.room.tournamentMode,
+      resultPolicy: snapshot.room.resultPolicy,
+      allowGuests: snapshot.room.allowGuests,
+      autoApprove: snapshot.room.autoApprove,
+      groupCount: String(snapshot.room.groupCount),
+      knockoutQualifiersPerGroup: String(
+        snapshot.room.knockoutQualifiersPerGroup,
+      ),
+    });
+  }, [
+    snapshot.room.matchFormat,
+    snapshot.room.tournamentMode,
+    snapshot.room.resultPolicy,
+    snapshot.room.allowGuests,
+    snapshot.room.autoApprove,
+    snapshot.room.groupCount,
+    snapshot.room.knockoutQualifiersPerGroup,
+  ]);
 
   const canDeleteMembers =
     !snapshot.room.isCompleted && snapshot.matches.length === 0;
+  const saveSettings = (next: Partial<SettingsDraft>) => {
+    const merged = { ...draft, ...next };
+    const formData = settingsFormData(roomCode, merged);
+
+    setDraft(merged);
+    startTransition(() => {
+      void updateSettingsAction(formData);
+    });
+  };
 
   return (
     <Panel id="settings">
       <PanelBody className="grid gap-3">
-        <SectionHeading title="관리" meta="설정과 진행" />
-        <form action={updateSettingsAction} className="grid gap-4">
-          <input type="hidden" name="roomCode" value={roomCode} />
-          <input name="matchFormat" type="hidden" value={matchFormat} />
-          <input name="tournamentMode" type="hidden" value={tournamentMode} />
+        <SectionHeading
+          title="관리"
+          meta={isSaving ? "저장 중" : "자동 저장"}
+        />
+        <div className="grid gap-4">
           <div className="grid gap-3 border-t border-border pt-3">
             <Eyebrow>경기 방식</Eyebrow>
             <div className="grid grid-cols-3 gap-2 max-[620px]:grid-cols-1">
               {matchFormatOptions.map((option) => (
                 <button
                   className={`${optionBase} ${
-                    matchFormat === option.value ? optionActive : optionIdle
+                    draft.matchFormat === option.value
+                      ? optionActive
+                      : optionIdle
                   }`}
                   key={option.value}
-                  onClick={() => setMatchFormat(option.value)}
+                  onClick={() => saveSettings({ matchFormat: option.value })}
                   type="button"
                 >
                   <strong>{option.label}</strong>
                   <span
                     className={
-                      matchFormat === option.value
+                      draft.matchFormat === option.value
                         ? "text-xs font-bold text-primary-foreground/75"
                         : "text-xs font-bold text-muted-foreground"
                     }
@@ -840,16 +1035,18 @@ function AdminPanel({
               {tournamentModeOptions.map((option) => (
                 <button
                   className={`${optionBase} ${
-                    tournamentMode === option.value ? optionActive : optionIdle
+                    draft.tournamentMode === option.value
+                      ? optionActive
+                      : optionIdle
                   }`}
                   key={option.value}
-                  onClick={() => setTournamentMode(option.value)}
+                  onClick={() => saveSettings({ tournamentMode: option.value })}
                   type="button"
                 >
                   <strong>{option.label}</strong>
                   <span
                     className={
-                      tournamentMode === option.value
+                      draft.tournamentMode === option.value
                         ? "text-xs font-bold text-primary-foreground/75"
                         : "text-xs font-bold text-muted-foreground"
                     }
@@ -860,33 +1057,36 @@ function AdminPanel({
               ))}
             </div>
             <div className="grid grid-cols-2 gap-3 max-[620px]:grid-cols-1">
-              <Label>
-                목표 점수
-                <Input
-                  name="targetPoints"
-                  type="number"
-                  min={1}
-                  defaultValue={snapshot.room.scoringRule.targetPoints}
-                />
-              </Label>
-              {tournamentMode === "groups_knockout" ? (
+              {draft.tournamentMode === "groups_knockout" ? (
                 <>
                   <Label>
                     조 수
                     <Input
-                      name="groupCount"
                       type="number"
                       min={1}
-                      defaultValue={snapshot.room.groupCount}
+                      value={draft.groupCount}
+                      onBlur={() => saveSettings({})}
+                      onChange={(event) =>
+                        setDraft((current) => ({
+                          ...current,
+                          groupCount: event.target.value,
+                        }))
+                      }
                     />
                   </Label>
                   <Label>
                     조별 본선 진출
                     <Input
-                      name="knockoutQualifiersPerGroup"
                       type="number"
                       min={1}
-                      defaultValue={snapshot.room.knockoutQualifiersPerGroup}
+                      value={draft.knockoutQualifiersPerGroup}
+                      onBlur={() => saveSettings({})}
+                      onChange={(event) =>
+                        setDraft((current) => ({
+                          ...current,
+                          knockoutQualifiersPerGroup: event.target.value,
+                        }))
+                      }
                     />
                   </Label>
                 </>
@@ -895,51 +1095,75 @@ function AdminPanel({
           </div>
           <div className="grid gap-3 border-t border-border pt-3">
             <Eyebrow>운영 방식</Eyebrow>
-            <div className="grid grid-cols-2 gap-3 max-[620px]:grid-cols-1">
-              <Label>
-                인원 제한
-                <Input
-                  name="maxPlayers"
-                  type="number"
-                  min={2}
-                  defaultValue={snapshot.room.maxPlayers ?? ""}
-                />
-              </Label>
-              <Label>
-                결과 확정
-                <select
-                  className={selectClass}
-                  name="resultPolicy"
-                  defaultValue={snapshot.room.resultPolicy}
+            <div className="grid grid-cols-3 gap-2 max-[620px]:grid-cols-1">
+              {resultPolicyOptions.map((option) => (
+                <button
+                  className={`${optionBase} ${
+                    draft.resultPolicy === option.value
+                      ? optionActive
+                      : optionIdle
+                  }`}
+                  key={option.value}
+                  onClick={() => saveSettings({ resultPolicy: option.value })}
+                  type="button"
                 >
-                  <option value="confirm">상대 확인 필요</option>
-                  <option value="latest">참가자 최신값</option>
-                  <option value="admin">관리자만 확정</option>
-                </select>
-              </Label>
-              <Label className="flex items-center gap-2.5">
-                <input
-                  name="allowGuests"
-                  type="checkbox"
-                  defaultChecked={snapshot.room.allowGuests}
-                />
-                게스트 허용
-              </Label>
-              <Label className="flex items-center gap-2.5">
-                <input
-                  name="autoApprove"
-                  type="checkbox"
-                  defaultChecked={snapshot.room.autoApprove}
-                />
-                자동 승인
-              </Label>
+                  <strong>{option.label}</strong>
+                  <span
+                    className={
+                      draft.resultPolicy === option.value
+                        ? "text-xs font-bold text-primary-foreground/75"
+                        : "text-xs font-bold text-muted-foreground"
+                    }
+                  >
+                    {option.detail}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-2 max-[620px]:grid-cols-1">
+              <button
+                className={`${optionBase} ${
+                  draft.allowGuests ? optionActive : optionIdle
+                }`}
+                onClick={() =>
+                  saveSettings({ allowGuests: !draft.allowGuests })
+                }
+                type="button"
+              >
+                <strong>게스트 참가</strong>
+                <span
+                  className={
+                    draft.allowGuests
+                      ? "text-xs font-bold text-primary-foreground/75"
+                      : "text-xs font-bold text-muted-foreground"
+                  }
+                >
+                  {draft.allowGuests ? "허용 중" : "차단 중"}
+                </span>
+              </button>
+              <button
+                className={`${optionBase} ${
+                  draft.autoApprove ? optionActive : optionIdle
+                }`}
+                onClick={() =>
+                  saveSettings({ autoApprove: !draft.autoApprove })
+                }
+                type="button"
+              >
+                <strong>참가 승인</strong>
+                <span
+                  className={
+                    draft.autoApprove
+                      ? "text-xs font-bold text-primary-foreground/75"
+                      : "text-xs font-bold text-muted-foreground"
+                  }
+                >
+                  {draft.autoApprove ? "자동 승인" : "수동 승인"}
+                </span>
+              </button>
             </div>
           </div>
-          <Button variant="outline" size="sm" type="submit">
-            <Save />
-            설정 저장
-          </Button>
-        </form>
+        </div>
         <AdminRunControls snapshot={snapshot} roomCode={roomCode} />
         <div className="m-0 grid list-none gap-3 p-0" id="participants">
           <Eyebrow>참가자 관리</Eyebrow>

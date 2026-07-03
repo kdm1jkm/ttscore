@@ -183,7 +183,6 @@ export async function createRoomAction(
     maxDisplayNameLength,
   );
   const ownerPassword = readPassword(formData, "ownerPassword");
-  const maxPlayersRaw = readBoundedInt(formData, "maxPlayers", 0, 0, 512);
   const matchFormat = readMatchFormat(formData);
   const hasQualifier = formData.get("hasQualifier") === "yes";
   const finalMode = String(formData.get("finalMode") ?? "round_robin");
@@ -206,7 +205,7 @@ export async function createRoomAction(
     ownerName,
     ownerPassword,
     name,
-    maxPlayers: maxPlayersRaw > 0 ? maxPlayersRaw : null,
+    maxPlayers: null,
     allowGuests: true,
     autoApprove: true,
     matchFormat,
@@ -285,11 +284,10 @@ export async function updateSettingsAction(formData: FormData) {
     throw new Error("방을 찾을 수 없습니다.");
   }
 
-  const maxPlayersRaw = readBoundedInt(formData, "maxPlayers", 0, 0, 512);
   const matchFormat = readMatchFormat(formData);
 
   await updateRoomSettings(room, {
-    maxPlayers: maxPlayersRaw > 0 ? maxPlayersRaw : null,
+    maxPlayers: null,
     allowGuests: readBoolean(formData, "allowGuests"),
     autoApprove: readBoolean(formData, "autoApprove"),
     matchFormat,

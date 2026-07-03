@@ -1,10 +1,4 @@
-import {
-  Actions,
-  Brand,
-  Scoreboard,
-  Shell,
-} from "@/components/ttscore/app-chrome";
-import { Button } from "@/components/ui/button";
+import { Brand, Scoreboard, Shell } from "@/components/ttscore/app-chrome";
 import { NewRoomForm } from "./new-room-form";
 
 export default function Home() {
@@ -25,17 +19,12 @@ export default function Home() {
             방을 만들고 링크만 보내세요. 참가자가 결과를 입력하면 현황표와
             순위가 같이 갱신됩니다.
           </p>
-          <Actions>
-            <Button asChild size="lg">
-              <a href="#create-room">방 만들기</a>
-            </Button>
-            <span className="text-sm font-bold text-ink-soft">
-              이름과 운영 비밀번호로 다시 들어올 수 있습니다.
-            </span>
-          </Actions>
           <Scoreboard />
         </div>
-        <div id="create-room">
+        <div className="grid gap-3" id="create-room">
+          <div className="rounded-lg border border-table/20 bg-table/5 p-4 text-sm font-bold leading-6 text-ink-soft [word-break:keep-all]">
+            이름과 운영 비밀번호로 다시 들어올 수 있습니다.
+          </div>
           <NewRoomForm />
         </div>
       </section>

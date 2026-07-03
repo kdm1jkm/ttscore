@@ -49,16 +49,7 @@ export function NewRoomForm() {
             </Label>
             <Label className="col-span-2 max-[620px]:col-span-1">
               방 이름 (선택)
-              <Input name="name" placeholder="비워두면 탁구 경기방" />
-            </Label>
-            <Label>
-              참가 가능 인원
-              <Input
-                name="maxPlayers"
-                type="number"
-                min={2}
-                placeholder="제한 없음"
-              />
+              <Input name="name" placeholder="비워두면 날짜와 시간으로 생성" />
             </Label>
           </div>
           {state.message ? (

@@ -153,9 +153,18 @@ export type RoomSnapshot = {
   };
 };
 
-const DEFAULT_ROOM_NAME = "탁구 경기방";
 function displayRoomName(name: string) {
-  return name.trim() || DEFAULT_ROOM_NAME;
+  return name.trim() || defaultRoomName(new Date());
+}
+
+function defaultRoomName(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+
+  return `${year}-${month}-${day} ${hours}:${minutes}`;
 }
 
 function roomIdParam(room: RoomRow) {
@@ -258,6 +267,7 @@ export async function createRoom(input: {
   const roomId = base64UrlToUuidBytes(code);
   const tableNumbers = ["1"];
   const now = nowIso();
+  const roomName = input.name.trim() || defaultRoomName(new Date(now));
   const passwordHash = await hashPassword(input.ownerPassword);
   const ownerMemberId = createOpaqueId();
   const ownerToken = createOpaqueId();
@@ -277,7 +287,7 @@ export async function createRoom(input: {
       .run(
         roomId,
         code,
-        input.name,
+        roomName,
         input.maxPlayers,
         input.allowGuests ? 1 : 0,
         input.autoApprove ? 1 : 0,
@@ -387,15 +397,6 @@ export async function joinRoom(input: {
     });
 
     return { ok: true, message: "" };
-  }
-
-  const approvedCount = getOne<{ count: number }>(
-    "SELECT COUNT(*) AS count FROM room_members WHERE room_id = ? AND status = 'approved'",
-    roomIdParam(room),
-  )?.count;
-
-  if (room.max_players && approvedCount && approvedCount >= room.max_players) {
-    return { ok: false, message: "참가 가능 인원이 모두 찼습니다." };
   }
 
   const guestToken = createOpaqueId();
