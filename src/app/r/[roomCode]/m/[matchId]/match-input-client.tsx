@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { io } from "socket.io-client";
 import { correctResultAction, submitResultAction } from "@/app/actions/rooms";
 import {
   Eyebrow,
@@ -34,9 +35,11 @@ export function MatchInputClient({
       : [{ playerAScore: 0, playerBScore: 0 }]
     ).map(createSetDraft),
   );
+  const socketRef = useRef<ReturnType<typeof io> | null>(null);
   const [activeSetIndex, setActiveSetIndex] = useState(0);
   const [swapped, setSwapped] = useState(false);
   const currentSet = sets[activeSetIndex] ?? sets[0];
+  const roomCode = snapshot.room.code;
   const isFinal = match.status === "completed" || match.status === "corrected";
   const isPlayer =
     snapshot.viewer.memberId === match.player_a_member_id ||
@@ -122,6 +125,33 @@ export function MatchInputClient({
       ? validation.message
       : currentSetCompletion.message;
 
+  useEffect(() => {
+    const socket = io({ path: "/socket.io" });
+    socketRef.current = socket;
+    socket.emit("room:join", roomCode);
+
+    return () => {
+      socket.emit("room:match-draft-clear", {
+        roomCode,
+        matchId: match.id,
+      });
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [match.id, roomCode]);
+
+  useEffect(() => {
+    socketRef.current?.emit("room:match-draft", {
+      roomCode,
+      matchId: match.id,
+      activeSetIndex,
+      sets: sets.map((set) => ({
+        playerAScore: set.playerAScore,
+        playerBScore: set.playerBScore,
+      })),
+    });
+  }, [activeSetIndex, match.id, roomCode, sets]);
+
   return (
     <Shell className="grid gap-4 py-6 pb-14">
       <Panel>
@@ -144,7 +174,7 @@ export function MatchInputClient({
       <Panel className="overflow-hidden">
         <PanelBody>
           <form action={action} className="grid gap-4">
-            <input type="hidden" name="roomCode" value={snapshot.room.code} />
+            <input type="hidden" name="roomCode" value={roomCode} />
             <input type="hidden" name="matchId" value={match.id} />
             <input type="hidden" name="sets" value={setsToText(sets)} />
             <SectionHeading
@@ -216,7 +246,7 @@ export function MatchInputClient({
                 좌우 바꾸기
               </Button>
               <Button asChild variant="outline">
-                <Link href={`/r/${snapshot.room.code}`}>방으로 돌아가기</Link>
+                <Link href={`/r/${roomCode}`}>방으로 돌아가기</Link>
               </Button>
             </div>
           </form>

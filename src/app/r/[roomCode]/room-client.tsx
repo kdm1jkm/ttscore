@@ -112,12 +112,23 @@ type Props = {
   initialSnapshot: RoomSnapshot;
 };
 
+type MatchDraft = {
+  roomCode: string;
+  matchId: string;
+  activeSetIndex: number;
+  sets: Array<{ playerAScore: number; playerBScore: number }>;
+  updatedAt: number;
+};
+
 export function RoomClient({ initialSnapshot }: Props) {
   const router = useRouter();
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [joinState, joinAction] = useState(joinInitialState);
   const [ownerState, ownerAction] = useState(joinInitialState);
   const [shareCopied, setShareCopied] = useState(false);
+  const [matchDrafts, setMatchDrafts] = useState<Record<string, MatchDraft>>(
+    {},
+  );
   const roomCode = snapshot.room.code;
 
   useEffect(() => {
@@ -128,8 +139,33 @@ export function RoomClient({ initialSnapshot }: Props) {
     const socket = io({ path: "/socket.io" });
     socket.emit("room:join", roomCode);
     socket.on("room:refresh", () => {
+      setMatchDrafts({});
       router.refresh();
     });
+    socket.on("room:match-draft", (draft: MatchDraft) => {
+      if (draft.roomCode !== roomCode) {
+        return;
+      }
+
+      setMatchDrafts((current) => ({
+        ...current,
+        [draft.matchId]: draft,
+      }));
+    });
+    socket.on(
+      "room:match-draft-clear",
+      (payload: { roomCode?: string; matchId?: string }) => {
+        if (payload.roomCode !== roomCode || !payload.matchId) {
+          return;
+        }
+
+        setMatchDrafts((current) => {
+          const next = { ...current };
+          delete next[payload.matchId as string];
+          return next;
+        });
+      },
+    );
 
     return () => {
       socket.disconnect();
@@ -378,6 +414,7 @@ export function RoomClient({ initialSnapshot }: Props) {
               viewerMemberId={snapshot.viewer.memberId}
             />
             <RoundRobinMatrix
+              matchDrafts={matchDrafts}
               memberIndexById={memberIndexById}
               members={approvedMembers}
               snapshot={snapshot}
@@ -420,10 +457,12 @@ function RoundRobinMatrix({
   snapshot,
   members,
   memberIndexById,
+  matchDrafts,
 }: {
   snapshot: RoomSnapshot;
   members: RoomSnapshot["members"];
   memberIndexById: Map<string, number>;
+  matchDrafts: Record<string, MatchDraft>;
 }) {
   if (members.length === 0) {
     return (
@@ -499,6 +538,7 @@ function RoundRobinMatrix({
                     rowMember.id,
                     columnMember.id,
                   )}
+                  matchDrafts={matchDrafts}
                   rowMember={rowMember}
                   viewerMemberId={snapshot.viewer.memberId}
                 />
@@ -547,11 +587,13 @@ function RoundRobinCell({
   rowMember,
   columnMember,
   match,
+  matchDrafts,
   viewerMemberId,
 }: {
   rowMember: RoomSnapshot["members"][number];
   columnMember: RoomSnapshot["members"][number];
   match?: RoomSnapshot["matches"][number];
+  matchDrafts: Record<string, MatchDraft>;
   viewerMemberId: string | null;
 }) {
   if (rowMember.id === columnMember.id) {
@@ -571,12 +613,14 @@ function RoundRobinCell({
   }
 
   const completed = isFinalMatch(match.status);
+  const draft = completed ? undefined : matchDrafts[match.id];
+  const displaySets = draft?.sets ?? match.sets;
   const includesViewer =
     viewerMemberId !== null &&
     (match.player_a_member_id === viewerMemberId ||
       match.player_b_member_id === viewerMemberId);
-  const rowSets = countSetsForMember(match, rowMember.id);
-  const columnSets = countSetsForMember(match, columnMember.id);
+  const rowSets = countSetsForMember(match, rowMember.id, displaySets);
+  const columnSets = countSetsForMember(match, columnMember.id, displaySets);
 
   return (
     <td
@@ -588,15 +632,15 @@ function RoundRobinCell({
       <div className="grid h-full content-between gap-2">
         <div className="flex items-start justify-between gap-2">
           <strong className="font-mono text-[28px] leading-none text-table">
-            {match.sets.length > 0 ? `${rowSets}:${columnSets}` : "-"}
+            {displaySets.length > 0 ? `${rowSets}:${columnSets}` : "-"}
           </strong>
           <span className="rounded-md bg-background/50 px-1.5 py-1 text-[10px] font-extrabold text-muted-foreground">
-            R{match.round_index}
+            {draft ? `S${draft.activeSetIndex + 1}` : `R${match.round_index}`}
           </span>
         </div>
-        {match.sets.length > 0 ? (
+        {displaySets.length > 0 ? (
           <div className="flex flex-wrap gap-1">
-            {match.sets.map((set, index) => {
+            {displaySets.map((set, index) => {
               const rowScore =
                 match.player_a_member_id === rowMember.id
                   ? set.playerAScore
@@ -610,9 +654,11 @@ function RoundRobinCell({
               return (
                 <span
                   className={
-                    rowWon
-                      ? "rounded-md bg-table px-1.5 py-1 font-mono text-[10px] font-black text-primary-foreground"
-                      : "rounded-md bg-muted px-1.5 py-1 font-mono text-[10px] font-bold text-muted-foreground"
+                    draft && index === draft.activeSetIndex
+                      ? "rounded-md bg-score px-1.5 py-1 font-mono text-[10px] font-black text-night"
+                      : rowWon
+                        ? "rounded-md bg-table px-1.5 py-1 font-mono text-[10px] font-black text-primary-foreground"
+                        : "rounded-md bg-muted px-1.5 py-1 font-mono text-[10px] font-bold text-muted-foreground"
                   }
                   key={`${match.id}-${index}`}
                 >
@@ -682,8 +728,9 @@ function findMatrixMatch(
 function countSetsForMember(
   match: RoomSnapshot["matches"][number],
   memberId: string,
+  sets = match.sets,
 ) {
-  return match.sets.filter((set) => {
+  return sets.filter((set) => {
     const memberScore =
       match.player_a_member_id === memberId
         ? set.playerAScore
