@@ -50,6 +50,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  readLastDisplayName,
+  rememberLastDisplayName,
+} from "@/lib/last-display-name";
 import type { RoomSnapshot } from "@/server/rooms";
 
 const joinInitialState: RoomFormState = { message: "" };
@@ -126,6 +130,7 @@ export function RoomClient({ initialSnapshot }: Props) {
   const router = useRouter();
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [joinState, joinAction] = useState(joinInitialState);
+  const [displayName, setDisplayName] = useState("");
   const [shareCopied, setShareCopied] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState("");
@@ -138,6 +143,10 @@ export function RoomClient({ initialSnapshot }: Props) {
   useEffect(() => {
     setSnapshot(initialSnapshot);
   }, [initialSnapshot]);
+
+  useEffect(() => {
+    setDisplayName(readLastDisplayName());
+  }, []);
 
   useEffect(() => {
     const socket = io({ path: "/socket.io" });
@@ -329,6 +338,7 @@ export function RoomClient({ initialSnapshot }: Props) {
           <PanelBody>
             <form
               action={async (formData) => {
+                rememberLastDisplayName(formData.get("displayName"));
                 const result = await joinRoomAction(joinState, formData);
                 joinAction(result);
               }}
@@ -337,7 +347,15 @@ export function RoomClient({ initialSnapshot }: Props) {
               <input type="hidden" name="roomCode" value={roomCode} />
               <Label>
                 표시 이름
-                <Input name="displayName" required minLength={2} />
+                <Input
+                  name="displayName"
+                  required
+                  minLength={2}
+                  value={displayName}
+                  onChange={(event) =>
+                    setDisplayName(event.currentTarget.value)
+                  }
+                />
               </Label>
               <Label>
                 방 전용 비밀번호 (선택)

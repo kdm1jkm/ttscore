@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { createRoomAction, type RoomFormState } from "@/app/actions/rooms";
 import {
   PageTitle,
@@ -11,6 +11,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  readLastDisplayName,
+  rememberLastDisplayName,
+} from "@/lib/last-display-name";
 
 const initialState: RoomFormState = { message: "" };
 
@@ -19,11 +23,22 @@ export function NewRoomForm() {
     createRoomAction,
     initialState,
   );
+  const [ownerName, setOwnerName] = useState("");
+
+  useEffect(() => {
+    setOwnerName(readLastDisplayName());
+  }, []);
 
   return (
     <Panel className="mt-6">
       <PanelBody>
-        <form action={action} className="grid gap-5">
+        <form
+          action={(formData) => {
+            rememberLastDisplayName(formData.get("ownerName"));
+            action(formData);
+          }}
+          className="grid gap-5"
+        >
           <SurfaceHeading>
             <PageTitle>탁구 경기방 만들기</PageTitle>
           </SurfaceHeading>
@@ -34,6 +49,8 @@ export function NewRoomForm() {
                 name="ownerName"
                 required
                 minLength={2}
+                value={ownerName}
+                onChange={(event) => setOwnerName(event.currentTarget.value)}
                 placeholder="예: 김탁구"
               />
             </Label>
