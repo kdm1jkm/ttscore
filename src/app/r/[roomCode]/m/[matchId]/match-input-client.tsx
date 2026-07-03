@@ -19,7 +19,6 @@ type Match = RoomSnapshot["matches"][number];
 type SetScore = { playerAScore: number; playerBScore: number };
 type SetDraft = SetScore & { key: string };
 
-const pointValues = Array.from({ length: 12 }, (_, index) => index);
 let setDraftCounter = 0;
 
 export function MatchInputClient({
@@ -36,6 +35,7 @@ export function MatchInputClient({
     ).map(createSetDraft),
   );
   const [activeSetIndex, setActiveSetIndex] = useState(0);
+  const [swapped, setSwapped] = useState(false);
   const currentSet = sets[activeSetIndex] ?? sets[0];
   const isFinal = match.status === "completed" || match.status === "corrected";
   const isPlayer =
@@ -58,13 +58,6 @@ export function MatchInputClient({
     );
   }
 
-  function setPoint(player: "A" | "B", value: number) {
-    updateSet(activeSetIndex, {
-      ...currentSet,
-      [player === "A" ? "playerAScore" : "playerBScore"]: value,
-    });
-  }
-
   function stepPoint(player: "A" | "B", delta: number) {
     const key = player === "A" ? "playerAScore" : "playerBScore";
     updateSet(activeSetIndex, {
@@ -73,7 +66,30 @@ export function MatchInputClient({
     });
   }
 
-  function addSet() {
+  function stepDisplaySide(side: "left" | "right", delta: number) {
+    const player = swapped
+      ? side === "left"
+        ? "B"
+        : "A"
+      : side === "left"
+        ? "A"
+        : "B";
+
+    stepPoint(player, delta);
+  }
+
+  function goPreviousSet() {
+    setActiveSetIndex((current) => Math.max(0, current - 1));
+  }
+
+  function goNextSet() {
+    const nextIndex = activeSetIndex + 1;
+
+    if (sets[nextIndex]) {
+      setActiveSetIndex(nextIndex);
+      return;
+    }
+
     if (sets.length >= snapshot.room.scoringRule.bestOfSets) {
       return;
     }
@@ -82,19 +98,18 @@ export function MatchInputClient({
       ...current,
       createSetDraft({ playerAScore: 0, playerBScore: 0 }),
     ]);
-    setActiveSetIndex(sets.length);
+    setActiveSetIndex(nextIndex);
   }
 
-  function removeSet() {
-    if (sets.length <= 1) {
-      return;
-    }
-
-    setSets((current) =>
-      current.filter((_, index) => index !== activeSetIndex),
-    );
-    setActiveSetIndex((current) => Math.max(0, current - 1));
-  }
+  const leftName = swapped ? match.player_b_name : match.player_a_name;
+  const rightName = swapped ? match.player_a_name : match.player_b_name;
+  const leftScore = swapped ? currentSet.playerBScore : currentSet.playerAScore;
+  const rightScore = swapped
+    ? currentSet.playerAScore
+    : currentSet.playerBScore;
+  const canGoNext =
+    activeSetIndex < sets.length - 1 ||
+    sets.length < snapshot.room.scoringRule.bestOfSets;
 
   return (
     <Shell className="grid gap-4 py-6 pb-14">
@@ -115,59 +130,66 @@ export function MatchInputClient({
         </PanelBody>
       </Panel>
 
-      <Panel>
+      <Panel className="overflow-hidden">
         <PanelBody className="grid gap-4">
           <SectionHeading
             title="세트"
             meta={`${activeSetIndex + 1}/${sets.length}`}
           />
-          <div className="flex flex-wrap gap-2">
-            {sets.map((set, index) => (
-              <button
-                className={`rounded-lg border px-3 py-2 font-mono text-sm font-black ${
-                  activeSetIndex === index
-                    ? "border-table bg-table text-primary-foreground"
-                    : "border-border bg-card"
-                }`}
-                key={set.key}
-                onClick={() => setActiveSetIndex(index)}
-                type="button"
-              >
-                {index + 1}세트 {set.playerAScore}:{set.playerBScore}
-              </button>
-            ))}
+
+          <div className="grid items-stretch gap-3 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)] max-[560px]:gap-2">
+            <ScoreSide
+              label={leftName}
+              score={leftScore}
+              onDown={() => stepDisplaySide("left", -1)}
+              onUp={() => stepDisplaySide("left", 1)}
+            />
+            <div className="grid place-items-center px-1">
+              <span className="font-mono text-5xl font-black text-muted-foreground max-[560px]:text-3xl">
+                :
+              </span>
+            </div>
+            <ScoreSide
+              label={rightName}
+              score={rightScore}
+              onDown={() => stepDisplaySide("right", -1)}
+              onUp={() => stepDisplaySide("right", 1)}
+            />
           </div>
 
-          <ScorePanel
-            label={match.player_a_name}
-            score={currentSet.playerAScore}
-            onPick={(value) => setPoint("A", value)}
-            onStep={(delta) => stepPoint("A", delta)}
-          />
-          <ScorePanel
-            label={match.player_b_name}
-            score={currentSet.playerBScore}
-            onPick={(value) => setPoint("B", value)}
-            onStep={(delta) => stepPoint("B", delta)}
-          />
-
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
-              disabled={sets.length >= snapshot.room.scoringRule.bestOfSets}
-              onClick={addSet}
+              disabled={activeSetIndex === 0}
+              onClick={goPreviousSet}
               type="button"
               variant="outline"
             >
-              세트 추가
+              이전 세트
             </Button>
             <Button
-              disabled={sets.length <= 1}
-              onClick={removeSet}
+              disabled={!canGoNext}
+              onClick={goNextSet}
               type="button"
               variant="outline"
             >
-              세트 삭제
+              다음 세트
             </Button>
+            <Button
+              onClick={() => setSwapped((current) => !current)}
+              type="button"
+              variant="outline"
+            >
+              좌우 바꾸기
+            </Button>
+            <span className="font-mono text-sm font-black text-muted-foreground">
+              {sets
+                .map((set, index) =>
+                  index === activeSetIndex
+                    ? `[${set.playerAScore}:${set.playerBScore}]`
+                    : `${set.playerAScore}:${set.playerBScore}`,
+                )
+                .join("  ")}
+            </span>
           </div>
 
           <form action={action} className="grid gap-3">
@@ -194,48 +216,32 @@ export function MatchInputClient({
   );
 }
 
-function ScorePanel({
+function ScoreSide({
   label,
   score,
-  onPick,
-  onStep,
+  onDown,
+  onUp,
 }: {
   label: string;
   score: number;
-  onPick: (value: number) => void;
-  onStep: (delta: number) => void;
+  onDown: () => void;
+  onUp: () => void;
 }) {
   return (
-    <div className="grid gap-2 rounded-lg border border-border bg-card p-3">
-      <div className="flex items-center justify-between gap-3">
-        <strong className="min-w-0 truncate">{label}</strong>
-        <div className="flex items-center gap-2">
-          <Button onClick={() => onStep(-1)} type="button" variant="outline">
-            -
-          </Button>
-          <span className="w-14 text-center font-mono text-4xl font-black text-table">
-            {score}
-          </span>
-          <Button onClick={() => onStep(1)} type="button" variant="outline">
-            +
-          </Button>
-        </div>
-      </div>
-      <div className="grid grid-cols-6 gap-1.5 max-[420px]:grid-cols-4">
-        {pointValues.map((value) => (
-          <button
-            className={`rounded-lg border px-2 py-2 font-mono text-sm font-black ${
-              score === value
-                ? "border-table bg-table text-primary-foreground"
-                : "border-border bg-background"
-            }`}
-            key={value}
-            onClick={() => onPick(value)}
-            type="button"
-          >
-            {value}
-          </button>
-        ))}
+    <div className="grid min-w-0 gap-3 rounded-lg border border-border bg-card p-3">
+      <strong className="min-w-0 truncate text-center text-base">
+        {label}
+      </strong>
+      <div className="grid grid-cols-[auto_minmax(72px,1fr)_auto] items-center gap-2">
+        <Button onClick={onDown} type="button" variant="outline">
+          -
+        </Button>
+        <span className="text-center font-mono text-[clamp(56px,14vw,132px)] font-black leading-none text-table">
+          {score}
+        </span>
+        <Button onClick={onUp} type="button" variant="outline">
+          +
+        </Button>
       </div>
     </div>
   );

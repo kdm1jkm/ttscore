@@ -429,6 +429,49 @@ export async function joinRoom(input: {
   return { ok: true, message: "" };
 }
 
+export async function enterOwnerMode(input: {
+  roomCode: string;
+  displayName: string;
+  password: string;
+}) {
+  const room = getRoomByCode(input.roomCode);
+
+  if (!room) {
+    return { ok: false, message: "방을 찾을 수 없습니다." };
+  }
+
+  const owner = getOne<MemberRow>(
+    `SELECT * FROM room_members
+     WHERE room_id = ? AND display_name = ? AND role = 'owner'
+     ORDER BY created_at ASC`,
+    roomIdParam(room),
+    input.displayName,
+  );
+
+  if (
+    !owner?.password_hash ||
+    !(await verifyPassword(input.password, owner.password_hash))
+  ) {
+    return { ok: false, message: "운영자 이름 또는 비밀번호를 확인해 주세요." };
+  }
+
+  const ownerToken = owner.guest_token ?? createOpaqueId();
+
+  getDb()
+    .prepare("UPDATE room_members SET guest_token = ? WHERE id = ?")
+    .run(ownerToken, owner.id);
+
+  const cookieStore = await cookies();
+  cookieStore.set(guestCookieName(room.code), ownerToken, {
+    httpOnly: true,
+    path: "/",
+    sameSite: "strict",
+    secure: process.env.NODE_ENV === "production",
+  });
+
+  return { ok: true, message: "" };
+}
+
 export async function assertOwner(room: RoomRow) {
   const { member } = await getViewerMember(room);
 
