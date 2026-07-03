@@ -170,7 +170,7 @@ export function RoomClient({ initialSnapshot }: Props) {
           <a href="#participants">참가자</a>
         </StatusBadge>
         <StatusBadge asChild>
-          <a href="#matches">경기</a>
+          <a href="#status">현황</a>
         </StatusBadge>
         <StatusBadge asChild>
           <a href="#standings">순위</a>
@@ -356,6 +356,17 @@ export function RoomClient({ initialSnapshot }: Props) {
       ) : null}
 
       <section className="grid items-start gap-3.5 grid-cols-[minmax(0,1fr)_minmax(340px,430px)] max-[860px]:grid-cols-1">
+        <Panel className="overflow-hidden min-[861px]:col-span-2" id="status">
+          <PanelBody>
+            <SectionHeading title="현황" meta="행 기준 세트" />
+            <RoundRobinMatrix
+              members={approvedMembers}
+              roomCode={roomCode}
+              snapshot={snapshot}
+            />
+          </PanelBody>
+        </Panel>
+
         <Panel id="standings">
           <PanelBody>
             <SectionHeading title="순위" meta="승 · 세트 · 점수" />
@@ -372,25 +383,285 @@ export function RoomClient({ initialSnapshot }: Props) {
         ) : null}
       </section>
 
-      <section className="grid gap-4" id="matches">
-        <SectionHeading
-          title="경기 목록"
-          meta={`${snapshot.matches.length} matches`}
-        />
-        <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(300px,1fr))]">
-          {snapshot.matches.map((match) => (
-            <MatchCard
-              canSubmit={canSubmit(snapshot, match)}
-              isOwner={snapshot.viewer.isOwner}
-              key={match.id}
-              match={match}
-              roomCode={roomCode}
-            />
-          ))}
-        </div>
-      </section>
+      {snapshot.bracket.matches.length > 0 ? (
+        <section className="grid gap-4" id="matches">
+          <SectionHeading
+            title="본선 경기"
+            meta={`${snapshot.bracket.matches.length} matches`}
+          />
+          <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(300px,1fr))]">
+            {snapshot.bracket.matches.map((match) => (
+              <MatchCard
+                canSubmit={canSubmit(snapshot, match)}
+                isOwner={snapshot.viewer.isOwner}
+                key={match.id}
+                match={match}
+                roomCode={roomCode}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
     </Shell>
   );
+}
+
+function RoundRobinMatrix({
+  snapshot,
+  members,
+  roomCode,
+}: {
+  snapshot: RoomSnapshot;
+  members: RoomSnapshot["members"];
+  roomCode: string;
+}) {
+  if (members.length === 0) {
+    return (
+      <p className="m-0 text-muted-foreground">
+        승인된 참가자가 생기면 현황표가 표시됩니다.
+      </p>
+    );
+  }
+
+  return (
+    <div className="-mx-4 overflow-x-auto px-4 max-[620px]:-mx-3.5 max-[620px]:px-3.5">
+      <table className="w-full min-w-[760px] border-separate border-spacing-0 text-sm">
+        <thead>
+          <tr>
+            <th className="sticky left-0 z-20 w-32 min-w-32 border-b border-border bg-card p-2 text-left text-xs font-black text-muted-foreground shadow-[8px_0_12px_rgba(17,23,21,0.05)]">
+              선수
+            </th>
+            {members.map((member) => (
+              <th
+                className="w-44 min-w-44 border-b border-border bg-card p-2 text-center text-xs font-black text-muted-foreground"
+                key={member.id}
+              >
+                <span className="block max-w-28 truncate">
+                  {member.displayName}
+                </span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {members.map((rowMember) => (
+            <tr key={rowMember.id}>
+              <th className="sticky left-0 z-10 w-32 min-w-32 border-b border-border bg-card p-2 text-left font-black shadow-[8px_0_12px_rgba(17,23,21,0.05)]">
+                <span className="block max-w-28 truncate">
+                  {rowMember.displayName}
+                </span>
+              </th>
+              {members.map((columnMember) => (
+                <RoundRobinCell
+                  columnMember={columnMember}
+                  key={`${rowMember.id}-${columnMember.id}`}
+                  match={findMatrixMatch(
+                    snapshot,
+                    rowMember.id,
+                    columnMember.id,
+                  )}
+                  roomCode={roomCode}
+                  rowMember={rowMember}
+                  snapshot={snapshot}
+                />
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function RoundRobinCell({
+  snapshot,
+  rowMember,
+  columnMember,
+  match,
+  roomCode,
+}: {
+  snapshot: RoomSnapshot;
+  rowMember: RoomSnapshot["members"][number];
+  columnMember: RoomSnapshot["members"][number];
+  match?: RoomSnapshot["matches"][number];
+  roomCode: string;
+}) {
+  if (rowMember.id === columnMember.id) {
+    return (
+      <td className="w-44 min-w-44 border-b border-border bg-muted/70 p-2 text-center text-muted-foreground">
+        -
+      </td>
+    );
+  }
+
+  if (!match) {
+    return (
+      <td className="w-44 min-w-44 border-b border-border bg-card p-2 text-center text-muted-foreground">
+        대기
+      </td>
+    );
+  }
+
+  const rowSets = countSetsForMember(match, rowMember.id);
+  const columnSets = countSetsForMember(match, columnMember.id);
+  const canEdit =
+    snapshot.viewer.isOwner ||
+    (snapshot.viewer.memberId === rowMember.id && canSubmit(snapshot, match));
+
+  return (
+    <td className="w-44 min-w-44 border-b border-border bg-card p-2 align-top">
+      <div className="grid gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <strong className="font-mono text-lg leading-none text-table">
+            {match.sets.length > 0 ? rowSets : "-"}
+          </strong>
+          <span className="text-[11px] font-extrabold text-muted-foreground">
+            {statusLabel(match.status)}
+          </span>
+        </div>
+        {match.sets.length > 0 ? (
+          <div className="flex flex-wrap gap-1">
+            {match.sets.map((set, index) => {
+              const rowScore =
+                match.player_a_member_id === rowMember.id
+                  ? set.playerAScore
+                  : set.playerBScore;
+              const columnScore =
+                match.player_a_member_id === rowMember.id
+                  ? set.playerBScore
+                  : set.playerAScore;
+              const rowWon = rowScore > columnScore;
+
+              return (
+                <span
+                  className={
+                    rowWon
+                      ? "rounded-md bg-table px-1.5 py-1 font-mono text-[11px] font-black text-primary-foreground"
+                      : "rounded-md bg-muted px-1.5 py-1 font-mono text-[11px] font-bold text-muted-foreground"
+                  }
+                  key={`${match.id}-${index}`}
+                >
+                  {rowScore}-{columnScore}
+                </span>
+              );
+            })}
+          </div>
+        ) : null}
+        {match.sets.length > 0 ? (
+          <span className="text-[11px] font-bold text-muted-foreground">
+            상대 {columnSets}세트
+          </span>
+        ) : null}
+        {canEdit && !isFinalMatch(match.status) ? (
+          <details className="group rounded-md border border-border bg-muted/35 p-1.5">
+            <summary className="cursor-pointer text-xs font-black text-table marker:text-rubber">
+              입력
+            </summary>
+            <form action={submitResultAction} className="mt-2 grid gap-1.5">
+              <input type="hidden" name="roomCode" value={roomCode} />
+              <input type="hidden" name="matchId" value={match.id} />
+              <Textarea
+                className="min-h-16 text-xs"
+                name="sets"
+                placeholder={setsPlaceholder(snapshot.room.matchFormat)}
+              />
+              <Button variant="outline" size="sm" type="submit">
+                저장
+              </Button>
+            </form>
+          </details>
+        ) : null}
+        {snapshot.viewer.isOwner && isFinalMatch(match.status) ? (
+          <details className="group rounded-md border border-border bg-muted/35 p-1.5">
+            <summary className="cursor-pointer text-xs font-black text-table marker:text-rubber">
+              정정
+            </summary>
+            <form action={correctResultAction} className="mt-2 grid gap-1.5">
+              <input type="hidden" name="roomCode" value={roomCode} />
+              <input type="hidden" name="matchId" value={match.id} />
+              <Textarea
+                className="min-h-16 text-xs"
+                name="sets"
+                placeholder={setsPlaceholder(snapshot.room.matchFormat)}
+              />
+              <Button variant="outline" size="sm" type="submit">
+                저장
+              </Button>
+            </form>
+          </details>
+        ) : null}
+        {canEdit
+          ? match.submissions
+              .filter((submission) => submission.status === "pending")
+              .map((submission) => (
+                <form
+                  action={confirmResultAction}
+                  className="grid gap-1.5 rounded-md border border-border bg-muted/40 p-1.5"
+                  key={submission.id}
+                >
+                  <input type="hidden" name="roomCode" value={roomCode} />
+                  <input
+                    type="hidden"
+                    name="submissionId"
+                    value={submission.id}
+                  />
+                  <span className="text-[11px] font-bold text-muted-foreground">
+                    {submission.submitter_name} 제출
+                  </span>
+                  <Button variant="outline" size="sm" type="submit">
+                    확정
+                  </Button>
+                </form>
+              ))
+          : null}
+      </div>
+    </td>
+  );
+}
+
+function findMatrixMatch(
+  snapshot: RoomSnapshot,
+  rowMemberId: string,
+  columnMemberId: string,
+) {
+  return snapshot.matches.find(
+    (match) =>
+      match.stage !== "knockout" &&
+      ((match.player_a_member_id === rowMemberId &&
+        match.player_b_member_id === columnMemberId) ||
+        (match.player_a_member_id === columnMemberId &&
+          match.player_b_member_id === rowMemberId)),
+  );
+}
+
+function countSetsForMember(
+  match: RoomSnapshot["matches"][number],
+  memberId: string,
+) {
+  return match.sets.filter((set) => {
+    const memberScore =
+      match.player_a_member_id === memberId
+        ? set.playerAScore
+        : set.playerBScore;
+    const opponentScore =
+      match.player_a_member_id === memberId
+        ? set.playerBScore
+        : set.playerAScore;
+
+    return memberScore > opponentScore;
+  }).length;
+}
+
+function setsPlaceholder(format: string) {
+  if (format === "FT1") {
+    return "11-7";
+  }
+
+  if (format === "FT3") {
+    return "11-7\n9-11\n11-8\n8-11\n11-6";
+  }
+
+  return "11-7\n9-11\n11-8";
 }
 
 function StandingsTable({
