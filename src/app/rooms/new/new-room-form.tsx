@@ -28,10 +28,19 @@ export function NewRoomForm() {
       <PanelBody>
         <form action={action} className="grid gap-5">
           <SurfaceHeading>
-            <Eyebrow>새 경기방</Eyebrow>
-            <PageTitle>오늘의 경기판을 세팅하세요</PageTitle>
+            <Eyebrow>계정 없이 시작</Eyebrow>
+            <PageTitle>탁구 경기방 만들기</PageTitle>
           </SurfaceHeading>
           <div className="grid grid-cols-2 gap-4 max-[620px]:grid-cols-1">
+            <Label>
+              내 이름
+              <Input
+                name="ownerName"
+                required
+                minLength={2}
+                placeholder="예: 김탁구"
+              />
+            </Label>
             <Label className="col-span-2 max-[620px]:col-span-1">
               방 이름 (선택)
               <Input name="name" placeholder="비워두면 탁구 경기방" />

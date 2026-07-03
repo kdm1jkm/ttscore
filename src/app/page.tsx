@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { logoutAction } from "@/app/actions/auth";
 import {
   Actions,
   Brand,
@@ -9,11 +8,9 @@ import {
   Shell,
 } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
-import { getCurrentUser } from "@/server/auth";
+import { NewRoomForm } from "./rooms/new/new-room-form";
 
-export default async function Home() {
-  const user = await getCurrentUser();
-
+export default function Home() {
   return (
     <Shell className="grid min-h-screen grid-rows-[auto_1fr] py-5 max-[620px]:min-h-0">
       <nav
@@ -21,43 +18,29 @@ export default async function Home() {
         aria-label="메인"
       >
         <Brand />
-        {user ? (
-          <form action={logoutAction}>
-            <Button variant="outline" size="sm" type="submit">
-              로그아웃
-            </Button>
-          </form>
-        ) : (
-          <Button asChild variant="outline" size="sm">
-            <Link href="/signup">회원가입</Link>
-          </Button>
-        )}
+        <Button asChild variant="outline" size="sm">
+          <Link href="/rooms/new">새 방</Link>
+        </Button>
       </nav>
-      <section className="grid items-center gap-14 grid-cols-[minmax(0,1fr)_minmax(220px,340px)] max-[860px]:grid-cols-1">
+      <section className="grid items-center gap-10 py-8 grid-cols-[minmax(0,0.85fr)_minmax(360px,1fr)] max-[860px]:grid-cols-1">
         <div className="grid max-w-[760px] gap-5">
           <Eyebrow>TTScore</Eyebrow>
-          <HeroTitle>탁구 경기방을 만들고 결과를 바로 공유하세요</HeroTitle>
+          <HeroTitle>이름만 쓰고 경기방을 여세요</HeroTitle>
           <p className="max-w-[520px] text-[17px] leading-7 text-ink-soft [word-break:keep-all]">
-            참가, 기록, 순위, 다음 경기 배정을 한 방에서 정리합니다.
+            계정 없이 방을 만들고, 링크를 나눠 참가자 이름과 경기 결과를
+            모읍니다.
           </p>
           <Actions>
-            {user ? (
-              <Button asChild size="lg">
-                <Link href="/rooms">경기방 관리</Link>
-              </Button>
-            ) : (
-              <>
-                <Button asChild size="lg">
-                  <Link href="/login">로그인</Link>
-                </Button>
-                <span className="text-sm font-bold text-ink-soft">
-                  방 생성은 회원 계정이 필요합니다.
-                </span>
-              </>
-            )}
+            <Button asChild size="lg">
+              <Link href="/rooms/new">방 만들기</Link>
+            </Button>
+            <span className="text-sm font-bold text-ink-soft">
+              만든 브라우저가 운영 권한을 기억합니다.
+            </span>
           </Actions>
+          <Scoreboard />
         </div>
-        <Scoreboard />
+        <NewRoomForm />
       </section>
     </Shell>
   );

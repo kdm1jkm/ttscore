@@ -1,10 +1,10 @@
 import "server-only";
 
 import { cookies } from "next/headers";
-import { getCurrentUser, hashPassword, verifyPassword } from "./auth";
 import { getAll, getDb, getOne, nowIso } from "./db";
 import { buildExternalUrl } from "./external-url";
 import { base64UrlToUuidBytes, createOpaqueId, createRoomCode } from "./ids";
+import { hashPassword, verifyPassword } from "./passwords";
 import {
   calculateStandings,
   countSets,
@@ -25,7 +25,6 @@ import {
 export type RoomRow = {
   id: Uint8Array;
   code: string;
-  creator_user_id: string;
   name: string;
   password_hash: string | null;
   max_players: number | null;
@@ -49,7 +48,6 @@ export type RoomRow = {
 export type MemberRow = {
   id: string;
   room_id: Uint8Array;
-  user_id: string | null;
   guest_token: string | null;
   display_name: string;
   role: "owner" | "player";
@@ -117,7 +115,6 @@ export type RoomSnapshot = {
     isCompleted: boolean;
   };
   viewer: {
-    userId: string | null;
     memberId: string | null;
     isOwner: boolean;
   };
@@ -220,7 +217,6 @@ export type PublicStandingSnapshot = {
 };
 
 const DEFAULT_ROOM_NAME = "탁구 경기방";
-
 function displayRoomName(name: string) {
   return name.trim() || DEFAULT_ROOM_NAME;
 }
@@ -306,50 +302,16 @@ export function getRoomByCode(roomCode: string) {
   return getOne<RoomRow>("SELECT * FROM rooms WHERE code = ?", roomCode);
 }
 
-export function listRoomsForUser(userId: string) {
-  return getAll<RoomRow>(
-    `SELECT * FROM rooms
-     WHERE creator_user_id = ?
-     ORDER BY updated_at DESC, created_at DESC`,
-    userId,
-  ).map((room) => ({
-    code: room.code,
-    name: displayRoomName(room.name),
-    shareUrl: buildExternalUrl(`/r/${room.code}`),
-    publicShareUrl: buildExternalUrl(`/r/${room.code}/public`),
-    tournamentMode: room.tournament_mode,
-    phase: room.phase,
-    status: room.status,
-    isCompleted: Boolean(room.is_completed),
-    updatedAt: room.updated_at,
-    createdAt: room.created_at,
-  }));
-}
-
 export async function getViewerMember(room: RoomRow) {
-  const user = await getCurrentUser();
-
-  if (user) {
-    const member = getOne<MemberRow>(
-      "SELECT * FROM room_members WHERE room_id = ? AND user_id = ?",
-      roomIdParam(room),
-      user.id,
-    );
-
-    if (member) {
-      return { user, member };
-    }
-  }
-
   const cookieStore = await cookies();
   const guestToken = cookieStore.get(guestCookieName(room.code))?.value;
 
   if (!guestToken) {
-    return { user, member: null };
+    return { user: null, member: null };
   }
 
   return {
-    user,
+    user: null,
     member:
       getOne<MemberRow>(
         "SELECT * FROM room_members WHERE room_id = ? AND guest_token = ?",
@@ -360,8 +322,7 @@ export async function getViewerMember(room: RoomRow) {
 }
 
 export async function createRoom(input: {
-  creatorUserId: string;
-  creatorName: string;
+  ownerName: string;
   name: string;
   password: string;
   maxPlayers: number | null;
@@ -384,23 +345,23 @@ export async function createRoom(input: {
     ? await hashPassword(input.password)
     : null;
   const ownerMemberId = createOpaqueId();
+  const ownerToken = createOpaqueId();
 
   getDb().exec("BEGIN");
   try {
     getDb()
       .prepare(
         `INSERT INTO rooms (
-          id, code, creator_user_id, name, password_hash, max_players,
+          id, code, name, password_hash, max_players,
           allow_guests, auto_approve, match_format, result_policy,
           tournament_mode, phase, scoring_rule_json, group_count,
           knockout_qualifiers_per_group, table_count, table_numbers_json,
           status, is_completed, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'setup', ?, ?, ?, ?, ?, 'setup', 0, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'setup', ?, ?, ?, ?, ?, 'setup', 0, ?, ?)`,
       )
       .run(
         roomId,
         code,
-        input.creatorUserId,
         input.name,
         passwordHash,
         input.maxPlayers,
@@ -421,16 +382,24 @@ export async function createRoom(input: {
     getDb()
       .prepare(
         `INSERT INTO room_members (
-          id, room_id, user_id, guest_token, display_name, role, status, created_at
-        ) VALUES (?, ?, ?, NULL, ?, 'owner', 'approved', ?)`,
+          id, room_id, guest_token, display_name, role, status, created_at
+        ) VALUES (?, ?, ?, ?, 'owner', 'approved', ?)`,
       )
-      .run(ownerMemberId, roomId, input.creatorUserId, input.creatorName, now);
+      .run(ownerMemberId, roomId, ownerToken, input.ownerName, now);
 
     getDb().exec("COMMIT");
   } catch (error) {
     getDb().exec("ROLLBACK");
     throw error;
   }
+
+  const cookieStore = await cookies();
+  cookieStore.set(guestCookieName(code), ownerToken, {
+    httpOnly: true,
+    path: "/",
+    sameSite: "strict",
+    secure: process.env.NODE_ENV === "production",
+  });
 
   return code;
 }
@@ -490,8 +459,8 @@ export async function joinRoom(input: {
     getDb()
       .prepare(
         `INSERT INTO room_members (
-          id, room_id, user_id, guest_token, display_name, role, status, created_at
-        ) VALUES (?, ?, NULL, ?, ?, 'player', ?, ?)`,
+          id, room_id, guest_token, display_name, role, status, created_at
+        ) VALUES (?, ?, ?, ?, 'player', ?, ?)`,
       )
       .run(
         createOpaqueId(),
@@ -1336,7 +1305,7 @@ export async function loadRoomSnapshot(roomCode: string) {
     return null;
   }
 
-  const { user, member } = await getViewerMember(room);
+  const { member } = await getViewerMember(room);
   const tableNumbers = parseTableNumbers(room);
   const scoringRule = parseScoringRule(room);
   const members = getAll<MemberRow>(
@@ -1480,7 +1449,6 @@ export async function loadRoomSnapshot(roomCode: string) {
       isCompleted: Boolean(room.is_completed),
     },
     viewer: {
-      userId: user?.id ?? null,
       memberId: member?.id ?? null,
       isOwner: member?.role === "owner",
     },

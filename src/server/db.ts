@@ -25,27 +25,8 @@ export function nowIso() {
   return new Date().toISOString();
 }
 
-export function normalizeEmail(email: string) {
-  return email.trim().toLowerCase();
-}
-
 function initializeSchema(database: DatabaseSync) {
   database.exec(`
-    CREATE TABLE IF NOT EXISTS users (
-      id TEXT PRIMARY KEY,
-      email TEXT NOT NULL UNIQUE,
-      display_name TEXT NOT NULL,
-      password_hash TEXT NOT NULL,
-      created_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS sessions (
-      id TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      expires_at TEXT NOT NULL,
-      created_at TEXT NOT NULL
-    );
-
     CREATE TABLE IF NOT EXISTS schema_migrations (
       version INTEGER PRIMARY KEY,
       applied_at TEXT NOT NULL
@@ -54,7 +35,6 @@ function initializeSchema(database: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS rooms (
       id BLOB PRIMARY KEY,
       code TEXT NOT NULL UNIQUE,
-      creator_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       name TEXT NOT NULL DEFAULT '',
       password_hash TEXT,
       max_players INTEGER,
@@ -78,7 +58,6 @@ function initializeSchema(database: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS room_members (
       id TEXT PRIMARY KEY,
       room_id BLOB NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
-      user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
       guest_token TEXT,
       display_name TEXT NOT NULL,
       role TEXT NOT NULL DEFAULT 'player',
@@ -86,7 +65,6 @@ function initializeSchema(database: DatabaseSync) {
       group_label TEXT,
       group_seed INTEGER,
       created_at TEXT NOT NULL,
-      UNIQUE(room_id, user_id),
       UNIQUE(room_id, guest_token)
     );
 
@@ -149,7 +127,6 @@ function initializeSchema(database: DatabaseSync) {
       UNIQUE(room_id, seed_index)
     );
 
-    CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_room_members_room_id ON room_members(room_id);
     CREATE INDEX IF NOT EXISTS idx_matches_room_id ON matches(room_id);
     CREATE INDEX IF NOT EXISTS idx_submissions_match_id ON result_submissions(match_id);
@@ -228,6 +205,12 @@ function runMigrations(database: DatabaseSync) {
         `);
       },
     },
+    {
+      version: 2,
+      apply: () => {
+        removeAccountSchema(database);
+      },
+    },
   ];
 
   for (const migration of migrations) {
@@ -246,6 +229,112 @@ function runMigrations(database: DatabaseSync) {
       )
       .run(migration.version, nowIso());
   }
+}
+
+function removeAccountSchema(database: DatabaseSync) {
+  const roomsHasCreator = hasColumn(database, "rooms", "creator_user_id");
+  const membersHasUser = hasColumn(database, "room_members", "user_id");
+
+  if (roomsHasCreator || membersHasUser) {
+    database.exec("PRAGMA foreign_keys = OFF;");
+
+    if (roomsHasCreator) {
+      database.exec(`
+        CREATE TABLE rooms_accountless (
+          id BLOB PRIMARY KEY,
+          code TEXT NOT NULL UNIQUE,
+          name TEXT NOT NULL DEFAULT '',
+          password_hash TEXT,
+          max_players INTEGER,
+          allow_guests INTEGER NOT NULL DEFAULT 1,
+          auto_approve INTEGER NOT NULL DEFAULT 1,
+          match_format TEXT NOT NULL DEFAULT 'FT2',
+          result_policy TEXT NOT NULL DEFAULT 'confirm',
+          tournament_mode TEXT NOT NULL DEFAULT 'round_robin',
+          phase TEXT NOT NULL DEFAULT 'setup',
+          scoring_rule_json TEXT NOT NULL DEFAULT '{"targetPoints":11,"winBy":2,"bestOfSets":3}',
+          group_count INTEGER NOT NULL DEFAULT 2,
+          knockout_qualifiers_per_group INTEGER NOT NULL DEFAULT 2,
+          table_count INTEGER NOT NULL DEFAULT 1,
+          table_numbers_json TEXT NOT NULL DEFAULT '["1"]',
+          status TEXT NOT NULL DEFAULT 'setup',
+          is_completed INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+
+        INSERT INTO rooms_accountless (
+          id, code, name, password_hash, max_players, allow_guests,
+          auto_approve, match_format, result_policy, tournament_mode, phase,
+          scoring_rule_json, group_count, knockout_qualifiers_per_group,
+          table_count, table_numbers_json, status, is_completed, created_at,
+          updated_at
+        )
+        SELECT
+          id, code, name, password_hash, max_players, allow_guests,
+          auto_approve, match_format, result_policy, tournament_mode, phase,
+          scoring_rule_json, group_count, knockout_qualifiers_per_group,
+          table_count, table_numbers_json, status, is_completed, created_at,
+          updated_at
+        FROM rooms;
+
+        DROP TABLE rooms;
+        ALTER TABLE rooms_accountless RENAME TO rooms;
+      `);
+    }
+
+    if (membersHasUser) {
+      database.exec(`
+        CREATE TABLE room_members_accountless (
+          id TEXT PRIMARY KEY,
+          room_id BLOB NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+          guest_token TEXT,
+          display_name TEXT NOT NULL,
+          role TEXT NOT NULL DEFAULT 'player',
+          status TEXT NOT NULL DEFAULT 'pending',
+          group_label TEXT,
+          group_seed INTEGER,
+          created_at TEXT NOT NULL,
+          UNIQUE(room_id, guest_token)
+        );
+
+        INSERT INTO room_members_accountless (
+          id, room_id, guest_token, display_name, role, status, group_label,
+          group_seed, created_at
+        )
+        SELECT
+          id, room_id, guest_token, display_name, role, status, group_label,
+          group_seed, created_at
+        FROM room_members;
+
+        DROP TABLE room_members;
+        ALTER TABLE room_members_accountless RENAME TO room_members;
+      `);
+    }
+
+    database.exec("PRAGMA foreign_keys = ON;");
+  }
+
+  database.exec(`
+    DROP TABLE IF EXISTS sessions;
+    DROP TABLE IF EXISTS users;
+    CREATE INDEX IF NOT EXISTS idx_room_members_room_id ON room_members(room_id);
+    CREATE INDEX IF NOT EXISTS idx_matches_room_id ON matches(room_id);
+    CREATE INDEX IF NOT EXISTS idx_submissions_match_id ON result_submissions(match_id);
+    CREATE INDEX IF NOT EXISTS idx_room_events_room_id ON room_events(room_id);
+    CREATE INDEX IF NOT EXISTS idx_bracket_seeds_room_id ON bracket_seeds(room_id);
+  `);
+}
+
+function hasColumn(
+  database: DatabaseSync,
+  tableName: string,
+  columnName: string,
+) {
+  return database
+    .prepare(`PRAGMA table_info(${tableName})`)
+    .all()
+    .some((column) => (column as { name: string }).name === columnName);
 }
 
 function ensureColumn(

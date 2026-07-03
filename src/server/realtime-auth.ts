@@ -10,10 +10,6 @@ type RoomAuthRow = {
   password_hash: string | null;
 };
 
-type SessionAuthRow = {
-  user_id: string;
-};
-
 function parseCookieHeader(cookieHeader: string | undefined) {
   const cookies = new Map<string, string>();
 
@@ -63,23 +59,7 @@ export function canJoinPrivateRealtimeRoom(
       return true;
     }
 
-    const sessionId = cookies.get("ttscore_session");
-    const session =
-      sessionId &&
-      getOne<SessionAuthRow>(
-        "SELECT user_id FROM sessions WHERE id = ? AND expires_at > ?",
-        sessionId,
-        new Date().toISOString(),
-      );
-
-    return Boolean(
-      session &&
-        getOne<{ id: string }>(
-          "SELECT id FROM room_members WHERE room_id = ? AND user_id = ?",
-          roomId,
-          session.user_id,
-        ),
-    );
+    return false;
   } catch {
     return false;
   }

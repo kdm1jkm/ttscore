@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/server/auth";
 import { assertRateLimit } from "@/server/rate-limit";
 import { broadcastPublicRoom, broadcastRoom } from "@/server/realtime";
 import {
@@ -181,16 +180,9 @@ export async function createRoomAction(
   _state: RoomFormState,
   formData: FormData,
 ): Promise<RoomFormState> {
-  const user = await getCurrentUser();
-
-  if (!user) {
-    redirect("/login");
-  }
-
   const rateLimitMessage = await checkRateLimit("room:create", {
     max: 20,
     windowMs: 60 * 60 * 1000,
-    key: user.id,
   });
 
   if (rateLimitMessage) {
@@ -198,11 +190,19 @@ export async function createRoomAction(
   }
 
   const name = sanitizeShortText(formData.get("name"), maxRoomNameLength);
+  const ownerName = sanitizeShortText(
+    formData.get("ownerName"),
+    maxDisplayNameLength,
+  );
   const maxPlayersRaw = readBoundedInt(formData, "maxPlayers", 0, 0, 512);
   const matchFormat = readMatchFormat(formData);
+
+  if (ownerName.length < 2) {
+    return { message: "내 이름을 2자 이상 입력해 주세요." };
+  }
+
   const code = await createRoom({
-    creatorUserId: user.id,
-    creatorName: user.display_name,
+    ownerName,
     name,
     password: readPassword(formData, "password"),
     maxPlayers: maxPlayersRaw > 0 ? maxPlayersRaw : null,

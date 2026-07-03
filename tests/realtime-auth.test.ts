@@ -24,13 +24,7 @@ test("private realtime room requires membership for password rooms", async () =>
     CREATE TABLE room_members (
       id TEXT PRIMARY KEY,
       room_id BLOB NOT NULL,
-      user_id TEXT,
       guest_token TEXT
-    );
-    CREATE TABLE sessions (
-      id TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL,
-      expires_at TEXT NOT NULL
     );
   `);
 
@@ -50,12 +44,6 @@ test("private realtime room requires membership for password rooms", async () =>
       "INSERT INTO room_members (id, room_id, guest_token) VALUES (?, ?, ?)",
     )
     .run("guest-member", lockedRoomId, "guest-token");
-  setupDb
-    .prepare("INSERT INTO room_members (id, room_id, user_id) VALUES (?, ?, ?)")
-    .run("user-member", lockedRoomId, "user-1");
-  setupDb
-    .prepare("INSERT INTO sessions (id, user_id, expires_at) VALUES (?, ?, ?)")
-    .run("session-1", "user-1", new Date(Date.now() + 60_000).toISOString());
   setupDb.close();
 
   const { canJoinPrivateRealtimeRoom } = await import(
@@ -69,10 +57,6 @@ test("private realtime room requires membership for password rooms", async () =>
       lockedCode,
       `ttscore_guest_${lockedCode}=guest-token`,
     ),
-    true,
-  );
-  assert.equal(
-    canJoinPrivateRealtimeRoom(lockedCode, "ttscore_session=session-1"),
     true,
   );
 });
