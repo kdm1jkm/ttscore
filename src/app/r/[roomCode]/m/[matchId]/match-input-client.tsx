@@ -49,6 +49,10 @@ export function MatchInputClient({
     () => validateLocalSets(sets, snapshot.room.scoringRule),
     [sets, snapshot.room.scoringRule],
   );
+  const currentSetCompletion = validateSetCompletion(
+    currentSet,
+    snapshot.room.scoringRule,
+  );
 
   function updateSet(index: number, next: SetScore) {
     setSets((current) =>
@@ -110,6 +114,13 @@ export function MatchInputClient({
   const canGoNext =
     activeSetIndex < sets.length - 1 ||
     sets.length < snapshot.room.scoringRule.bestOfSets;
+  const canAdvanceToNextSet =
+    canGoNext && currentSetCompletion.ok && !validation.ok;
+  const guidance = validation.ok
+    ? ""
+    : currentSetCompletion.ok
+      ? validation.message
+      : currentSetCompletion.message;
 
   return (
     <Shell className="grid gap-4 py-6 pb-14">
@@ -131,80 +142,78 @@ export function MatchInputClient({
       </Panel>
 
       <Panel className="overflow-hidden">
-        <PanelBody className="grid gap-4">
-          <SectionHeading
-            title="세트"
-            meta={`${activeSetIndex + 1}/${sets.length}`}
-          />
-
-          <div className="grid items-stretch gap-3 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)] max-[560px]:gap-2">
-            <ScoreSide
-              label={leftName}
-              score={leftScore}
-              onDown={() => stepDisplaySide("left", -1)}
-              onUp={() => stepDisplaySide("left", 1)}
-            />
-            <div className="grid place-items-center px-1">
-              <span className="font-mono text-5xl font-black text-muted-foreground max-[560px]:text-3xl">
-                :
-              </span>
-            </div>
-            <ScoreSide
-              label={rightName}
-              score={rightScore}
-              onDown={() => stepDisplaySide("right", -1)}
-              onUp={() => stepDisplaySide("right", 1)}
-            />
-          </div>
-
-          <div className="rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs font-black text-muted-foreground">
-            {sets
-              .map((set, index) =>
-                index === activeSetIndex
-                  ? `${index + 1}세트 [${set.playerAScore}:${set.playerBScore}]`
-                  : `${index + 1}세트 ${set.playerAScore}:${set.playerBScore}`,
-              )
-              .join("  ·  ")}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              disabled={activeSetIndex === 0}
-              onClick={goPreviousSet}
-              type="button"
-              variant="outline"
-            >
-              이전 세트
-            </Button>
-            <Button
-              disabled={!canGoNext}
-              onClick={goNextSet}
-              type="button"
-              variant="outline"
-            >
-              다음 세트
-            </Button>
-            <Button
-              onClick={() => setSwapped((current) => !current)}
-              type="button"
-              variant="outline"
-            >
-              좌우 바꾸기
-            </Button>
-          </div>
-
-          <form action={action} className="grid gap-3">
+        <PanelBody>
+          <form action={action} className="grid gap-4">
             <input type="hidden" name="roomCode" value={snapshot.room.code} />
             <input type="hidden" name="matchId" value={match.id} />
             <input type="hidden" name="sets" value={setsToText(sets)} />
-            {validation.ok ? null : (
-              <p className="m-0 font-bold text-muted-foreground">
-                {validation.message}
-              </p>
-            )}
+            <SectionHeading
+              title="세트"
+              meta={`${activeSetIndex + 1}/${sets.length}`}
+            />
+
+            <div className="grid items-stretch gap-3 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)] max-[560px]:gap-2">
+              <ScoreSide
+                label={leftName}
+                score={leftScore}
+                onDown={() => stepDisplaySide("left", -1)}
+                onUp={() => stepDisplaySide("left", 1)}
+              />
+              <div className="grid place-items-center px-1">
+                <span className="font-mono text-5xl font-black text-muted-foreground max-[560px]:text-3xl">
+                  :
+                </span>
+              </div>
+              <ScoreSide
+                label={rightName}
+                score={rightScore}
+                onDown={() => stepDisplaySide("right", -1)}
+                onUp={() => stepDisplaySide("right", 1)}
+              />
+            </div>
+
+            <div className="rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs font-black text-muted-foreground">
+              {sets
+                .map((set, index) =>
+                  index === activeSetIndex
+                    ? `${index + 1}세트 [${set.playerAScore}:${set.playerBScore}]`
+                    : `${index + 1}세트 ${set.playerAScore}:${set.playerBScore}`,
+                )
+                .join("  ·  ")}
+            </div>
+
+            {guidance ? (
+              <p className="m-0 font-bold text-muted-foreground">{guidance}</p>
+            ) : null}
             <div className="flex flex-wrap gap-2">
-              <Button disabled={!canSubmit || !validation.ok} type="submit">
-                {isFinal ? "정정 저장" : "결과 제출"}
+              <Button
+                disabled={activeSetIndex === 0}
+                onClick={goPreviousSet}
+                type="button"
+                variant="outline"
+              >
+                이전 세트
+              </Button>
+              {validation.ok ? (
+                <Button disabled={!canSubmit} type="submit">
+                  {isFinal ? "정정 저장" : "결과 제출"}
+                </Button>
+              ) : (
+                <Button
+                  disabled={!canAdvanceToNextSet}
+                  onClick={goNextSet}
+                  type="button"
+                  variant="outline"
+                >
+                  다음 세트
+                </Button>
+              )}
+              <Button
+                onClick={() => setSwapped((current) => !current)}
+                type="button"
+                variant="outline"
+              >
+                좌우 바꾸기
               </Button>
               <Button asChild variant="outline">
                 <Link href={`/r/${snapshot.room.code}`}>방으로 돌아가기</Link>
@@ -265,6 +274,27 @@ function setsToText(sets: SetScore[]) {
   return sets
     .map((set) => `${set.playerAScore}-${set.playerBScore}`)
     .join("\n");
+}
+
+function validateSetCompletion(
+  set: SetScore,
+  rule: RoomSnapshot["room"]["scoringRule"],
+) {
+  if (set.playerAScore === set.playerBScore) {
+    return { ok: false, message: "현재 세트가 아직 끝나지 않았습니다." };
+  }
+
+  const winner = Math.max(set.playerAScore, set.playerBScore);
+  const loser = Math.min(set.playerAScore, set.playerBScore);
+
+  if (winner < rule.targetPoints || winner - loser < rule.winBy) {
+    return {
+      ok: false,
+      message: `${rule.targetPoints}점 이상, ${rule.winBy}점 차 이상이면 다음으로 넘어갑니다.`,
+    };
+  }
+
+  return { ok: true, message: "" };
 }
 
 function validateLocalSets(
