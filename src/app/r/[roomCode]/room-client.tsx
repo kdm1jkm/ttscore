@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, Copy } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { io } from "socket.io-client";
@@ -57,6 +58,7 @@ export function RoomClient({ initialSnapshot }: Props) {
   const router = useRouter();
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [joinState, joinAction] = useState(joinInitialState);
+  const [shareCopied, setShareCopied] = useState(false);
   const roomCode = snapshot.room.code;
 
   useEffect(() => {
@@ -88,6 +90,25 @@ export function RoomClient({ initialSnapshot }: Props) {
   const viewerMember = snapshot.viewer.memberId
     ? membersById.get(snapshot.viewer.memberId)
     : null;
+  const copyShareUrl = async () => {
+    const shareUrl = new URL(snapshot.room.shareUrl, window.location.href);
+    const shareText = shareUrl.toString();
+
+    if (navigator.clipboard) {
+      await navigator.clipboard.writeText(shareText);
+    } else {
+      const textarea = document.createElement("textarea");
+      textarea.value = shareText;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.append(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      textarea.remove();
+    }
+    setShareCopied(true);
+    window.setTimeout(() => setShareCopied(false), 1600);
+  };
 
   return (
     <Shell className="grid gap-4 py-6 pb-14">
@@ -95,10 +116,20 @@ export function RoomClient({ initialSnapshot }: Props) {
         <div>
           <Eyebrow>경기방</Eyebrow>
           <RoomTitle>{snapshot.room.name}</RoomTitle>
-          <div className="grid gap-1">
-            <p className="m-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[13px] text-muted-foreground">
+          <div className="mt-2 flex max-w-full flex-wrap items-center gap-2">
+            <p className="m-0 min-w-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[13px] text-muted-foreground">
               참가: {snapshot.room.shareUrl}
             </p>
+            <Button
+              aria-label="참가 URL 복사"
+              onClick={copyShareUrl}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              {shareCopied ? <Check /> : <Copy />}
+              {shareCopied ? "복사됨" : "복사"}
+            </Button>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
