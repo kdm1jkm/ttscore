@@ -3,7 +3,6 @@
 import { useActionState, useState } from "react";
 import { createRoomAction, type RoomFormState } from "@/app/actions/rooms";
 import {
-  Eyebrow,
   PageTitle,
   Panel,
   PanelBody,
@@ -80,7 +79,6 @@ export function NewRoomForm() {
             value={selectedFlow.finalMode}
           />
           <SurfaceHeading>
-            <Eyebrow>계정 없이 시작</Eyebrow>
             <PageTitle>탁구 경기방 만들기</PageTitle>
           </SurfaceHeading>
           <div className="grid grid-cols-2 gap-4 max-[620px]:grid-cols-1">
