@@ -632,6 +632,7 @@ function RoundRobinMatrix({
                   )}
                   matchDrafts={matchDrafts}
                   rowMember={rowMember}
+                  scoringRule={snapshot.room.scoringRule}
                   viewerMemberId={snapshot.viewer.memberId}
                 />
               ))}
@@ -680,12 +681,14 @@ function RoundRobinCell({
   columnMember,
   match,
   matchDrafts,
+  scoringRule,
   viewerMemberId,
 }: {
   rowMember: RoomSnapshot["members"][number];
   columnMember: RoomSnapshot["members"][number];
   match?: RoomSnapshot["matches"][number];
   matchDrafts: Record<string, MatchDraft>;
+  scoringRule: RoomSnapshot["room"]["scoringRule"];
   viewerMemberId: string | null;
 }) {
   if (rowMember.id === columnMember.id) {
@@ -707,12 +710,32 @@ function RoundRobinCell({
   const completed = isFinalMatch(match.status);
   const draft = completed ? undefined : matchDrafts[match.id];
   const displaySets = draft?.sets ?? match.sets;
+  const currentDraftSet = draft
+    ? (displaySets[draft.activeSetIndex] ?? displaySets.at(-1))
+    : undefined;
   const includesViewer =
     viewerMemberId !== null &&
     (match.player_a_member_id === viewerMemberId ||
       match.player_b_member_id === viewerMemberId);
-  const rowSets = countSetsForMember(match, rowMember.id, displaySets);
-  const columnSets = countSetsForMember(match, columnMember.id, displaySets);
+  const countedSets = draft
+    ? displaySets.filter((set, index) => {
+        if (index !== draft.activeSetIndex) {
+          return true;
+        }
+
+        return isCompletedSet(set, scoringRule);
+      })
+    : displaySets;
+  const rowSets = countSetsForMember(match, rowMember.id, countedSets);
+  const columnSets = countSetsForMember(match, columnMember.id, countedSets);
+  const rowCurrentScore =
+    currentDraftSet && match.player_a_member_id === rowMember.id
+      ? currentDraftSet.playerAScore
+      : currentDraftSet?.playerBScore;
+  const columnCurrentScore =
+    currentDraftSet && match.player_a_member_id === rowMember.id
+      ? currentDraftSet.playerBScore
+      : currentDraftSet?.playerAScore;
 
   return (
     <td
@@ -724,12 +747,21 @@ function RoundRobinCell({
       <div className="grid h-full content-between gap-2">
         <div className="flex items-start justify-between gap-2">
           <strong className="font-mono text-[28px] leading-none text-table">
-            {displaySets.length > 0 ? `${rowSets}:${columnSets}` : "-"}
+            {draft && currentDraftSet
+              ? `${rowCurrentScore}:${columnCurrentScore}`
+              : displaySets.length > 0
+                ? `${rowSets}:${columnSets}`
+                : "-"}
           </strong>
           <span className="rounded-md bg-background/50 px-1.5 py-1 text-[10px] font-extrabold text-muted-foreground">
             {draft ? `S${draft.activeSetIndex + 1}` : `R${match.round_index}`}
           </span>
         </div>
+        {draft ? (
+          <span className="font-mono text-[10px] font-black text-muted-foreground">
+            SET {rowSets}:{columnSets}
+          </span>
+        ) : null}
         {displaySets.length > 0 ? (
           <div className="flex flex-wrap gap-1">
             {displaySets.map((set, index) => {
@@ -834,6 +866,20 @@ function countSetsForMember(
 
     return memberScore > opponentScore;
   }).length;
+}
+
+function isCompletedSet(
+  set: { playerAScore: number; playerBScore: number },
+  rule: RoomSnapshot["room"]["scoringRule"],
+) {
+  if (set.playerAScore === set.playerBScore) {
+    return false;
+  }
+
+  const winner = Math.max(set.playerAScore, set.playerBScore);
+  const loser = Math.min(set.playerAScore, set.playerBScore);
+
+  return winner >= rule.targetPoints && winner - loser >= rule.winBy;
 }
 
 function RoundRobinOrder({
