@@ -50,74 +50,16 @@ export function NewRoomForm() {
               <Input name="password" type="password" placeholder="선택 사항" />
             </Label>
             <Label>
-              경기 방식
+              경기 규칙
               <select
                 className={selectClass}
                 name="matchFormat"
                 defaultValue="FT2"
               >
+                <option value="FT1">FT1</option>
                 <option value="FT2">FT2</option>
                 <option value="FT3">FT3</option>
               </select>
-            </Label>
-            <Label>
-              대회 구조
-              <select
-                className={selectClass}
-                name="tournamentMode"
-                defaultValue="round_robin"
-              >
-                <option value="round_robin">전체 풀리그</option>
-                <option value="groups_knockout">조별 리그 + 본선</option>
-              </select>
-            </Label>
-            <Label>
-              결과 확정
-              <select
-                className={selectClass}
-                name="resultPolicy"
-                defaultValue="confirm"
-              >
-                <option value="confirm">상대 확인 필요</option>
-                <option value="latest">참가자 최신값</option>
-                <option value="admin">관리자만 확정</option>
-              </select>
-            </Label>
-            <Label>
-              목표 점수
-              <Input
-                name="targetPoints"
-                type="number"
-                min={1}
-                defaultValue={11}
-              />
-            </Label>
-            <Label>
-              승리 점수 차
-              <Input name="winBy" type="number" min={1} defaultValue={2} />
-            </Label>
-            <Label>
-              최대 세트 수
-              <Input
-                name="bestOfSets"
-                type="number"
-                min={1}
-                step={2}
-                defaultValue={3}
-              />
-            </Label>
-            <Label>
-              조 수
-              <Input name="groupCount" type="number" min={1} defaultValue={2} />
-            </Label>
-            <Label>
-              조별 본선 진출
-              <Input
-                name="knockoutQualifiersPerGroup"
-                type="number"
-                min={1}
-                defaultValue={2}
-              />
             </Label>
             <Label>
               테이블 수

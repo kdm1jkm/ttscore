@@ -114,6 +114,11 @@ function readPassword(formData: FormData, name: string) {
 
 function readMatchFormat(formData: FormData) {
   const value = String(formData.get("matchFormat") ?? "FT2");
+
+  if (value === "FT1") {
+    return "FT1";
+  }
+
   return value === "FT3" ? "FT3" : "FT2";
 }
 

@@ -1,4 +1,4 @@
-export type MatchFormat = "FT2" | "FT3";
+export type MatchFormat = "FT1" | "FT2" | "FT3";
 export type MatchStatus = "scheduled" | "in_progress" | "completed";
 export type ResultPolicy = "latest" | "confirm" | "admin";
 export type TournamentMode = "round_robin" | "groups_knockout";
@@ -64,6 +64,10 @@ export type KnockoutBye = {
 };
 
 export function winsRequired(format: MatchFormat) {
+  if (format === "FT1") {
+    return 1;
+  }
+
   return format === "FT3" ? 3 : 2;
 }
 
@@ -71,7 +75,7 @@ export function scoringRuleForFormat(format: MatchFormat): ScoringRule {
   return {
     targetPoints: 11,
     winBy: 2,
-    bestOfSets: format === "FT3" ? 5 : 3,
+    bestOfSets: format === "FT1" ? 1 : format === "FT3" ? 5 : 3,
   };
 }
 

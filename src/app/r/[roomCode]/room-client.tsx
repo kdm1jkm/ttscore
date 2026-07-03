@@ -562,6 +562,7 @@ function AdminPanel({
               name="matchFormat"
               defaultValue={snapshot.room.matchFormat}
             >
+              <option value="FT1">FT1</option>
               <option value="FT2">FT2</option>
               <option value="FT3">FT3</option>
             </select>

@@ -38,6 +38,12 @@ test("FT2 validation accepts complete best-of-three results", () => {
   assert.equal(result.ok, true);
 });
 
+test("FT1 validation accepts a single set result", () => {
+  const result = validateResult("FT1", [{ playerAScore: 11, playerBScore: 7 }]);
+
+  assert.equal(result.ok, true);
+});
+
 test("result validation rejects tied set scores", () => {
   const result = validateResult("FT2", [
     { playerAScore: 11, playerBScore: 7 },
