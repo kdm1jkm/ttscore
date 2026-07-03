@@ -5,12 +5,15 @@ import {
   Check,
   Copy,
   Flag,
+  QrCode,
   Trash2,
   Trophy,
   UserCheck,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import QRCode from "qrcode";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { io } from "socket.io-client";
 import {
@@ -126,6 +129,9 @@ export function RoomClient({ initialSnapshot }: Props) {
   const [joinState, joinAction] = useState(joinInitialState);
   const [ownerState, ownerAction] = useState(joinInitialState);
   const [shareCopied, setShareCopied] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState("");
+  const [qrError, setQrError] = useState("");
   const [matchDrafts, setMatchDrafts] = useState<Record<string, MatchDraft>>(
     {},
   );
@@ -171,6 +177,36 @@ export function RoomClient({ initialSnapshot }: Props) {
       socket.disconnect();
     };
   }, [roomCode, router]);
+
+  useEffect(() => {
+    if (!qrOpen) {
+      return;
+    }
+
+    let cancelled = false;
+    setQrError("");
+
+    QRCode.toDataURL(snapshot.room.shareUrl, {
+      errorCorrectionLevel: "M",
+      margin: 2,
+      scale: 8,
+      width: 320,
+    })
+      .then((url) => {
+        if (!cancelled) {
+          setQrDataUrl(url);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setQrError("QR 코드를 만들 수 없습니다.");
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [qrOpen, snapshot.room.shareUrl]);
 
   const membersById = useMemo(
     () => new Map(snapshot.members.map((member) => [member.id, member])),
@@ -226,9 +262,65 @@ export function RoomClient({ initialSnapshot }: Props) {
               {shareCopied ? <Check /> : <Copy />}
               {shareCopied ? "복사됨" : "복사"}
             </Button>
+            <Button
+              aria-label="참가 QR 표시"
+              onClick={() => setQrOpen(true)}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              <QrCode />
+              QR
+            </Button>
           </div>
         </div>
       </RoomHeader>
+
+      {qrOpen ? (
+        <div
+          aria-modal="true"
+          className="fixed inset-0 z-50 grid place-items-center bg-night/55 p-4"
+          role="dialog"
+        >
+          <div className="grid w-full max-w-[360px] gap-4 rounded-lg border border-border bg-background p-4 shadow-[0_24px_80px_rgba(17,23,21,0.28)]">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <Eyebrow>참가 QR</Eyebrow>
+                <h2 className="m-0 truncate text-lg font-black">
+                  {snapshot.room.name}
+                </h2>
+              </div>
+              <Button
+                onClick={() => setQrOpen(false)}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                닫기
+              </Button>
+            </div>
+            <div className="grid place-items-center rounded-lg border border-border bg-white p-4">
+              {qrDataUrl ? (
+                <Image
+                  alt="참가 URL QR 코드"
+                  className="h-72 w-72 max-w-full"
+                  height={288}
+                  src={qrDataUrl}
+                  unoptimized
+                  width={288}
+                />
+              ) : (
+                <div className="grid h-72 w-72 max-w-full place-items-center font-bold text-muted-foreground">
+                  {qrError || "QR 생성 중"}
+                </div>
+              )}
+            </div>
+            <p className="m-0 break-all font-mono text-xs font-bold text-muted-foreground">
+              {snapshot.room.shareUrl}
+            </p>
+          </div>
+        </div>
+      ) : null}
 
       {snapshot.room.isCompleted ? (
         <Notice>종료된 경기방입니다. 결과는 보존됩니다.</Notice>
