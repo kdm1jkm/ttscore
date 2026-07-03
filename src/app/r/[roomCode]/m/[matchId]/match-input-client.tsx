@@ -19,6 +19,12 @@ import type { RoomSnapshot } from "@/server/rooms";
 type Match = RoomSnapshot["matches"][number];
 type SetScore = { playerAScore: number; playerBScore: number };
 type SetDraft = SetScore & { key: string };
+type MatchDraft = {
+  roomCode: string;
+  matchId: string;
+  activeSetIndex: number;
+  sets: SetScore[];
+};
 
 let setDraftCounter = 0;
 
@@ -36,6 +42,7 @@ export function MatchInputClient({
     ).map(createSetDraft),
   );
   const socketRef = useRef<ReturnType<typeof io> | null>(null);
+  const skipNextDraftEmitRef = useRef(false);
   const [activeSetIndex, setActiveSetIndex] = useState(0);
   const [swapped, setSwapped] = useState(false);
   const currentSet = sets[activeSetIndex] ?? sets[0];
@@ -129,6 +136,15 @@ export function MatchInputClient({
     const socket = io({ path: "/socket.io" });
     socketRef.current = socket;
     socket.emit("room:join", roomCode);
+    socket.on("room:match-draft", (draft: MatchDraft) => {
+      if (draft.roomCode !== roomCode || draft.matchId !== match.id) {
+        return;
+      }
+
+      skipNextDraftEmitRef.current = true;
+      setSets(draft.sets.map(createSetDraft));
+      setActiveSetIndex(Math.min(draft.activeSetIndex, draft.sets.length - 1));
+    });
 
     return () => {
       socket.emit("room:match-draft-clear", {
@@ -141,6 +157,11 @@ export function MatchInputClient({
   }, [match.id, roomCode]);
 
   useEffect(() => {
+    if (skipNextDraftEmitRef.current) {
+      skipNextDraftEmitRef.current = false;
+      return;
+    }
+
     socketRef.current?.emit("room:match-draft", {
       roomCode,
       matchId: match.id,
