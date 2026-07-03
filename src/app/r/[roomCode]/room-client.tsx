@@ -18,6 +18,7 @@ import {
   updateMemberAction,
   updateSettingsAction,
 } from "@/app/actions/rooms";
+import * as ui from "@/app/ui";
 import type { RoomSnapshot } from "@/server/rooms";
 
 const joinInitialState: RoomFormState = { message: "" };
@@ -63,38 +64,44 @@ export function RoomClient({ initialSnapshot }: Props) {
     : null;
 
   return (
-    <main className="room-shell">
-      <header className="room-header">
+    <main className={`${ui.shell} grid gap-4 py-6 pb-14`}>
+      <header className={ui.roomHeader}>
         <div>
-          <p className="eyebrow">경기방</p>
-          <h1>{snapshot.room.name}</h1>
-          <div className="share-stack">
-            <p className="share-url">참가: {snapshot.room.shareUrl}</p>
-            <p className="share-url">
+          <p className={ui.eyebrow}>경기방</p>
+          <h1 className={ui.roomTitle}>{snapshot.room.name}</h1>
+          <div className="grid gap-1">
+            <p className={ui.shareUrl}>참가: {snapshot.room.shareUrl}</p>
+            <p className={ui.shareUrl}>
               공개 결과: {snapshot.room.publicShareUrl}
             </p>
           </div>
         </div>
-        <div className="room-status">
-          <span>{phaseLabel(snapshot.room.phase)}</span>
-          <span>
+        <div className={ui.roomStatus}>
+          <span className={ui.statusPill}>
+            {phaseLabel(snapshot.room.phase)}
+          </span>
+          <span className={ui.statusPill}>
             {snapshot.room.tournamentMode === "groups_knockout"
               ? "조별 + 본선"
               : "풀리그"}
           </span>
-          <span>{snapshot.room.matchFormat}</span>
-          <span>{policyLabel(snapshot.room.resultPolicy)}</span>
-          <span>
+          <span className={ui.statusPill}>{snapshot.room.matchFormat}</span>
+          <span className={ui.statusPill}>
+            {policyLabel(snapshot.room.resultPolicy)}
+          </span>
+          <span className={ui.statusPill}>
             {snapshot.room.scoringRule.targetPoints}점 ·{" "}
             {snapshot.room.scoringRule.winBy}점 차 · best of{" "}
             {snapshot.room.scoringRule.bestOfSets}
           </span>
-          <span>{snapshot.room.tableNumbers.length} tables</span>
+          <span className={ui.statusPill}>
+            {snapshot.room.tableNumbers.length} tables
+          </span>
         </div>
       </header>
 
       {snapshot.room.isCompleted ? (
-        <section className="notice-band">
+        <section className={ui.noticeBand}>
           종료된 경기방입니다. 결과는 보존됩니다.
         </section>
       ) : null}
@@ -105,7 +112,7 @@ export function RoomClient({ initialSnapshot }: Props) {
             const result = await joinRoomAction(joinState, formData);
             joinAction(result);
           }}
-          className="join-band"
+          className={ui.joinBand}
         >
           <input type="hidden" name="roomCode" value={roomCode} />
           <label>
@@ -118,44 +125,58 @@ export function RoomClient({ initialSnapshot }: Props) {
               <input name="password" type="password" required />
             </label>
           ) : null}
-          <button className="button primary" type="submit">
+          <button className={ui.buttonPrimary} type="submit">
             참가하기
           </button>
           {joinState.message ? (
-            <p className="form-error">{joinState.message}</p>
+            <p className={ui.formError}>{joinState.message}</p>
           ) : null}
         </form>
       ) : null}
 
       {viewerMember?.status === "pending" ? (
-        <section className="notice-band">
+        <section className={ui.noticeBand}>
           관리자 승인을 기다리고 있습니다.
         </section>
       ) : null}
 
-      <nav className="operation-tabs" aria-label="운영 섹션">
-        <a href="#participants">참가자</a>
-        <a href="#matches">경기</a>
-        <a href="#standings">순위</a>
+      <nav className={ui.operationTabs} aria-label="운영 섹션">
+        <a className={ui.statusPill} href="#participants">
+          참가자
+        </a>
+        <a className={ui.statusPill} href="#matches">
+          경기
+        </a>
+        <a className={ui.statusPill} href="#standings">
+          순위
+        </a>
         {snapshot.room.tournamentMode === "groups_knockout" ? (
           <>
-            <a href="#groups">조별</a>
-            <a href="#bracket">본선</a>
+            <a className={ui.statusPill} href="#groups">
+              조별
+            </a>
+            <a className={ui.statusPill} href="#bracket">
+              본선
+            </a>
           </>
         ) : null}
-        {snapshot.viewer.isOwner ? <a href="#settings">설정</a> : null}
+        {snapshot.viewer.isOwner ? (
+          <a className={ui.statusPill} href="#settings">
+            설정
+          </a>
+        ) : null}
       </nav>
 
-      <section className="dashboard-grid">
-        <div className="board-panel focus-panel">
-          <p className="eyebrow">내 다음 경기</p>
+      <section className={ui.dashboardGrid}>
+        <div className={ui.focusPanel}>
+          <p className={ui.eyebrow}>내 다음 경기</p>
           {snapshot.nextForViewer ? (
             <>
-              <h2>
+              <h2 className="m-0">
                 {snapshot.nextForViewer.player_a_name} vs{" "}
                 {snapshot.nextForViewer.player_b_name}
               </h2>
-              <p className="desk-note">
+              <p className={ui.deskNote}>
                 {statusLabel(snapshot.nextForViewer.status)}
                 {snapshot.nextForViewer.table_number
                   ? ` · ${snapshot.nextForViewer.table_number}번 테이블`
@@ -163,19 +184,19 @@ export function RoomClient({ initialSnapshot }: Props) {
               </p>
             </>
           ) : (
-            <p className="muted">예정된 내 경기가 없습니다.</p>
+            <p className={ui.muted}>예정된 내 경기가 없습니다.</p>
           )}
         </div>
-        <div className="board-panel">
-          <p className="eyebrow">다음 배정 가능</p>
+        <div className={ui.panelPadded}>
+          <p className={ui.eyebrow}>다음 배정 가능</p>
           {snapshot.assignable.length > 0 ? (
-            <ul className="compact-list">
+            <ul className={ui.compactList}>
               {snapshot.assignable.map((item) => {
                 const match = snapshot.matches.find(
                   (candidate) => candidate.id === item.matchId,
                 );
                 return (
-                  <li key={item.matchId}>
+                  <li className={ui.compactListItem} key={item.matchId}>
                     <span>
                       {match?.player_a_name} vs {match?.player_b_name}
                     </span>
@@ -185,13 +206,13 @@ export function RoomClient({ initialSnapshot }: Props) {
               })}
             </ul>
           ) : (
-            <p className="muted">지금 배정할 경기가 없습니다.</p>
+            <p className={ui.muted}>지금 배정할 경기가 없습니다.</p>
           )}
         </div>
-        <div className="board-panel">
-          <p className="eyebrow">참가자</p>
-          <strong className="large-number">{approvedMembers.length}</strong>
-          <p className="muted">
+        <div className={ui.panelPadded}>
+          <p className={ui.eyebrow}>참가자</p>
+          <strong className={ui.largeNumber}>{approvedMembers.length}</strong>
+          <p className={ui.muted}>
             {snapshot.room.maxPlayers
               ? `${snapshot.room.maxPlayers}명까지`
               : "인원 제한 없음"}
@@ -200,20 +221,22 @@ export function RoomClient({ initialSnapshot }: Props) {
       </section>
 
       {snapshot.room.tournamentMode === "groups_knockout" ? (
-        <section className="v1-grid">
-          <div className="board-panel" id="groups">
-            <div className="panel-title-row">
-              <h2>조별 리그</h2>
-              <span>{snapshot.groups.length} groups</span>
+        <section className={ui.v1Grid}>
+          <div className={ui.panelPadded} id="groups">
+            <div className={ui.titleRow}>
+              <h2 className="m-0">조별 리그</h2>
+              <span className={ui.titleRowMeta}>
+                {snapshot.groups.length} groups
+              </span>
             </div>
             {snapshot.groups.length > 0 ? (
-              <div className="group-grid">
+              <div className={ui.groupGrid}>
                 {snapshot.groups.map((group) => (
-                  <article className="mini-panel" key={group.label}>
-                    <h3>{group.label}조</h3>
-                    <ul className="compact-list">
+                  <article className={ui.miniPanel} key={group.label}>
+                    <h3 className="m-0">{group.label}조</h3>
+                    <ul className={ui.compactList}>
                       {group.members.map((member) => (
-                        <li key={member.id}>
+                        <li className={ui.compactListItem} key={member.id}>
                           <span>{member.displayName}</span>
                           <strong>
                             {member.status === "approved" ? "승인" : "대기"}
@@ -247,36 +270,40 @@ export function RoomClient({ initialSnapshot }: Props) {
                 ))}
               </div>
             ) : (
-              <p className="muted">대진 생성 후 조별 현황이 표시됩니다.</p>
+              <p className={ui.muted}>대진 생성 후 조별 현황이 표시됩니다.</p>
             )}
           </div>
-          <div className="board-panel" id="bracket">
-            <div className="panel-title-row">
-              <h2>본선</h2>
-              <span>{snapshot.bracket.matches.length} matches</span>
+          <div className={ui.panelPadded} id="bracket">
+            <div className={ui.titleRow}>
+              <h2 className="m-0">본선</h2>
+              <span className={ui.titleRowMeta}>
+                {snapshot.bracket.matches.length} matches
+              </span>
             </div>
             {snapshot.bracket.seeds.length > 0 ? (
-              <ol className="seed-list">
+              <ol className={ui.seedList}>
                 {snapshot.bracket.seeds.map((seed) => (
-                  <li key={seed.seedIndex}>
+                  <li className={ui.seedListItem} key={seed.seedIndex}>
                     <strong>#{seed.seedIndex}</strong>
                     <span>{seed.displayName ?? "미정"}</span>
-                    <em>{seed.sourceLabel}</em>
+                    <em className="font-extrabold not-italic text-ink-soft">
+                      {seed.sourceLabel}
+                    </em>
                   </li>
                 ))}
               </ol>
             ) : (
-              <p className="muted">조별 리그 완료 후 본선을 생성하세요.</p>
+              <p className={ui.muted}>조별 리그 완료 후 본선을 생성하세요.</p>
             )}
           </div>
         </section>
       ) : null}
 
-      <section className="content-grid">
-        <div className="board-panel standings-panel" id="standings">
-          <div className="panel-title-row">
-            <h2>순위</h2>
-            <span>승 · 세트 · 점수</span>
+      <section className={ui.contentGrid}>
+        <div className={ui.panelPadded} id="standings">
+          <div className={ui.titleRow}>
+            <h2 className="m-0">순위</h2>
+            <span className={ui.titleRowMeta}>승 · 세트 · 점수</span>
           </div>
           <table>
             <thead>
@@ -315,61 +342,71 @@ export function RoomClient({ initialSnapshot }: Props) {
         ) : null}
       </section>
 
-      <section className="match-section" id="matches">
-        <div className="panel-title-row">
-          <h2>경기 목록</h2>
-          <span>{snapshot.matches.length} matches</span>
+      <section className="grid gap-4" id="matches">
+        <div className={ui.titleRow}>
+          <h2 className="m-0">경기 목록</h2>
+          <span className={ui.titleRowMeta}>
+            {snapshot.matches.length} matches
+          </span>
         </div>
-        <div className="match-list">
+        <div className={ui.matchList}>
           {snapshot.matches.map((match) => (
-            <article className="match-card" key={match.id}>
-              <div className="match-meta">
-                <span>
+            <article className={ui.matchCard} key={match.id}>
+              <div className={ui.matchMeta}>
+                <span className={ui.statusPill}>
                   {match.stage === "knockout"
                     ? `본선 R${match.bracket_round}`
                     : match.group_label
                       ? `${match.group_label}조 R${match.round_index}`
                       : `R${match.round_index}`}
                 </span>
-                <span>{statusLabel(match.status)}</span>
+                <span className={ui.statusPill}>
+                  {statusLabel(match.status)}
+                </span>
                 {match.table_number ? (
-                  <span>{match.table_number}번 테이블</span>
+                  <span className={ui.statusPill}>
+                    {match.table_number}번 테이블
+                  </span>
                 ) : null}
               </div>
-              <h3>
-                <span className="player-name">{match.player_a_name}</span>
-                <span className="versus">vs</span>
-                <span className="player-name">{match.player_b_name}</span>
+              <h3 className={ui.matchTitle}>
+                <span className={ui.playerName}>{match.player_a_name}</span>
+                <span className={ui.versus}>vs</span>
+                <span
+                  className={`${ui.playerName} text-right max-[620px]:text-left`}
+                >
+                  {match.player_b_name}
+                </span>
               </h3>
               {match.sets.length > 0 ? (
-                <p className="score-line">
+                <p className={ui.scoreLine}>
                   {match.sets
                     .map((set) => `${set.playerAScore}-${set.playerBScore}`)
                     .join(" · ")}
                 </p>
               ) : null}
               {canSubmit(snapshot, match) ? (
-                <form action={submitResultAction} className="result-form">
+                <form action={submitResultAction} className={ui.resultForm}>
                   <input type="hidden" name="roomCode" value={roomCode} />
                   <input type="hidden" name="matchId" value={match.id} />
                   <label>
                     세트 점수
                     <textarea name="sets" placeholder={"11-7\n9-11\n11-8"} />
                   </label>
-                  <button className="button ghost small" type="submit">
+                  <button className={ui.buttonGhostSmall} type="submit">
                     결과 제출
                   </button>
                 </form>
               ) : null}
               {snapshot.viewer.isOwner && isFinalMatch(match.status) ? (
-                <form action={correctResultAction} className="result-form">
+                <form action={correctResultAction} className={ui.resultForm}>
                   <input type="hidden" name="roomCode" value={roomCode} />
                   <input type="hidden" name="matchId" value={match.id} />
                   <label>
                     결과 정정
                     <textarea name="sets" placeholder={"11-7\n11-8"} />
                   </label>
-                  <button className="button ghost small" type="submit">
+                  <button className={ui.buttonGhostSmall} type="submit">
                     정정 저장
                   </button>
                 </form>
@@ -379,7 +416,7 @@ export function RoomClient({ initialSnapshot }: Props) {
                 .map((submission) => (
                   <form
                     action={confirmResultAction}
-                    className="submission-row"
+                    className={ui.submissionRow}
                     key={submission.id}
                   >
                     <input type="hidden" name="roomCode" value={roomCode} />
@@ -399,7 +436,7 @@ export function RoomClient({ initialSnapshot }: Props) {
                         .map((set) => `${set.playerAScore}-${set.playerBScore}`)
                         .join(" · ")}
                     </span>
-                    <button className="button ghost small" type="submit">
+                    <button className={ui.buttonGhostSmall} type="submit">
                       확정
                     </button>
                   </form>
@@ -422,12 +459,12 @@ function AdminPanel({
   roomCode: string;
 }) {
   return (
-    <div className="board-panel admin-panel" id="settings">
-      <div className="panel-title-row">
-        <h2>관리</h2>
-        <span>설정과 진행</span>
+    <div className={ui.panelPadded} id="settings">
+      <div className={ui.titleRow}>
+        <h2 className="m-0">관리</h2>
+        <span className={ui.titleRowMeta}>설정과 진행</span>
       </div>
-      <form action={updateSettingsAction} className="settings-form">
+      <form action={updateSettingsAction} className={ui.settingsForm}>
         <input type="hidden" name="roomCode" value={roomCode} />
         <label>
           인원 제한
@@ -516,7 +553,7 @@ function AdminPanel({
             defaultValue={snapshot.room.tableNumbers.join(", ")}
           />
         </label>
-        <label className="check-row">
+        <label className={ui.checkRow}>
           <input
             name="allowGuests"
             type="checkbox"
@@ -524,7 +561,7 @@ function AdminPanel({
           />
           게스트 허용
         </label>
-        <label className="check-row">
+        <label className={ui.checkRow}>
           <input
             name="autoApprove"
             type="checkbox"
@@ -532,42 +569,46 @@ function AdminPanel({
           />
           자동 승인
         </label>
-        <button className="button ghost small" type="submit">
+        <button className={ui.buttonGhostSmall} type="submit">
           설정 저장
         </button>
       </form>
-      <div className="admin-actions">
+      <div className={ui.topbarActions}>
         <form action={generateScheduleAction}>
           <input type="hidden" name="roomCode" value={roomCode} />
-          <button className="button primary small" type="submit">
+          <button className={ui.buttonPrimarySmall} type="submit">
             대진 생성
           </button>
         </form>
         {snapshot.room.tournamentMode === "groups_knockout" ? (
           <form action={createKnockoutBracketAction}>
             <input type="hidden" name="roomCode" value={roomCode} />
-            <button className="button ghost small" type="submit">
+            <button className={ui.buttonGhostSmall} type="submit">
               본선 생성
             </button>
           </form>
         ) : null}
         <form action={assignNextTablesAction}>
           <input type="hidden" name="roomCode" value={roomCode} />
-          <button className="button ghost small" type="submit">
+          <button className={ui.buttonGhostSmall} type="submit">
             다음 경기 배정
           </button>
         </form>
         <form action={completeRoomAction}>
           <input type="hidden" name="roomCode" value={roomCode} />
-          <button className="button ghost small" type="submit">
+          <button className={ui.buttonGhostSmall} type="submit">
             대회 종료
           </button>
         </form>
       </div>
-      <div className="pending-list" id="participants">
-        <p className="eyebrow">참가자 관리</p>
+      <div className={ui.pendingList} id="participants">
+        <p className={ui.eyebrow}>참가자 관리</p>
         {snapshot.members.map((member) => (
-          <form action={updateMemberAction} key={member.id}>
+          <form
+            action={updateMemberAction}
+            className={ui.pendingForm}
+            key={member.id}
+          >
             <input type="hidden" name="roomCode" value={roomCode} />
             <input type="hidden" name="memberId" value={member.id} />
             <input
@@ -575,14 +616,18 @@ function AdminPanel({
               defaultValue={member.displayName}
               aria-label={`${member.displayName} 이름`}
             />
-            <button className="button ghost small" type="submit">
+            <button className={ui.buttonGhostSmall} type="submit">
               이름 저장
             </button>
           </form>
         ))}
         {snapshot.room.tournamentMode === "groups_knockout"
           ? snapshot.members.map((member) => (
-              <form action={assignMemberGroupAction} key={`${member.id}-group`}>
+              <form
+                action={assignMemberGroupAction}
+                className={ui.pendingForm}
+                key={`${member.id}-group`}
+              >
                 <input type="hidden" name="roomCode" value={roomCode} />
                 <input type="hidden" name="memberId" value={member.id} />
                 <span>{member.displayName}</span>
@@ -592,7 +637,7 @@ function AdminPanel({
                   placeholder="A"
                   aria-label={`${member.displayName} 조`}
                 />
-                <button className="button ghost small" type="submit">
+                <button className={ui.buttonGhostSmall} type="submit">
                   조 저장
                 </button>
               </form>
@@ -600,14 +645,18 @@ function AdminPanel({
           : null}
       </div>
       {pendingMembers.length > 0 ? (
-        <div className="pending-list">
-          <p className="eyebrow">승인 대기</p>
+        <div className={ui.pendingList}>
+          <p className={ui.eyebrow}>승인 대기</p>
           {pendingMembers.map((member) => (
-            <form action={approveMemberAction} key={member.id}>
+            <form
+              action={approveMemberAction}
+              className={ui.pendingForm}
+              key={member.id}
+            >
               <input type="hidden" name="roomCode" value={roomCode} />
               <input type="hidden" name="memberId" value={member.id} />
               <span>{member.displayName}</span>
-              <button className="button ghost small" type="submit">
+              <button className={ui.buttonGhostSmall} type="submit">
                 승인
               </button>
             </form>

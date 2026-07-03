@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
+import * as ui from "@/app/ui";
 import type { PublicRoomSnapshot } from "@/server/rooms";
 
 type Props = {
@@ -25,48 +26,52 @@ export function PublicRoomClient({ initialSnapshot }: Props) {
   }, [roomCode]);
 
   return (
-    <main className="room-shell public-shell">
-      <header className="room-header">
+    <main className={`${ui.shell} grid gap-4 py-6 pb-14`}>
+      <header className={ui.roomHeader}>
         <div>
-          <p className="eyebrow">공개 결과</p>
-          <h1>{snapshot.room.name}</h1>
-          <p className="share-url">{snapshot.room.publicShareUrl}</p>
+          <p className={ui.eyebrow}>공개 결과</p>
+          <h1 className={ui.roomTitle}>{snapshot.room.name}</h1>
+          <p className={ui.shareUrl}>{snapshot.room.publicShareUrl}</p>
         </div>
-        <div className="room-status">
-          <span>{phaseLabel(snapshot.room.phase)}</span>
-          <span>
+        <div className={ui.roomStatus}>
+          <span className={ui.statusPill}>
+            {phaseLabel(snapshot.room.phase)}
+          </span>
+          <span className={ui.statusPill}>
             {snapshot.room.tournamentMode === "groups_knockout"
               ? "조별 + 본선"
               : "풀리그"}
           </span>
-          <span>{snapshot.room.tableNumbers.length} tables</span>
+          <span className={ui.statusPill}>
+            {snapshot.room.tableNumbers.length} tables
+          </span>
         </div>
       </header>
 
-      <section className="dashboard-grid">
-        <div className="board-panel focus-panel">
-          <p className="eyebrow">진행 중</p>
-          <strong className="large-number">
+      <section className={ui.dashboardGrid}>
+        <div className={ui.focusPanel}>
+          <p className={ui.eyebrow}>진행 중</p>
+          <strong className={ui.largeNumber}>
             {
               snapshot.matches.filter((match) => match.status === "in_progress")
                 .length
             }
           </strong>
-          <p className="muted">현재 테이블에 배정된 경기</p>
+          <p className={ui.muted}>현재 테이블에 배정된 경기</p>
         </div>
-        <div className="board-panel">
-          <p className="eyebrow">완료</p>
-          <strong className="large-number">
+        <div className={ui.panelPadded}>
+          <p className={ui.eyebrow}>완료</p>
+          <strong className={ui.largeNumber}>
             {
               snapshot.matches.filter((match) => isFinalMatch(match.status))
                 .length
             }
           </strong>
-          <p className="muted">확정된 경기</p>
+          <p className={ui.muted}>확정된 경기</p>
         </div>
-        <div className="board-panel">
-          <p className="eyebrow">참가자</p>
-          <strong className="large-number">
+        <div className={ui.panelPadded}>
+          <p className={ui.eyebrow}>참가자</p>
+          <strong className={ui.largeNumber}>
             {
               snapshot.members.filter((member) => member.status === "approved")
                 .length
@@ -76,15 +81,17 @@ export function PublicRoomClient({ initialSnapshot }: Props) {
       </section>
 
       {snapshot.groups.length > 0 ? (
-        <section className="board-panel">
-          <div className="panel-title-row">
-            <h2>조별 순위</h2>
-            <span>{snapshot.groups.length} groups</span>
+        <section className={ui.panelPadded}>
+          <div className={ui.titleRow}>
+            <h2 className="m-0">조별 순위</h2>
+            <span className={ui.titleRowMeta}>
+              {snapshot.groups.length} groups
+            </span>
           </div>
-          <div className="group-grid">
+          <div className={ui.groupGrid}>
             {snapshot.groups.map((group) => (
-              <article className="mini-panel" key={group.label}>
-                <h3>{group.label}조</h3>
+              <article className={ui.miniPanel} key={group.label}>
+                <h3 className="m-0">{group.label}조</h3>
                 <table>
                   <thead>
                     <tr>
@@ -114,25 +121,33 @@ export function PublicRoomClient({ initialSnapshot }: Props) {
       ) : null}
 
       {snapshot.bracket.matches.length > 0 ? (
-        <section className="board-panel">
-          <div className="panel-title-row">
-            <h2>본선</h2>
-            <span>{snapshot.bracket.matches.length} matches</span>
+        <section className={ui.panelPadded}>
+          <div className={ui.titleRow}>
+            <h2 className="m-0">본선</h2>
+            <span className={ui.titleRowMeta}>
+              {snapshot.bracket.matches.length} matches
+            </span>
           </div>
-          <div className="match-list">
+          <div className={ui.matchList}>
             {snapshot.bracket.matches.map((match) => (
-              <article className="match-card" key={match.key}>
-                <div className="match-meta">
-                  <span>R{match.bracketRound}</span>
-                  <span>{statusLabel(match.status)}</span>
+              <article className={ui.matchCard} key={match.key}>
+                <div className={ui.matchMeta}>
+                  <span className={ui.statusPill}>R{match.bracketRound}</span>
+                  <span className={ui.statusPill}>
+                    {statusLabel(match.status)}
+                  </span>
                 </div>
-                <h3>
-                  <span className="player-name">{match.playerAName}</span>
-                  <span className="versus">vs</span>
-                  <span className="player-name">{match.playerBName}</span>
+                <h3 className={ui.matchTitle}>
+                  <span className={ui.playerName}>{match.playerAName}</span>
+                  <span className={ui.versus}>vs</span>
+                  <span
+                    className={`${ui.playerName} text-right max-[620px]:text-left`}
+                  >
+                    {match.playerBName}
+                  </span>
                 </h3>
                 {match.sets.length > 0 ? (
-                  <p className="score-line">
+                  <p className={ui.scoreLine}>
                     {match.sets
                       .map((set) => `${set.playerAScore}-${set.playerBScore}`)
                       .join(" · ")}
@@ -144,34 +159,44 @@ export function PublicRoomClient({ initialSnapshot }: Props) {
         </section>
       ) : null}
 
-      <section className="board-panel">
-        <div className="panel-title-row">
-          <h2>전체 경기</h2>
-          <span>{snapshot.matches.length} matches</span>
+      <section className={ui.panelPadded}>
+        <div className={ui.titleRow}>
+          <h2 className="m-0">전체 경기</h2>
+          <span className={ui.titleRowMeta}>
+            {snapshot.matches.length} matches
+          </span>
         </div>
-        <div className="match-list">
+        <div className={ui.matchList}>
           {snapshot.matches.map((match) => (
-            <article className="match-card" key={match.key}>
-              <div className="match-meta">
-                <span>
+            <article className={ui.matchCard} key={match.key}>
+              <div className={ui.matchMeta}>
+                <span className={ui.statusPill}>
                   {match.stage === "knockout"
                     ? `본선 R${match.bracketRound}`
                     : match.groupLabel
                       ? `${match.groupLabel}조 R${match.roundIndex}`
                       : `R${match.roundIndex}`}
                 </span>
-                <span>{statusLabel(match.status)}</span>
+                <span className={ui.statusPill}>
+                  {statusLabel(match.status)}
+                </span>
                 {match.tableNumber ? (
-                  <span>{match.tableNumber}번 테이블</span>
+                  <span className={ui.statusPill}>
+                    {match.tableNumber}번 테이블
+                  </span>
                 ) : null}
               </div>
-              <h3>
-                <span className="player-name">{match.playerAName}</span>
-                <span className="versus">vs</span>
-                <span className="player-name">{match.playerBName}</span>
+              <h3 className={ui.matchTitle}>
+                <span className={ui.playerName}>{match.playerAName}</span>
+                <span className={ui.versus}>vs</span>
+                <span
+                  className={`${ui.playerName} text-right max-[620px]:text-left`}
+                >
+                  {match.playerBName}
+                </span>
               </h3>
               {match.sets.length > 0 ? (
-                <p className="score-line">
+                <p className={ui.scoreLine}>
                   {match.sets
                     .map((set) => `${set.playerAScore}-${set.playerBScore}`)
                     .join(" · ")}

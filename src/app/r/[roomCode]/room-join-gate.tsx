@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { joinRoomAction, type RoomFormState } from "@/app/actions/rooms";
+import * as ui from "@/app/ui";
 
 const initialState: RoomFormState = { message: "" };
 
@@ -15,13 +16,13 @@ export function RoomJoinGate({
   const [state, setState] = useState(initialState);
 
   return (
-    <main className="room-shell">
-      <section className="join-band">
+    <main className={`${ui.shell} grid gap-4 py-6 pb-14`}>
+      <section className={ui.joinBand}>
         <form
           action={async (formData) => {
             setState(await joinRoomAction(state, formData));
           }}
-          className="settings-form"
+          className={ui.settingsForm}
         >
           <input type="hidden" name="roomCode" value={roomCode} />
           <label>
@@ -34,10 +35,12 @@ export function RoomJoinGate({
               <input name="password" type="password" required />
             </label>
           ) : null}
-          <button className="button primary" type="submit">
+          <button className={ui.buttonPrimary} type="submit">
             참가하기
           </button>
-          {state.message ? <p className="form-error">{state.message}</p> : null}
+          {state.message ? (
+            <p className={ui.formError}>{state.message}</p>
+          ) : null}
         </form>
       </section>
     </main>

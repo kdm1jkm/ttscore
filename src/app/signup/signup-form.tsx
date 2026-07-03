@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { type AuthFormState, signupAction } from "@/app/actions/auth";
+import * as ui from "@/app/ui";
 
 const initialState: AuthFormState = { message: "" };
 
@@ -10,10 +11,10 @@ export function SignupForm() {
   const [state, action, pending] = useActionState(signupAction, initialState);
 
   return (
-    <form action={action} className="auth-panel">
+    <form action={action} className={ui.authPanel}>
       <div>
-        <p className="eyebrow">관리자 계정</p>
-        <h1>첫 경기방을 열 준비</h1>
+        <p className={ui.eyebrow}>회원가입</p>
+        <h1 className={ui.pageTitle}>관리자 계정 만들기</h1>
       </div>
       <label>
         이름
@@ -33,11 +34,11 @@ export function SignupForm() {
           autoComplete="new-password"
         />
       </label>
-      {state.message ? <p className="form-error">{state.message}</p> : null}
-      <button className="button primary" type="submit" disabled={pending}>
+      {state.message ? <p className={ui.formError}>{state.message}</p> : null}
+      <button className={ui.buttonPrimary} type="submit" disabled={pending}>
         {pending ? "가입 중" : "회원가입"}
       </button>
-      <p className="muted">
+      <p className={ui.muted}>
         이미 계정이 있다면 <Link href="/login">로그인</Link>
       </p>
     </form>

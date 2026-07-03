@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { createRoomAction, type RoomFormState } from "@/app/actions/rooms";
+import * as ui from "@/app/ui";
 
 const initialState: RoomFormState = { message: "" };
 
@@ -12,13 +13,13 @@ export function NewRoomForm() {
   );
 
   return (
-    <form action={action} className="control-surface wide">
-      <div className="surface-heading">
-        <p className="eyebrow">새 경기방</p>
-        <h1>오늘의 경기판을 세팅하세요</h1>
+    <form action={action} className={ui.controlSurface}>
+      <div className={ui.surfaceHeading}>
+        <p className={ui.eyebrow}>새 경기방</p>
+        <h1 className={ui.pageTitle}>오늘의 경기판을 세팅하세요</h1>
       </div>
-      <div className="form-grid">
-        <label className="span-2">
+      <div className={ui.formGrid}>
+        <label className={ui.span2}>
           방 이름 (선택)
           <input name="name" placeholder="비워두면 탁구 경기방" />
         </label>
@@ -96,17 +97,17 @@ export function NewRoomForm() {
           테이블 번호
           <input name="tableNumbers" placeholder="1, 2, 3" />
         </label>
-        <label className="check-row">
+        <label className={ui.checkRow}>
           <input name="allowGuests" type="checkbox" defaultChecked />
           게스트 참가 허용
         </label>
-        <label className="check-row">
+        <label className={ui.checkRow}>
           <input name="autoApprove" type="checkbox" defaultChecked />
           참가자 자동 승인
         </label>
       </div>
-      {state.message ? <p className="form-error">{state.message}</p> : null}
-      <button className="button primary" type="submit" disabled={pending}>
+      {state.message ? <p className={ui.formError}>{state.message}</p> : null}
+      <button className={ui.buttonPrimary} type="submit" disabled={pending}>
         {pending ? "방 생성 중" : "방 만들기"}
       </button>
     </form>
