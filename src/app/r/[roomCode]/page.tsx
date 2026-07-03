@@ -1,4 +1,6 @@
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { requestOriginFromHeaders } from "@/server/request-origin";
 import { getRoomByCode, loadRoomSnapshot } from "@/server/rooms";
 import { RoomClient } from "./room-client";
 
@@ -14,7 +16,10 @@ export default async function RoomPage({
     notFound();
   }
 
-  const snapshot = await loadRoomSnapshot(roomCode);
+  const snapshot = await loadRoomSnapshot(
+    roomCode,
+    requestOriginFromHeaders(await headers()),
+  );
 
   if (!snapshot) {
     notFound();

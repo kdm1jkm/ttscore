@@ -1,6 +1,16 @@
 "use client";
 
-import { CalendarPlus, Check, Copy, Flag, Save, Trophy } from "lucide-react";
+import {
+  CalendarPlus,
+  Check,
+  Copy,
+  Flag,
+  Save,
+  Trash2,
+  Trophy,
+  UserCheck,
+} from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { io } from "socket.io-client";
@@ -9,13 +19,11 @@ import {
   assignMemberGroupAction,
   completeRoomAction,
   confirmResultAction,
-  correctResultAction,
   createKnockoutBracketAction,
+  deleteMemberAction,
   generateScheduleAction,
   joinRoomAction,
   type RoomFormState,
-  submitResultAction,
-  updateMemberAction,
   updateSettingsAction,
 } from "@/app/actions/rooms";
 import {
@@ -40,7 +48,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
 import type { RoomSnapshot } from "@/server/rooms";
 
 const joinInitialState: RoomFormState = { message: "" };
@@ -54,6 +61,36 @@ const runButtonIdle =
   "border-border bg-card text-foreground hover:border-table/60 hover:bg-table/5";
 const runButtonDanger =
   "border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/20";
+const optionBase =
+  "grid min-h-20 gap-1 rounded-lg border p-3 text-left transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+const optionIdle =
+  "border-border bg-card text-foreground hover:border-table/60 hover:bg-table/5";
+const optionActive =
+  "border-table bg-table text-primary-foreground shadow-[0_8px_0_rgba(17,23,21,0.18)]";
+
+const matchFormatOptions = [
+  { value: "FT1", label: "FT1", detail: "한 세트" },
+  { value: "FT2", label: "FT2", detail: "3판 2선승" },
+  { value: "FT3", label: "FT3", detail: "5판 3선승" },
+] as const;
+
+const tournamentModeOptions = [
+  {
+    value: "round_robin",
+    label: "모두 한 번씩",
+    detail: "동호회 풀리그",
+  },
+  {
+    value: "single_elimination",
+    label: "바로 토너먼트",
+    detail: "지면 탈락",
+  },
+  {
+    value: "groups_knockout",
+    label: "조별 후 본선",
+    detail: "예선 풀리그 + 싱글 본선",
+  },
+] as const;
 
 type Props = {
   initialSnapshot: RoomSnapshot;
@@ -86,9 +123,6 @@ export function RoomClient({ initialSnapshot }: Props) {
     () => new Map(snapshot.members.map((member) => [member.id, member])),
     [snapshot.members],
   );
-  const pendingMembers = snapshot.members.filter(
-    (member) => member.status === "pending",
-  );
   const approvedMembers = snapshot.members.filter(
     (member) => member.status === "approved",
   );
@@ -103,14 +137,11 @@ export function RoomClient({ initialSnapshot }: Props) {
     ? membersById.get(snapshot.viewer.memberId)
     : null;
   const copyShareUrl = async () => {
-    const shareUrl = new URL(snapshot.room.shareUrl, window.location.href);
-    const shareText = shareUrl.toString();
-
     if (navigator.clipboard) {
-      await navigator.clipboard.writeText(shareText);
+      await navigator.clipboard.writeText(snapshot.room.shareUrl);
     } else {
       const textarea = document.createElement("textarea");
-      textarea.value = shareText;
+      textarea.value = snapshot.room.shareUrl;
       textarea.style.position = "fixed";
       textarea.style.opacity = "0";
       document.body.append(textarea);
@@ -143,19 +174,6 @@ export function RoomClient({ initialSnapshot }: Props) {
               {shareCopied ? "복사됨" : "복사"}
             </Button>
           </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <StatusBadge>{phaseLabel(snapshot.room.phase)}</StatusBadge>
-          <StatusBadge>
-            {tournamentModeLabel(snapshot.room.tournamentMode)}
-          </StatusBadge>
-          <StatusBadge>{snapshot.room.matchFormat}</StatusBadge>
-          <StatusBadge>{policyLabel(snapshot.room.resultPolicy)}</StatusBadge>
-          <StatusBadge>
-            {snapshot.room.scoringRule.targetPoints}점 ·{" "}
-            {snapshot.room.scoringRule.winBy}점 차 · best of{" "}
-            {snapshot.room.scoringRule.bestOfSets}
-          </StatusBadge>
         </div>
       </RoomHeader>
 
@@ -200,47 +218,6 @@ export function RoomClient({ initialSnapshot }: Props) {
       {viewerMember?.status === "pending" ? (
         <Notice>관리자 승인을 기다리고 있습니다.</Notice>
       ) : null}
-
-      <nav
-        className="flex flex-wrap gap-2 border-b border-border/70 pb-2.5"
-        aria-label="운영 섹션"
-      >
-        <StatusBadge asChild>
-          <a href="#participants">참가자</a>
-        </StatusBadge>
-        <StatusBadge asChild>
-          <a href="#status">현황</a>
-        </StatusBadge>
-        <StatusBadge asChild>
-          <a href="#standings">순위</a>
-        </StatusBadge>
-        {snapshot.room.tournamentMode === "groups_knockout" ||
-        snapshot.room.tournamentMode === "single_elimination" ? (
-          <>
-            {snapshot.room.tournamentMode === "groups_knockout" ? (
-              <StatusBadge asChild>
-                <a href="#groups">조별</a>
-              </StatusBadge>
-            ) : null}
-            <StatusBadge asChild>
-              <a
-                href={
-                  snapshot.room.tournamentMode === "groups_knockout"
-                    ? "#bracket"
-                    : "#matches"
-                }
-              >
-                본선
-              </a>
-            </StatusBadge>
-          </>
-        ) : null}
-        {snapshot.viewer.isOwner ? (
-          <StatusBadge asChild>
-            <a href="#settings">설정</a>
-          </StatusBadge>
-        ) : null}
-      </nav>
 
       {snapshot.room.tournamentMode === "groups_knockout" ? (
         <section className="grid items-start gap-3.5 grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)] max-[860px]:grid-cols-1">
@@ -349,7 +326,6 @@ export function RoomClient({ initialSnapshot }: Props) {
             <RoundRobinMatrix
               memberIndexById={memberIndexById}
               members={approvedMembers}
-              roomCode={roomCode}
               snapshot={snapshot}
             />
           </PanelBody>
@@ -361,15 +337,9 @@ export function RoomClient({ initialSnapshot }: Props) {
             <StandingsTable snapshot={snapshot} membersById={membersById} />
           </PanelBody>
         </Panel>
-
-        {snapshot.viewer.isOwner ? (
-          <AdminPanel
-            snapshot={snapshot}
-            pendingMembers={pendingMembers}
-            roomCode={roomCode}
-          />
-        ) : null}
       </section>
+
+      <ResultEntrySection snapshot={snapshot} roomCode={roomCode} />
 
       {snapshot.bracket.matches.length > 0 ? (
         <section className="grid gap-4" id="matches">
@@ -379,16 +349,14 @@ export function RoomClient({ initialSnapshot }: Props) {
           />
           <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(300px,1fr))]">
             {snapshot.bracket.matches.map((match) => (
-              <MatchCard
-                canSubmit={canSubmit(snapshot, match)}
-                isOwner={snapshot.viewer.isOwner}
-                key={match.id}
-                match={match}
-                roomCode={roomCode}
-              />
+              <MatchCard key={match.id} match={match} />
             ))}
           </div>
         </section>
+      ) : null}
+
+      {snapshot.viewer.isOwner ? (
+        <AdminPanel snapshot={snapshot} roomCode={roomCode} />
       ) : null}
     </Shell>
   );
@@ -398,12 +366,10 @@ function RoundRobinMatrix({
   snapshot,
   members,
   memberIndexById,
-  roomCode,
 }: {
   snapshot: RoomSnapshot;
   members: RoomSnapshot["members"];
   memberIndexById: Map<string, number>;
-  roomCode: string;
 }) {
   if (members.length === 0) {
     return (
@@ -415,23 +381,21 @@ function RoundRobinMatrix({
 
   return (
     <div className="-mx-4 overflow-x-auto px-4 max-[620px]:-mx-3.5 max-[620px]:px-3.5">
-      <table className="w-full min-w-[760px] border-separate border-spacing-0 text-sm">
+      <table className="w-full min-w-[760px] border-separate border-spacing-1 rounded-lg bg-border/70 text-sm">
         <thead>
           <tr>
-            <th className="sticky left-0 z-20 w-32 min-w-32 border-b border-border bg-card p-2 text-left text-xs font-black text-muted-foreground shadow-[8px_0_12px_rgba(17,23,21,0.05)]">
+            <th className="sticky left-0 z-20 w-32 min-w-32 rounded-tl-lg bg-night p-2 text-left text-xs font-black text-primary-foreground shadow-[8px_0_12px_rgba(17,23,21,0.12)]">
               선수
             </th>
             {members.map((member) => (
               <th
-                className="w-44 min-w-44 border-b border-border bg-card p-2 text-center text-xs font-black text-muted-foreground"
+                className="w-36 min-w-36 bg-night p-2 text-center text-xs font-black text-primary-foreground"
                 key={member.id}
               >
-                <span className="block max-w-28 truncate text-table">
+                <span className="block truncate font-mono text-score">
                   #{memberIndexById.get(member.id)}
                 </span>
-                <span className="block max-w-28 truncate">
-                  {member.displayName}
-                </span>
+                <span className="block truncate">{member.displayName}</span>
               </th>
             ))}
           </tr>
@@ -439,8 +403,8 @@ function RoundRobinMatrix({
         <tbody>
           {members.map((rowMember) => (
             <tr key={rowMember.id}>
-              <th className="sticky left-0 z-10 w-32 min-w-32 border-b border-border bg-card p-2 text-left font-black shadow-[8px_0_12px_rgba(17,23,21,0.05)]">
-                <span className="block max-w-28 truncate text-xs text-table">
+              <th className="sticky left-0 z-10 w-32 min-w-32 bg-night p-2 text-left font-black text-primary-foreground shadow-[8px_0_12px_rgba(17,23,21,0.12)]">
+                <span className="block max-w-28 truncate font-mono text-xs text-score">
                   #{memberIndexById.get(rowMember.id)}
                 </span>
                 <span className="block max-w-28 truncate">
@@ -456,9 +420,7 @@ function RoundRobinMatrix({
                     rowMember.id,
                     columnMember.id,
                   )}
-                  roomCode={roomCode}
                   rowMember={rowMember}
-                  snapshot={snapshot}
                   viewerMemberId={snapshot.viewer.memberId}
                 />
               ))}
@@ -471,32 +433,28 @@ function RoundRobinMatrix({
 }
 
 function RoundRobinCell({
-  snapshot,
   rowMember,
   columnMember,
   match,
-  roomCode,
   viewerMemberId,
 }: {
-  snapshot: RoomSnapshot;
   rowMember: RoomSnapshot["members"][number];
   columnMember: RoomSnapshot["members"][number];
   match?: RoomSnapshot["matches"][number];
-  roomCode: string;
   viewerMemberId: string | null;
 }) {
   if (rowMember.id === columnMember.id) {
     return (
-      <td className="w-44 min-w-44 border-b border-border bg-muted/70 p-2 text-center text-muted-foreground">
-        -
+      <td className="h-24 w-36 min-w-36 bg-night/80 p-2 text-center font-mono text-lg font-black text-primary-foreground/45">
+        X
       </td>
     );
   }
 
   if (!match) {
     return (
-      <td className="w-44 min-w-44 border-b border-border bg-card p-2 text-center text-muted-foreground">
-        대기
+      <td className="h-24 w-36 min-w-36 bg-card p-2 text-center font-mono text-lg font-black text-muted-foreground">
+        -
       </td>
     );
   }
@@ -508,24 +466,21 @@ function RoundRobinCell({
       match.player_b_member_id === viewerMemberId);
   const rowSets = countSetsForMember(match, rowMember.id);
   const columnSets = countSetsForMember(match, columnMember.id);
-  const canEdit =
-    snapshot.viewer.isOwner ||
-    (snapshot.viewer.memberId === rowMember.id && canSubmit(snapshot, match));
 
   return (
     <td
-      className={`w-44 min-w-44 border-b border-border p-2 align-top ${matchToneClass(
+      className={`h-24 w-36 min-w-36 p-2 align-top ${matchToneClass(
         completed,
         includesViewer,
       )}`}
     >
-      <div className="grid gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <strong className="font-mono text-lg leading-none text-table">
-            {match.sets.length > 0 ? rowSets : "-"}
+      <div className="grid h-full content-between gap-2">
+        <div className="flex items-start justify-between gap-2">
+          <strong className="font-mono text-[28px] leading-none text-table">
+            {match.sets.length > 0 ? `${rowSets}:${columnSets}` : "-"}
           </strong>
-          <span className="text-[11px] font-extrabold text-muted-foreground">
-            {statusLabel(match.status)}
+          <span className="rounded-md bg-background/50 px-1.5 py-1 text-[10px] font-extrabold text-muted-foreground">
+            R{match.round_index}
           </span>
         </div>
         {match.sets.length > 0 ? (
@@ -545,8 +500,8 @@ function RoundRobinCell({
                 <span
                   className={
                     rowWon
-                      ? "rounded-md bg-table px-1.5 py-1 font-mono text-[11px] font-black text-primary-foreground"
-                      : "rounded-md bg-muted px-1.5 py-1 font-mono text-[11px] font-bold text-muted-foreground"
+                      ? "rounded-md bg-table px-1.5 py-1 font-mono text-[10px] font-black text-primary-foreground"
+                      : "rounded-md bg-muted px-1.5 py-1 font-mono text-[10px] font-bold text-muted-foreground"
                   }
                   key={`${match.id}-${index}`}
                 >
@@ -556,73 +511,6 @@ function RoundRobinCell({
             })}
           </div>
         ) : null}
-        {match.sets.length > 0 ? (
-          <span className="text-[11px] font-bold text-muted-foreground">
-            상대 {columnSets}세트
-          </span>
-        ) : null}
-        {canEdit && !isFinalMatch(match.status) ? (
-          <details className="group rounded-md border border-border bg-muted/35 p-1.5">
-            <summary className="cursor-pointer text-xs font-black text-table marker:text-rubber">
-              입력
-            </summary>
-            <form action={submitResultAction} className="mt-2 grid gap-1.5">
-              <input type="hidden" name="roomCode" value={roomCode} />
-              <input type="hidden" name="matchId" value={match.id} />
-              <Textarea
-                className="min-h-16 text-xs"
-                name="sets"
-                placeholder={setsPlaceholder(snapshot.room.matchFormat)}
-              />
-              <Button variant="outline" size="sm" type="submit">
-                저장
-              </Button>
-            </form>
-          </details>
-        ) : null}
-        {snapshot.viewer.isOwner && isFinalMatch(match.status) ? (
-          <details className="group rounded-md border border-border bg-muted/35 p-1.5">
-            <summary className="cursor-pointer text-xs font-black text-table marker:text-rubber">
-              정정
-            </summary>
-            <form action={correctResultAction} className="mt-2 grid gap-1.5">
-              <input type="hidden" name="roomCode" value={roomCode} />
-              <input type="hidden" name="matchId" value={match.id} />
-              <Textarea
-                className="min-h-16 text-xs"
-                name="sets"
-                placeholder={setsPlaceholder(snapshot.room.matchFormat)}
-              />
-              <Button variant="outline" size="sm" type="submit">
-                저장
-              </Button>
-            </form>
-          </details>
-        ) : null}
-        {canEdit
-          ? match.submissions
-              .filter((submission) => submission.status === "pending")
-              .map((submission) => (
-                <form
-                  action={confirmResultAction}
-                  className="grid gap-1.5 rounded-md border border-border bg-muted/40 p-1.5"
-                  key={submission.id}
-                >
-                  <input type="hidden" name="roomCode" value={roomCode} />
-                  <input
-                    type="hidden"
-                    name="submissionId"
-                    value={submission.id}
-                  />
-                  <span className="text-[11px] font-bold text-muted-foreground">
-                    {submission.submitter_name} 제출
-                  </span>
-                  <Button variant="outline" size="sm" type="submit">
-                    확정
-                  </Button>
-                </form>
-              ))
-          : null}
       </div>
     </td>
   );
@@ -729,16 +617,102 @@ function matchToneClass(completed: boolean, includesViewer: boolean) {
   return "bg-card text-foreground ring-1 ring-border";
 }
 
-function setsPlaceholder(format: string) {
-  if (format === "FT1") {
-    return "11-7";
+function ResultEntrySection({
+  snapshot,
+  roomCode,
+}: {
+  snapshot: RoomSnapshot;
+  roomCode: string;
+}) {
+  const matches = snapshot.matches.filter(
+    (match) =>
+      canSubmit(snapshot, match) ||
+      match.submissions.some((submission) =>
+        canConfirmSubmission(snapshot, match, submission),
+      ) ||
+      (snapshot.viewer.isOwner && isFinalMatch(match.status)),
+  );
+
+  if (matches.length === 0) {
+    return null;
   }
 
-  if (format === "FT3") {
-    return "11-7\n9-11\n11-8\n8-11\n11-6";
-  }
-
-  return "11-7\n9-11\n11-8";
+  return (
+    <section className="grid gap-3">
+      <SectionHeading
+        title="경기 결과 입력"
+        meta={`${matches.length} matches`}
+      />
+      <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
+        {matches.map((match) => (
+          <Panel className="border-t-4 border-rubber" key={match.id}>
+            <PanelBody className="grid gap-3">
+              <div className="flex flex-wrap gap-2">
+                <StatusBadge>
+                  {match.group_label
+                    ? `${match.group_label}조 R${match.round_index}`
+                    : match.stage === "knockout"
+                      ? `본선 R${match.bracket_round}`
+                      : `R${match.round_index}`}
+                </StatusBadge>
+                <StatusBadge>{statusLabel(match.status)}</StatusBadge>
+              </div>
+              <h3 className="m-0 grid gap-1 text-lg">
+                <span>{match.player_a_name}</span>
+                <span className="font-mono text-xs font-black text-rubber">
+                  vs
+                </span>
+                <span>{match.player_b_name}</span>
+              </h3>
+              {match.sets.length > 0 ? (
+                <p className="m-0 font-mono font-black text-table">
+                  {formatSets(match.sets)}
+                </p>
+              ) : null}
+              {canSubmit(snapshot, match) ||
+              (snapshot.viewer.isOwner && isFinalMatch(match.status)) ? (
+                <Button asChild variant="outline" size="sm">
+                  <Link href={`/r/${roomCode}/m/${match.id}`}>
+                    {isFinalMatch(match.status) ? "결과 정정" : "결과 입력"}
+                  </Link>
+                </Button>
+              ) : null}
+              {match.submissions
+                .filter((submission) =>
+                  canConfirmSubmission(snapshot, match, submission),
+                )
+                .map((submission) => (
+                  <form
+                    action={confirmResultAction}
+                    className="flex items-center justify-between gap-3 border-t border-border pt-2.5"
+                    key={submission.id}
+                  >
+                    <input type="hidden" name="roomCode" value={roomCode} />
+                    <input
+                      type="hidden"
+                      name="submissionId"
+                      value={submission.id}
+                    />
+                    <span className="min-w-0 text-sm font-bold text-muted-foreground">
+                      {submission.submitter_name}:{" "}
+                      {formatSets(
+                        JSON.parse(submission.sets_json) as Array<{
+                          playerAScore: number;
+                          playerBScore: number;
+                        }>,
+                      )}
+                    </span>
+                    <Button variant="outline" size="sm" type="submit">
+                      확정
+                    </Button>
+                  </form>
+                ))}
+            </PanelBody>
+          </Panel>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 function StandingsTable({
@@ -776,17 +750,7 @@ function StandingsTable({
   );
 }
 
-function MatchCard({
-  match,
-  roomCode,
-  canSubmit,
-  isOwner,
-}: {
-  match: RoomSnapshot["matches"][number];
-  roomCode: string;
-  canSubmit: boolean;
-  isOwner: boolean;
-}) {
+function MatchCard({ match }: { match: RoomSnapshot["matches"][number] }) {
   return (
     <Panel className="border-t-4 border-table">
       <PanelBody className="grid gap-3">
@@ -811,63 +775,9 @@ function MatchCard({
         </h3>
         {match.sets.length > 0 ? (
           <p className="m-0 font-mono font-black text-table">
-            {match.sets
-              .map((set) => `${set.playerAScore}-${set.playerBScore}`)
-              .join(" · ")}
+            {formatSets(match.sets)}
           </p>
         ) : null}
-        {canSubmit ? (
-          <form action={submitResultAction} className="grid gap-3">
-            <input type="hidden" name="roomCode" value={roomCode} />
-            <input type="hidden" name="matchId" value={match.id} />
-            <Label>
-              세트 점수
-              <Textarea name="sets" placeholder={"11-7\n9-11\n11-8"} />
-            </Label>
-            <Button variant="outline" size="sm" type="submit">
-              결과 제출
-            </Button>
-          </form>
-        ) : null}
-        {isOwner && isFinalMatch(match.status) ? (
-          <form action={correctResultAction} className="grid gap-3">
-            <input type="hidden" name="roomCode" value={roomCode} />
-            <input type="hidden" name="matchId" value={match.id} />
-            <Label>
-              결과 정정
-              <Textarea name="sets" placeholder={"11-7\n11-8"} />
-            </Label>
-            <Button variant="outline" size="sm" type="submit">
-              정정 저장
-            </Button>
-          </form>
-        ) : null}
-        {match.submissions
-          .filter((submission) => submission.status === "pending")
-          .map((submission) => (
-            <form
-              action={confirmResultAction}
-              className="flex items-center justify-between gap-3 border-t border-border pt-2.5"
-              key={submission.id}
-            >
-              <input type="hidden" name="roomCode" value={roomCode} />
-              <input type="hidden" name="submissionId" value={submission.id} />
-              <span>
-                {submission.submitter_name}:{" "}
-                {(
-                  JSON.parse(submission.sets_json) as Array<{
-                    playerAScore: number;
-                    playerBScore: number;
-                  }>
-                )
-                  .map((set) => `${set.playerAScore}-${set.playerBScore}`)
-                  .join(" · ")}
-              </span>
-              <Button variant="outline" size="sm" type="submit">
-                확정
-              </Button>
-            </form>
-          ))}
       </PanelBody>
     </Panel>
   );
@@ -875,129 +785,156 @@ function MatchCard({
 
 function AdminPanel({
   snapshot,
-  pendingMembers,
   roomCode,
 }: {
   snapshot: RoomSnapshot;
-  pendingMembers: RoomSnapshot["members"];
   roomCode: string;
 }) {
+  const [matchFormat, setMatchFormat] = useState(snapshot.room.matchFormat);
+  const [tournamentMode, setTournamentMode] = useState(
+    snapshot.room.tournamentMode,
+  );
+
+  useEffect(() => {
+    setMatchFormat(snapshot.room.matchFormat);
+    setTournamentMode(snapshot.room.tournamentMode);
+  }, [snapshot.room.matchFormat, snapshot.room.tournamentMode]);
+
+  const canDeleteMembers =
+    !snapshot.room.isCompleted && snapshot.matches.length === 0;
+
   return (
     <Panel id="settings">
       <PanelBody className="grid gap-3">
         <SectionHeading title="관리" meta="설정과 진행" />
-        <form
-          action={updateSettingsAction}
-          className="grid grid-cols-2 gap-3 max-[620px]:grid-cols-1"
-        >
+        <form action={updateSettingsAction} className="grid gap-4">
           <input type="hidden" name="roomCode" value={roomCode} />
-          <Label>
-            인원 제한
-            <Input
-              name="maxPlayers"
-              type="number"
-              min={2}
-              defaultValue={snapshot.room.maxPlayers ?? ""}
-            />
-          </Label>
-          <Label>
-            경기 방식
-            <select
-              className={selectClass}
-              name="matchFormat"
-              defaultValue={snapshot.room.matchFormat}
-            >
-              <option value="FT1">FT1</option>
-              <option value="FT2">FT2</option>
-              <option value="FT3">FT3</option>
-            </select>
-          </Label>
-          <Label>
-            대회 구조
-            <select
-              className={selectClass}
-              name="tournamentMode"
-              defaultValue={snapshot.room.tournamentMode}
-            >
-              <option value="round_robin">전체 풀리그</option>
-              <option value="single_elimination">싱글 엘리미네이션</option>
-              <option value="groups_knockout">조별 리그 + 본선</option>
-            </select>
-          </Label>
-          <Label>
-            결과 확정
-            <select
-              className={selectClass}
-              name="resultPolicy"
-              defaultValue={snapshot.room.resultPolicy}
-            >
-              <option value="confirm">상대 확인 필요</option>
-              <option value="latest">참가자 최신값</option>
-              <option value="admin">관리자만 확정</option>
-            </select>
-          </Label>
-          <Label>
-            목표 점수
-            <Input
-              name="targetPoints"
-              type="number"
-              min={1}
-              defaultValue={snapshot.room.scoringRule.targetPoints}
-            />
-          </Label>
-          <Label>
-            승리 점수 차
-            <Input
-              name="winBy"
-              type="number"
-              min={1}
-              defaultValue={snapshot.room.scoringRule.winBy}
-            />
-          </Label>
-          <Label>
-            최대 세트 수
-            <Input
-              name="bestOfSets"
-              type="number"
-              min={1}
-              step={2}
-              defaultValue={snapshot.room.scoringRule.bestOfSets}
-            />
-          </Label>
-          <Label>
-            조 수
-            <Input
-              name="groupCount"
-              type="number"
-              min={1}
-              defaultValue={snapshot.room.groupCount}
-            />
-          </Label>
-          <Label>
-            조별 본선 진출
-            <Input
-              name="knockoutQualifiersPerGroup"
-              type="number"
-              min={1}
-              defaultValue={snapshot.room.knockoutQualifiersPerGroup}
-            />
-          </Label>
-          <Label className="flex items-center gap-2.5">
-            <input
-              name="allowGuests"
-              type="checkbox"
-              defaultChecked={snapshot.room.allowGuests}
-            />
-            게스트 허용
-          </Label>
-          <Label className="flex items-center gap-2.5">
-            <input
-              name="autoApprove"
-              type="checkbox"
-              defaultChecked={snapshot.room.autoApprove}
-            />
-            자동 승인
-          </Label>
+          <input name="matchFormat" type="hidden" value={matchFormat} />
+          <input name="tournamentMode" type="hidden" value={tournamentMode} />
+          <div className="grid gap-3 border-t border-border pt-3">
+            <Eyebrow>경기 방식</Eyebrow>
+            <div className="grid grid-cols-3 gap-2 max-[620px]:grid-cols-1">
+              {matchFormatOptions.map((option) => (
+                <button
+                  className={`${optionBase} ${
+                    matchFormat === option.value ? optionActive : optionIdle
+                  }`}
+                  key={option.value}
+                  onClick={() => setMatchFormat(option.value)}
+                  type="button"
+                >
+                  <strong>{option.label}</strong>
+                  <span
+                    className={
+                      matchFormat === option.value
+                        ? "text-xs font-bold text-primary-foreground/75"
+                        : "text-xs font-bold text-muted-foreground"
+                    }
+                  >
+                    {option.detail}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-3 gap-2 max-[620px]:grid-cols-1">
+              {tournamentModeOptions.map((option) => (
+                <button
+                  className={`${optionBase} ${
+                    tournamentMode === option.value ? optionActive : optionIdle
+                  }`}
+                  key={option.value}
+                  onClick={() => setTournamentMode(option.value)}
+                  type="button"
+                >
+                  <strong>{option.label}</strong>
+                  <span
+                    className={
+                      tournamentMode === option.value
+                        ? "text-xs font-bold text-primary-foreground/75"
+                        : "text-xs font-bold text-muted-foreground"
+                    }
+                  >
+                    {option.detail}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-3 max-[620px]:grid-cols-1">
+              <Label>
+                목표 점수
+                <Input
+                  name="targetPoints"
+                  type="number"
+                  min={1}
+                  defaultValue={snapshot.room.scoringRule.targetPoints}
+                />
+              </Label>
+              {tournamentMode === "groups_knockout" ? (
+                <>
+                  <Label>
+                    조 수
+                    <Input
+                      name="groupCount"
+                      type="number"
+                      min={1}
+                      defaultValue={snapshot.room.groupCount}
+                    />
+                  </Label>
+                  <Label>
+                    조별 본선 진출
+                    <Input
+                      name="knockoutQualifiersPerGroup"
+                      type="number"
+                      min={1}
+                      defaultValue={snapshot.room.knockoutQualifiersPerGroup}
+                    />
+                  </Label>
+                </>
+              ) : null}
+            </div>
+          </div>
+          <div className="grid gap-3 border-t border-border pt-3">
+            <Eyebrow>운영 방식</Eyebrow>
+            <div className="grid grid-cols-2 gap-3 max-[620px]:grid-cols-1">
+              <Label>
+                인원 제한
+                <Input
+                  name="maxPlayers"
+                  type="number"
+                  min={2}
+                  defaultValue={snapshot.room.maxPlayers ?? ""}
+                />
+              </Label>
+              <Label>
+                결과 확정
+                <select
+                  className={selectClass}
+                  name="resultPolicy"
+                  defaultValue={snapshot.room.resultPolicy}
+                >
+                  <option value="confirm">상대 확인 필요</option>
+                  <option value="latest">참가자 최신값</option>
+                  <option value="admin">관리자만 확정</option>
+                </select>
+              </Label>
+              <Label className="flex items-center gap-2.5">
+                <input
+                  name="allowGuests"
+                  type="checkbox"
+                  defaultChecked={snapshot.room.allowGuests}
+                />
+                게스트 허용
+              </Label>
+              <Label className="flex items-center gap-2.5">
+                <input
+                  name="autoApprove"
+                  type="checkbox"
+                  defaultChecked={snapshot.room.autoApprove}
+                />
+                자동 승인
+              </Label>
+            </div>
+          </div>
           <Button variant="outline" size="sm" type="submit">
             <Save />
             설정 저장
@@ -1007,65 +944,61 @@ function AdminPanel({
         <div className="m-0 grid list-none gap-3 p-0" id="participants">
           <Eyebrow>참가자 관리</Eyebrow>
           {snapshot.members.map((member) => (
-            <form
-              action={updateMemberAction}
-              className="flex items-center justify-between gap-3 border-t border-border pt-2.5"
+            <div
+              className="grid items-center gap-2 border-t border-border pt-2.5 grid-cols-[minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
               key={member.id}
             >
-              <input type="hidden" name="roomCode" value={roomCode} />
-              <input type="hidden" name="memberId" value={member.id} />
-              <Input
-                name="displayName"
-                defaultValue={member.displayName}
-                aria-label={`${member.displayName} 이름`}
-              />
-              <Button variant="outline" size="sm" type="submit">
-                이름 저장
-              </Button>
-            </form>
+              <div className="min-w-0">
+                <strong className="block truncate">{member.displayName}</strong>
+                <span className="text-xs font-bold text-muted-foreground">
+                  {member.role === "owner"
+                    ? "운영자"
+                    : member.status === "approved"
+                      ? "승인"
+                      : "대기"}
+                </span>
+              </div>
+              <div className="flex flex-wrap justify-end gap-2 max-[620px]:justify-start">
+                {member.status === "pending" ? (
+                  <form action={approveMemberAction}>
+                    <input type="hidden" name="roomCode" value={roomCode} />
+                    <input type="hidden" name="memberId" value={member.id} />
+                    <Button variant="outline" size="sm" type="submit">
+                      <UserCheck />
+                      승인
+                    </Button>
+                  </form>
+                ) : null}
+                {snapshot.room.tournamentMode === "groups_knockout" ? (
+                  <form action={assignMemberGroupAction} className="flex gap-2">
+                    <input type="hidden" name="roomCode" value={roomCode} />
+                    <input type="hidden" name="memberId" value={member.id} />
+                    <Input
+                      className="w-16"
+                      name="groupLabel"
+                      defaultValue={member.groupLabel ?? ""}
+                      placeholder="A"
+                      aria-label={`${member.displayName} 조`}
+                    />
+                    <Button variant="outline" size="sm" type="submit">
+                      조 저장
+                    </Button>
+                  </form>
+                ) : null}
+                {canDeleteMembers && member.role !== "owner" ? (
+                  <form action={deleteMemberAction}>
+                    <input type="hidden" name="roomCode" value={roomCode} />
+                    <input type="hidden" name="memberId" value={member.id} />
+                    <Button variant="destructive" size="sm" type="submit">
+                      <Trash2 />
+                      삭제
+                    </Button>
+                  </form>
+                ) : null}
+              </div>
+            </div>
           ))}
-          {snapshot.room.tournamentMode === "groups_knockout"
-            ? snapshot.members.map((member) => (
-                <form
-                  action={assignMemberGroupAction}
-                  className="flex items-center justify-between gap-3 border-t border-border pt-2.5"
-                  key={`${member.id}-group`}
-                >
-                  <input type="hidden" name="roomCode" value={roomCode} />
-                  <input type="hidden" name="memberId" value={member.id} />
-                  <span>{member.displayName}</span>
-                  <Input
-                    name="groupLabel"
-                    defaultValue={member.groupLabel ?? ""}
-                    placeholder="A"
-                    aria-label={`${member.displayName} 조`}
-                  />
-                  <Button variant="outline" size="sm" type="submit">
-                    조 저장
-                  </Button>
-                </form>
-              ))
-            : null}
         </div>
-        {pendingMembers.length > 0 ? (
-          <div className="m-0 grid list-none gap-3 p-0">
-            <Eyebrow>승인 대기</Eyebrow>
-            {pendingMembers.map((member) => (
-              <form
-                action={approveMemberAction}
-                className="flex items-center justify-between gap-3 border-t border-border pt-2.5"
-                key={member.id}
-              >
-                <input type="hidden" name="roomCode" value={roomCode} />
-                <input type="hidden" name="memberId" value={member.id} />
-                <span>{member.displayName}</span>
-                <Button variant="outline" size="sm" type="submit">
-                  승인
-                </Button>
-              </form>
-            ))}
-          </div>
-        ) : null}
       </PanelBody>
     </Panel>
   );
@@ -1226,6 +1159,42 @@ function canSubmit(
   );
 }
 
+function canConfirmSubmission(
+  snapshot: RoomSnapshot,
+  match: RoomSnapshot["matches"][number],
+  submission: RoomSnapshot["matches"][number]["submissions"][number],
+) {
+  if (
+    snapshot.room.isCompleted ||
+    isFinalMatch(match.status) ||
+    !snapshot.viewer.memberId
+  ) {
+    return false;
+  }
+
+  if (snapshot.room.resultPolicy === "admin") {
+    return snapshot.viewer.isOwner;
+  }
+
+  if (snapshot.viewer.isOwner) {
+    return true;
+  }
+
+  return (
+    submission.submitted_by_member_id !== snapshot.viewer.memberId &&
+    (match.player_a_member_id === snapshot.viewer.memberId ||
+      match.player_b_member_id === snapshot.viewer.memberId)
+  );
+}
+
+function formatSets(
+  sets: Array<{ playerAScore: number; playerBScore: number }>,
+) {
+  return sets
+    .map((set) => `${set.playerAScore}-${set.playerBScore}`)
+    .join(" · ");
+}
+
 function statusLabel(status: string) {
   if (status === "scheduled") {
     return "예정";
@@ -1260,28 +1229,4 @@ function phaseLabel(phase: string) {
   }
 
   return "준비";
-}
-
-function tournamentModeLabel(mode: string) {
-  if (mode === "groups_knockout") {
-    return "조별 + 싱글 본선";
-  }
-
-  if (mode === "single_elimination") {
-    return "싱글 엘리미네이션";
-  }
-
-  return "풀리그";
-}
-
-function policyLabel(policy: string) {
-  if (policy === "latest") {
-    return "최신값";
-  }
-
-  if (policy === "admin") {
-    return "관리자 확정";
-  }
-
-  return "상대 확인";
 }

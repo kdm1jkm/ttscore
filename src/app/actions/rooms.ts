@@ -12,12 +12,12 @@ import {
   correctResult,
   createKnockoutBracket,
   createRoom,
+  deleteMember,
   generateSchedule,
   getRoomByCode,
   joinRoom,
   parseSetScores,
   submitResult,
-  updateMember,
   updateRoomSettings,
 } from "@/server/rooms";
 import {
@@ -38,7 +38,6 @@ const maxMemberPasswordLength = 128;
 const maxGroupCount = 16;
 const maxQualifiersPerGroup = 16;
 const maxTargetPoints = 99;
-const maxWinBy = 10;
 const maxBestOfSets = 9;
 const maxSetsTextLength = 200;
 const roomCodePattern = /^[A-Za-z0-9_-]{22}$/;
@@ -154,7 +153,7 @@ function readScoringRule(
       1,
       maxTargetPoints,
     ),
-    winBy: readBoundedInt(formData, "winBy", preset.winBy, 1, maxWinBy),
+    winBy: preset.winBy,
     bestOfSets: bestOfSets % 2 === 1 ? bestOfSets : preset.bestOfSets,
   };
 }
@@ -321,7 +320,7 @@ export async function approveMemberAction(formData: FormData) {
   await refreshRoom(roomCode);
 }
 
-export async function updateMemberAction(formData: FormData) {
+export async function deleteMemberAction(formData: FormData) {
   const roomCode = String(formData.get("roomCode") ?? "");
   const room = getRoomByCode(roomCode);
 
@@ -329,13 +328,7 @@ export async function updateMemberAction(formData: FormData) {
     throw new Error("방을 찾을 수 없습니다.");
   }
 
-  await updateMember(room, {
-    memberId: String(formData.get("memberId") ?? ""),
-    displayName: sanitizeShortText(
-      formData.get("displayName"),
-      maxDisplayNameLength,
-    ),
-  });
+  await deleteMember(room, String(formData.get("memberId") ?? ""));
   await refreshRoom(roomCode);
 }
 
@@ -393,6 +386,7 @@ export async function submitResultAction(formData: FormData) {
     ),
   });
   await refreshRoom(roomCode);
+  revalidatePath(`/r/${roomCode}/m/${String(formData.get("matchId") ?? "")}`);
 }
 
 export async function confirmResultAction(formData: FormData) {
@@ -422,6 +416,7 @@ export async function correctResultAction(formData: FormData) {
     ),
   });
   await refreshRoom(roomCode);
+  revalidatePath(`/r/${roomCode}/m/${String(formData.get("matchId") ?? "")}`);
 }
 
 export async function completeRoomAction(formData: FormData) {

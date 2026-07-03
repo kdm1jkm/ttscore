@@ -2,7 +2,6 @@ import "server-only";
 
 import { cookies } from "next/headers";
 import { getAll, getDb, getOne, nowIso } from "./db";
-import { buildExternalUrl } from "./external-url";
 import { base64UrlToUuidBytes, createOpaqueId, createRoomCode } from "./ids";
 import { hashPassword, verifyPassword } from "./passwords";
 import {
@@ -490,22 +489,37 @@ export async function approveMember(room: RoomRow, memberId: string) {
     .run(roomIdParam(room), memberId);
 }
 
-export async function updateMember(
-  room: RoomRow,
-  input: { memberId: string; displayName: string },
-) {
+export async function deleteMember(room: RoomRow, memberId: string) {
   await assertOwner(room);
   assertRoomIsOpen(room);
 
-  if (input.displayName.trim().length < 2) {
-    throw new Error("표시 이름을 2자 이상 입력해 주세요.");
+  const matchCount = getOne<{ count: number }>(
+    "SELECT COUNT(*) AS count FROM matches WHERE room_id = ?",
+    roomIdParam(room),
+  )?.count;
+
+  if (matchCount) {
+    throw new Error("대진 생성 후에는 참가자를 삭제할 수 없습니다.");
+  }
+
+  const member = getOne<MemberRow>(
+    "SELECT * FROM room_members WHERE room_id = ? AND id = ?",
+    roomIdParam(room),
+    memberId,
+  );
+
+  if (!member) {
+    throw new Error("참가자를 찾을 수 없습니다.");
+  }
+
+  if (member.role === "owner") {
+    throw new Error("방 운영자는 삭제할 수 없습니다.");
   }
 
   getDb()
-    .prepare(
-      "UPDATE room_members SET display_name = ? WHERE room_id = ? AND id = ?",
-    )
-    .run(input.displayName.trim(), roomIdParam(room), input.memberId);
+    .prepare("DELETE FROM room_members WHERE room_id = ? AND id = ?")
+    .run(roomIdParam(room), memberId);
+  logRoomEvent(room, "member.deleted", { memberId });
 }
 
 export async function assignMemberGroup(
@@ -1305,7 +1319,7 @@ function getMatchSets(matchId: string) {
   }));
 }
 
-export async function loadRoomSnapshot(roomCode: string) {
+export async function loadRoomSnapshot(roomCode: string, origin = "") {
   const room = getRoomByCode(roomCode);
 
   if (!room) {
@@ -1399,7 +1413,7 @@ export async function loadRoomSnapshot(roomCode: string) {
     room: {
       code: room.code,
       name: displayRoomName(room.name),
-      shareUrl: buildExternalUrl(`/r/${room.code}`),
+      shareUrl: `${origin.replace(/\/+$/, "")}/r/${room.code}`,
       maxPlayers: room.max_players,
       allowGuests: Boolean(room.allow_guests),
       autoApprove: Boolean(room.auto_approve),

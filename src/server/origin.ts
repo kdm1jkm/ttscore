@@ -1,7 +1,6 @@
 export function isAllowedOrigin(
   origin: string | undefined,
   host: string | undefined,
-  externalUrl = process.env.TTSCORE_EXTERNAL_URL,
 ) {
   if (!origin) {
     return true;
@@ -13,10 +12,7 @@ export function isAllowedOrigin(
     return false;
   }
 
-  return (
-    originHost === host?.toLowerCase() ||
-    originHost === parseHost(externalUrl ?? "")
-  );
+  return originHost === host?.toLowerCase();
 }
 
 function parseHost(value: string) {

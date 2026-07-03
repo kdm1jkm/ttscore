@@ -24,14 +24,10 @@ pnpm dev
 ## Environment
 
 ```bash
-TTSCORE_EXTERNAL_URL=https://ttscore.example.com
 TTSCORE_DB_PATH=.data/ttscore.sqlite
 TTSCORE_TRUST_PROXY=false
 ```
 
-`TTSCORE_EXTERNAL_URL`은 방 공유 주소처럼 앱 내부에서 외부 접속용 URL을
-만들 때 쓰는 prefix입니다. 배포 환경에서는 실제 공개 도메인으로 지정하세요.
-값이 없으면 공유 주소는 `/r/{roomCode}` 상대경로로 표시됩니다.
 `TTSCORE_TRUST_PROXY=true`는 신뢰하는 reverse proxy 뒤에서만 켜세요.
 `TTSCORE_DB_PATH`의 상대경로는 앱 실행 working directory의 `.data` 기준입니다.
 `dev/start`는 Node 내장 SQLite의 experimental warning만 숨깁니다.
@@ -57,7 +53,6 @@ SQLite 파일은 기본적으로 `.data/ttscore.sqlite`에 생성됩니다. 다�
 
 ```bash
 TTSCORE_DB_PATH=/data/ttscore.sqlite
-TTSCORE_EXTERNAL_URL=https://your-service.up.railway.app
 TTSCORE_TRUST_PROXY=true
 ```
 
@@ -68,12 +63,12 @@ TTSCORE_TRUST_PROXY=true
 1. `/`에서 이름과 운영 비밀번호를 입력해 경기방을 만듭니다.
 2. 운영자는 `/r/{roomCode}`에서 같은 이름과 비밀번호로 다시 운영 권한을 얻을 수 있습니다.
 3. 참가자는 `/r/{roomCode}` 링크로 들어와 이름과 선택 비밀번호로 참가합니다.
-4. 운영자는 참가자 승인, 이름 수정, 조 배정, 대진 생성, 본선 생성, 결과 정정, 대회 종료를 처리합니다.
+4. 운영자는 참가자 승인, 삭제, 조 배정, 대진 생성, 본선 생성, 결과 정정, 대회 종료를 처리합니다.
 5. 참가자 또는 운영자가 세트 점수를 입력하고, 방별 점수 규칙과 결과 확정 정책에 따라 결과가 확정됩니다.
 
 ## v1.0 Features
 
-- 방별 점수 규칙: 목표 점수, 승리 점수 차, 최대 세트 수
+- 방별 점수 규칙: 목표 점수, 최대 세트 수
 - 대회 구조: 전체 풀리그, 싱글 엘리미네이션, 조별 리그 + 싱글 엘리미네이션 본선
 - 운영 UX: 참가자 관리, 조 배정, 본선 시드, 결과 정정, 종료 후 보존
 - 실시간 공유: 같은 방 화면이 Socket.IO 업데이트를 받습니다.
