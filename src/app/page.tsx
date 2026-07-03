@@ -29,7 +29,7 @@ export default async function Home() {
           </form>
         ) : (
           <Button asChild variant="outline" size="sm">
-            <Link href="/signup">관리자 가입</Link>
+            <Link href="/signup">회원가입</Link>
           </Button>
         )}
       </nav>
@@ -51,7 +51,7 @@ export default async function Home() {
                   <Link href="/login">로그인</Link>
                 </Button>
                 <span className="text-sm font-bold text-ink-soft">
-                  방 생성은 관리자 계정이 필요합니다.
+                  방 생성은 회원 계정이 필요합니다.
                 </span>
               </>
             )}

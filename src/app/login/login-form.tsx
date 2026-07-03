@@ -23,7 +23,7 @@ export function LoginForm() {
       <PanelBody>
         <form action={action} className="grid gap-5">
           <div>
-            <Eyebrow>관리자 로그인</Eyebrow>
+            <Eyebrow>회원 로그인</Eyebrow>
             <PageTitle>운영 데스크로 들어가기</PageTitle>
           </div>
           <Label>

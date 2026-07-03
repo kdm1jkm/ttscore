@@ -45,7 +45,7 @@ export default async function RoomsPage() {
       </Topbar>
       <section className="grid gap-4 py-6">
         <SurfaceHeading>
-          <Eyebrow>관리자</Eyebrow>
+          <Eyebrow>내 경기방</Eyebrow>
           <PageTitle>경기방 목록</PageTitle>
         </SurfaceHeading>
         {rooms.length > 0 ? (

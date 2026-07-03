@@ -24,7 +24,7 @@ export function SignupForm() {
         <form action={action} className="grid gap-5">
           <div>
             <Eyebrow>회원가입</Eyebrow>
-            <PageTitle>관리자 계정 만들기</PageTitle>
+            <PageTitle>회원 가입</PageTitle>
           </div>
           <Label>
             이름
