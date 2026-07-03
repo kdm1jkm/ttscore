@@ -21,10 +21,10 @@ export default function Home() {
       <section className="grid items-center gap-10 py-8 grid-cols-[minmax(0,0.85fr)_minmax(360px,1fr)] max-[860px]:grid-cols-1">
         <div className="grid max-w-[760px] gap-5">
           <Eyebrow>TTScore</Eyebrow>
-          <HeroTitle>이름만 쓰고 경기방을 여세요</HeroTitle>
+          <HeroTitle>점수는 각자 올리고 순위는 바로 보세요</HeroTitle>
           <p className="max-w-[520px] text-[17px] leading-7 text-ink-soft [word-break:keep-all]">
-            계정 없이 방을 만들고, 링크를 나눠 참가자 이름과 경기 결과를
-            모읍니다.
+            방을 만들고 링크만 보내세요. 참가자가 결과를 입력하면 현황표, 다음
+            경기, 테이블 배정이 같이 갱신됩니다.
           </p>
           <Actions>
             <Button asChild size="lg">
