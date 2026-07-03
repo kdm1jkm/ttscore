@@ -553,27 +553,19 @@ function RoundRobinMatrix({
 
   return (
     <>
-      <MobileRoundRobinStatus
-        matchDrafts={matchDrafts}
-        memberIndexById={memberIndexById}
-        members={members}
-        setTotals={setTotals}
-        snapshot={snapshot}
-        standingsByMemberId={standingsByMemberId}
-      />
-      <div className="-mx-4 overflow-x-auto px-4 max-[620px]:hidden">
-        <table className="w-full min-w-[1060px] border-separate border-spacing-1 rounded-lg bg-border/70 text-sm">
+      <div className="-mx-4 overflow-x-auto px-4 max-[620px]:-mx-3.5 max-[620px]:px-3.5">
+        <table className="w-full min-w-[1060px] border-separate border-spacing-1 rounded-lg bg-border/70 text-sm max-[620px]:min-w-max max-[620px]:border-spacing-0.5 max-[620px]:text-[11px]">
           <thead>
             <tr>
-              <th className="sticky left-0 z-20 w-40 min-w-40 rounded-tl-lg bg-night p-2 text-left text-xs font-black text-primary-foreground shadow-[8px_0_12px_rgba(17,23,21,0.12)]">
+              <th className="sticky left-0 z-20 w-40 min-w-40 rounded-tl-lg bg-night p-2 text-left text-xs font-black text-primary-foreground shadow-[8px_0_12px_rgba(17,23,21,0.12)] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1.5 max-[620px]:text-[10px]">
                 선수
               </th>
               {members.map((member) => (
                 <th
-                  className="w-40 min-w-40 bg-night p-2 text-center text-xs font-black text-primary-foreground"
+                  className="w-40 min-w-40 bg-night p-2 text-center text-xs font-black text-primary-foreground max-[620px]:w-20 max-[620px]:min-w-20 max-[620px]:p-1.5 max-[620px]:text-[10px]"
                   key={member.id}
                 >
-                  <span className="inline-flex max-w-36 items-baseline justify-center gap-1 whitespace-nowrap">
+                  <span className="inline-flex max-w-36 items-baseline justify-center gap-1 whitespace-nowrap max-[620px]:max-w-16">
                     <span className="font-mono text-score">
                       #{memberIndexById.get(member.id)}
                     </span>
@@ -581,19 +573,19 @@ function RoundRobinMatrix({
                   </span>
                 </th>
               ))}
-              <th className="w-16 min-w-16 bg-night p-2 text-center text-xs font-black text-primary-foreground">
+              <th className="w-16 min-w-16 bg-night p-2 text-center text-xs font-black text-primary-foreground max-[620px]:hidden">
                 순위
               </th>
-              <th className="w-20 min-w-20 bg-night p-2 text-center text-xs font-black text-primary-foreground">
+              <th className="w-20 min-w-20 bg-night p-2 text-center text-xs font-black text-primary-foreground max-[620px]:hidden">
                 승패
               </th>
-              <th className="w-24 min-w-24 bg-night p-2 text-center text-xs font-black text-primary-foreground">
+              <th className="w-24 min-w-24 bg-night p-2 text-center text-xs font-black text-primary-foreground max-[620px]:hidden">
                 세트
               </th>
-              <th className="w-20 min-w-20 bg-night p-2 text-center text-xs font-black text-primary-foreground">
+              <th className="w-20 min-w-20 bg-night p-2 text-center text-xs font-black text-primary-foreground max-[620px]:hidden">
                 세트득실
               </th>
-              <th className="w-20 min-w-20 rounded-tr-lg bg-night p-2 text-center text-xs font-black text-primary-foreground">
+              <th className="w-20 min-w-20 rounded-tr-lg bg-night p-2 text-center text-xs font-black text-primary-foreground max-[620px]:hidden">
                 점수득실
               </th>
             </tr>
@@ -601,8 +593,8 @@ function RoundRobinMatrix({
           <tbody>
             {members.map((rowMember) => (
               <tr key={rowMember.id}>
-                <th className="sticky left-0 z-10 w-40 min-w-40 bg-night p-2 text-left font-black text-primary-foreground shadow-[8px_0_12px_rgba(17,23,21,0.12)]">
-                  <span className="inline-flex max-w-36 items-baseline gap-1 whitespace-nowrap">
+                <th className="sticky left-0 z-10 w-40 min-w-40 bg-night p-2 text-left font-black text-primary-foreground shadow-[8px_0_12px_rgba(17,23,21,0.12)] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1.5">
+                  <span className="inline-flex max-w-36 items-baseline gap-1 whitespace-nowrap max-[620px]:max-w-20">
                     <span className="font-mono text-xs text-score">
                       #{memberIndexById.get(rowMember.id)}
                     </span>
@@ -633,6 +625,12 @@ function RoundRobinMatrix({
           </tbody>
         </table>
       </div>
+      <RoundRobinAggregateSummary
+        members={members}
+        memberIndexById={memberIndexById}
+        setTotals={setTotals}
+        standingsByMemberId={standingsByMemberId}
+      />
     </>
   );
 }
@@ -646,37 +644,33 @@ function RoundRobinAggregateCells({
 }) {
   return (
     <>
-      <td className="h-24 bg-card p-2 text-center align-middle font-mono text-lg font-black text-table">
+      <td className="h-24 bg-card p-2 text-center align-middle font-mono text-lg font-black text-table max-[620px]:hidden">
         {standing ? standing.rank : "-"}
       </td>
-      <td className="h-24 bg-card p-2 text-center align-middle font-mono text-sm font-black text-foreground">
+      <td className="h-24 bg-card p-2 text-center align-middle font-mono text-sm font-black text-foreground max-[620px]:hidden">
         {standing ? `${standing.wins}-${standing.losses}` : "0-0"}
       </td>
-      <td className="h-24 bg-card p-2 text-center align-middle font-mono text-sm font-black text-foreground">
+      <td className="h-24 bg-card p-2 text-center align-middle font-mono text-sm font-black text-foreground max-[620px]:hidden">
         {setTotals.won}:{setTotals.lost}
       </td>
-      <td className="h-24 bg-card p-2 text-center align-middle font-mono text-sm font-black text-muted-foreground">
+      <td className="h-24 bg-card p-2 text-center align-middle font-mono text-sm font-black text-muted-foreground max-[620px]:hidden">
         {standing ? signedNumber(standing.setDiff) : "0"}
       </td>
-      <td className="h-24 bg-card p-2 text-center align-middle font-mono text-sm font-black text-muted-foreground">
+      <td className="h-24 bg-card p-2 text-center align-middle font-mono text-sm font-black text-muted-foreground max-[620px]:hidden">
         {standing ? signedNumber(standing.pointDiff) : "0"}
       </td>
     </>
   );
 }
 
-function MobileRoundRobinStatus({
-  snapshot,
+function RoundRobinAggregateSummary({
   members,
   memberIndexById,
-  matchDrafts,
   standingsByMemberId,
   setTotals,
 }: {
-  snapshot: RoomSnapshot;
   members: RoomSnapshot["members"];
   memberIndexById: Map<string, number>;
-  matchDrafts: Record<string, MatchDraft>;
   standingsByMemberId: Map<
     string,
     RoomSnapshot["standings"][number] & { rank: number }
@@ -684,187 +678,51 @@ function MobileRoundRobinStatus({
   setTotals: Map<string, { won: number; lost: number }>;
 }) {
   return (
-    <div className="grid gap-3 min-[621px]:hidden">
-      {members.map((rowMember) => {
-        const standing = standingsByMemberId.get(rowMember.id);
-        const totals = setTotals.get(rowMember.id) ?? { won: 0, lost: 0 };
-
-        return (
-          <section
-            className="overflow-hidden rounded-lg border border-border bg-background shadow-[0_8px_0_rgba(17,23,21,0.06)]"
-            key={rowMember.id}
-          >
-            <div className="flex items-center justify-between gap-3 bg-night px-3 py-2.5 text-primary-foreground">
-              <span className="inline-flex min-w-0 items-baseline gap-1 whitespace-nowrap font-black">
-                <span className="font-mono text-xs text-score">
-                  #{memberIndexById.get(rowMember.id)}
-                </span>
-                <span className="truncate">{rowMember.displayName}</span>
-              </span>
-              <span className="shrink-0 rounded-md bg-white/10 px-2 py-1 font-mono text-[11px] font-black">
-                {standing ? `${standing.rank}위` : "-"} ·{" "}
-                {standing ? `${standing.wins}-${standing.losses}` : "0-0"} ·{" "}
-                {totals.won}:{totals.lost}
-              </span>
-            </div>
-            <div className="grid gap-1.5 p-2">
-              {members
-                .filter((columnMember) => columnMember.id !== rowMember.id)
-                .map((columnMember) => (
-                  <MobileRoundRobinMatch
-                    columnMember={columnMember}
-                    key={`${rowMember.id}-${columnMember.id}`}
-                    match={findMatrixMatch(
-                      snapshot,
-                      rowMember.id,
-                      columnMember.id,
-                    )}
-                    matchDrafts={matchDrafts}
-                    memberIndexById={memberIndexById}
-                    rowMember={rowMember}
-                    scoringRule={snapshot.room.scoringRule}
-                    viewerMemberId={snapshot.viewer.memberId}
-                  />
-                ))}
-            </div>
-          </section>
-        );
-      })}
-    </div>
-  );
-}
-
-function MobileRoundRobinMatch({
-  rowMember,
-  columnMember,
-  match,
-  matchDrafts,
-  memberIndexById,
-  scoringRule,
-  viewerMemberId,
-}: {
-  rowMember: RoomSnapshot["members"][number];
-  columnMember: RoomSnapshot["members"][number];
-  match?: RoomSnapshot["matches"][number];
-  matchDrafts: Record<string, MatchDraft>;
-  memberIndexById: Map<string, number>;
-  scoringRule: RoomSnapshot["room"]["scoringRule"];
-  viewerMemberId: string | null;
-}) {
-  if (!match) {
-    return (
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-muted/35 px-3 py-2 text-sm">
-        <span className="inline-flex min-w-0 items-baseline gap-1 whitespace-nowrap font-black text-muted-foreground">
-          <span className="font-mono text-[11px]">
-            #{memberIndexById.get(columnMember.id)}
-          </span>
-          <span className="truncate">{columnMember.displayName}</span>
-        </span>
-        <span className="font-mono text-sm font-black text-muted-foreground">
-          -
-        </span>
-      </div>
-    );
-  }
-
-  const completed = isFinalMatch(match.status);
-  const draft = completed ? undefined : matchDrafts[match.id];
-  const displaySets = draft?.sets ?? match.sets;
-  const currentDraftSet = draft
-    ? (displaySets[draft.activeSetIndex] ?? displaySets.at(-1))
-    : undefined;
-  const countedSets = draft
-    ? displaySets.filter((set, index) => {
-        if (index !== draft.activeSetIndex) {
-          return true;
-        }
-
-        return isCompletedSet(set, scoringRule);
-      })
-    : displaySets;
-  const includesViewer =
-    viewerMemberId !== null &&
-    (match.player_a_member_id === viewerMemberId ||
-      match.player_b_member_id === viewerMemberId);
-  const rowSets = countSetsForMember(match, rowMember.id, countedSets);
-  const columnSets = countSetsForMember(match, columnMember.id, countedSets);
-  const rowCurrentScore =
-    currentDraftSet && match.player_a_member_id === rowMember.id
-      ? currentDraftSet.playerAScore
-      : currentDraftSet?.playerBScore;
-  const columnCurrentScore =
-    currentDraftSet && match.player_a_member_id === rowMember.id
-      ? currentDraftSet.playerBScore
-      : currentDraftSet?.playerAScore;
-
-  return (
-    <div
-      className={`grid gap-2 rounded-lg px-3 py-2.5 text-sm ${matchToneClass(
-        completed,
-        includesViewer,
-      )}`}
-    >
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
-        <div className="min-w-0">
-          <span className="inline-flex max-w-full items-baseline gap-1 whitespace-nowrap font-black">
-            <span className="font-mono text-[11px]">
-              #{memberIndexById.get(columnMember.id)}
-            </span>
-            <span className="truncate">{columnMember.displayName}</span>
-          </span>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-black">
-            <span className="rounded bg-background/55 px-1.5 py-0.5">
-              {draft ? `S${draft.activeSetIndex + 1}` : `R${match.round_index}`}
-            </span>
-            <span className="rounded bg-background/55 px-1.5 py-0.5">
-              {statusLabel(match.status)}
-            </span>
-          </div>
-        </div>
-        <div className="text-right">
-          <strong className="font-mono text-[24px] leading-none text-table">
-            {displaySets.length > 0 || draft ? `${rowSets}:${columnSets}` : "-"}
-          </strong>
-          {draft ? (
-            <div className="mt-1 font-mono text-[10px] font-black text-muted-foreground">
-              SET {rowSets}:{columnSets}
-              {currentDraftSet
-                ? ` · 현재 ${rowCurrentScore}:${columnCurrentScore}`
-                : ""}
-            </div>
-          ) : null}
-        </div>
-      </div>
-      {displaySets.length > 0 ? (
-        <div className="flex flex-wrap gap-1">
-          {displaySets.map((set, index) => {
-            const rowScore =
-              match.player_a_member_id === rowMember.id
-                ? set.playerAScore
-                : set.playerBScore;
-            const columnScore =
-              match.player_a_member_id === rowMember.id
-                ? set.playerBScore
-                : set.playerAScore;
-            const rowWon = rowScore > columnScore;
+    <div className="mt-3 overflow-hidden rounded-lg border border-border bg-background min-[621px]:hidden">
+      <table className="w-full text-xs">
+        <thead className="bg-night text-primary-foreground">
+          <tr>
+            <th className="p-2 text-left font-black">선수</th>
+            <th className="p-2 text-center font-black">순위</th>
+            <th className="p-2 text-center font-black">승패</th>
+            <th className="p-2 text-center font-black">세트</th>
+            <th className="p-2 text-center font-black">득실</th>
+          </tr>
+        </thead>
+        <tbody>
+          {members.map((member) => {
+            const standing = standingsByMemberId.get(member.id);
+            const totals = setTotals.get(member.id) ?? { won: 0, lost: 0 };
 
             return (
-              <span
-                className={
-                  draft && index === draft.activeSetIndex
-                    ? "rounded-md bg-score px-1.5 py-1 font-mono text-[10px] font-black text-night"
-                    : rowWon
-                      ? "rounded-md bg-table px-1.5 py-1 font-mono text-[10px] font-black text-primary-foreground"
-                      : "rounded-md bg-background/70 px-1.5 py-1 font-mono text-[10px] font-bold text-muted-foreground"
-                }
-                key={`${match.id}-mobile-${rowMember.id}-${index}`}
-              >
-                {rowScore}-{columnScore}
-              </span>
+              <tr className="border-t border-border" key={member.id}>
+                <td className="min-w-0 p-2 font-black">
+                  <span className="inline-flex max-w-28 items-baseline gap-1 whitespace-nowrap">
+                    <span className="font-mono text-[10px] text-score">
+                      #{memberIndexById.get(member.id)}
+                    </span>
+                    <span className="truncate">{member.displayName}</span>
+                  </span>
+                </td>
+                <td className="p-2 text-center font-mono font-black text-table">
+                  {standing ? standing.rank : "-"}
+                </td>
+                <td className="p-2 text-center font-mono font-black">
+                  {standing ? `${standing.wins}-${standing.losses}` : "0-0"}
+                </td>
+                <td className="p-2 text-center font-mono font-black">
+                  {totals.won}:{totals.lost}
+                </td>
+                <td className="p-2 text-center font-mono font-black text-muted-foreground">
+                  {standing
+                    ? `${signedNumber(standing.setDiff)}/${signedNumber(standing.pointDiff)}`
+                    : "0/0"}
+                </td>
+              </tr>
             );
           })}
-        </div>
-      ) : null}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -886,7 +744,7 @@ function RoundRobinCell({
 }) {
   if (rowMember.id === columnMember.id) {
     return (
-      <td className="h-24 w-36 min-w-36 bg-night/80 p-2 text-center font-mono text-lg font-black text-primary-foreground/45">
+      <td className="h-24 w-36 min-w-36 bg-night/80 p-2 text-center font-mono text-lg font-black text-primary-foreground/45 max-[620px]:h-[68px] max-[620px]:w-20 max-[620px]:min-w-20 max-[620px]:p-1 max-[620px]:text-xs">
         X
       </td>
     );
@@ -894,7 +752,7 @@ function RoundRobinCell({
 
   if (!match) {
     return (
-      <td className="h-24 w-36 min-w-36 bg-card p-2 text-center font-mono text-lg font-black text-muted-foreground">
+      <td className="h-24 w-36 min-w-36 bg-card p-2 text-center font-mono text-lg font-black text-muted-foreground max-[620px]:h-[68px] max-[620px]:w-20 max-[620px]:min-w-20 max-[620px]:p-1 max-[620px]:text-xs">
         -
       </td>
     );
@@ -932,30 +790,38 @@ function RoundRobinCell({
 
   return (
     <td
-      className={`h-24 w-36 min-w-36 p-2 align-top ${matchToneClass(
+      className={`h-24 w-36 min-w-36 p-2 align-top max-[620px]:h-[68px] max-[620px]:w-20 max-[620px]:min-w-20 max-[620px]:p-1 ${matchToneClass(
         completed,
         includesViewer,
       )}`}
     >
-      <div className="grid h-full content-between gap-2">
-        <div className="flex items-start justify-between gap-2">
-          <strong className="font-mono text-[28px] leading-none text-table">
+      <div className="grid h-full content-between gap-2 max-[620px]:gap-1">
+        <div className="flex items-start justify-between gap-2 max-[620px]:gap-1">
+          <strong className="font-mono text-[28px] leading-none text-table max-[620px]:text-lg">
             {displaySets.length > 0 || draft ? `${rowSets}:${columnSets}` : "-"}
           </strong>
-          <span className="rounded-md bg-background/50 px-1.5 py-1 text-[10px] font-extrabold text-muted-foreground">
+          <span className="rounded-md bg-background/50 px-1.5 py-1 text-[10px] font-extrabold text-muted-foreground max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]">
             {draft ? `S${draft.activeSetIndex + 1}` : `R${match.round_index}`}
           </span>
         </div>
         {draft ? (
-          <span className="font-mono text-[10px] font-black text-muted-foreground">
-            SET {rowSets}:{columnSets}
-            {currentDraftSet
-              ? ` · 현재 ${rowCurrentScore}:${columnCurrentScore}`
-              : ""}
+          <span className="font-mono text-[10px] font-black leading-tight text-muted-foreground max-[620px]:text-[8px]">
+            <span className="max-[620px]:hidden">
+              SET {rowSets}:{columnSets}
+              {currentDraftSet
+                ? ` · 현재 ${rowCurrentScore}:${columnCurrentScore}`
+                : ""}
+            </span>
+            <span className="hidden max-[620px]:inline">
+              S {rowSets}:{columnSets}
+              {currentDraftSet
+                ? ` · ${rowCurrentScore}:${columnCurrentScore}`
+                : ""}
+            </span>
           </span>
         ) : null}
         {displaySets.length > 0 ? (
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1 max-[620px]:hidden">
             {displaySets.map((set, index) => {
               const rowScore =
                 match.player_a_member_id === rowMember.id
