@@ -157,6 +157,16 @@ export function MatchInputClient({
             />
           </div>
 
+          <div className="rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs font-black text-muted-foreground">
+            {sets
+              .map((set, index) =>
+                index === activeSetIndex
+                  ? `${index + 1}세트 [${set.playerAScore}:${set.playerBScore}]`
+                  : `${index + 1}세트 ${set.playerAScore}:${set.playerBScore}`,
+              )
+              .join("  ·  ")}
+          </div>
+
           <div className="flex flex-wrap items-center gap-2">
             <Button
               disabled={activeSetIndex === 0}
@@ -181,15 +191,6 @@ export function MatchInputClient({
             >
               좌우 바꾸기
             </Button>
-            <span className="font-mono text-sm font-black text-muted-foreground">
-              {sets
-                .map((set, index) =>
-                  index === activeSetIndex
-                    ? `[${set.playerAScore}:${set.playerBScore}]`
-                    : `${set.playerAScore}:${set.playerBScore}`,
-                )
-                .join("  ")}
-            </span>
           </div>
 
           <form action={action} className="grid gap-3">
@@ -232,16 +233,24 @@ function ScoreSide({
       <strong className="min-w-0 truncate text-center text-base">
         {label}
       </strong>
-      <div className="grid grid-cols-[auto_minmax(72px,1fr)_auto] items-center gap-2">
-        <Button onClick={onDown} type="button" variant="outline">
-          -
-        </Button>
+      <div className="grid gap-2">
+        <button
+          className="h-12 rounded-lg border border-border bg-background font-mono text-2xl font-black transition hover:border-table/60 hover:bg-table/5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          onClick={onUp}
+          type="button"
+        >
+          +
+        </button>
         <span className="text-center font-mono text-[clamp(56px,14vw,132px)] font-black leading-none text-table">
           {score}
         </span>
-        <Button onClick={onUp} type="button" variant="outline">
-          +
-        </Button>
+        <button
+          className="h-12 rounded-lg border border-border bg-background font-mono text-2xl font-black transition hover:border-table/60 hover:bg-table/5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          onClick={onDown}
+          type="button"
+        >
+          -
+        </button>
       </div>
     </div>
   );
