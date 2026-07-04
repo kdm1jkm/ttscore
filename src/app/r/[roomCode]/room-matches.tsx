@@ -6,16 +6,20 @@ import {
 } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
+import { countSets, isValidSetScore } from "@/server/tournament";
 import { isFinalMatch, matchOrderIndex } from "./room-match-utils";
+import type { MatchDraft } from "./room-matrix-aggregates";
 
 export function MatchListSection({
   snapshot,
   roomCode,
   memberIndexById,
+  matchDrafts,
 }: {
   snapshot: RoomSnapshot;
   roomCode: string;
   memberIndexById: Map<string, number>;
+  matchDrafts: Record<string, MatchDraft>;
 }) {
   const matches = snapshot.matches
     .filter((match) => !snapshot.room.isCompleted || isFinalMatch(match.status))
@@ -40,10 +44,15 @@ export function MatchListSection({
               {matches.map((match) => {
                 const matchIndex = matchOrderIndex(snapshot, match);
                 const isDone = isFinalMatch(match.status);
+                const setDisplay = matchSetDisplay(
+                  match,
+                  matchDrafts,
+                  snapshot.room.scoringRule,
+                );
 
                 return (
                   <li
-                    className={`flex min-w-[22rem] items-center gap-2 border-b border-border px-4 py-2 text-sm last:border-b-0 ${
+                    className={`grid min-w-[34rem] grid-cols-[auto_minmax(9rem,1fr)_auto_minmax(12rem,1.2fr)_auto_auto] items-center gap-2 border-b border-border px-4 py-2 text-sm last:border-b-0 ${
                       isDone ? "bg-muted/55 text-muted-foreground" : "bg-card"
                     }`}
                     key={match.id}
@@ -65,7 +74,13 @@ export function MatchListSection({
                     <span className="shrink-0 text-xs font-extrabold text-muted-foreground">
                       {statusLabel(match.status)}
                     </span>
-                    <span aria-hidden="true" className="min-w-6 flex-1" />
+                    <strong className="rounded-md border border-border bg-background px-2 py-1 text-center font-mono text-sm font-black text-foreground">
+                      {setDisplay.setScore}
+                    </strong>
+                    <MatchSetMiniCards
+                      activeSetIndex={setDisplay.activeSetIndex}
+                      sets={setDisplay.sets}
+                    />
                     <Button
                       asChild
                       className="h-7 shrink-0 px-2 text-xs"
@@ -110,4 +125,80 @@ function statusLabel(status: string) {
   }
 
   return "완료";
+}
+
+function matchSetDisplay(
+  match: RoomSnapshot["matches"][number],
+  matchDrafts: Record<string, MatchDraft>,
+  scoringRule: RoomSnapshot["room"]["scoringRule"],
+) {
+  const draft = isFinalMatch(match.status)
+    ? undefined
+    : (matchDrafts[match.id] ?? match.draft ?? undefined);
+  const sets = draft?.sets ?? match.sets;
+  const countedSets = isFinalMatch(match.status)
+    ? sets
+    : sets.filter((set) => isValidSetScore(set, scoringRule));
+  const setCounts = countSets(countedSets);
+  const setCards = Array.from(
+    { length: scoringRule.bestOfSets },
+    (_, index) => {
+      const set = sets[index];
+
+      return {
+        index,
+        playerAScore: set?.playerAScore,
+        playerBScore: set?.playerBScore,
+      };
+    },
+  );
+
+  return {
+    activeSetIndex: draft?.activeSetIndex,
+    setScore:
+      sets.length > 0
+        ? `${setCounts.playerASets}:${setCounts.playerBSets}`
+        : "-",
+    sets: setCards,
+  };
+}
+
+function MatchSetMiniCards({
+  activeSetIndex,
+  sets,
+}: {
+  activeSetIndex?: number;
+  sets: Array<{
+    index: number;
+    playerAScore?: number;
+    playerBScore?: number;
+  }>;
+}) {
+  return (
+    <div className="flex min-w-0 flex-wrap gap-1">
+      {sets.map((set) => {
+        const playerAScore = set.playerAScore;
+        const playerBScore = set.playerBScore;
+        const hasScore =
+          typeof playerAScore === "number" && typeof playerBScore === "number";
+
+        return (
+          <span
+            className={`rounded-md px-1.5 py-1 font-mono text-[10px] font-black ${
+              set.index === activeSetIndex
+                ? "bg-primary text-primary-foreground"
+                : hasScore && playerAScore > playerBScore
+                  ? "bg-accent text-primary"
+                  : hasScore
+                    ? "bg-muted text-muted-foreground"
+                    : "bg-muted/55 text-muted-foreground/60"
+            }`}
+            key={`set-${set.index + 1}`}
+          >
+            {hasScore ? `${playerAScore}-${playerBScore}` : "-:-"}
+          </span>
+        );
+      })}
+    </div>
+  );
 }

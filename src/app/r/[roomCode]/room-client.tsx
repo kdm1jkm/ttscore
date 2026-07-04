@@ -130,6 +130,7 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
           </section>
 
           <MatchListSection
+            matchDrafts={matchDrafts}
             memberIndexById={memberIndexById}
             roomCode={roomCode}
             snapshot={snapshot}

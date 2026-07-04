@@ -65,10 +65,6 @@ export function RoundRobinCell({
               : "-"}
           </strong>
           <span className="grid justify-items-end gap-0.5 text-right font-mono text-[10px] font-extrabold leading-none text-muted-foreground max-[620px]:text-[8px]">
-            <span
-              aria-hidden="true"
-              className={matrixCellMarkerClass(display.state)}
-            />
             <span className="text-muted-foreground/70">
               {display.draft
                 ? `S${display.draft.activeSetIndex + 1}`
