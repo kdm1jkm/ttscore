@@ -40,7 +40,7 @@ export function generateRoundRobin(memberIds: string[], variantIndex = 0) {
   return matches;
 }
 
-export function generateRoundRobinVariants(memberIds: string[], limit = 6) {
+export function generateRoundRobinVariants(memberIds: string[], limit = 2) {
   const variantCount = Math.min(Math.max(memberIds.length, 1), limit);
   const seen = new Set<string>();
   const variants: Array<{ index: number; matches: GeneratedMatch[] }> = [];

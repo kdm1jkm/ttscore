@@ -61,6 +61,12 @@ test("round-robin variants hide equivalent normalized schedules", () => {
   );
 });
 
+test("round-robin variants keep the default choice set small", () => {
+  const variants = generateRoundRobinVariants(["a", "b", "c", "d", "e", "f"]);
+
+  assert.equal(variants.length, 2);
+});
+
 test("FT2 validation accepts complete best-of-three results", () => {
   const result = validateResult("FT2", [
     { playerAScore: 11, playerBScore: 7 },
