@@ -1,16 +1,22 @@
+import { countSets } from "./tournament-scoring.ts";
 import type {
   GeneratedMatch,
   GroupAssignment,
   GroupQualifier,
   KnockoutBye,
   KnockoutPair,
-  MatchFormat,
-  ScoringRule,
-  SetScore,
   Standing,
   StandingInput,
 } from "./tournament-types.ts";
 
+export {
+  countSets,
+  isValidSetScore,
+  scoringRuleForFormat,
+  validateResult,
+  winsRequired,
+  winsRequiredForRule,
+} from "./tournament-scoring.ts";
 export type {
   GeneratedMatch,
   GroupAssignment,
@@ -26,102 +32,6 @@ export type {
   StandingInput,
   TournamentMode,
 } from "./tournament-types.ts";
-
-export function winsRequired(format: MatchFormat) {
-  if (format === "FT1") {
-    return 1;
-  }
-
-  return format === "FT3" ? 3 : 2;
-}
-
-export function scoringRuleForFormat(format: MatchFormat): ScoringRule {
-  return {
-    targetPoints: 11,
-    winBy: 2,
-    bestOfSets: format === "FT1" ? 1 : format === "FT3" ? 5 : 3,
-  };
-}
-
-export function winsRequiredForRule(rule: ScoringRule) {
-  return Math.floor(rule.bestOfSets / 2) + 1;
-}
-
-export function countSets(sets: SetScore[]) {
-  return sets.reduce(
-    (acc, set) => {
-      if (set.playerAScore > set.playerBScore) {
-        acc.playerASets += 1;
-      } else if (set.playerBScore > set.playerAScore) {
-        acc.playerBSets += 1;
-      }
-
-      return acc;
-    },
-    { playerASets: 0, playerBSets: 0 },
-  );
-}
-
-export function isValidSetScore(set: SetScore, scoringRule: ScoringRule) {
-  if (set.playerAScore === set.playerBScore) {
-    return false;
-  }
-
-  const winnerScore = Math.max(set.playerAScore, set.playerBScore);
-  const loserScore = Math.min(set.playerAScore, set.playerBScore);
-  const normalWin =
-    winnerScore === scoringRule.targetPoints &&
-    winnerScore - loserScore >= scoringRule.winBy;
-  const deuceWin =
-    winnerScore === loserScore + scoringRule.winBy &&
-    loserScore >= scoringRule.targetPoints - scoringRule.winBy + 1;
-
-  return normalWin || deuceWin;
-}
-
-export function validateResult(
-  format: MatchFormat,
-  sets: SetScore[],
-  scoringRule = scoringRuleForFormat(format),
-) {
-  const target = winsRequiredForRule(scoringRule);
-  const counted = countSets(sets);
-  const winnerSets = Math.max(counted.playerASets, counted.playerBSets);
-  const loserSets = Math.min(counted.playerASets, counted.playerBSets);
-
-  if (sets.length === 0) {
-    return { ok: false, message: "At least one set score is required." };
-  }
-
-  if (sets.some((set) => set.playerAScore === set.playerBScore)) {
-    return { ok: false, message: "A set cannot end in a tie." };
-  }
-
-  for (const set of sets) {
-    if (!isValidSetScore(set, scoringRule)) {
-      return {
-        ok: false,
-        message: `A set must end at a valid ${scoringRule.targetPoints}-point score.`,
-      };
-    }
-  }
-
-  if (sets.length > scoringRule.bestOfSets) {
-    return {
-      ok: false,
-      message: `Match cannot exceed ${scoringRule.bestOfSets} sets.`,
-    };
-  }
-
-  if (winnerSets !== target || loserSets >= target) {
-    return {
-      ok: false,
-      message: `Match must finish when a player wins ${target} sets.`,
-    };
-  }
-
-  return { ok: true, message: "" };
-}
 
 export function generateGroups(memberIds: string[], groupCount: number) {
   const safeGroupCount = Math.max(1, Math.min(groupCount, memberIds.length));
