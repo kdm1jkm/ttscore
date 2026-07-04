@@ -550,12 +550,7 @@ function RoundRobinMatrix({
 
   const setTotals = memberSetTotals(snapshot, matchDrafts);
   const pointTotals = memberPointTotals(snapshot, matchDrafts);
-  const standingsByMemberId = new Map(
-    snapshot.standings.map((standing, index) => [
-      standing.memberId,
-      { ...standing, rank: index + 1 },
-    ]),
-  );
+  const standingsByMemberId = rankedStandingsByMemberId(snapshot.standings);
 
   return (
     <>
@@ -751,6 +746,40 @@ function RoundRobinAggregateSummary({
         </tbody>
       </table>
     </div>
+  );
+}
+
+function rankedStandingsByMemberId(standings: RoomSnapshot["standings"]) {
+  const ranked = new Map<
+    string,
+    RoomSnapshot["standings"][number] & { rank: number }
+  >();
+  let previous: RoomSnapshot["standings"][number] | null = null;
+  let previousRank = 0;
+
+  standings.forEach((standing, index) => {
+    const rank =
+      previous && isSameStandingRank(previous, standing)
+        ? previousRank
+        : index + 1;
+
+    ranked.set(standing.memberId, { ...standing, rank });
+    previous = standing;
+    previousRank = rank;
+  });
+
+  return ranked;
+}
+
+function isSameStandingRank(
+  left: RoomSnapshot["standings"][number],
+  right: RoomSnapshot["standings"][number],
+) {
+  return (
+    left.wins === right.wins &&
+    left.losses === right.losses &&
+    left.setDiff === right.setDiff &&
+    left.pointDiff === right.pointDiff
   );
 }
 

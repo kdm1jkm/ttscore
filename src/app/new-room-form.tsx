@@ -58,7 +58,7 @@ export function NewRoomForm() {
                 name="ownerPassword"
                 type="password"
                 minLength={4}
-                placeholder="설정하면 같은 이름으로 운영 권한 재확인 가능"
+                placeholder="설정하지 않으면 이름만으로 접속 가능"
               />
             </Label>
             <Label className="col-span-2 max-[620px]:col-span-1">
