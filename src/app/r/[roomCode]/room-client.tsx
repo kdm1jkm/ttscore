@@ -28,7 +28,6 @@ import { io } from "socket.io-client";
 import {
   addMemberAction,
   completeRoomAction,
-  confirmResultAction,
   createKnockoutBracketAction,
   deleteMemberAction,
   generateScheduleAction,
@@ -1020,14 +1019,7 @@ function MatchListSection({
   memberIndexById: Map<string, number>;
 }) {
   const matches = snapshot.matches
-    .filter(
-      (match) =>
-        canSubmit(snapshot, match) ||
-        match.submissions.some((submission) =>
-          canConfirmSubmission(snapshot, match, submission),
-        ) ||
-        isFinalMatch(match.status),
-    )
+    .filter((match) => canSubmit(snapshot, match) || isFinalMatch(match.status))
     .sort(
       (left, right) =>
         matchOrderIndex(snapshot, left) - matchOrderIndex(snapshot, right),
@@ -1037,97 +1029,79 @@ function MatchListSection({
     return null;
   }
 
+  const orderText = matches
+    .map((match) => {
+      const playerAIndex = memberIndexById.get(match.player_a_member_id) ?? "?";
+      const playerBIndex = memberIndexById.get(match.player_b_member_id) ?? "?";
+
+      return `${playerAIndex}:${playerBIndex}`;
+    })
+    .join(" ");
+
   return (
     <section>
       <Panel className="overflow-hidden border-l-4 border-l-rubber">
         <PanelBody className="gap-0 p-0">
-          <div className="border-b border-border px-4 py-3 max-[620px]:px-3">
+          <div className="grid gap-2 border-b border-border px-4 py-3 max-[620px]:px-3">
             <SectionHeading title="경기" meta={`${matches.length} matches`} />
+            <div className="overflow-x-auto pb-1">
+              <p className="min-w-max font-mono text-xs font-black text-muted-foreground">
+                {orderText}
+              </p>
+            </div>
           </div>
-          <ol className="m-0 grid list-none p-0">
-            {matches.map((match) => {
-              const matchIndex = matchOrderIndex(snapshot, match);
-              const isDone = isFinalMatch(match.status);
-              const canEnter =
-                canSubmit(snapshot, match) || isFinalMatch(match.status);
-              const playerAIndex = memberIndexById.get(
-                match.player_a_member_id,
-              );
-              const playerBIndex = memberIndexById.get(
-                match.player_b_member_id,
-              );
+          <div className="overflow-x-auto">
+            <ol className="m-0 grid min-w-full list-none p-0">
+              {matches.map((match) => {
+                const matchIndex = matchOrderIndex(snapshot, match);
+                const isDone = isFinalMatch(match.status);
+                const canEnter =
+                  canSubmit(snapshot, match) || isFinalMatch(match.status);
+                const scoreText =
+                  match.sets.length > 0 ? formatSets(match.sets) : "--";
 
-              return (
-                <li
-                  className={`grid items-center gap-3 border-b border-border px-4 py-2.5 last:border-b-0 max-[620px]:grid-cols-[auto_minmax(0,1fr)] max-[620px]:px-3 ${
-                    isDone ? "bg-muted/55 text-muted-foreground" : "bg-card"
-                  } grid-cols-[4.5rem_minmax(0,1fr)_8rem_auto]`}
-                  key={match.id}
-                >
-                  <div className="font-mono text-xs font-black text-muted-foreground">
-                    {matchIndex}
-                    <span className="mx-1 text-muted-foreground/45">/</span>
-                    {playerAIndex}:{playerBIndex}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-black text-foreground">
+                return (
+                  <li
+                    className={`flex min-w-max items-center gap-2 whitespace-nowrap border-b border-border px-4 py-2 text-sm last:border-b-0 ${
+                      isDone ? "bg-muted/55 text-muted-foreground" : "bg-card"
+                    }`}
+                    key={match.id}
+                  >
+                    <span className="font-mono text-xs font-black text-muted-foreground">
+                      R{match.round_index}
+                    </span>
+                    <span className="text-muted-foreground/35">|</span>
+                    <span className="max-w-[18rem] truncate font-black text-foreground">
                       {match.player_a_name} vs {match.player_b_name}
-                    </div>
-                    {match.sets.length > 0 ? (
-                      <div className="mt-0.5 truncate font-mono text-xs font-bold text-muted-foreground">
-                        {formatSets(match.sets)}
-                      </div>
-                    ) : null}
-                  </div>
-                  <div className="text-right text-xs font-extrabold text-muted-foreground max-[620px]:col-start-2 max-[620px]:row-start-2 max-[620px]:text-left">
-                    {matchMetaText(match)}
-                    <span className="mx-1.5 text-muted-foreground/40">·</span>
-                    {statusLabel(match.status)}
-                  </div>
-                  {canEnter ? (
-                    <Button
-                      asChild
-                      className="h-8 px-2.5 text-xs max-[620px]:col-start-1 max-[620px]:row-span-2 max-[620px]:row-start-1 max-[620px]:h-9"
-                      size="sm"
-                      variant={isDone ? "outline" : "default"}
-                    >
-                      <Link href={`/r/${roomCode}/m/${matchIndex}`}>입력</Link>
-                    </Button>
-                  ) : null}
-                  {match.submissions
-                    .filter((submission) =>
-                      canConfirmSubmission(snapshot, match, submission),
-                    )
-                    .map((submission) => (
-                      <form
-                        action={confirmResultAction}
-                        className="col-span-full grid items-center gap-2 border-t border-border pt-2 grid-cols-[minmax(0,1fr)_auto]"
-                        key={submission.id}
-                      >
-                        <input type="hidden" name="roomCode" value={roomCode} />
-                        <input
-                          type="hidden"
-                          name="submissionId"
-                          value={submission.id}
-                        />
-                        <span className="min-w-0 truncate text-xs font-bold text-muted-foreground">
-                          {submission.submitter_name}:{" "}
-                          {formatSets(
-                            JSON.parse(submission.sets_json) as Array<{
-                              playerAScore: number;
-                              playerBScore: number;
-                            }>,
-                          )}
-                        </span>
-                        <Button variant="outline" size="sm" type="submit">
-                          확정
+                    </span>
+                    <span className="text-muted-foreground/35">|</span>
+                    <span className="font-mono text-xs font-bold text-muted-foreground">
+                      {scoreText}
+                    </span>
+                    <span className="text-muted-foreground/35">|</span>
+                    <span className="text-xs font-extrabold text-muted-foreground">
+                      {statusLabel(match.status)}
+                    </span>
+                    {canEnter ? (
+                      <>
+                        <span className="text-muted-foreground/35">|</span>
+                        <Button
+                          asChild
+                          className="h-7 px-2 text-xs"
+                          size="sm"
+                          variant={isDone ? "outline" : "default"}
+                        >
+                          <Link href={`/r/${roomCode}/m/${matchIndex}`}>
+                            입력
+                          </Link>
                         </Button>
-                      </form>
-                    ))}
-                </li>
-              );
-            })}
-          </ol>
+                      </>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
         </PanelBody>
       </Panel>
     </section>
@@ -1518,20 +1492,6 @@ function canSubmit(
     return false;
   }
 
-  return true;
-}
-
-function canConfirmSubmission(
-  snapshot: RoomSnapshot,
-  match: RoomSnapshot["matches"][number],
-  submission: RoomSnapshot["matches"][number]["submissions"][number],
-) {
-  if (snapshot.room.isCompleted || isFinalMatch(match.status)) {
-    return false;
-  }
-
-  void match;
-  void submission;
   return true;
 }
 
