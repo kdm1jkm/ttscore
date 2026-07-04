@@ -11,11 +11,11 @@ import type { MemberRow, RoomRow, RoomSnapshot } from "./room-types.ts";
 import { calculateStandings } from "./tournament.ts";
 
 export { createRoom } from "./room-create.ts";
+export { saveMatchDraft } from "./room-match-drafts.ts";
 export { addMember, deleteMember, moveMember } from "./room-members.ts";
 export {
   confirmResult,
   correctResult,
-  saveMatchDraft,
   submitResult,
 } from "./room-results.ts";
 export { createKnockoutBracket, generateSchedule } from "./room-schedule.ts";
