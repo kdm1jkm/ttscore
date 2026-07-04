@@ -9,8 +9,18 @@ import { getMatch, getMatchSets } from "./room-match-queries.ts";
 import { isFinalMatchStatus, parseScoringRule } from "./room-model.ts";
 import { deleteMatchDraft, replaceConfirmedSets } from "./room-result-sets.ts";
 import { winnerFromSets } from "./room-scoring.ts";
-import type { MatchRow, RoomRow, SubmissionRow } from "./room-types.ts";
+import type { MatchRow, RoomRow } from "./room-types.ts";
 import { countSets, type SetScore, validateResult } from "./tournament.ts";
+
+type ResultSubmission = {
+  id: string;
+  match_id: string;
+  submitted_by_member_id: string;
+  player_a_sets: number;
+  player_b_sets: number;
+  sets_json: string;
+  created_at: string;
+};
 
 export async function submitResult(
   room: RoomRow,
@@ -42,16 +52,14 @@ export async function submitResult(
   }
 
   const setCounts = countSets(input.sets);
-  const submission: SubmissionRow = {
+  const submission: ResultSubmission = {
     id: createOpaqueId(),
     match_id: match.id,
     submitted_by_member_id: match.player_a_member_id,
     player_a_sets: setCounts.playerASets,
     player_b_sets: setCounts.playerBSets,
     sets_json: JSON.stringify(input.sets),
-    status: "pending",
     created_at: nowIso(),
-    submitter_name: match.player_a_name,
   };
 
   getDb()
@@ -124,7 +132,7 @@ export async function correctResult(
   }
 }
 
-function confirmSubmission(submission: SubmissionRow, match: MatchRow) {
+function confirmSubmission(submission: ResultSubmission, match: MatchRow) {
   const sets = JSON.parse(submission.sets_json) as SetScore[];
   const winnerId = winnerFromSets(match, sets);
 

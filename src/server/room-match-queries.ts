@@ -1,12 +1,7 @@
 import { getAll, getOne } from "./db.ts";
 import { roomIdParam } from "./room-db-helpers.ts";
 import { clampDraftIndex } from "./room-scoring.ts";
-import type {
-  MatchDraftSnapshot,
-  MatchRow,
-  RoomRow,
-  SubmissionRow,
-} from "./room-types.ts";
+import type { MatchDraftSnapshot, MatchRow, RoomRow } from "./room-types.ts";
 import type { SetScore } from "./tournament.ts";
 
 export function getMatch(room: RoomRow, matchId: string) {
@@ -51,7 +46,6 @@ export function getMatchSets(matchId: string) {
 
 export function loadMatchSnapshots(room: RoomRow) {
   const setsByMatchId = new Map<string, SetScore[]>();
-  const submissionsByMatchId = new Map<string, SubmissionRow[]>();
   const draftsByMatchId = new Map<string, MatchDraftSnapshot>();
 
   for (const set of getAll<{
@@ -72,20 +66,6 @@ export function loadMatchSnapshots(room: RoomRow) {
       playerBScore: set.player_b_score,
     });
     setsByMatchId.set(set.match_id, sets);
-  }
-
-  for (const submission of getAll<SubmissionRow>(
-    `SELECT rs.*, rm.display_name AS submitter_name
-     FROM result_submissions rs
-     JOIN room_members rm ON rm.id = rs.submitted_by_member_id
-     JOIN matches m ON m.id = rs.match_id
-     WHERE m.room_id = ?
-     ORDER BY rs.match_id ASC, rs.created_at DESC`,
-    roomIdParam(room),
-  )) {
-    const submissions = submissionsByMatchId.get(submission.match_id) ?? [];
-    submissions.push(submission);
-    submissionsByMatchId.set(submission.match_id, submissions);
   }
 
   for (const draft of getAll<{
@@ -110,7 +90,6 @@ export function loadMatchSnapshots(room: RoomRow) {
   return getMatches(room).map((match) => ({
     ...match,
     sets: setsByMatchId.get(match.id) ?? [],
-    submissions: submissionsByMatchId.get(match.id) ?? [],
     draft: draftsByMatchId.get(match.id) ?? null,
   }));
 }

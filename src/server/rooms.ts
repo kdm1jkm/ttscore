@@ -17,7 +17,6 @@ export type {
   MemberRow,
   RoomRow,
   RoomSnapshot,
-  SubmissionRow,
 } from "./room-types.ts";
 
 export async function completeRoom(room: RoomRow) {

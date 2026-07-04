@@ -50,18 +50,6 @@ export type MatchRow = {
   player_b_name: string;
 };
 
-export type SubmissionRow = {
-  id: string;
-  match_id: string;
-  submitted_by_member_id: string;
-  player_a_sets: number;
-  player_b_sets: number;
-  sets_json: string;
-  status: "pending" | "confirmed" | "rejected";
-  created_at: string;
-  submitter_name: string;
-};
-
 export type MatchDraftSnapshot = {
   roomCode: string;
   matchId: string;
@@ -72,7 +60,6 @@ export type MatchDraftSnapshot = {
 
 type MatchSnapshot = MatchRow & {
   sets: SetScore[];
-  submissions: SubmissionRow[];
   draft: MatchDraftSnapshot | null;
 };
 
