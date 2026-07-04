@@ -40,7 +40,13 @@ export function RoundRobinMatrix({
   return (
     <>
       <div className="overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-border [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] max-[620px]:touch-pan-x">
-        <table className="w-full table-auto border-separate border-spacing-px text-sm max-[620px]:text-xs">
+        <table className="w-full table-fixed border-separate border-spacing-px text-sm max-[620px]:text-xs">
+          <colgroup>
+            <col className="w-28 min-[621px]:w-36" />
+            {members.map((member) => (
+              <col key={member.id} />
+            ))}
+          </colgroup>
           <thead>
             <tr>
               <th className="sticky left-0 z-20 bg-muted px-2 py-1.5 text-left text-xs font-extrabold text-muted-foreground max-[620px]:px-1.5 max-[620px]:py-1 max-[620px]:text-[11px]">

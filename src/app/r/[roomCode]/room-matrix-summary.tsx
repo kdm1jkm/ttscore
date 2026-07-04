@@ -56,7 +56,14 @@ export function RoundRobinAggregateSummary({
           />
         </fieldset>
       </div>
-      <table className="w-full table-auto border-separate border-spacing-0 text-[13px] min-[621px]:text-sm">
+      <table className="w-full table-fixed border-separate border-spacing-0 text-[13px] min-[621px]:text-sm">
+        <colgroup>
+          <col className="w-[34%]" />
+          <col className="w-[12%]" />
+          <col className="w-[18%]" />
+          <col className="w-[18%]" />
+          <col className="w-[18%]" />
+        </colgroup>
         <thead className="bg-muted text-muted-foreground">
           <tr>
             <th className="px-2 py-1.5 text-left font-extrabold min-[621px]:px-3 min-[621px]:py-2">
