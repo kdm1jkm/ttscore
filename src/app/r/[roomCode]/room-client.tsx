@@ -488,8 +488,8 @@ export function RoomClient({ initialSnapshot }: Props) {
         </section>
       ) : null}
 
-      <section className="grid items-start gap-3.5 grid-cols-[minmax(0,1fr)_minmax(340px,430px)] max-[860px]:grid-cols-1">
-        <Panel className="overflow-hidden min-[861px]:col-span-2" id="status">
+      <section className="grid items-start gap-3.5">
+        <Panel className="overflow-hidden" id="status">
           <PanelBody>
             <SectionHeading title="현황" meta="행 기준 세트" />
             <RoundRobinOrder
@@ -502,14 +502,8 @@ export function RoomClient({ initialSnapshot }: Props) {
               memberIndexById={memberIndexById}
               members={approvedMembers}
               snapshot={snapshot}
+              viewerMemberId={snapshot.viewer.memberId}
             />
-          </PanelBody>
-        </Panel>
-
-        <Panel id="standings">
-          <PanelBody>
-            <SectionHeading title="순위" meta="승 · 세트 · 점수" />
-            <StandingsTable snapshot={snapshot} membersById={membersById} />
           </PanelBody>
         </Panel>
       </section>
@@ -542,11 +536,13 @@ function RoundRobinMatrix({
   members,
   memberIndexById,
   matchDrafts,
+  viewerMemberId,
 }: {
   snapshot: RoomSnapshot;
   members: RoomSnapshot["members"];
   memberIndexById: Map<string, number>;
   matchDrafts: Record<string, MatchDraft>;
+  viewerMemberId: string | null;
 }) {
   if (members.length === 0) {
     return (
@@ -626,6 +622,7 @@ function RoundRobinMatrix({
         pointTotals={pointTotals}
         setTotals={setTotals}
         standingsByMemberId={standingsByMemberId}
+        viewerMemberId={viewerMemberId}
       />
     </>
   );
@@ -637,6 +634,7 @@ function RoundRobinAggregateSummary({
   pointTotals,
   standingsByMemberId,
   setTotals,
+  viewerMemberId,
 }: {
   members: RoomSnapshot["members"];
   memberIndexById: Map<string, number>;
@@ -646,16 +644,59 @@ function RoundRobinAggregateSummary({
     RoomSnapshot["standings"][number] & { rank: number }
   >;
   setTotals: Map<string, { won: number; lost: number }>;
+  viewerMemberId: string | null;
 }) {
+  const [sortMode, setSortMode] = useState<"rank" | "index">("rank");
+  const sortedMembers = [...members].sort((left, right) => {
+    if (sortMode === "index") {
+      return (
+        (memberIndexById.get(left.id) ?? Number.MAX_SAFE_INTEGER) -
+        (memberIndexById.get(right.id) ?? Number.MAX_SAFE_INTEGER)
+      );
+    }
+
+    return (
+      (standingsByMemberId.get(left.id)?.rank ?? Number.MAX_SAFE_INTEGER) -
+        (standingsByMemberId.get(right.id)?.rank ?? Number.MAX_SAFE_INTEGER) ||
+      (memberIndexById.get(left.id) ?? Number.MAX_SAFE_INTEGER) -
+        (memberIndexById.get(right.id) ?? Number.MAX_SAFE_INTEGER)
+    );
+  });
+
   return (
     <div className="mt-3 overflow-hidden rounded-lg border border-border bg-background">
+      <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-2 py-2 min-[621px]:px-3">
+        <strong className="text-xs font-black text-muted-foreground">
+          집계
+        </strong>
+        <div className="inline-grid grid-cols-2 rounded-lg border border-border bg-background p-0.5">
+          {(["rank", "index"] as const).map((mode) => (
+            <button
+              className={`rounded-md px-2.5 py-1 text-xs font-black transition ${
+                sortMode === mode
+                  ? "bg-table text-primary-foreground"
+                  : "text-muted-foreground hover:bg-table/5 hover:text-table"
+              }`}
+              key={mode}
+              onClick={() => setSortMode(mode)}
+              type="button"
+            >
+              {mode === "rank" ? "순위순" : "index순"}
+            </button>
+          ))}
+        </div>
+      </div>
       <table className="w-full text-xs min-[621px]:text-sm">
         <thead className="bg-night text-primary-foreground">
           <tr>
             <th className="p-2 text-left font-black min-[621px]:p-3">선수</th>
             <th className="p-2 text-center font-black min-[621px]:p-3">순위</th>
-            <th className="p-2 text-center font-black min-[621px]:p-3">승</th>
-            <th className="p-2 text-center font-black min-[621px]:p-3">패</th>
+            <th
+              className="p-2 text-center font-black min-[621px]:p-3"
+              title="승패 득실(승 - 패)"
+            >
+              승패
+            </th>
             <th
               className="p-2 text-center font-black min-[621px]:p-3"
               title="세트 득실(승 세트 - 패 세트)"
@@ -671,13 +712,21 @@ function RoundRobinAggregateSummary({
           </tr>
         </thead>
         <tbody>
-          {members.map((member) => {
+          {sortedMembers.map((member) => {
             const standing = standingsByMemberId.get(member.id);
             const totals = setTotals.get(member.id) ?? { won: 0, lost: 0 };
             const points = pointTotals.get(member.id) ?? { won: 0, lost: 0 };
+            const isViewer = member.id === viewerMemberId;
+            const wins = standing?.wins ?? 0;
+            const losses = standing?.losses ?? 0;
 
             return (
-              <tr className="border-t border-border" key={member.id}>
+              <tr
+                className={`border-t border-border ${
+                  isViewer ? "bg-score/10" : ""
+                }`}
+                key={member.id}
+              >
                 <td className="min-w-0 p-2 font-black min-[621px]:p-3">
                   <span className="inline-flex max-w-28 items-baseline gap-1 whitespace-nowrap min-[621px]:max-w-none">
                     <span className="font-mono text-[10px] text-score">
@@ -690,10 +739,7 @@ function RoundRobinAggregateSummary({
                   {standing ? standing.rank : "-"}
                 </td>
                 <td className="p-2 text-center font-mono font-black min-[621px]:p-3">
-                  {standing ? standing.wins : 0}
-                </td>
-                <td className="p-2 text-center font-mono font-black min-[621px]:p-3">
-                  {standing ? standing.losses : 0}
+                  {`${signedNumber(wins - losses)}(${wins} - ${losses})`}
                 </td>
                 <td className="p-2 text-center font-mono font-black min-[621px]:p-3">
                   {standing
@@ -1157,41 +1203,6 @@ function resultEntryTitle(
     isViewerMatch: false,
     text: `${match.player_a_name} vs ${match.player_b_name}`,
   };
-}
-
-function StandingsTable({
-  snapshot,
-  membersById,
-}: {
-  snapshot: RoomSnapshot;
-  membersById: Map<string, RoomSnapshot["members"][number]>;
-}) {
-  return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>선수</TableHead>
-          <TableHead>승</TableHead>
-          <TableHead>패</TableHead>
-          <TableHead>세트</TableHead>
-          <TableHead>점수</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {snapshot.standings.map((standing) => (
-          <TableRow key={standing.memberId}>
-            <TableCell>
-              <strong>{membersById.get(standing.memberId)?.displayName}</strong>
-            </TableCell>
-            <TableCell>{standing.wins}</TableCell>
-            <TableCell>{standing.losses}</TableCell>
-            <TableCell>{standing.setDiff}</TableCell>
-            <TableCell>{standing.pointDiff}</TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  );
 }
 
 function MatchCard({ match }: { match: RoomSnapshot["matches"][number] }) {
