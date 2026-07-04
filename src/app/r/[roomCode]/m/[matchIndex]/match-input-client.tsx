@@ -302,27 +302,32 @@ export function MatchInputClient({
         </section>
 
         <footer className="grid min-h-0 gap-2">
-          <div className="hidden grid-cols-4 gap-2 max-[620px]:grid">
-            <ScoreStepButton
-              label={leftName}
-              sign="-"
-              onClick={() => stepDisplaySide("left", -1)}
-            />
-            <ScoreStepButton
-              label={leftName}
-              sign="+"
-              onClick={() => stepDisplaySide("left", 1)}
-            />
-            <ScoreStepButton
-              label={rightName}
-              sign="-"
-              onClick={() => stepDisplaySide("right", -1)}
-            />
-            <ScoreStepButton
-              label={rightName}
-              sign="+"
-              onClick={() => stepDisplaySide("right", 1)}
-            />
+          <div className="hidden grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 max-[620px]:grid [@media(max-height:520px)]:grid">
+            <div className="grid grid-cols-2 gap-2">
+              <ScoreStepButton
+                label={leftName}
+                sign="-"
+                onClick={() => stepDisplaySide("left", -1)}
+              />
+              <ScoreStepButton
+                label={leftName}
+                sign="+"
+                onClick={() => stepDisplaySide("left", 1)}
+              />
+            </div>
+            <span className="w-3" aria-hidden="true" />
+            <div className="grid grid-cols-2 gap-2">
+              <ScoreStepButton
+                label={rightName}
+                sign="-"
+                onClick={() => stepDisplaySide("right", -1)}
+              />
+              <ScoreStepButton
+                label={rightName}
+                sign="+"
+                onClick={() => stepDisplaySide("right", 1)}
+              />
+            </div>
           </div>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 shadow-sm [@media(max-height:520px)]:py-1.5">
             <p className="m-0 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[11px] font-black text-muted-foreground">
@@ -406,12 +411,12 @@ function ScoreSide({
   onUp: () => void;
 }) {
   return (
-    <div className="grid min-h-0 min-w-0 gap-2 rounded-lg border border-border bg-card p-2 text-foreground shadow-sm [grid-template-rows:auto_auto_minmax(0,1fr)_auto] max-[620px]:[grid-template-rows:auto_minmax(0,1fr)] sm:p-3 [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:p-1.5">
+    <div className="grid min-h-0 min-w-0 gap-2 rounded-lg border border-border bg-card p-2 text-foreground shadow-sm [grid-template-rows:auto_auto_minmax(0,1fr)_auto] max-[620px]:[grid-template-rows:auto_minmax(0,1fr)] sm:p-3 [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:p-1.5 [@media(max-height:520px)]:[grid-template-rows:auto_minmax(0,1fr)]">
       <strong className="min-w-0 truncate text-center text-sm font-black sm:text-base [@media(max-height:520px)]:text-xs">
         {label}
       </strong>
       <button
-        className="min-h-8 rounded-lg border border-primary bg-primary font-mono text-2xl font-black text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20 max-[620px]:hidden [@media(max-height:520px)]:min-h-7"
+        className="min-h-8 rounded-lg border border-primary bg-primary font-mono text-2xl font-black text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20 max-[620px]:hidden [@media(max-height:520px)]:hidden [@media(max-height:520px)]:min-h-7"
         onClick={onUp}
         type="button"
       >
@@ -431,7 +436,7 @@ function ScoreSide({
         value={score}
       />
       <button
-        className="min-h-8 rounded-lg border border-border bg-background font-mono text-2xl font-black text-foreground transition hover:border-destructive/40 hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20 max-[620px]:hidden [@media(max-height:520px)]:min-h-7"
+        className="min-h-8 rounded-lg border border-border bg-background font-mono text-2xl font-black text-foreground transition hover:border-destructive/40 hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20 max-[620px]:hidden [@media(max-height:520px)]:hidden [@media(max-height:520px)]:min-h-7"
         onClick={onDown}
         type="button"
       >
