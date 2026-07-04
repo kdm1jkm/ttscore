@@ -104,7 +104,7 @@ export function RoomHeader({
   return (
     <Panel
       className={cn(
-        "grid items-end gap-6 border-l-4 border-l-primary bg-card p-5 grid-cols-[minmax(0,1fr)_auto] max-[860px]:grid-cols-1 max-[860px]:items-start max-[620px]:p-4",
+        "grid items-end gap-6 border-l-4 border-l-primary bg-card py-5 pr-4 pl-5 grid-cols-[minmax(0,1fr)_auto] max-[860px]:grid-cols-1 max-[860px]:items-start max-[620px]:py-4 max-[620px]:pr-3 max-[620px]:pl-4",
         className,
       )}
       {...props}
