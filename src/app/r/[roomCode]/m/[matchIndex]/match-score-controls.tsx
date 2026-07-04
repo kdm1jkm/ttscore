@@ -142,3 +142,20 @@ export function ScoreStepButton({
     </button>
   );
 }
+
+export function ScoreStepButtons({
+  label,
+  onMinus,
+  onPlus,
+}: {
+  label: string;
+  onMinus: () => void;
+  onPlus: () => void;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <ScoreStepButton label={label} sign="-" onClick={onMinus} />
+      <ScoreStepButton label={label} sign="+" onClick={onPlus} />
+    </div>
+  );
+}
