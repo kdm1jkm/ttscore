@@ -544,6 +544,7 @@ function RoundRobinMatrix({
   }
 
   const setTotals = memberSetTotals(snapshot);
+  const pointTotals = memberPointTotals(snapshot);
   const standingsByMemberId = new Map(
     snapshot.standings.map((standing, index) => [
       standing.memberId,
@@ -609,6 +610,7 @@ function RoundRobinMatrix({
       <RoundRobinAggregateSummary
         members={members}
         memberIndexById={memberIndexById}
+        pointTotals={pointTotals}
         setTotals={setTotals}
         standingsByMemberId={standingsByMemberId}
       />
@@ -619,11 +621,13 @@ function RoundRobinMatrix({
 function RoundRobinAggregateSummary({
   members,
   memberIndexById,
+  pointTotals,
   standingsByMemberId,
   setTotals,
 }: {
   members: RoomSnapshot["members"];
   memberIndexById: Map<string, number>;
+  pointTotals: Map<string, { won: number; lost: number }>;
   standingsByMemberId: Map<
     string,
     RoomSnapshot["standings"][number] & { rank: number }
@@ -637,15 +641,27 @@ function RoundRobinAggregateSummary({
           <tr>
             <th className="p-2 text-left font-black min-[621px]:p-3">선수</th>
             <th className="p-2 text-center font-black min-[621px]:p-3">순위</th>
-            <th className="p-2 text-center font-black min-[621px]:p-3">승패</th>
-            <th className="p-2 text-center font-black min-[621px]:p-3">세트</th>
-            <th className="p-2 text-center font-black min-[621px]:p-3">득실</th>
+            <th className="p-2 text-center font-black min-[621px]:p-3">승</th>
+            <th className="p-2 text-center font-black min-[621px]:p-3">패</th>
+            <th
+              className="p-2 text-center font-black min-[621px]:p-3"
+              title="세트 득실(승 세트 - 패 세트)"
+            >
+              세트
+            </th>
+            <th
+              className="p-2 text-center font-black min-[621px]:p-3"
+              title="점수 득실(득점 - 실점)"
+            >
+              득실
+            </th>
           </tr>
         </thead>
         <tbody>
           {members.map((member) => {
             const standing = standingsByMemberId.get(member.id);
             const totals = setTotals.get(member.id) ?? { won: 0, lost: 0 };
+            const points = pointTotals.get(member.id) ?? { won: 0, lost: 0 };
 
             return (
               <tr className="border-t border-border" key={member.id}>
@@ -661,15 +677,20 @@ function RoundRobinAggregateSummary({
                   {standing ? standing.rank : "-"}
                 </td>
                 <td className="p-2 text-center font-mono font-black min-[621px]:p-3">
-                  {standing ? `${standing.wins}-${standing.losses}` : "0-0"}
+                  {standing ? standing.wins : 0}
                 </td>
                 <td className="p-2 text-center font-mono font-black min-[621px]:p-3">
-                  {totals.won}:{totals.lost}
+                  {standing ? standing.losses : 0}
+                </td>
+                <td className="p-2 text-center font-mono font-black min-[621px]:p-3">
+                  {standing
+                    ? `${signedNumber(standing.setDiff)}(${totals.won} - ${totals.lost})`
+                    : `0(${totals.won} - ${totals.lost})`}
                 </td>
                 <td className="p-2 text-center font-mono font-black text-muted-foreground min-[621px]:p-3">
                   {standing
-                    ? `${signedNumber(standing.setDiff)}/${signedNumber(standing.pointDiff)}`
-                    : "0/0"}
+                    ? `${signedNumber(standing.pointDiff)}(${points.won} - ${points.lost})`
+                    : `0(${points.won} - ${points.lost})`}
                 </td>
               </tr>
             );
@@ -731,7 +752,6 @@ function RoundRobinCell({
       })
     : displaySets;
   const rowSets = countSetsForMember(match, rowMember.id, countedSets);
-  const columnSets = countSetsForMember(match, columnMember.id, countedSets);
   const rowCurrentScore =
     currentDraftSet && match.player_a_member_id === rowMember.id
       ? currentDraftSet.playerAScore
@@ -751,7 +771,7 @@ function RoundRobinCell({
       <div className="grid h-full content-between gap-2 max-[620px]:gap-1">
         <div className="flex items-start justify-between gap-2 max-[620px]:gap-1">
           <strong className="font-mono text-[28px] leading-none text-table max-[620px]:text-lg">
-            {displaySets.length > 0 || draft ? `${rowSets}:${columnSets}` : "-"}
+            {displaySets.length > 0 || draft ? rowSets : "-"}
           </strong>
           <span className="rounded-md bg-background/50 px-1.5 py-1 text-[10px] font-extrabold text-muted-foreground max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]">
             {draft ? `S${draft.activeSetIndex + 1}` : `R${match.round_index}`}
@@ -772,7 +792,7 @@ function RoundRobinCell({
           </span>
         ) : null}
         {displaySets.length > 0 ? (
-          <div className="flex flex-wrap gap-1 max-[620px]:hidden">
+          <div className="flex flex-wrap gap-1 max-[620px]:gap-0.5">
             {displaySets.map((set, index) => {
               const rowScore =
                 match.player_a_member_id === rowMember.id
@@ -788,10 +808,10 @@ function RoundRobinCell({
                 <span
                   className={
                     draft && index === draft.activeSetIndex
-                      ? "rounded-md bg-score px-1.5 py-1 font-mono text-[10px] font-black text-night"
+                      ? "rounded-md bg-score px-1.5 py-1 font-mono text-[10px] font-black text-night max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]"
                       : rowWon
-                        ? "rounded-md bg-table px-1.5 py-1 font-mono text-[10px] font-black text-primary-foreground"
-                        : "rounded-md bg-muted px-1.5 py-1 font-mono text-[10px] font-bold text-muted-foreground"
+                        ? "rounded-md bg-table px-1.5 py-1 font-mono text-[10px] font-black text-primary-foreground max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]"
+                        : "rounded-md bg-muted px-1.5 py-1 font-mono text-[10px] font-bold text-muted-foreground max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]"
                   }
                   key={`${match.id}-${index}`}
                 >
@@ -833,6 +853,36 @@ function memberSetTotals(snapshot: RoomSnapshot) {
         playerB.won += 1;
         playerA.lost += 1;
       }
+    }
+  }
+
+  return totals;
+}
+
+function memberPointTotals(snapshot: RoomSnapshot) {
+  const totals = new Map<string, { won: number; lost: number }>();
+
+  for (const member of snapshot.members) {
+    totals.set(member.id, { won: 0, lost: 0 });
+  }
+
+  for (const match of snapshot.matches) {
+    if (match.stage === "knockout" || !isFinalMatch(match.status)) {
+      continue;
+    }
+
+    const playerA = totals.get(match.player_a_member_id);
+    const playerB = totals.get(match.player_b_member_id);
+
+    if (!playerA || !playerB) {
+      continue;
+    }
+
+    for (const set of match.sets) {
+      playerA.won += set.playerAScore;
+      playerA.lost += set.playerBScore;
+      playerB.won += set.playerBScore;
+      playerB.lost += set.playerAScore;
     }
   }
 
