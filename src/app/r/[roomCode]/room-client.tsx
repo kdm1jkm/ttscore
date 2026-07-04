@@ -5,6 +5,7 @@ import {
   Check,
   Copy,
   Flag,
+  House,
   QrCode,
   Trash2,
   Trophy,
@@ -253,7 +254,19 @@ export function RoomClient({ initialSnapshot }: Props) {
     <Shell className="grid gap-4 py-6 pb-14">
       <RoomHeader>
         <div>
-          <Eyebrow>경기방</Eyebrow>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <Link
+              aria-label="메인 화면으로 이동"
+              className="inline-flex items-center gap-2 rounded-full border border-table/20 bg-background/70 px-3 py-1.5 font-mono text-xs font-black text-table shadow-[0_8px_18px_rgba(17,23,21,0.08)] transition hover:border-table/45 hover:bg-table/5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              href="/"
+            >
+              <span className="grid h-5 w-5 place-items-center rounded-full bg-table text-primary-foreground">
+                <House className="h-3.5 w-3.5" />
+              </span>
+              TTScore
+            </Link>
+            <Eyebrow>경기방</Eyebrow>
+          </div>
           <RoomTitle>{snapshot.room.name}</RoomTitle>
           <div className="mt-2 flex max-w-full flex-wrap items-center gap-2">
             <p className="m-0 min-w-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[13px] text-muted-foreground">

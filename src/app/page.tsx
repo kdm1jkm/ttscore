@@ -1,15 +1,9 @@
-import { Brand, Scoreboard, Shell } from "@/components/ttscore/app-chrome";
+import { Scoreboard, Shell } from "@/components/ttscore/app-chrome";
 import { NewRoomForm } from "./new-room-form";
 
 export default function Home() {
   return (
-    <Shell className="grid min-h-screen grid-rows-[auto_1fr] py-5 max-[620px]:min-h-0">
-      <nav
-        className="flex items-center border-b border-line-strong/15 pb-4"
-        aria-label="메인"
-      >
-        <Brand />
-      </nav>
+    <Shell className="grid min-h-screen py-5 max-[620px]:min-h-0">
       <section className="grid items-center gap-10 py-8 grid-cols-[minmax(0,0.85fr)_minmax(360px,1fr)] max-[860px]:grid-cols-1">
         <div className="grid max-w-[760px] gap-5">
           <h1 className="m-0 font-mono text-[clamp(52px,8vw,104px)] font-black leading-none tracking-normal text-night">
