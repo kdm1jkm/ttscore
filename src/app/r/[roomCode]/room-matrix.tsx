@@ -51,14 +51,14 @@ export function RoundRobinMatrix({
               <col className="w-[92px] min-[621px]:w-28" key={member.id} />
             ))}
           </colgroup>
-          <thead>
+          <thead className="bg-muted text-muted-foreground">
             <tr>
-              <th className="sticky left-0 z-20 bg-muted px-1.5 py-1.5 text-left text-xs font-extrabold text-muted-foreground max-[620px]:py-1 max-[620px]:text-[11px]">
+              <th className="sticky left-0 z-20 bg-muted px-1.5 py-1.5 text-left text-xs font-extrabold max-[620px]:py-1 max-[620px]:text-[11px] min-[621px]:py-2">
                 선수
               </th>
               {members.map((member) => (
                 <th
-                  className="bg-muted px-2 py-1.5 text-center text-xs font-extrabold text-muted-foreground max-[620px]:px-1.5 max-[620px]:py-1 max-[620px]:text-[11px]"
+                  className="px-2 py-1.5 text-center text-xs font-extrabold max-[620px]:px-1.5 max-[620px]:py-1 max-[620px]:text-[11px] min-[621px]:py-2"
                   key={member.id}
                 >
                   <span className="inline-flex max-w-full items-baseline justify-center gap-1 whitespace-nowrap">

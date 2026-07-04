@@ -45,17 +45,17 @@ export function MatchListSection({
             <table className="w-full table-auto border-separate border-spacing-0 border-y border-border bg-transparent text-sm">
               <thead className="bg-muted text-muted-foreground">
                 <tr>
-                  <th className="sticky left-0 z-20 whitespace-nowrap border-b border-border bg-muted px-2 py-2 text-left text-[13px] font-extrabold">
+                  <th className="sticky left-0 z-20 whitespace-nowrap bg-muted px-2 py-1.5 text-left text-[13px] font-extrabold min-[621px]:py-2">
                     매치
                   </th>
-                  <th className="whitespace-nowrap border-b border-border px-2 py-2 text-center text-[13px] font-extrabold">
+                  <th className="whitespace-nowrap px-2 py-1.5 text-center text-[13px] font-extrabold min-[621px]:py-2">
                     스코어
                   </th>
-                  <th className="whitespace-nowrap border-b border-border px-2 py-2 text-left text-[13px] font-extrabold">
+                  <th className="whitespace-nowrap px-2 py-1.5 text-left text-[13px] font-extrabold min-[621px]:py-2">
                     세부 스코어
                   </th>
                   {showInput ? (
-                    <th className="whitespace-nowrap border-b border-border px-2 py-2 text-right text-[13px] font-extrabold">
+                    <th className="whitespace-nowrap px-2 py-1.5 text-right text-[13px] font-extrabold min-[621px]:py-2">
                       입력
                     </th>
                   ) : null}
