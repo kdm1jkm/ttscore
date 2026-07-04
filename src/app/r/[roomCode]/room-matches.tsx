@@ -42,27 +42,26 @@ export function MatchListSection({
             <SectionHeading title="경기" meta={`${matches.length} matches`} />
           </div>
           <div className="max-w-full overflow-x-auto overscroll-x-contain [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] max-[620px]:touch-pan-x">
-            <table
-              className={`w-full border-separate border-spacing-0 text-sm max-[620px]:w-max ${
-                showInput ? "min-w-[46rem]" : "min-w-[40rem]"
-              }`}
-            >
+            <table className="w-max border-separate border-spacing-0 text-sm">
               <thead className="bg-muted text-muted-foreground">
                 <tr>
-                  <th className="border-b border-border px-4 py-2 text-left text-[13px] font-extrabold max-[620px]:px-3">
+                  <th className="sticky left-0 z-20 w-14 min-w-14 border-b border-border bg-muted px-2 py-1.5 text-left text-[13px] font-extrabold">
                     매치
                   </th>
-                  <th className="border-b border-border px-3 py-2 text-left text-[13px] font-extrabold">
+                  <th className="border-b border-border px-2 py-1.5 text-left text-[13px] font-extrabold">
+                    선수
+                  </th>
+                  <th className="border-b border-border px-2 py-1.5 text-left text-[13px] font-extrabold">
                     상태
                   </th>
-                  <th className="border-b border-border px-3 py-2 text-center text-[13px] font-extrabold">
+                  <th className="border-b border-border px-2 py-1.5 text-center text-[13px] font-extrabold">
                     스코어
                   </th>
-                  <th className="border-b border-border px-3 py-2 text-left text-[13px] font-extrabold">
+                  <th className="border-b border-border px-2 py-1.5 text-left text-[13px] font-extrabold">
                     세부 스코어
                   </th>
                   {showInput ? (
-                    <th className="border-b border-border px-4 py-2 text-right text-[13px] font-extrabold max-[620px]:px-3">
+                    <th className="border-b border-border px-2 py-1.5 text-right text-[13px] font-extrabold">
                       입력
                     </th>
                   ) : null}
@@ -85,49 +84,51 @@ export function MatchListSection({
                       }`}
                       key={match.id}
                     >
-                      <td className="border-b border-border px-4 py-2.5 max-[620px]:px-3">
-                        <div className="flex min-w-0 items-baseline gap-2">
-                          <span className="font-mono text-[13px] font-extrabold text-muted-foreground">
-                            M{matchIndex}
-                          </span>
-                          <span className="min-w-0 max-w-[22rem] truncate font-extrabold text-foreground">
-                            <MemberName
-                              index={memberIndexById.get(
-                                match.player_a_member_id,
-                              )}
-                              name={match.player_a_name}
-                            />
-                            <span className="mx-1.5 text-muted-foreground">
-                              vs
-                            </span>
-                            <MemberName
-                              index={memberIndexById.get(
-                                match.player_b_member_id,
-                              )}
-                              name={match.player_b_name}
-                            />
-                          </span>
-                        </div>
+                      <td
+                        className={`sticky left-0 z-10 border-b border-border px-2 py-1.5 ${
+                          isDone ? "bg-muted" : "bg-card"
+                        }`}
+                      >
+                        <span className="font-mono text-[13px] font-extrabold text-muted-foreground">
+                          M{matchIndex}
+                        </span>
                       </td>
-                      <td className="border-b border-border px-3 py-2.5 align-middle text-[13px] font-bold text-muted-foreground">
+                      <td className="border-b border-border px-2 py-1.5">
+                        <span className="flex min-w-0 max-w-[18rem] items-baseline gap-1.5 truncate font-extrabold text-foreground">
+                          <MemberName
+                            index={memberIndexById.get(
+                              match.player_a_member_id,
+                            )}
+                            name={match.player_a_name}
+                          />
+                          <span className="text-muted-foreground">vs</span>
+                          <MemberName
+                            index={memberIndexById.get(
+                              match.player_b_member_id,
+                            )}
+                            name={match.player_b_name}
+                          />
+                        </span>
+                      </td>
+                      <td className="border-b border-border px-2 py-1.5 align-middle text-[13px] font-bold text-muted-foreground">
                         {statusLabel(match.status)}
                       </td>
-                      <td className="border-b border-border px-3 py-2.5 text-center align-middle">
-                        <strong className="inline-flex min-w-12 justify-center rounded-md border border-border bg-background px-2 py-1 font-mono text-[13px] font-extrabold text-foreground">
+                      <td className="border-b border-border px-2 py-1.5 text-center align-middle">
+                        <strong className="inline-flex min-w-10 justify-center rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-[13px] font-extrabold text-foreground">
                           {setDisplay.setScore}
                         </strong>
                       </td>
-                      <td className="border-b border-border px-3 py-2.5 align-middle">
+                      <td className="border-b border-border px-2 py-1.5 align-middle">
                         <MatchSetMiniCards
                           activeSetIndex={setDisplay.activeSetIndex}
                           sets={setDisplay.sets}
                         />
                       </td>
                       {showInput ? (
-                        <td className="border-b border-border px-4 py-2.5 text-right align-middle max-[620px]:px-3">
+                        <td className="border-b border-border px-2 py-1.5 text-right align-middle">
                           <Button
                             asChild
-                            className="h-7 shrink-0 px-2 text-[13px]"
+                            className="h-6 shrink-0 px-1.5 text-[13px]"
                             size="sm"
                             variant={isDone ? "outline" : "default"}
                           >
