@@ -10,7 +10,6 @@ export async function createRoom(input: {
 }) {
   const code = createRoomCode();
   const roomId = base64UrlToUuidBytes(code);
-  const tableNumbers = ["1"];
   const now = nowIso();
   const roomName = input.name.trim() || defaultRoomName(new Date(now));
 
@@ -19,28 +18,15 @@ export async function createRoom(input: {
     getDb()
       .prepare(
         `INSERT INTO rooms (
-          id, code, name, max_players,
-          allow_guests, auto_approve, match_format, result_policy,
-          tournament_mode, phase, scoring_rule_json, group_count,
-          knockout_qualifiers_per_group, table_count, table_numbers_json,
-          status, is_completed, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'setup', ?, ?, ?, ?, ?, 'setup', 0, ?, ?)`,
+          id, code, name, match_format, scoring_rule_json, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         roomId,
         code,
         roomName,
-        null,
-        1,
-        1,
         input.matchFormat,
-        "latest",
-        "round_robin",
         JSON.stringify(input.scoringRule),
-        2,
-        2,
-        tableNumbers.length,
-        JSON.stringify(tableNumbers),
         now,
         now,
       );

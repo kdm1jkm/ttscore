@@ -27,22 +27,8 @@ export async function updateRoomSettings(
   getDb()
     .prepare(
       `UPDATE rooms
-       SET max_players = ?, allow_guests = ?, auto_approve = ?, match_format = ?,
-           result_policy = ?, tournament_mode = ?, scoring_rule_json = ?,
-           group_count = ?, knockout_qualifiers_per_group = ?, updated_at = ?
+       SET match_format = ?, scoring_rule_json = ?, updated_at = ?
       WHERE code = ?`,
     )
-    .run(
-      null,
-      1,
-      1,
-      matchFormat,
-      "latest",
-      "round_robin",
-      scoringRuleJson,
-      2,
-      2,
-      nowIso(),
-      room.code,
-    );
+    .run(matchFormat, scoringRuleJson, nowIso(), room.code);
 }
