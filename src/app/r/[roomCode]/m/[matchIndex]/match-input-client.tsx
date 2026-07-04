@@ -137,7 +137,7 @@ export function MatchInputClient({
             onScoreChange={(score) => setDisplaySide("left", score)}
           />
           <div className="grid min-w-3 place-items-center">
-            <span className="font-mono text-[clamp(24px,6vmin,56px)] font-black text-muted-foreground/45">
+            <span className="font-mono text-[clamp(22px,5vmin,44px)] font-black text-muted-foreground/45">
               :
             </span>
           </div>

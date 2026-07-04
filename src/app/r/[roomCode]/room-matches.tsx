@@ -57,10 +57,10 @@ export function MatchListSection({
                     }`}
                     key={match.id}
                   >
-                    <span className="font-mono text-xs font-black text-muted-foreground">
+                    <span className="font-mono text-[13px] font-extrabold text-muted-foreground">
                       M{matchIndex}
                     </span>
-                    <span className="min-w-0 max-w-[18rem] truncate font-black text-foreground">
+                    <span className="min-w-0 max-w-[18rem] truncate font-extrabold text-foreground">
                       <MemberName
                         index={memberIndexById.get(match.player_a_member_id)}
                         name={match.player_a_name}
@@ -71,10 +71,10 @@ export function MatchListSection({
                         name={match.player_b_name}
                       />
                     </span>
-                    <span className="shrink-0 text-xs font-extrabold text-muted-foreground">
+                    <span className="shrink-0 text-[13px] font-bold text-muted-foreground">
                       {statusLabel(match.status)}
                     </span>
-                    <strong className="rounded-md border border-border bg-background px-2 py-1 text-center font-mono text-sm font-black text-foreground">
+                    <strong className="rounded-md border border-border bg-background px-2 py-1 text-center font-mono text-[13px] font-extrabold text-foreground">
                       {setDisplay.setScore}
                     </strong>
                     <MatchSetMiniCards
@@ -83,7 +83,7 @@ export function MatchListSection({
                     />
                     <Button
                       asChild
-                      className="h-7 shrink-0 px-2 text-xs"
+                      className="h-7 shrink-0 px-2 text-[13px]"
                       size="sm"
                       variant={isDone ? "outline" : "default"}
                     >
@@ -103,7 +103,7 @@ export function MatchListSection({
 function MemberName({ index, name }: { index?: number; name: string }) {
   return (
     <span className="inline-flex min-w-0 max-w-[8rem] items-baseline gap-1 whitespace-nowrap align-bottom">
-      <span className="font-mono text-[10px] text-primary">
+      <span className="font-mono text-[11px] text-primary">
         #{index ?? "?"}
       </span>
       <span className="truncate">{name}</span>
@@ -184,7 +184,7 @@ function MatchSetMiniCards({
 
         return (
           <span
-            className={`rounded-md px-1.5 py-1 font-mono text-[10px] font-black ${
+            className={`rounded-md px-1.5 py-1 font-mono text-[11px] font-extrabold ${
               set.index === activeSetIndex
                 ? "bg-primary text-primary-foreground"
                 : hasScore && playerAScore > playerBScore

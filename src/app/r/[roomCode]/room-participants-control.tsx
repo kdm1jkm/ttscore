@@ -29,12 +29,12 @@ export function RoomParticipantsControl({
         <div className="grid gap-1">
           <Eyebrow>참가자</Eyebrow>
           {!canManageParticipants ? (
-            <span className="text-xs font-bold text-muted-foreground">
+            <span className="text-[13px] font-bold text-muted-foreground">
               대진 생성 후에는 참가자를 추가하거나 삭제할 수 없습니다.
             </span>
           ) : null}
         </div>
-        <span className="font-mono text-xs font-black text-muted-foreground">
+        <span className="font-mono text-[13px] font-extrabold text-muted-foreground">
           {snapshot.members.length}명
         </span>
       </div>
@@ -55,7 +55,7 @@ export function RoomParticipantsControl({
         >
           <div className="min-w-0">
             <strong className="inline-flex max-w-full items-baseline gap-1.5 whitespace-nowrap">
-              <span className="font-mono text-[10px] text-primary">
+              <span className="font-mono text-[11px] text-primary">
                 #{index + 1}
               </span>
               <span className="truncate">{member.displayName}</span>

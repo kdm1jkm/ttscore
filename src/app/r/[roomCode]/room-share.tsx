@@ -104,7 +104,9 @@ export function RoomShare({
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <Eyebrow>참가 QR</Eyebrow>
-                <h2 className="m-0 truncate text-lg font-black">{roomName}</h2>
+                <h2 className="m-0 truncate text-lg font-extrabold">
+                  {roomName}
+                </h2>
               </div>
               <Button
                 onClick={() => setQrOpen(false)}

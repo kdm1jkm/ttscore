@@ -36,10 +36,10 @@ export function StatusOnlyView({
       <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)]">
         <header className="grid min-h-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-foreground shadow-sm">
           <div className="min-w-0">
-            <p className="m-0 font-mono text-[10px] font-black uppercase text-primary">
+            <p className="m-0 font-mono text-[11px] font-extrabold uppercase text-primary">
               현황 화면
             </p>
-            <h1 className="m-0 truncate text-base font-black leading-tight text-foreground sm:text-xl">
+            <h1 className="m-0 truncate text-[17px] font-extrabold leading-tight text-foreground sm:text-[22px]">
               {snapshot.room.name}
             </h1>
           </div>

@@ -39,7 +39,7 @@ export function RoundRobinAggregateSummary({
   return (
     <div className="mt-3 overflow-hidden rounded-lg border border-border bg-card shadow-sm">
       <div className="flex items-center justify-between gap-2 border-b border-border bg-muted px-2 py-2 text-foreground min-[621px]:px-3">
-        <strong className="text-xs font-black text-muted-foreground">
+        <strong className="text-[13px] font-extrabold text-muted-foreground">
           집계
         </strong>
         <fieldset className="m-0 flex rounded-lg border border-border bg-card p-0.5">
@@ -56,25 +56,29 @@ export function RoundRobinAggregateSummary({
           />
         </fieldset>
       </div>
-      <table className="w-full border-separate border-spacing-0 text-xs min-[621px]:text-sm">
+      <table className="w-full border-separate border-spacing-0 text-[13px] min-[621px]:text-sm">
         <thead className="bg-muted text-muted-foreground">
           <tr>
-            <th className="p-2 text-left font-black min-[621px]:p-3">선수</th>
-            <th className="p-2 text-center font-black min-[621px]:p-3">순위</th>
+            <th className="p-2 text-left font-extrabold min-[621px]:p-3">
+              선수
+            </th>
+            <th className="p-2 text-center font-extrabold min-[621px]:p-3">
+              순위
+            </th>
             <th
-              className="p-2 text-center font-black min-[621px]:p-3"
+              className="p-2 text-center font-extrabold min-[621px]:p-3"
               title="승패 득실(승 - 패)"
             >
               승패
             </th>
             <th
-              className="p-2 text-center font-black min-[621px]:p-3"
+              className="p-2 text-center font-extrabold min-[621px]:p-3"
               title="세트 득실(승 세트 - 패 세트)"
             >
               세트
             </th>
             <th
-              className="p-2 text-center font-black min-[621px]:p-3"
+              className="p-2 text-center font-extrabold min-[621px]:p-3"
               title="점수 득실(득점 - 실점)"
             >
               득실
@@ -91,15 +95,15 @@ export function RoundRobinAggregateSummary({
 
             return (
               <tr className="border-t border-border bg-card" key={member.id}>
-                <td className="min-w-0 p-2 font-black min-[621px]:p-3">
+                <td className="min-w-0 p-2 font-extrabold min-[621px]:p-3">
                   <span className="inline-flex max-w-28 items-baseline gap-1 whitespace-nowrap min-[621px]:max-w-none">
-                    <span className="font-mono text-[10px] text-primary">
+                    <span className="font-mono text-[11px] text-primary">
                       #{memberIndexById.get(member.id)}
                     </span>
                     <span className="truncate">{member.displayName}</span>
                   </span>
                 </td>
-                <td className="p-2 text-center font-mono font-black text-foreground min-[621px]:p-3">
+                <td className="p-2 text-center font-mono font-extrabold text-foreground min-[621px]:p-3">
                   {standing ? standing.rank : "-"}
                 </td>
                 <td className="p-1.5 text-center min-[621px]:p-3">
@@ -140,7 +144,7 @@ function SortOption({
 }) {
   return (
     <label
-      className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-black transition ${
+      className={`cursor-pointer rounded-md px-2.5 py-1 text-[13px] font-extrabold transition ${
         checked
           ? "bg-primary text-primary-foreground"
           : "text-muted-foreground hover:bg-accent hover:text-primary"
@@ -165,10 +169,10 @@ function signedNumber(value: number) {
 function AggregateValue({ detail, value }: { detail: string; value: number }) {
   return (
     <span className="inline-grid justify-items-center gap-0.5 whitespace-nowrap font-mono leading-none">
-      <strong className="text-sm font-black text-foreground min-[621px]:text-base">
+      <strong className="text-sm font-extrabold text-foreground min-[621px]:text-base">
         {signedNumber(value)}
       </strong>
-      <span className="text-[10px] font-extrabold text-muted-foreground/70 min-[621px]:text-xs">
+      <span className="text-[11px] font-bold text-muted-foreground/70 min-[621px]:text-xs">
         {detail}
       </span>
     </span>

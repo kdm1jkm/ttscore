@@ -27,11 +27,11 @@ export function MatchInputHeader({
   return (
     <header className="grid min-h-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-foreground shadow-sm [@media(max-height:520px)]:py-1.5">
       <div className="min-w-0">
-        <p className="m-0 font-mono text-[10px] font-black uppercase text-primary">
+        <p className="m-0 font-mono text-[11px] font-extrabold uppercase text-primary">
           {isFinal ? "정정" : "경기 입력"} · {matchFormat} · {activeSetNumber}/
           {setCount}
         </p>
-        <h1 className="m-0 truncate text-base font-black leading-tight text-foreground sm:text-xl [@media(max-height:520px)]:text-sm">
+        <h1 className="m-0 truncate text-[17px] font-extrabold leading-tight text-foreground sm:text-[22px] [@media(max-height:520px)]:text-sm">
           {title}
         </h1>
       </div>
@@ -99,7 +99,7 @@ export function MatchInputFooter({
       </div>
 
       <p
-        className={`m-0 min-h-4 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-bold text-muted-foreground [@media(max-height:520px)]:hidden ${
+        className={`m-0 min-h-4 overflow-hidden text-ellipsis whitespace-nowrap text-[13px] font-bold text-muted-foreground [@media(max-height:520px)]:hidden ${
           guidance ? "" : "invisible"
         }`}
       >
@@ -177,10 +177,10 @@ export function MatchSetStrip({
             key={set.index}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[10px] font-black uppercase opacity-75">
+              <span className="font-mono text-[11px] font-extrabold uppercase opacity-75">
                 S{set.index + 1}
               </span>
-              <strong className="font-mono text-sm font-black leading-none sm:text-base [@media(max-height:520px)]:text-xs">
+              <strong className="font-mono text-[15px] font-extrabold leading-none sm:text-base [@media(max-height:520px)]:text-xs">
                 {hasScore ? `${set.leftScore}:${set.rightScore}` : "-:-"}
               </strong>
             </div>

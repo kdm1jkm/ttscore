@@ -19,7 +19,7 @@ export function Eyebrow({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
       className={cn(
-        "m-0 font-mono text-[11px] font-black uppercase tracking-normal text-primary",
+        "m-0 font-mono text-xs font-extrabold uppercase tracking-normal text-primary",
         className,
       )}
       {...props}
@@ -31,7 +31,7 @@ export function RoomTitle({ className, ...props }: React.ComponentProps<"h1">) {
   return (
     <h1
       className={cn(
-        "m-0 max-w-[820px] text-[clamp(30px,4.8vw,64px)] font-black leading-[0.96] tracking-normal text-foreground [word-break:keep-all]",
+        "m-0 max-w-[820px] text-[clamp(28px,4.4vw,56px)] font-black leading-[1.02] tracking-normal text-foreground [word-break:keep-all]",
         className,
       )}
       {...props}
@@ -75,9 +75,11 @@ export function SectionHeading({
 }) {
   return (
     <div className="mb-3.5 flex items-center justify-between gap-3 border-b border-border/70 pb-2.5">
-      <h2 className="m-0 text-base font-black text-foreground">{title}</h2>
+      <h2 className="m-0 text-[17px] font-extrabold text-foreground">
+        {title}
+      </h2>
       {meta ? (
-        <span className="font-mono text-[11px] font-black uppercase text-muted-foreground">
+        <span className="font-mono text-xs font-extrabold uppercase text-muted-foreground">
           {meta}
         </span>
       ) : null}
@@ -118,11 +120,11 @@ export function Scoreboard() {
       className="grid min-h-52 items-stretch rounded-lg border border-border bg-card text-foreground shadow-[0_16px_36px_rgba(15,23,42,0.08)] grid-cols-[1fr_1px_1fr] max-[860px]:w-[min(100%,380px)] max-[620px]:min-h-20 max-[620px]:w-full max-[620px]:shadow-[0_8px_18px_rgba(15,23,42,0.05)]"
       aria-hidden="true"
     >
-      <span className="grid place-items-center font-mono text-[clamp(60px,9vw,104px)] font-black leading-none text-primary max-[620px]:text-[40px]">
+      <span className="grid place-items-center font-mono text-[clamp(48px,8vw,84px)] font-black leading-none text-primary max-[620px]:text-[34px]">
         11
       </span>
       <i className="bg-border" />
-      <span className="grid place-items-center font-mono text-[clamp(60px,9vw,104px)] font-black leading-none text-foreground max-[620px]:text-[40px]">
+      <span className="grid place-items-center font-mono text-[clamp(48px,8vw,84px)] font-black leading-none text-foreground max-[620px]:text-[34px]">
         07
       </span>
     </div>

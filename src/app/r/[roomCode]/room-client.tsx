@@ -64,7 +64,7 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 aria-label="메인 화면으로 이동"
-                className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 font-mono text-xs font-black text-primary shadow-sm transition hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20"
+                className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 font-mono text-[13px] font-extrabold text-primary shadow-sm transition hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20"
                 href="/"
               >
                 <span className="grid h-5 w-5 place-items-center rounded-md bg-primary text-primary-foreground">
@@ -104,7 +104,7 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
               <PanelBody>
                 <div className="mb-3.5 flex items-center justify-between gap-3 border-b border-border/70 pb-2.5">
                   <div className="min-w-0">
-                    <h2 className="m-0 text-base font-black text-foreground">
+                    <h2 className="m-0 text-[17px] font-extrabold text-foreground">
                       현황
                     </h2>
                   </div>

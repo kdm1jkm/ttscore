@@ -14,7 +14,7 @@ import { RoomParticipantsControl } from "./room-participants-control";
 import { RunControls } from "./room-run-controls";
 
 const optionBase =
-  "rounded-md border px-3 py-2 text-center text-sm font-black transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-45";
+  "rounded-md border px-3 py-2 text-center text-[13px] font-extrabold transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-45";
 const optionIdle =
   "border-border bg-card text-foreground hover:border-primary/40 hover:bg-accent";
 const optionActive =
@@ -168,7 +168,7 @@ function RoundRobinSchedulePicker({
     <div className="grid gap-3 border-t border-border/70 pt-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Eyebrow>경기 순서</Eyebrow>
-        <span className="font-mono text-xs font-black text-muted-foreground">
+        <span className="font-mono text-[13px] font-extrabold text-muted-foreground">
           번호 기준
         </span>
       </div>
@@ -183,8 +183,10 @@ function RoundRobinSchedulePicker({
             onClick={() => onSelect(option.index)}
             type="button"
           >
-            <strong className="font-mono text-xs">#{option.index + 1}</strong>
-            <span className="overflow-hidden text-ellipsis whitespace-nowrap font-mono text-xs font-black">
+            <strong className="font-mono text-[13px]">
+              #{option.index + 1}
+            </strong>
+            <span className="overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[13px] font-extrabold">
               {scheduleOptionText(option.matches)}
             </span>
           </button>

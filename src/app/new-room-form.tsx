@@ -21,7 +21,7 @@ export function NewRoomForm() {
         <form action={action} className="grid gap-5 max-[620px]:gap-3.5">
           <div className="grid gap-1 border-b border-border/70 pb-4 max-[620px]:pb-3">
             <Eyebrow>새 경기방</Eyebrow>
-            <h2 className="m-0 text-[clamp(24px,3.2vw,38px)] font-black leading-none text-foreground max-[620px]:text-[22px]">
+            <h2 className="m-0 text-[clamp(22px,3vw,32px)] font-black leading-tight text-foreground max-[620px]:text-xl">
               탁구 경기방 만들기
             </h2>
           </div>

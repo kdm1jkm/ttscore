@@ -56,7 +56,7 @@ export function RoundRobinCell({
       <div className="grid h-full content-between gap-2 max-[620px]:gap-1">
         <div className="flex items-start justify-between gap-2 max-[620px]:gap-1">
           <strong
-            className={`font-mono text-[30px] leading-none max-[620px]:text-xl ${matrixCellScoreClass(
+            className={`font-mono text-2xl leading-none max-[620px]:text-lg ${matrixCellScoreClass(
               display.state,
             )}`}
           >
@@ -64,7 +64,7 @@ export function RoundRobinCell({
               ? `${display.rowSets}:${display.columnSets}`
               : "-"}
           </strong>
-          <span className="grid justify-items-end gap-0.5 text-right font-mono text-[10px] font-extrabold leading-none text-muted-foreground max-[620px]:text-[8px]">
+          <span className="grid justify-items-end gap-0.5 text-right font-mono text-[11px] font-extrabold leading-none text-muted-foreground max-[620px]:text-[9px]">
             <span className="text-muted-foreground/70">
               {display.draft
                 ? `S${display.draft.activeSetIndex + 1}`
@@ -73,7 +73,7 @@ export function RoundRobinCell({
           </span>
         </div>
         {display.draft ? (
-          <span className="font-mono text-[10px] font-black leading-tight text-muted-foreground max-[620px]:text-[8px]">
+          <span className="font-mono text-[11px] font-extrabold leading-tight text-muted-foreground max-[620px]:text-[9px]">
             {display.currentDraftSet
               ? `현재 세트: ${display.rowCurrentScore}:${display.columnCurrentScore}`
               : ""}
@@ -94,7 +94,7 @@ export function RoundRobinCell({
             {canEnterMatch ? (
               <Button
                 asChild
-                className="h-6 shrink-0 px-1.5 text-[10px] font-black max-[620px]:h-5 max-[620px]:px-1.5 max-[620px]:text-[8px]"
+                className="h-6 shrink-0 px-1.5 text-[11px] font-extrabold max-[620px]:h-5 max-[620px]:px-1.5 max-[620px]:text-[9px]"
                 size="sm"
                 variant="outline"
               >
@@ -113,7 +113,7 @@ export function RoundRobinCell({
 
 function DiagonalMatrixCell() {
   return (
-    <td className="h-[104px] w-36 min-w-36 bg-muted p-2 text-center font-mono text-lg font-black text-muted-foreground/45 max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1 max-[620px]:text-xs">
+    <td className="h-[104px] w-36 min-w-36 bg-muted p-2 text-center font-mono text-base font-black text-muted-foreground/45 max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1 max-[620px]:text-xs">
       X
     </td>
   );
@@ -130,7 +130,7 @@ function EmptyMatrixCell() {
           aria-hidden="true"
           className={matrixCellMarkerClass("not-played")}
         />
-        <span className="font-mono text-lg font-black text-muted-foreground/45 max-[620px]:text-xs">
+        <span className="font-mono text-base font-black text-muted-foreground/45 max-[620px]:text-xs">
           -
         </span>
       </div>
