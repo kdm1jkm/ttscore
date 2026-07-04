@@ -4,6 +4,7 @@ import {
   PanelBody,
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
+import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
 import { completedSetPrefix, countSets } from "@/server/tournament";
 import { isFinalMatch, matchOrderIndex } from "./room-match-utils";
@@ -56,11 +57,17 @@ export function MatchListSection({
                   <th className="whitespace-nowrap border-b border-border px-2 py-2 text-left text-[13px] font-extrabold">
                     세부 스코어
                   </th>
+                  {showInput ? (
+                    <th className="whitespace-nowrap border-b border-border px-2 py-2 text-right text-[13px] font-extrabold">
+                      입력
+                    </th>
+                  ) : null}
                 </tr>
               </thead>
               <tbody>
                 {matches.map((match) => {
                   const matchIndex = matchOrderIndex(snapshot, match);
+                  const isDone = isFinalMatch(match.status);
                   const setDisplay = matchSetDisplay(
                     match,
                     matchDrafts,
@@ -79,18 +86,9 @@ export function MatchListSection({
                           match.status,
                         )}`}
                       >
-                        {showInput ? (
-                          <Link
-                            className="inline-flex h-7 min-w-9 items-center justify-center rounded-md border border-border bg-background px-1.5 font-mono text-[13px] font-extrabold text-foreground transition hover:border-primary/45 hover:text-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25"
-                            href={`/r/${roomCode}/m/${matchIndex}`}
-                          >
-                            M{matchIndex}
-                          </Link>
-                        ) : (
-                          <span className="font-mono text-[13px] font-extrabold text-muted-foreground">
-                            M{matchIndex}
-                          </span>
-                        )}
+                        <span className="font-mono text-[13px] font-extrabold text-muted-foreground">
+                          M{matchIndex}
+                        </span>
                       </td>
                       <td className="border-b border-border px-2 py-2">
                         <span className="flex min-w-0 items-baseline gap-1.5 truncate font-extrabold text-foreground">
@@ -121,6 +119,20 @@ export function MatchListSection({
                       <td className="whitespace-nowrap border-b border-border px-2 py-2 align-middle">
                         <MatchSetMiniCards sets={setDisplay.sets} />
                       </td>
+                      {showInput ? (
+                        <td className="border-b border-border px-2 py-2 text-right align-middle">
+                          <Button
+                            asChild
+                            className="h-6 shrink-0 px-1.5 text-[13px]"
+                            size="sm"
+                            variant={isDone ? "outline" : "default"}
+                          >
+                            <Link href={`/r/${roomCode}/m/${matchIndex}`}>
+                              입력
+                            </Link>
+                          </Button>
+                        </td>
+                      ) : null}
                     </tr>
                   );
                 })}
