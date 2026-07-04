@@ -145,6 +145,32 @@ function insertScheduledMatch(
     );
 }
 
+function standingInputFromMatch(
+  match: Pick<
+    MatchRow,
+    "player_a_member_id" | "player_b_member_id" | "winner_member_id"
+  >,
+  sets: SetScore[],
+) {
+  return {
+    playerAId: match.player_a_member_id,
+    playerBId: match.player_b_member_id,
+    winnerId: match.winner_member_id,
+    sets,
+  };
+}
+
+function standingInputsFromMatches<
+  TMatch extends Pick<
+    MatchRow,
+    "player_a_member_id" | "player_b_member_id" | "winner_member_id" | "status"
+  > & { sets: SetScore[] },
+>(matches: TMatch[]) {
+  return matches
+    .filter((match) => isFinalMatchStatus(match.status))
+    .map((match) => standingInputFromMatch(match, match.sets));
+}
+
 export function getRoomByCode(roomCode: string) {
   return getOne<RoomRow>("SELECT * FROM rooms WHERE code = ?", roomCode);
 }
@@ -603,12 +629,9 @@ export async function createKnockoutBracket(room: RoomRow) {
       groupLabel,
       standings: calculateStandings(
         groupMembers,
-        groupMatches.map((match) => ({
-          playerAId: match.player_a_member_id,
-          playerBId: match.player_b_member_id,
-          winnerId: match.winner_member_id,
-          sets: getMatchSets(match.id),
-        })),
+        groupMatches.map((match) =>
+          standingInputFromMatch(match, getMatchSets(match.id)),
+        ),
       ),
     };
   });
@@ -1211,14 +1234,7 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
   const memberIds = members.map((candidate) => candidate.id);
   const standings = calculateStandings(
     memberIds,
-    matches
-      .filter((match) => isFinalMatchStatus(match.status))
-      .map((match) => ({
-        playerAId: match.player_a_member_id,
-        playerBId: match.player_b_member_id,
-        winnerId: match.winner_member_id,
-        sets: match.sets,
-      })),
+    standingInputsFromMatches(matches),
   );
   const groupLabels = [
     ...new Set(
@@ -1243,14 +1259,7 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
       })),
       standings: calculateStandings(
         groupMembers.map((candidate) => candidate.id),
-        groupMatches
-          .filter((match) => isFinalMatchStatus(match.status))
-          .map((match) => ({
-            playerAId: match.player_a_member_id,
-            playerBId: match.player_b_member_id,
-            winnerId: match.winner_member_id,
-            sets: match.sets,
-          })),
+        standingInputsFromMatches(groupMatches),
       ),
     };
   });
