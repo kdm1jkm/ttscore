@@ -84,6 +84,12 @@ type MatchDraft = {
   updatedAt: number;
 };
 
+type MatrixCellState =
+  | "not-played"
+  | "in-progress"
+  | "completed-win"
+  | "completed-loss";
+
 function matchDraftsFromSnapshot(snapshot: RoomSnapshot) {
   return Object.fromEntries(
     snapshot.matches
@@ -723,8 +729,19 @@ function RoundRobinCell({
 
   if (!match) {
     return (
-      <td className="h-[104px] w-36 min-w-36 bg-card p-2 text-center font-mono text-sm font-black text-muted-foreground/55 ring-1 ring-border max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1 max-[620px]:text-[10px]">
-        미실시
+      <td
+        aria-label="미실시"
+        className="h-[104px] w-36 min-w-36 bg-card p-2 text-center ring-1 ring-border max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1"
+      >
+        <div className="grid h-full place-items-center gap-1">
+          <span
+            aria-hidden="true"
+            className={matrixCellMarkerClass("not-played")}
+          />
+          <span className="font-mono text-lg font-black text-muted-foreground/45 max-[620px]:text-xs">
+            -
+          </span>
+        </div>
       </td>
     );
   }
@@ -747,7 +764,7 @@ function RoundRobinCell({
     : displaySets;
   const rowSets = countSetsForMember(match, rowMember.id, countedSets);
   const columnSets = countSetsForMember(match, columnMember.id, countedSets);
-  const cellState = completed
+  const cellState: MatrixCellState = completed
     ? rowSets > columnSets
       ? "completed-win"
       : "completed-loss"
@@ -765,17 +782,25 @@ function RoundRobinCell({
 
   return (
     <td
+      aria-label={matrixCellStatusLabel(cellState)}
       className={`h-[104px] w-36 min-w-36 p-2 align-top max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1 ${matchToneClass(
         cellState,
       )}`}
     >
       <div className="grid h-full content-between gap-2 max-[620px]:gap-1">
         <div className="flex items-start justify-between gap-2 max-[620px]:gap-1">
-          <strong className="font-mono text-[30px] leading-none text-foreground max-[620px]:text-xl">
+          <strong
+            className={`font-mono text-[30px] leading-none max-[620px]:text-xl ${matrixCellScoreClass(
+              cellState,
+            )}`}
+          >
             {displaySets.length > 0 || draft ? rowSets : "-"}
           </strong>
           <span className="grid justify-items-end gap-0.5 text-right font-mono text-[10px] font-extrabold leading-none text-muted-foreground max-[620px]:text-[8px]">
-            <span>{matrixCellStatusLabel(cellState)}</span>
+            <span
+              aria-hidden="true"
+              className={matrixCellMarkerClass(cellState)}
+            />
             <span className="text-muted-foreground/70">
               {draft ? `S${draft.activeSetIndex + 1}` : `R${match.round_index}`}
             </span>
@@ -1012,9 +1037,7 @@ function isCompletedSet(
   return normalWin || deuceWin;
 }
 
-function matrixCellStatusLabel(
-  state: "not-played" | "in-progress" | "completed-win" | "completed-loss",
-) {
+function matrixCellStatusLabel(state: MatrixCellState) {
   if (state === "in-progress") {
     return "실시 중";
   }
@@ -1030,9 +1053,39 @@ function matrixCellStatusLabel(
   return "미실시";
 }
 
-function matchToneClass(
-  state: "not-played" | "in-progress" | "completed-win" | "completed-loss",
-) {
+function matrixCellMarkerClass(state: MatrixCellState) {
+  if (state === "in-progress") {
+    return "h-2 w-2 rounded-full bg-score ring-4 ring-score/20";
+  }
+
+  if (state === "completed-win") {
+    return "h-2 w-2 rounded-full bg-primary";
+  }
+
+  if (state === "completed-loss") {
+    return "h-2 w-2 rounded-full bg-ui-danger";
+  }
+
+  return "h-2 w-2 rounded-full border border-muted-foreground/45 bg-transparent";
+}
+
+function matrixCellScoreClass(state: MatrixCellState) {
+  if (state === "completed-win") {
+    return "text-primary";
+  }
+
+  if (state === "completed-loss") {
+    return "text-muted-foreground";
+  }
+
+  if (state === "in-progress") {
+    return "text-foreground";
+  }
+
+  return "text-muted-foreground/55";
+}
+
+function matchToneClass(state: MatrixCellState) {
   if (state === "in-progress") {
     return "bg-score/15 text-foreground ring-1 ring-score/35";
   }
