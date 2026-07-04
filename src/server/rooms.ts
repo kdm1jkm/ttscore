@@ -91,6 +91,14 @@ export type SubmissionRow = {
   submitter_name: string;
 };
 
+export type MatchDraftSnapshot = {
+  roomCode: string;
+  matchId: string;
+  activeSetIndex: number;
+  sets: SetScore[];
+  updatedAt: number;
+};
+
 export type RoomSnapshot = {
   room: {
     code: string;
@@ -125,6 +133,7 @@ export type RoomSnapshot = {
     MatchRow & {
       sets: SetScore[];
       submissions: SubmissionRow[];
+      draft: MatchDraftSnapshot | null;
     }
   >;
   standings: ReturnType<typeof calculateStandings>;
@@ -148,6 +157,7 @@ export type RoomSnapshot = {
       MatchRow & {
         sets: SetScore[];
         submissions: SubmissionRow[];
+        draft: MatchDraftSnapshot | null;
       }
     >;
   };
@@ -913,6 +923,39 @@ export function parseSetScores(value: string) {
     );
 }
 
+function sanitizeDraftSets(sets: SetScore[], scoringRule: ScoringRule) {
+  return sets
+    .slice(0, scoringRule.bestOfSets)
+    .map((set) => ({
+      playerAScore: clampDraftScore(set.playerAScore),
+      playerBScore: clampDraftScore(set.playerBScore),
+    }))
+    .filter(
+      (set) =>
+        Number.isFinite(set.playerAScore) && Number.isFinite(set.playerBScore),
+    );
+}
+
+function clampDraftScore(value: unknown) {
+  const numberValue = Number.parseInt(String(value ?? 0), 10);
+
+  if (!Number.isFinite(numberValue)) {
+    return 0;
+  }
+
+  return Math.min(99, Math.max(0, numberValue));
+}
+
+function clampDraftIndex(value: unknown, setCount: number) {
+  const numberValue = Number.parseInt(String(value ?? 0), 10);
+
+  if (!Number.isFinite(numberValue)) {
+    return 0;
+  }
+
+  return Math.min(Math.max(0, setCount - 1), Math.max(0, numberValue));
+}
+
 function setsEqual(left: SetScore[], right: SetScore[]) {
   return JSON.stringify(left) === JSON.stringify(right);
 }
@@ -944,6 +987,10 @@ function replaceConfirmedSets(matchId: string, sets: SetScore[]) {
   });
 }
 
+function deleteMatchDraft(matchId: string) {
+  getDb().prepare("DELETE FROM match_drafts WHERE match_id = ?").run(matchId);
+}
+
 function confirmSubmission(
   room: RoomRow,
   submission: SubmissionRow,
@@ -960,6 +1007,7 @@ function confirmSubmission(
       )
       .run(submission.id, match.id);
     replaceConfirmedSets(match.id, sets);
+    deleteMatchDraft(match.id);
     getDb()
       .prepare(
         `UPDATE matches
@@ -1183,6 +1231,95 @@ export async function submitResult(
   }
 }
 
+export async function saveMatchDraft(
+  room: RoomRow,
+  input: {
+    matchId: string;
+    activeSetIndex: number;
+    sets: SetScore[];
+  },
+) {
+  const { member } = await getViewerMember(room);
+  assertRoomIsOpen(room);
+
+  if (!member || member.status !== "approved") {
+    throw new Error("승인된 참가자만 진행 점수를 입력할 수 있습니다.");
+  }
+
+  const match = getMatch(room, input.matchId);
+
+  if (!match) {
+    throw new Error("경기를 찾을 수 없습니다.");
+  }
+
+  if (isFinalMatchStatus(match.status)) {
+    return null;
+  }
+
+  const isPlayer =
+    member.id === match.player_a_member_id ||
+    member.id === match.player_b_member_id;
+  const isOwner = member.role === "owner";
+
+  if (!isPlayer && !isOwner) {
+    throw new Error(
+      "해당 경기 참가자 또는 관리자만 진행 점수를 입력할 수 있습니다.",
+    );
+  }
+
+  const scoringRule = parseScoringRule(room);
+  const sets = sanitizeDraftSets(input.sets, scoringRule);
+
+  if (sets.length === 0) {
+    throw new Error("진행 점수를 찾을 수 없습니다.");
+  }
+
+  const activeSetIndex = clampDraftIndex(input.activeSetIndex, sets.length);
+  const updatedAt = nowIso();
+
+  getDb().exec("BEGIN");
+  try {
+    getDb()
+      .prepare(
+        `INSERT INTO match_drafts (
+          match_id, active_set_index, sets_json, updated_by_member_id, updated_at
+        ) VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(match_id) DO UPDATE SET
+          active_set_index = excluded.active_set_index,
+          sets_json = excluded.sets_json,
+          updated_by_member_id = excluded.updated_by_member_id,
+          updated_at = excluded.updated_at`,
+      )
+      .run(
+        match.id,
+        activeSetIndex,
+        JSON.stringify(sets),
+        member.id,
+        updatedAt,
+      );
+    getDb()
+      .prepare(
+        `UPDATE matches
+         SET status = CASE WHEN status = 'scheduled' THEN 'in_progress' ELSE status END,
+             updated_at = ?
+         WHERE id = ?`,
+      )
+      .run(updatedAt, match.id);
+    getDb().exec("COMMIT");
+  } catch (error) {
+    getDb().exec("ROLLBACK");
+    throw error;
+  }
+
+  return {
+    roomCode: room.code,
+    matchId: match.id,
+    activeSetIndex,
+    sets,
+    updatedAt: Date.parse(updatedAt),
+  } satisfies MatchDraftSnapshot;
+}
+
 export async function confirmResult(room: RoomRow, submissionId: string) {
   const { member } = await getViewerMember(room);
   assertRoomIsOpen(room);
@@ -1257,6 +1394,7 @@ export async function correctResult(
   getDb().exec("BEGIN");
   try {
     replaceConfirmedSets(match.id, input.sets);
+    deleteMatchDraft(match.id);
     getDb()
       .prepare(
         `UPDATE matches
@@ -1338,6 +1476,41 @@ function getMatchSets(matchId: string) {
   }));
 }
 
+function getMatchDraft(roomCode: string, matchId: string) {
+  const draft = getOne<{
+    active_set_index: number;
+    sets_json: string;
+    updated_at: string;
+  }>(
+    `SELECT active_set_index, sets_json, updated_at
+     FROM match_drafts
+     WHERE match_id = ?`,
+    matchId,
+  );
+
+  if (!draft) {
+    return null;
+  }
+
+  try {
+    const sets = JSON.parse(draft.sets_json) as SetScore[];
+
+    if (!Array.isArray(sets) || sets.length === 0) {
+      return null;
+    }
+
+    return {
+      roomCode,
+      matchId,
+      activeSetIndex: clampDraftIndex(draft.active_set_index, sets.length),
+      sets,
+      updatedAt: Date.parse(draft.updated_at),
+    } satisfies MatchDraftSnapshot;
+  } catch {
+    return null;
+  }
+}
+
 export async function loadRoomSnapshot(roomCode: string, origin = "") {
   const room = getRoomByCode(roomCode);
 
@@ -1362,7 +1535,12 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
       match.id,
     );
 
-    return { ...match, sets, submissions };
+    return {
+      ...match,
+      sets,
+      submissions,
+      draft: getMatchDraft(room.code, match.id),
+    };
   });
   const approvedMemberIds = members
     .filter((candidate) => candidate.status === "approved")

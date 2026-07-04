@@ -17,6 +17,7 @@ import {
   getRoomByCode,
   joinRoom,
   parseSetScores,
+  saveMatchDraft,
   submitResult,
   updateRoomSettings,
 } from "@/server/rooms";
@@ -41,6 +42,7 @@ const maxTargetPoints = 99;
 const maxBestOfSets = 9;
 const maxSetsTextLength = 200;
 const roomCodePattern = /^[A-Za-z0-9_-]{22}$/;
+const matchIdPattern = /^[0-9a-f-]{36}$/i;
 
 async function checkRateLimit(
   scope: string,
@@ -393,6 +395,42 @@ export async function submitResultAction(formData: FormData) {
   });
   await refreshRoom(roomCode);
   revalidateMatchInputPath(roomCode, formData);
+}
+
+export async function saveMatchDraftAction(input: {
+  roomCode: string;
+  matchId: string;
+  activeSetIndex: number;
+  sets: Array<{ playerAScore: number; playerBScore: number }>;
+}) {
+  const roomCode = String(input.roomCode ?? "");
+
+  if (!roomCodePattern.test(roomCode)) {
+    throw new Error("방을 찾을 수 없습니다.");
+  }
+
+  if (!matchIdPattern.test(String(input.matchId ?? ""))) {
+    throw new Error("경기를 찾을 수 없습니다.");
+  }
+
+  const room = getRoomByCode(roomCode);
+
+  if (!room) {
+    throw new Error("방을 찾을 수 없습니다.");
+  }
+
+  const draft = await saveMatchDraft(room, {
+    matchId: String(input.matchId),
+    activeSetIndex: Number.parseInt(String(input.activeSetIndex ?? 0), 10),
+    sets: Array.isArray(input.sets) ? input.sets : [],
+  });
+
+  if (draft) {
+    broadcastRoom(roomCode, "room:match-draft", draft);
+  }
+
+  revalidatePath(`/r/${roomCode}`);
+  return draft;
 }
 
 export async function confirmResultAction(formData: FormData) {

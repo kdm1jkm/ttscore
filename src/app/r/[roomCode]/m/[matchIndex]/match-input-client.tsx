@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { io } from "socket.io-client";
-import { correctResultAction, submitResultAction } from "@/app/actions/rooms";
+import {
+  correctResultAction,
+  saveMatchDraftAction,
+  submitResultAction,
+} from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
 
@@ -15,6 +19,7 @@ type MatchDraft = {
   matchId: string;
   activeSetIndex: number;
   sets: SetScore[];
+  updatedAt?: number;
 };
 
 let setDraftCounter = 0;
@@ -28,21 +33,27 @@ export function MatchInputClient({
   match: Match;
   matchIndex: number;
 }) {
+  const isFinal = match.status === "completed" || match.status === "corrected";
+  const initialDraftSets =
+    !isFinal && match.draft?.sets.length
+      ? match.draft.sets
+      : match.sets.length > 0
+        ? match.sets
+        : [{ playerAScore: 0, playerBScore: 0 }];
   const [sets, setSets] = useState<SetDraft[]>(
-    (match.sets.length > 0
-      ? match.sets
-      : [{ playerAScore: 0, playerBScore: 0 }]
-    ).map(createSetDraft),
+    initialDraftSets.map(createSetDraft),
   );
-  const socketRef = useRef<ReturnType<typeof io> | null>(null);
-  const skipNextDraftEmitRef = useRef(false);
-  const [activeSetIndex, setActiveSetIndex] = useState(0);
+  const skipNextDraftSaveRef = useRef(false);
+  const [activeSetIndex, setActiveSetIndex] = useState(
+    !isFinal && match.draft
+      ? Math.min(match.draft.activeSetIndex, initialDraftSets.length - 1)
+      : 0,
+  );
   const [swapped, setSwapped] = useState(false);
   const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const currentSet = sets[activeSetIndex] ?? sets[0];
   const roomCode = snapshot.room.code;
-  const isFinal = match.status === "completed" || match.status === "corrected";
   const isPlayer =
     snapshot.viewer.memberId === match.player_a_member_id ||
     snapshot.viewer.memberId === match.player_b_member_id;
@@ -152,35 +163,33 @@ export function MatchInputClient({
 
   useEffect(() => {
     const socket = io({ path: "/socket.io" });
-    socketRef.current = socket;
     socket.emit("room:join", roomCode);
     socket.on("room:match-draft", (draft: MatchDraft) => {
       if (draft.roomCode !== roomCode || draft.matchId !== match.id) {
         return;
       }
 
-      skipNextDraftEmitRef.current = true;
+      skipNextDraftSaveRef.current = true;
       setSets(draft.sets.map(createSetDraft));
       setActiveSetIndex(Math.min(draft.activeSetIndex, draft.sets.length - 1));
     });
 
     return () => {
-      socket.emit("room:match-draft-clear", {
-        roomCode,
-        matchId: match.id,
-      });
       socket.disconnect();
-      socketRef.current = null;
     };
   }, [match.id, roomCode]);
 
   useEffect(() => {
-    if (skipNextDraftEmitRef.current) {
-      skipNextDraftEmitRef.current = false;
+    if (isFinal || !canSubmit) {
       return;
     }
 
-    socketRef.current?.emit("room:match-draft", {
+    if (skipNextDraftSaveRef.current) {
+      skipNextDraftSaveRef.current = false;
+      return;
+    }
+
+    const payload = {
       roomCode,
       matchId: match.id,
       activeSetIndex,
@@ -188,8 +197,15 @@ export function MatchInputClient({
         playerAScore: set.playerAScore,
         playerBScore: set.playerBScore,
       })),
-    });
-  }, [activeSetIndex, match.id, roomCode, sets]);
+    };
+    const timeout = window.setTimeout(() => {
+      saveMatchDraftAction(payload).catch(() => {});
+    }, 120);
+
+    return () => {
+      window.clearTimeout(timeout);
+    };
+  }, [activeSetIndex, canSubmit, isFinal, match.id, roomCode, sets]);
 
   useEffect(() => {
     setFullscreenAvailable("requestFullscreen" in document.documentElement);

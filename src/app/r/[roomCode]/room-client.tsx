@@ -109,6 +109,14 @@ type MatchDraft = {
   updatedAt: number;
 };
 
+function matchDraftsFromSnapshot(snapshot: RoomSnapshot) {
+  return Object.fromEntries(
+    snapshot.matches
+      .filter((match) => match.draft)
+      .map((match) => [match.id, match.draft as MatchDraft]),
+  );
+}
+
 export function RoomClient({ initialSnapshot }: Props) {
   const router = useRouter();
   const [snapshot, setSnapshot] = useState(initialSnapshot);
@@ -119,12 +127,13 @@ export function RoomClient({ initialSnapshot }: Props) {
   const [qrDataUrl, setQrDataUrl] = useState("");
   const [qrError, setQrError] = useState("");
   const [matchDrafts, setMatchDrafts] = useState<Record<string, MatchDraft>>(
-    {},
+    () => matchDraftsFromSnapshot(initialSnapshot),
   );
   const roomCode = snapshot.room.code;
 
   useEffect(() => {
     setSnapshot(initialSnapshot);
+    setMatchDrafts(matchDraftsFromSnapshot(initialSnapshot));
   }, [initialSnapshot]);
 
   useEffect(() => {
@@ -135,7 +144,6 @@ export function RoomClient({ initialSnapshot }: Props) {
     const socket = io({ path: "/socket.io" });
     socket.emit("room:join", roomCode);
     socket.on("room:refresh", () => {
-      setMatchDrafts({});
       router.refresh();
     });
     socket.on("room:match-draft", (draft: MatchDraft) => {
@@ -540,8 +548,8 @@ function RoundRobinMatrix({
     );
   }
 
-  const setTotals = memberSetTotals(snapshot);
-  const pointTotals = memberPointTotals(snapshot);
+  const setTotals = memberSetTotals(snapshot, matchDrafts);
+  const pointTotals = memberPointTotals(snapshot, matchDrafts);
   const standingsByMemberId = new Map(
     snapshot.standings.map((standing, index) => [
       standing.memberId,
@@ -732,14 +740,10 @@ function RoundRobinAggregateSummary({
                   {`${signedNumber(wins - losses)}(${wins} - ${losses})`}
                 </td>
                 <td className="p-2 text-center font-mono font-black min-[621px]:p-3">
-                  {standing
-                    ? `${signedNumber(standing.setDiff)}(${totals.won} - ${totals.lost})`
-                    : `0(${totals.won} - ${totals.lost})`}
+                  {`${signedNumber(totals.won - totals.lost)}(${totals.won} - ${totals.lost})`}
                 </td>
                 <td className="p-2 text-center font-mono font-black text-muted-foreground min-[621px]:p-3">
-                  {standing
-                    ? `${signedNumber(standing.pointDiff)}(${points.won} - ${points.lost})`
-                    : `0(${points.won} - ${points.lost})`}
+                  {`${signedNumber(points.won - points.lost)}(${points.won} - ${points.lost})`}
                 </td>
               </tr>
             );
@@ -899,7 +903,10 @@ function RoundRobinCell({
   );
 }
 
-function memberSetTotals(snapshot: RoomSnapshot) {
+function memberSetTotals(
+  snapshot: RoomSnapshot,
+  matchDrafts: Record<string, MatchDraft>,
+) {
   const totals = new Map<string, { won: number; lost: number }>();
 
   for (const member of snapshot.members) {
@@ -907,7 +914,7 @@ function memberSetTotals(snapshot: RoomSnapshot) {
   }
 
   for (const match of snapshot.matches) {
-    if (match.stage === "knockout" || !isFinalMatch(match.status)) {
+    if (match.stage === "knockout") {
       continue;
     }
 
@@ -918,7 +925,12 @@ function memberSetTotals(snapshot: RoomSnapshot) {
       continue;
     }
 
-    for (const set of match.sets) {
+    for (const set of aggregateSets(
+      match,
+      matchDrafts,
+      snapshot,
+      "completed",
+    )) {
       if (set.playerAScore > set.playerBScore) {
         playerA.won += 1;
         playerB.lost += 1;
@@ -932,7 +944,10 @@ function memberSetTotals(snapshot: RoomSnapshot) {
   return totals;
 }
 
-function memberPointTotals(snapshot: RoomSnapshot) {
+function memberPointTotals(
+  snapshot: RoomSnapshot,
+  matchDrafts: Record<string, MatchDraft>,
+) {
   const totals = new Map<string, { won: number; lost: number }>();
 
   for (const member of snapshot.members) {
@@ -940,7 +955,7 @@ function memberPointTotals(snapshot: RoomSnapshot) {
   }
 
   for (const match of snapshot.matches) {
-    if (match.stage === "knockout" || !isFinalMatch(match.status)) {
+    if (match.stage === "knockout") {
       continue;
     }
 
@@ -951,7 +966,7 @@ function memberPointTotals(snapshot: RoomSnapshot) {
       continue;
     }
 
-    for (const set of match.sets) {
+    for (const set of aggregateSets(match, matchDrafts, snapshot, "all")) {
       playerA.won += set.playerAScore;
       playerA.lost += set.playerBScore;
       playerB.won += set.playerBScore;
@@ -960,6 +975,25 @@ function memberPointTotals(snapshot: RoomSnapshot) {
   }
 
   return totals;
+}
+
+function aggregateSets(
+  match: RoomSnapshot["matches"][number],
+  matchDrafts: Record<string, MatchDraft>,
+  snapshot: RoomSnapshot,
+  mode: "all" | "completed",
+) {
+  if (isFinalMatch(match.status)) {
+    return match.sets;
+  }
+
+  const sets = matchDrafts[match.id]?.sets ?? match.draft?.sets ?? [];
+
+  if (mode === "all") {
+    return sets;
+  }
+
+  return sets.filter((set) => isCompletedSet(set, snapshot.room.scoringRule));
 }
 
 function signedNumber(value: number) {

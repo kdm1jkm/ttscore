@@ -109,6 +109,14 @@ function initializeSchema(database: DatabaseSync) {
       UNIQUE(match_id, set_index)
     );
 
+    CREATE TABLE IF NOT EXISTS match_drafts (
+      match_id TEXT PRIMARY KEY REFERENCES matches(id) ON DELETE CASCADE,
+      active_set_index INTEGER NOT NULL DEFAULT 0,
+      sets_json TEXT NOT NULL,
+      updated_by_member_id TEXT REFERENCES room_members(id) ON DELETE SET NULL,
+      updated_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS room_events (
       id TEXT PRIMARY KEY,
       room_id BLOB NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
@@ -130,6 +138,7 @@ function initializeSchema(database: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS idx_room_members_room_id ON room_members(room_id);
     CREATE INDEX IF NOT EXISTS idx_matches_room_id ON matches(room_id);
     CREATE INDEX IF NOT EXISTS idx_submissions_match_id ON result_submissions(match_id);
+    CREATE INDEX IF NOT EXISTS idx_match_drafts_updated_at ON match_drafts(updated_at);
     CREATE INDEX IF NOT EXISTS idx_room_events_room_id ON room_events(room_id);
     CREATE INDEX IF NOT EXISTS idx_bracket_seeds_room_id ON bracket_seeds(room_id);
   `);
@@ -215,6 +224,22 @@ function runMigrations(database: DatabaseSync) {
       version: 3,
       apply: () => {
         moveRoomPasswordToOwner(database);
+      },
+    },
+    {
+      version: 4,
+      apply: () => {
+        database.exec(`
+          CREATE TABLE IF NOT EXISTS match_drafts (
+            match_id TEXT PRIMARY KEY REFERENCES matches(id) ON DELETE CASCADE,
+            active_set_index INTEGER NOT NULL DEFAULT 0,
+            sets_json TEXT NOT NULL,
+            updated_by_member_id TEXT REFERENCES room_members(id) ON DELETE SET NULL,
+            updated_at TEXT NOT NULL
+          );
+
+          CREATE INDEX IF NOT EXISTS idx_match_drafts_updated_at ON match_drafts(updated_at);
+        `);
       },
     },
   ];
