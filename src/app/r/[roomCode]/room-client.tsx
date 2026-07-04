@@ -10,15 +10,13 @@ import {
   PanelBody,
   RoomHeader,
   RoomTitle,
-  SectionHeading,
   Shell,
 } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
 import { RoomControlPanel } from "./room-controls";
-import { GroupsKnockoutOverview } from "./room-groups-knockout";
 import { useRoomLiveState } from "./room-live-state";
-import { MatchCard, MatchListSection } from "./room-matches";
+import { MatchListSection } from "./room-matches";
 import { RoundRobinMatrix } from "./room-matrix";
 import { RunControls } from "./room-run-controls";
 import { RoomShare } from "./room-share";
@@ -88,8 +86,6 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
         <Notice>종료된 경기방입니다. 결과는 보존됩니다.</Notice>
       ) : null}
 
-      <GroupsKnockoutOverview snapshot={snapshot} />
-
       <section className="grid items-start gap-3.5">
         <Panel
           className="overflow-hidden border-l-4 border-l-table"
@@ -131,20 +127,6 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
         roomCode={roomCode}
         snapshot={snapshot}
       />
-
-      {snapshot.bracket.matches.length > 0 ? (
-        <section className="grid gap-4" id="matches">
-          <SectionHeading
-            title="본선 경기"
-            meta={`${snapshot.bracket.matches.length} matches`}
-          />
-          <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(300px,1fr))]">
-            {snapshot.bracket.matches.map((match) => (
-              <MatchCard key={match.id} match={match} />
-            ))}
-          </div>
-        </section>
-      ) : null}
 
       <RoomControlPanel snapshot={snapshot} roomCode={roomCode} />
     </Shell>

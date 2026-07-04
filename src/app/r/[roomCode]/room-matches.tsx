@@ -91,40 +91,6 @@ export function MatchListSection({
   );
 }
 
-export function MatchCard({
-  match,
-}: {
-  match: RoomSnapshot["matches"][number];
-}) {
-  return (
-    <Panel className="border-t-4 border-primary">
-      <PanelBody className="grid gap-3">
-        <div className="text-xs font-extrabold text-muted-foreground">
-          {matchMetaText(match)}
-          <span className="mx-1.5 text-muted-foreground/40">·</span>
-          {statusLabel(match.status)}
-        </div>
-        <h3 className="m-0 grid items-center gap-2.5 text-xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] max-[620px]:grid-cols-1">
-          <span className="min-w-0 break-words [overflow-wrap:anywhere]">
-            {match.player_a_name}
-          </span>
-          <span className="font-mono text-xs font-black text-muted-foreground">
-            vs
-          </span>
-          <span className="min-w-0 break-words text-right [overflow-wrap:anywhere] max-[620px]:text-left">
-            {match.player_b_name}
-          </span>
-        </h3>
-        {match.sets.length > 0 ? (
-          <p className="m-0 font-mono font-black text-primary">
-            {formatSets(match.sets)}
-          </p>
-        ) : null}
-      </PanelBody>
-    </Panel>
-  );
-}
-
 function canSubmit(
   snapshot: RoomSnapshot,
   match: RoomSnapshot["matches"][number],
@@ -134,14 +100,6 @@ function canSubmit(
   }
 
   return true;
-}
-
-function formatSets(
-  sets: Array<{ playerAScore: number; playerBScore: number }>,
-) {
-  return sets
-    .map((set) => `${set.playerAScore}-${set.playerBScore}`)
-    .join(" · ");
 }
 
 function statusLabel(status: string) {
@@ -158,16 +116,4 @@ function statusLabel(status: string) {
   }
 
   return "완료";
-}
-
-function matchMetaText(match: RoomSnapshot["matches"][number]) {
-  if (match.stage === "knockout") {
-    return `본선 R${match.bracket_round}`;
-  }
-
-  if (match.group_label) {
-    return `${match.group_label}조 R${match.round_index}`;
-  }
-
-  return `R${match.round_index}`;
 }

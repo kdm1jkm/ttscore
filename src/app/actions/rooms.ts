@@ -9,7 +9,6 @@ import {
   completeRoom,
   confirmResult,
   correctResult,
-  createKnockoutBracket,
   createRoom,
   deleteMember,
   generateSchedule,
@@ -194,10 +193,6 @@ export async function moveMemberAction(formData: FormData) {
 
 export async function generateScheduleAction(formData: FormData) {
   await mutateRoom(formData, generateSchedule);
-}
-
-export async function createKnockoutBracketAction(formData: FormData) {
-  await mutateRoom(formData, createKnockoutBracket);
 }
 
 export async function submitResultAction(formData: FormData) {
