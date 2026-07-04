@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { getAll, getDb, getOne, nowIso } from "./db.ts";
 import { createOpaqueId } from "./ids.ts";
 import {
@@ -126,6 +127,54 @@ export async function moveMember(
       direction,
       fromIndex: currentIndex,
       toIndex: targetIndex,
+    });
+    getDb().exec("COMMIT");
+  } catch (error) {
+    getDb().exec("ROLLBACK");
+    throw error;
+  }
+}
+
+export async function shuffleMembers(room: RoomRow) {
+  assertRoomIsOpen(room);
+  assertParticipantSetupOpen(room);
+
+  const members = getAll<MemberRow>(
+    `SELECT * FROM room_members
+     WHERE room_id = ?
+     ORDER BY sort_order ASC, created_at ASC, id ASC`,
+    roomIdParam(room),
+  );
+
+  if (members.length < 2) {
+    return;
+  }
+
+  const shuffled = [...members];
+
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const targetIndex = randomInt(index + 1);
+    [shuffled[index], shuffled[targetIndex]] = [
+      shuffled[targetIndex] as MemberRow,
+      shuffled[index] as MemberRow,
+    ];
+  }
+
+  if (shuffled.every((member, index) => member.id === members[index]?.id)) {
+    shuffled.push(shuffled.shift() as MemberRow);
+  }
+
+  getDb().exec("BEGIN");
+  try {
+    const statement = getDb().prepare(
+      "UPDATE room_members SET sort_order = ? WHERE room_id = ? AND id = ?",
+    );
+
+    shuffled.forEach((member, index) => {
+      statement.run(index + 1, roomIdParam(room), member.id);
+    });
+    logRoomEvent(room, "member.shuffled", {
+      memberIds: shuffled.map((member) => member.id),
     });
     getDb().exec("COMMIT");
   } catch (error) {

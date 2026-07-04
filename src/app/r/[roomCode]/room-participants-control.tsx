@@ -1,7 +1,11 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
-import { deleteMemberAction, moveMemberAction } from "@/app/actions/rooms";
+import { ArrowDown, ArrowUp, Shuffle, Trash2 } from "lucide-react";
+import {
+  deleteMemberAction,
+  moveMemberAction,
+  shuffleMembersAction,
+} from "@/app/actions/rooms";
 import { Eyebrow } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
@@ -35,13 +39,27 @@ export function RoomParticipantsControl({
         </span>
       </div>
       {canManageParticipants ? <AddMemberForm roomCode={roomCode} /> : null}
+      {canDeleteMembers ? (
+        <form action={shuffleMembersAction} className="flex justify-end">
+          <input type="hidden" name="roomCode" value={roomCode} />
+          <Button size="sm" type="submit" variant="outline">
+            <Shuffle />
+            순서 섞기
+          </Button>
+        </form>
+      ) : null}
       {snapshot.members.map((member, index) => (
         <div
           className="grid items-center gap-2 border-t border-border pt-2.5 grid-cols-[minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
           key={member.id}
         >
           <div className="min-w-0">
-            <strong className="block truncate">{member.displayName}</strong>
+            <strong className="inline-flex max-w-full items-baseline gap-1.5 whitespace-nowrap">
+              <span className="font-mono text-[10px] text-primary">
+                #{index + 1}
+              </span>
+              <span className="truncate">{member.displayName}</span>
+            </strong>
           </div>
           <div className="flex flex-wrap justify-end gap-2 max-[620px]:justify-start">
             {canDeleteMembers ? (

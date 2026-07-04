@@ -16,6 +16,7 @@ import {
   parseSetScores,
   type RoomRow,
   saveMatchDraft,
+  shuffleMembers,
   submitResult,
   updateRoomSettings,
 } from "@/server/rooms";
@@ -83,6 +84,15 @@ function revalidateMatchInputPath(roomCode: string, formData: FormData) {
   if (/^[1-9]\d*$/.test(matchIndex)) {
     revalidatePath(`/r/${roomCode}/m/${matchIndex}`);
   }
+}
+
+function readScheduleVariant(formData: FormData) {
+  const value = Number.parseInt(
+    String(formData.get("scheduleVariant") ?? 0),
+    10,
+  );
+
+  return Number.isFinite(value) && value >= 0 ? value : 0;
 }
 
 export async function createRoomAction(
@@ -184,8 +194,16 @@ export async function moveMemberAction(formData: FormData) {
   );
 }
 
+export async function shuffleMembersAction(formData: FormData) {
+  await mutateRoom(formData, shuffleMembers);
+}
+
 export async function generateScheduleAction(formData: FormData) {
-  await mutateRoom(formData, generateSchedule);
+  await mutateRoom(formData, (room) =>
+    generateSchedule(room, {
+      scheduleVariant: readScheduleVariant(formData),
+    }),
+  );
 }
 
 export async function submitResultAction(formData: FormData) {

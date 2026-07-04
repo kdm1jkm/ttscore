@@ -11,9 +11,11 @@ import type { RoomSnapshot } from "@/server/rooms";
 export function RunControls({
   snapshot,
   roomCode,
+  scheduleVariant = 0,
 }: {
   snapshot: RoomSnapshot;
   roomCode: string;
+  scheduleVariant?: number;
 }) {
   const approvedCount = snapshot.members.length;
   const hasMatches = snapshot.matches.length > 0;
@@ -25,6 +27,7 @@ export function RunControls({
     return (
       <form action={generateScheduleAction} className="shrink-0">
         <input type="hidden" name="roomCode" value={roomCode} />
+        <input type="hidden" name="scheduleVariant" value={scheduleVariant} />
         <Button
           disabled={!canGenerateSchedule}
           size="sm"

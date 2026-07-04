@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { updateSettingsAction } from "@/app/actions/rooms";
 import {
   Eyebrow,
@@ -9,6 +9,7 @@ import {
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
 import type { RoomSnapshot } from "@/server/rooms";
+import { generateRoundRobinVariants } from "@/server/tournament";
 import { RoomParticipantsControl } from "./room-participants-control";
 import { RunControls } from "./room-run-controls";
 
@@ -67,6 +68,7 @@ export function RoomControlPanel({
   roomCode: string;
 }) {
   const [draft, setDraft] = useState(() => settingsDraftFromSnapshot(snapshot));
+  const [scheduleVariant, setScheduleVariant] = useState(0);
   const [isSaving, startTransition] = useTransition();
 
   useEffect(() => {
@@ -79,6 +81,20 @@ export function RoomControlPanel({
     !snapshot.room.isCompleted && !roomHasStarted(snapshot);
   const canChangeMatchSetup =
     !snapshot.room.isCompleted && snapshot.matches.length === 0;
+  const scheduleOptions = useMemo(
+    () =>
+      generateRoundRobinVariants(
+        snapshot.members.map((_, index) => String(index + 1)),
+      ),
+    [snapshot.members],
+  );
+
+  useEffect(() => {
+    if (scheduleVariant >= scheduleOptions.length) {
+      setScheduleVariant(0);
+    }
+  }, [scheduleOptions.length, scheduleVariant]);
+
   const saveSettings = (next: Partial<SettingsDraft>) => {
     const merged = { ...draft, ...next };
     const formData = settingsFormData(roomCode, merged);
@@ -124,12 +140,70 @@ export function RoomControlPanel({
           roomCode={roomCode}
           snapshot={snapshot}
         />
+        {canChangeMatchSetup && snapshot.members.length >= 2 ? (
+          <RoundRobinSchedulePicker
+            onSelect={setScheduleVariant}
+            options={scheduleOptions}
+            selected={scheduleVariant}
+          />
+        ) : null}
         <div className="flex justify-end border-t border-border/70 pt-3">
-          <RunControls snapshot={snapshot} roomCode={roomCode} />
+          <RunControls
+            scheduleVariant={scheduleVariant}
+            snapshot={snapshot}
+            roomCode={roomCode}
+          />
         </div>
       </PanelBody>
     </Panel>
   );
+}
+
+function RoundRobinSchedulePicker({
+  onSelect,
+  options,
+  selected,
+}: {
+  onSelect: (index: number) => void;
+  options: ReturnType<typeof generateRoundRobinVariants>;
+  selected: number;
+}) {
+  return (
+    <div className="grid gap-3 border-t border-border/70 pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Eyebrow>경기 순서</Eyebrow>
+        <span className="font-mono text-xs font-black text-muted-foreground">
+          번호 기준
+        </span>
+      </div>
+      <div className="grid gap-2">
+        {options.map((option) => (
+          <button
+            aria-pressed={selected === option.index}
+            className={`grid gap-1 rounded-md border px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
+              selected === option.index ? optionActive : optionIdle
+            }`}
+            key={option.index}
+            onClick={() => onSelect(option.index)}
+            type="button"
+          >
+            <strong className="font-mono text-xs">#{option.index + 1}</strong>
+            <span className="overflow-hidden text-ellipsis whitespace-nowrap font-mono text-xs font-black">
+              {scheduleOptionText(option.matches)}
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function scheduleOptionText(
+  matches: ReturnType<typeof generateRoundRobinVariants>[number]["matches"],
+) {
+  return matches
+    .map((match) => `${match.playerAId}:${match.playerBId}`)
+    .join(" ");
 }
 
 export function RoomSettingsSummary({ snapshot }: { snapshot: RoomSnapshot }) {

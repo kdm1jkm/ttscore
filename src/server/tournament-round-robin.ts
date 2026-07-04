@@ -1,11 +1,11 @@
 import type { GeneratedMatch } from "./tournament-types.ts";
 
-export function generateRoundRobin(memberIds: string[]) {
+export function generateRoundRobin(memberIds: string[], variantIndex = 0) {
   if (memberIds.length < 2) {
     return [];
   }
 
-  const players = [...memberIds];
+  const players = rotateMembers(memberIds, variantIndex);
   if (players.length % 2 === 1) {
     players.push("__bye__");
   }
@@ -35,4 +35,25 @@ export function generateRoundRobin(memberIds: string[]) {
   }
 
   return matches;
+}
+
+export function generateRoundRobinVariants(memberIds: string[], limit = 6) {
+  const variantCount = Math.min(Math.max(memberIds.length, 1), limit);
+
+  return Array.from({ length: variantCount }, (_, index) => ({
+    index,
+    matches: generateRoundRobin(memberIds, index),
+  }));
+}
+
+function rotateMembers(memberIds: string[], variantIndex: number) {
+  if (memberIds.length === 0) {
+    return [];
+  }
+
+  const start =
+    ((Math.trunc(variantIndex) % memberIds.length) + memberIds.length) %
+    memberIds.length;
+
+  return [...memberIds.slice(start), ...memberIds.slice(0, start)];
 }

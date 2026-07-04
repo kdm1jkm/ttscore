@@ -23,6 +23,17 @@ test("round-robin skips byes for odd player counts", () => {
   assert.ok(matches.every((match) => !match.playerAId.includes("bye")));
 });
 
+test("round-robin variants keep every pair once", () => {
+  const matches = generateRoundRobin(["a", "b", "c", "d"], 1);
+  const pairs = new Set(
+    matches.map((match) => [match.playerAId, match.playerBId].sort().join(":")),
+  );
+
+  assert.equal(matches.length, 6);
+  assert.equal(pairs.size, 6);
+  assert.notDeepEqual(matches, generateRoundRobin(["a", "b", "c", "d"]));
+});
+
 test("FT2 validation accepts complete best-of-three results", () => {
   const result = validateResult("FT2", [
     { playerAScore: 11, playerBScore: 7 },

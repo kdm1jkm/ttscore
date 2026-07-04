@@ -7,7 +7,10 @@ import {
 import type { MemberRow, RoomRow } from "./room-types.ts";
 import { generateRoundRobin } from "./tournament.ts";
 
-export async function generateSchedule(room: RoomRow) {
+export async function generateSchedule(
+  room: RoomRow,
+  input: { scheduleVariant?: number } = {},
+) {
   assertRoomIsOpen(room);
 
   const existingMatchCount = getOne<{ count: number }>(
@@ -30,7 +33,10 @@ export async function generateSchedule(room: RoomRow) {
     throw new Error("참가자가 2명 이상 필요합니다.");
   }
 
-  const generated = generateRoundRobin(members.map((member) => member.id));
+  const generated = generateRoundRobin(
+    members.map((member) => member.id),
+    input.scheduleVariant,
+  );
 
   getDb().exec("BEGIN");
   try {

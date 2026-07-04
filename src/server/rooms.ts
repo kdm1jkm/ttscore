@@ -5,7 +5,12 @@ import type { RoomRow } from "./room-types.ts";
 export { createRoom } from "./room-create.ts";
 export { getRoomByCode } from "./room-lookup.ts";
 export { saveMatchDraft } from "./room-match-drafts.ts";
-export { addMember, deleteMember, moveMember } from "./room-members.ts";
+export {
+  addMember,
+  deleteMember,
+  moveMember,
+  shuffleMembers,
+} from "./room-members.ts";
 export { correctResult, submitResult } from "./room-results.ts";
 export { generateSchedule } from "./room-schedule.ts";
 export { parseSetScores } from "./room-scoring.ts";

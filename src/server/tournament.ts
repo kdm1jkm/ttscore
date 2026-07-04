@@ -1,4 +1,7 @@
-export { generateRoundRobin } from "./tournament-round-robin.ts";
+export {
+  generateRoundRobin,
+  generateRoundRobinVariants,
+} from "./tournament-round-robin.ts";
 export {
   countSets,
   isValidSetScore,
