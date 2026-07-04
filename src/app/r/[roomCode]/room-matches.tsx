@@ -122,7 +122,7 @@ export function MatchListSection({
                           {setDisplay.setScore}
                         </strong>
                       </td>
-                      <td className="border-b border-border px-2 py-2 align-middle">
+                      <td className="whitespace-nowrap border-b border-border px-2 py-2 align-middle">
                         <MatchSetMiniCards
                           activeSetIndex={setDisplay.activeSetIndex}
                           sets={setDisplay.sets}
@@ -229,7 +229,7 @@ function MatchSetMiniCards({
   }>;
 }) {
   return (
-    <div className="flex min-w-0 flex-wrap gap-1">
+    <div className="flex min-w-max flex-nowrap gap-1">
       {sets.map((set) => {
         const playerAScore = set.playerAScore;
         const playerBScore = set.playerBScore;
