@@ -16,6 +16,7 @@ import {
   getRoomByCode,
   moveMember,
   parseSetScores,
+  type RoomRow,
   saveMatchDraft,
   submitResult,
   updateRoomSettings,
@@ -139,6 +140,35 @@ async function refreshRoom(roomCode: string) {
   revalidatePath(`/r/${roomCode}`);
 }
 
+function readRoomCode(formData: FormData) {
+  return String(formData.get("roomCode") ?? "");
+}
+
+function requireRoom(roomCode: string) {
+  const room = getRoomByCode(roomCode);
+
+  if (!room) {
+    throw new Error("방을 찾을 수 없습니다.");
+  }
+
+  return room;
+}
+
+async function mutateRoom(
+  formData: FormData,
+  mutation: (room: RoomRow, roomCode: string) => Promise<void> | void,
+  options: { revalidateMatchInput?: boolean } = {},
+) {
+  const roomCode = readRoomCode(formData);
+
+  await mutation(requireRoom(roomCode), roomCode);
+  await refreshRoom(roomCode);
+
+  if (options.revalidateMatchInput) {
+    revalidateMatchInputPath(roomCode, formData);
+  }
+}
+
 function revalidateMatchInputPath(roomCode: string, formData: FormData) {
   const matchIndex = String(formData.get("matchIndex") ?? "");
 
@@ -189,7 +219,7 @@ export async function addMemberAction(
   _state: RoomFormState,
   formData: FormData,
 ): Promise<RoomFormState> {
-  const roomCode = String(formData.get("roomCode") ?? "");
+  const roomCode = readRoomCode(formData);
   const displayName = sanitizeShortText(
     formData.get("displayName"),
     maxDisplayNameLength,
@@ -242,101 +272,63 @@ export async function addMemberAction(
 }
 
 export async function updateSettingsAction(formData: FormData) {
-  const roomCode = String(formData.get("roomCode") ?? "");
-  const room = getRoomByCode(roomCode);
-
-  if (!room) {
-    throw new Error("방을 찾을 수 없습니다.");
-  }
-
   const matchFormat = readMatchFormat(formData);
 
-  await updateRoomSettings(room, {
-    maxPlayers: null,
-    allowGuests: readBoolean(formData, "allowGuests"),
-    autoApprove: readBoolean(formData, "autoApprove"),
-    matchFormat,
-    resultPolicy: readResultPolicy(formData),
-    tournamentMode: readTournamentMode(formData),
-    scoringRule: readScoringRule(formData, matchFormat),
-    groupCount: readBoundedInt(formData, "groupCount", 2, 1, maxGroupCount),
-    knockoutQualifiersPerGroup: readBoundedInt(
-      formData,
-      "knockoutQualifiersPerGroup",
-      2,
-      1,
-      maxQualifiersPerGroup,
-    ),
-  });
-  await refreshRoom(roomCode);
+  await mutateRoom(formData, (room) =>
+    updateRoomSettings(room, {
+      maxPlayers: null,
+      allowGuests: readBoolean(formData, "allowGuests"),
+      autoApprove: readBoolean(formData, "autoApprove"),
+      matchFormat,
+      resultPolicy: readResultPolicy(formData),
+      tournamentMode: readTournamentMode(formData),
+      scoringRule: readScoringRule(formData, matchFormat),
+      groupCount: readBoundedInt(formData, "groupCount", 2, 1, maxGroupCount),
+      knockoutQualifiersPerGroup: readBoundedInt(
+        formData,
+        "knockoutQualifiersPerGroup",
+        2,
+        1,
+        maxQualifiersPerGroup,
+      ),
+    }),
+  );
 }
 
 export async function deleteMemberAction(formData: FormData) {
-  const roomCode = String(formData.get("roomCode") ?? "");
-  const room = getRoomByCode(roomCode);
-
-  if (!room) {
-    throw new Error("방을 찾을 수 없습니다.");
-  }
-
-  await deleteMember(room, String(formData.get("memberId") ?? ""));
-  await refreshRoom(roomCode);
+  await mutateRoom(formData, (room) =>
+    deleteMember(room, String(formData.get("memberId") ?? "")),
+  );
 }
 
 export async function moveMemberAction(formData: FormData) {
-  const roomCode = String(formData.get("roomCode") ?? "");
-  const room = getRoomByCode(roomCode);
-
-  if (!room) {
-    throw new Error("방을 찾을 수 없습니다.");
-  }
-
   const direction = formData.get("direction") === "down" ? "down" : "up";
 
-  await moveMember(room, String(formData.get("memberId") ?? ""), direction);
-  await refreshRoom(roomCode);
+  await mutateRoom(formData, (room) =>
+    moveMember(room, String(formData.get("memberId") ?? ""), direction),
+  );
 }
 
 export async function generateScheduleAction(formData: FormData) {
-  const roomCode = String(formData.get("roomCode") ?? "");
-  const room = getRoomByCode(roomCode);
-
-  if (!room) {
-    throw new Error("방을 찾을 수 없습니다.");
-  }
-
-  await generateSchedule(room);
-  await refreshRoom(roomCode);
+  await mutateRoom(formData, generateSchedule);
 }
 
 export async function createKnockoutBracketAction(formData: FormData) {
-  const roomCode = String(formData.get("roomCode") ?? "");
-  const room = getRoomByCode(roomCode);
-
-  if (!room) {
-    throw new Error("방을 찾을 수 없습니다.");
-  }
-
-  await createKnockoutBracket(room);
-  await refreshRoom(roomCode);
+  await mutateRoom(formData, createKnockoutBracket);
 }
 
 export async function submitResultAction(formData: FormData) {
-  const roomCode = String(formData.get("roomCode") ?? "");
-  const room = getRoomByCode(roomCode);
-
-  if (!room) {
-    throw new Error("방을 찾을 수 없습니다.");
-  }
-
-  await submitResult(room, {
-    matchId: String(formData.get("matchId") ?? ""),
-    sets: parseSetScores(
-      String(formData.get("sets") ?? "").slice(0, maxSetsTextLength),
-    ),
-  });
-  await refreshRoom(roomCode);
-  revalidateMatchInputPath(roomCode, formData);
+  await mutateRoom(
+    formData,
+    (room) =>
+      submitResult(room, {
+        matchId: String(formData.get("matchId") ?? ""),
+        sets: parseSetScores(
+          String(formData.get("sets") ?? "").slice(0, maxSetsTextLength),
+        ),
+      }),
+    { revalidateMatchInput: true },
+  );
 }
 
 export async function saveMatchDraftAction(input: {
@@ -376,43 +368,25 @@ export async function saveMatchDraftAction(input: {
 }
 
 export async function confirmResultAction(formData: FormData) {
-  const roomCode = String(formData.get("roomCode") ?? "");
-  const room = getRoomByCode(roomCode);
-
-  if (!room) {
-    throw new Error("방을 찾을 수 없습니다.");
-  }
-
-  await confirmResult(room, String(formData.get("submissionId") ?? ""));
-  await refreshRoom(roomCode);
+  await mutateRoom(formData, (room) =>
+    confirmResult(room, String(formData.get("submissionId") ?? "")),
+  );
 }
 
 export async function correctResultAction(formData: FormData) {
-  const roomCode = String(formData.get("roomCode") ?? "");
-  const room = getRoomByCode(roomCode);
-
-  if (!room) {
-    throw new Error("방을 찾을 수 없습니다.");
-  }
-
-  await correctResult(room, {
-    matchId: String(formData.get("matchId") ?? ""),
-    sets: parseSetScores(
-      String(formData.get("sets") ?? "").slice(0, maxSetsTextLength),
-    ),
-  });
-  await refreshRoom(roomCode);
-  revalidateMatchInputPath(roomCode, formData);
+  await mutateRoom(
+    formData,
+    (room) =>
+      correctResult(room, {
+        matchId: String(formData.get("matchId") ?? ""),
+        sets: parseSetScores(
+          String(formData.get("sets") ?? "").slice(0, maxSetsTextLength),
+        ),
+      }),
+    { revalidateMatchInput: true },
+  );
 }
 
 export async function completeRoomAction(formData: FormData) {
-  const roomCode = String(formData.get("roomCode") ?? "");
-  const room = getRoomByCode(roomCode);
-
-  if (!room) {
-    throw new Error("방을 찾을 수 없습니다.");
-  }
-
-  await completeRoom(room);
-  await refreshRoom(roomCode);
+  await mutateRoom(formData, completeRoom);
 }
