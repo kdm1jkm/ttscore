@@ -19,11 +19,13 @@ export function RoundRobinMatrix({
   members,
   memberIndexById,
   matchDrafts,
+  showSummary = true,
 }: {
   snapshot: RoomSnapshot;
   members: RoomSnapshot["members"];
   memberIndexById: Map<string, number>;
   matchDrafts: Record<string, MatchDraft>;
+  showSummary?: boolean;
 }) {
   if (members.length === 0) {
     return (
@@ -33,9 +35,6 @@ export function RoundRobinMatrix({
     );
   }
 
-  const setTotals = memberSetTotals(snapshot, matchDrafts);
-  const pointTotals = memberPointTotals(snapshot, matchDrafts);
-  const standingsByMemberId = rankedStandingsByMemberId(snapshot.standings);
   const tableMinWidth = 80 + members.length * 92;
 
   return (
@@ -108,13 +107,48 @@ export function RoundRobinMatrix({
           </tbody>
         </table>
       </div>
-      <RoundRobinAggregateSummary
-        members={members}
-        memberIndexById={memberIndexById}
-        pointTotals={pointTotals}
-        setTotals={setTotals}
-        standingsByMemberId={standingsByMemberId}
-      />
+      {showSummary ? (
+        <RoundRobinSummary
+          matchDrafts={matchDrafts}
+          memberIndexById={memberIndexById}
+          members={members}
+          snapshot={snapshot}
+        />
+      ) : null}
     </>
+  );
+}
+
+export function RoundRobinSummary({
+  snapshot,
+  members,
+  memberIndexById,
+  matchDrafts,
+}: {
+  snapshot: RoomSnapshot;
+  members: RoomSnapshot["members"];
+  memberIndexById: Map<string, number>;
+  matchDrafts: Record<string, MatchDraft>;
+}) {
+  if (members.length === 0) {
+    return (
+      <p className="m-0 text-muted-foreground">
+        참가자가 생기면 집계표가 표시됩니다.
+      </p>
+    );
+  }
+
+  const setTotals = memberSetTotals(snapshot, matchDrafts);
+  const pointTotals = memberPointTotals(snapshot, matchDrafts);
+  const standingsByMemberId = rankedStandingsByMemberId(snapshot.standings);
+
+  return (
+    <RoundRobinAggregateSummary
+      members={members}
+      memberIndexById={memberIndexById}
+      pointTotals={pointTotals}
+      setTotals={setTotals}
+      standingsByMemberId={standingsByMemberId}
+    />
   );
 }

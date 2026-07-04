@@ -2,7 +2,7 @@
 
 import { House, Maximize2 } from "lucide-react";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Notice,
   Panel,
@@ -16,12 +16,13 @@ import type { RoomSnapshot } from "@/server/rooms";
 import { RoomControlPanel } from "./room-controls";
 import { useRoomLiveState } from "./room-live-state";
 import { MatchListSection } from "./room-matches";
-import { RoundRobinMatrix } from "./room-matrix";
+import { RoundRobinMatrix, RoundRobinSummary } from "./room-matrix";
 import { RunControls } from "./room-run-controls";
 import { RoomShare } from "./room-share";
 import { StatusOnlyView } from "./room-status-view";
 
 type RoomViewMode = "default" | "status";
+type RoomTab = "matrix" | "summary" | "matches";
 
 type Props = {
   initialSnapshot: RoomSnapshot;
@@ -29,6 +30,7 @@ type Props = {
 };
 
 export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
+  const [activeTab, setActiveTab] = useState<RoomTab>("matrix");
   const { matchDrafts, snapshot } = useRoomLiveState(initialSnapshot);
   const roomCode = snapshot.room.code;
   const isSetupPhase =
@@ -89,43 +91,92 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
       {isSetupPhase ? (
         <RoomControlPanel snapshot={snapshot} roomCode={roomCode} />
       ) : (
-        <>
-          <section className="grid items-start gap-3.5">
-            <Panel className="overflow-visible" id="status">
-              <PanelBody>
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <h2 className="m-0 text-[17px] font-extrabold text-foreground">
-                      현황
-                    </h2>
-                  </div>
-                  <Button asChild size="icon-sm" variant="outline">
-                    <Link
-                      aria-label="현황 화면만 보기"
-                      href={`/r/${roomCode}?view=status`}
-                    >
-                      <Maximize2 />
-                    </Link>
-                  </Button>
-                </div>
-                <RoundRobinMatrix
-                  matchDrafts={matchDrafts}
-                  memberIndexById={memberIndexById}
-                  members={approvedMembers}
-                  snapshot={snapshot}
+        <Panel className="overflow-visible" id="status">
+          <PanelBody>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <fieldset className="m-0 flex min-w-0 rounded-lg border border-border bg-card p-0.5">
+                <legend className="sr-only">경기방 보기</legend>
+                <RoomTabButton
+                  active={activeTab === "matrix"}
+                  label="현황"
+                  onClick={() => setActiveTab("matrix")}
                 />
-              </PanelBody>
-            </Panel>
-          </section>
-
-          <MatchListSection
-            matchDrafts={matchDrafts}
-            memberIndexById={memberIndexById}
-            roomCode={roomCode}
-            snapshot={snapshot}
-          />
-        </>
+                <RoomTabButton
+                  active={activeTab === "summary"}
+                  label="집계"
+                  onClick={() => setActiveTab("summary")}
+                />
+                <RoomTabButton
+                  active={activeTab === "matches"}
+                  label="경기"
+                  onClick={() => setActiveTab("matches")}
+                />
+              </fieldset>
+              <Button asChild size="icon-sm" variant="outline">
+                <Link
+                  aria-label="현황 화면만 보기"
+                  href={`/r/${roomCode}?view=status`}
+                >
+                  <Maximize2 />
+                </Link>
+              </Button>
+            </div>
+            {activeTab === "matrix" ? (
+              <RoundRobinMatrix
+                matchDrafts={matchDrafts}
+                memberIndexById={memberIndexById}
+                members={approvedMembers}
+                showSummary={false}
+                snapshot={snapshot}
+              />
+            ) : null}
+            {activeTab === "summary" ? (
+              <RoundRobinSummary
+                matchDrafts={matchDrafts}
+                memberIndexById={memberIndexById}
+                members={approvedMembers}
+                snapshot={snapshot}
+              />
+            ) : null}
+            {activeTab === "matches" ? (
+              <MatchListSection
+                embedded
+                matchDrafts={matchDrafts}
+                memberIndexById={memberIndexById}
+                roomCode={roomCode}
+                snapshot={snapshot}
+              />
+            ) : null}
+          </PanelBody>
+        </Panel>
       )}
     </Shell>
+  );
+}
+
+function RoomTabButton({
+  active,
+  label,
+  onClick,
+}: {
+  active: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      aria-pressed={active}
+      className={`h-7 px-3 text-[13px] ${
+        active
+          ? "bg-primary text-primary-foreground hover:bg-primary/90"
+          : "bg-transparent text-muted-foreground shadow-none hover:bg-accent hover:text-primary"
+      }`}
+      onClick={onClick}
+      size="sm"
+      type="button"
+      variant={active ? "default" : "ghost"}
+    >
+      {label}
+    </Button>
   );
 }
