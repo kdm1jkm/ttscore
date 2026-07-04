@@ -1071,10 +1071,10 @@ function MatchListSection({
                     <span className="min-w-0 max-w-[18rem] truncate font-black text-foreground">
                       {match.player_a_name} vs {match.player_b_name}
                     </span>
-                    <span aria-hidden="true" className="min-w-6 flex-1" />
                     <span className="shrink-0 text-xs font-extrabold text-muted-foreground">
                       {statusLabel(match.status)}
                     </span>
+                    <span aria-hidden="true" className="min-w-6 flex-1" />
                     {canEnter ? (
                       <Button
                         asChild
