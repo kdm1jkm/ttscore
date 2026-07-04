@@ -842,45 +842,54 @@ function RoundRobinCell({
             </span>
           </span>
         ) : null}
-        {displaySets.length > 0 ? (
-          <div className="flex flex-wrap gap-1 max-[620px]:gap-0.5">
-            {displaySets.map((set, index) => {
-              const rowScore =
-                match.player_a_member_id === rowMember.id
-                  ? set.playerAScore
-                  : set.playerBScore;
-              const columnScore =
-                match.player_a_member_id === rowMember.id
-                  ? set.playerBScore
-                  : set.playerAScore;
-              const rowWon = rowScore > columnScore;
+        {displaySets.length > 0 || canEnterMatch ? (
+          <div className="flex items-end gap-1 max-[620px]:gap-0.5">
+            {displaySets.length > 0 ? (
+              <div className="flex min-w-0 flex-1 flex-wrap gap-1 max-[620px]:gap-0.5">
+                {displaySets.map((set, index) => {
+                  const rowScore =
+                    match.player_a_member_id === rowMember.id
+                      ? set.playerAScore
+                      : set.playerBScore;
+                  const columnScore =
+                    match.player_a_member_id === rowMember.id
+                      ? set.playerBScore
+                      : set.playerAScore;
+                  const rowWon = rowScore > columnScore;
 
-              return (
-                <span
-                  className={
-                    draft && index === draft.activeSetIndex
-                      ? "rounded-md bg-score px-1.5 py-1 font-mono text-[10px] font-black text-night max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]"
-                      : rowWon
-                        ? "rounded-md bg-table px-1.5 py-1 font-mono text-[10px] font-black text-primary-foreground max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]"
-                        : "rounded-md bg-muted px-1.5 py-1 font-mono text-[10px] font-bold text-muted-foreground max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]"
-                  }
-                  key={`${match.id}-${index}`}
-                >
-                  {rowScore}-{columnScore}
-                </span>
-              );
-            })}
+                  return (
+                    <span
+                      className={
+                        draft && index === draft.activeSetIndex
+                          ? "rounded-md bg-score px-1.5 py-1 font-mono text-[10px] font-black text-night max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]"
+                          : rowWon
+                            ? "rounded-md bg-table px-1.5 py-1 font-mono text-[10px] font-black text-primary-foreground max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]"
+                            : "rounded-md bg-muted px-1.5 py-1 font-mono text-[10px] font-bold text-muted-foreground max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]"
+                      }
+                      key={`${match.id}-${index}`}
+                    >
+                      {rowScore}-{columnScore}
+                    </span>
+                  );
+                })}
+              </div>
+            ) : (
+              <span className="min-w-0 flex-1" />
+            )}
+            {canEnterMatch ? (
+              <Button
+                asChild
+                className="h-6 shrink-0 px-1.5 text-[10px] font-black max-[620px]:h-5 max-[620px]:px-1 max-[620px]:text-[8px]"
+                size="sm"
+                variant="outline"
+              >
+                <Link href={`/r/${roomCode}/m/${matchIndex}`}>
+                  <span className="max-[620px]:hidden">경기 들어가기</span>
+                  <span className="hidden max-[620px]:inline">입력</span>
+                </Link>
+              </Button>
+            ) : null}
           </div>
-        ) : null}
-        {canEnterMatch ? (
-          <Button
-            asChild
-            className="h-7 w-full px-2 text-[11px] font-black max-[620px]:h-6 max-[620px]:text-[9px]"
-            size="sm"
-            variant="outline"
-          >
-            <Link href={`/r/${roomCode}/m/${matchIndex}`}>경기 들어가기</Link>
-          </Button>
         ) : null}
       </div>
     </td>
