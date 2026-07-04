@@ -90,6 +90,26 @@ export function insertScheduledMatch(
     );
 }
 
+export function insertBracketSeed(
+  room: RoomRow,
+  seed: { seedIndex: number; memberId: string; sourceLabel: string },
+) {
+  getDb()
+    .prepare(
+      `INSERT INTO bracket_seeds (
+        id, room_id, seed_index, member_id, source_label, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      createOpaqueId(),
+      roomIdParam(room),
+      seed.seedIndex,
+      seed.memberId,
+      seed.sourceLabel,
+      nowIso(),
+    );
+}
+
 function getCurrentRoomState(room: RoomRow) {
   return getOne<{
     phase: RoomRow["phase"];

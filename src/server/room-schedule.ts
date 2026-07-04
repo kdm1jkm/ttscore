@@ -1,7 +1,7 @@
 import { getAll, getDb, getOne, nowIso } from "./db.ts";
-import { createOpaqueId } from "./ids.ts";
 import {
   assertRoomIsOpen,
+  insertBracketSeed,
   insertScheduledMatch,
   logRoomEvent,
   roomIdParam,
@@ -201,20 +201,11 @@ export async function createKnockoutBracket(room: RoomRow) {
       .run(roomIdParam(room));
 
     for (const qualifier of qualifiers) {
-      getDb()
-        .prepare(
-          `INSERT INTO bracket_seeds (
-            id, room_id, seed_index, member_id, source_label, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?)`,
-        )
-        .run(
-          createOpaqueId(),
-          roomIdParam(room),
-          qualifier.seedIndex,
-          qualifier.memberId,
-          `${qualifier.groupLabel}${qualifier.groupRank}`,
-          nowIso(),
-        );
+      insertBracketSeed(room, {
+        seedIndex: qualifier.seedIndex,
+        memberId: qualifier.memberId,
+        sourceLabel: `${qualifier.groupLabel}${qualifier.groupRank}`,
+      });
     }
 
     for (const match of bracket.pairs) {
@@ -261,20 +252,11 @@ function createSingleEliminationSchedule(room: RoomRow, members: MemberRow[]) {
       .run(roomIdParam(room));
 
     for (const [index, member] of members.entries()) {
-      getDb()
-        .prepare(
-          `INSERT INTO bracket_seeds (
-            id, room_id, seed_index, member_id, source_label, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?)`,
-        )
-        .run(
-          createOpaqueId(),
-          roomIdParam(room),
-          index + 1,
-          member.id,
-          `#${index + 1}`,
-          nowIso(),
-        );
+      insertBracketSeed(room, {
+        seedIndex: index + 1,
+        memberId: member.id,
+        sourceLabel: `#${index + 1}`,
+      });
     }
 
     for (const match of bracket.pairs) {
