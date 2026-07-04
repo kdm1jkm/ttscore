@@ -1,7 +1,7 @@
 import { getDb, getOne, nowIso } from "./db.ts";
 import { assertRoomIsOpen, roomIdParam } from "./room-db-helpers.ts";
 import type { RoomRow } from "./room-types.ts";
-import type { MatchFormat, ResultPolicy, ScoringRule } from "./tournament.ts";
+import type { MatchFormat, ScoringRule } from "./tournament.ts";
 
 export async function updateRoomSettings(
   room: RoomRow,
@@ -10,7 +10,6 @@ export async function updateRoomSettings(
     allowGuests: boolean;
     autoApprove: boolean;
     matchFormat: MatchFormat;
-    resultPolicy: ResultPolicy;
     scoringRule: ScoringRule;
   },
 ) {
@@ -41,7 +40,7 @@ export async function updateRoomSettings(
       input.allowGuests ? 1 : 0,
       input.autoApprove ? 1 : 0,
       matchFormat,
-      input.resultPolicy,
+      "latest",
       "round_robin",
       scoringRuleJson,
       2,

@@ -32,7 +32,6 @@ export function readRoomSettings(formData: FormData) {
 
   return {
     matchFormat,
-    resultPolicy: "latest" as const,
     scoringRule: scoringRuleForFormat(matchFormat),
   };
 }

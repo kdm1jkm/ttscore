@@ -1,7 +1,7 @@
 import { getDb, nowIso } from "./db.ts";
 import { base64UrlToUuidBytes, createRoomCode } from "./ids.ts";
 import { defaultRoomName } from "./room-model.ts";
-import type { MatchFormat, ResultPolicy, ScoringRule } from "./tournament.ts";
+import type { MatchFormat, ScoringRule } from "./tournament.ts";
 
 export async function createRoom(input: {
   name: string;
@@ -9,7 +9,6 @@ export async function createRoom(input: {
   allowGuests: boolean;
   autoApprove: boolean;
   matchFormat: MatchFormat;
-  resultPolicy: ResultPolicy;
   scoringRule: ScoringRule;
 }) {
   const code = createRoomCode();
@@ -38,7 +37,7 @@ export async function createRoom(input: {
         input.allowGuests ? 1 : 0,
         input.autoApprove ? 1 : 0,
         input.matchFormat,
-        input.resultPolicy,
+        "latest",
         "round_robin",
         JSON.stringify(input.scoringRule),
         2,

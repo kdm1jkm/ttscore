@@ -1,4 +1,4 @@
-import { getDb, getOne, nowIso } from "./db.ts";
+import { getDb, nowIso } from "./db.ts";
 import { createOpaqueId } from "./ids.ts";
 import {
   assertRoomIsOpen,
@@ -70,32 +70,6 @@ export async function submitResult(
       submission.sets_json,
       submission.created_at,
     );
-
-  confirmSubmission(submission, match);
-}
-
-export async function confirmResult(room: RoomRow, submissionId: string) {
-  assertRoomIsOpen(room);
-
-  const submission = getOne<SubmissionRow>(
-    `SELECT rs.*, rm.display_name AS submitter_name
-     FROM result_submissions rs
-     JOIN room_members rm ON rm.id = rs.submitted_by_member_id
-     JOIN matches m ON m.id = rs.match_id
-     WHERE rs.id = ? AND m.room_id = ?`,
-    submissionId,
-    roomIdParam(room),
-  );
-
-  if (!submission) {
-    throw new Error("제출 결과를 찾을 수 없습니다.");
-  }
-
-  const match = getMatch(room, submission.match_id);
-
-  if (!match) {
-    throw new Error("경기를 찾을 수 없습니다.");
-  }
 
   confirmSubmission(submission, match);
 }

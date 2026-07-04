@@ -12,7 +12,6 @@ export type {
   GeneratedMatch,
   MatchFormat,
   MatchStatus,
-  ResultPolicy,
   ScoringRule,
   SetScore,
   Standing,

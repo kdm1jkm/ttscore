@@ -7,7 +7,6 @@ import { broadcastRoom } from "@/server/realtime";
 import {
   addMember,
   completeRoom,
-  confirmResult,
   correctResult,
   createRoom,
   deleteMember,
@@ -241,12 +240,6 @@ export async function saveMatchDraftAction(input: {
 
   revalidatePath(`/r/${roomCode}`);
   return draft;
-}
-
-export async function confirmResultAction(formData: FormData) {
-  await mutateRoom(formData, (room) =>
-    confirmResult(room, String(formData.get("submissionId") ?? "")),
-  );
 }
 
 export async function correctResultAction(formData: FormData) {

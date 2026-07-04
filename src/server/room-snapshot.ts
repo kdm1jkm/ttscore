@@ -33,7 +33,6 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
       allowGuests: Boolean(room.allow_guests),
       autoApprove: Boolean(room.auto_approve),
       matchFormat: room.match_format,
-      resultPolicy: room.result_policy,
       phase: room.phase,
       scoringRule,
       status: room.status,

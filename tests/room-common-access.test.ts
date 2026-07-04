@@ -26,7 +26,6 @@ test("room access is shared and participant changes stop after schedule creation
     allowGuests: true,
     autoApprove: true,
     matchFormat: "FT1",
-    resultPolicy: "confirm",
     scoringRule: scoringRuleForFormat("FT1"),
   });
   const setupRoom = getRoomByCode(roomCode);

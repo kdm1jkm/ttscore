@@ -1,7 +1,6 @@
 import type {
   calculateStandings,
   MatchFormat,
-  ResultPolicy,
   ScoringRule,
   SetScore,
   TournamentMode,
@@ -15,7 +14,7 @@ export type RoomRow = {
   allow_guests: number;
   auto_approve: number;
   match_format: MatchFormat;
-  result_policy: ResultPolicy;
+  result_policy: "latest";
   tournament_mode: TournamentMode;
   phase: "setup" | "league" | "knockout" | "completed";
   scoring_rule_json: string;
@@ -97,7 +96,6 @@ export type RoomSnapshot = {
     allowGuests: boolean;
     autoApprove: boolean;
     matchFormat: MatchFormat;
-    resultPolicy: ResultPolicy;
     phase: "setup" | "league" | "knockout" | "completed";
     scoringRule: ScoringRule;
     status: "setup" | "running" | "completed";
