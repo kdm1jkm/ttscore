@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, QrCode } from "lucide-react";
+import { Check, Copy, QrCode, Share2 } from "lucide-react";
 import Image from "next/image";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
@@ -65,7 +65,8 @@ export function RoomShare({ shareUrl }: { shareUrl: string }) {
         aria-label="공유"
         className="flex w-fit max-w-full flex-wrap items-center justify-end gap-1.5 rounded-lg border border-border/70 bg-background/60 p-1.5"
       >
-        <span className="px-1.5 font-mono text-[11px] font-extrabold uppercase text-muted-foreground">
+        <span className="inline-flex items-center gap-1 px-1.5 font-mono text-[11px] font-extrabold uppercase text-muted-foreground">
+          <Share2 className="h-3 w-3" />
           공유
         </span>
         <Button
@@ -76,7 +77,7 @@ export function RoomShare({ shareUrl }: { shareUrl: string }) {
           variant="outline"
         >
           {shareCopied ? <Check /> : <Copy />}
-          {shareCopied ? "복사됨" : "복사"}
+          {shareCopied ? "복사됨" : "URL 복사"}
         </Button>
         <Button
           aria-label="참가 QR 표시"
