@@ -9,6 +9,7 @@ import {
   submitResultAction,
 } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
+import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
 
 type Match = RoomSnapshot["matches"][number];
@@ -20,17 +21,6 @@ type MatchDraft = {
   activeSetIndex: number;
   sets: SetScore[];
   updatedAt?: number;
-};
-
-type WakeLockSentinelLike = {
-  release: () => Promise<void>;
-  addEventListener: (type: "release", listener: () => void) => void;
-};
-
-type NavigatorWithWakeLock = Navigator & {
-  wakeLock?: {
-    request: (type: "screen") => Promise<WakeLockSentinelLike>;
-  };
 };
 
 let setDraftCounter = 0;
@@ -62,9 +52,12 @@ export function MatchInputClient({
       : 0,
   );
   const [swapped, setSwapped] = useState(false);
-  const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
+  const {
+    exitFullscreen,
+    fullscreenAvailable,
+    isFullscreen,
+    toggleFullscreen,
+  } = useFullscreenWakeLock();
   const currentSet = sets[activeSetIndex] ?? sets[0];
   const roomCode = snapshot.room.code;
   const canSubmit = !snapshot.room.isCompleted;
@@ -158,30 +151,8 @@ export function MatchInputClient({
     setActiveSetIndex(nextIndex);
   }
 
-  async function toggleFullscreen() {
-    if (!fullscreenAvailable) {
-      return;
-    }
-
-    try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-        return;
-      }
-
-      await document.documentElement.requestFullscreen();
-    } catch {
-      setFullscreenAvailable(false);
-    }
-  }
-
   async function goBackToRoom() {
-    try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-      }
-    } catch {}
-
+    await exitFullscreen();
     router.push(`/r/${roomCode}`);
   }
 
@@ -253,88 +224,6 @@ export function MatchInputClient({
       window.clearTimeout(timeout);
     };
   }, [activeSetIndex, canSubmit, isFinal, match.id, roomCode, sets]);
-
-  useEffect(() => {
-    setFullscreenAvailable("requestFullscreen" in document.documentElement);
-
-    const syncFullscreen = () => {
-      setIsFullscreen(document.fullscreenElement !== null);
-    };
-
-    syncFullscreen();
-    document.addEventListener("fullscreenchange", syncFullscreen);
-
-    return () => {
-      document.removeEventListener("fullscreenchange", syncFullscreen);
-    };
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function releaseWakeLock() {
-      const wakeLock = wakeLockRef.current;
-      wakeLockRef.current = null;
-
-      await wakeLock?.release().catch(() => {});
-    }
-
-    async function requestWakeLock() {
-      if (
-        !isFullscreen ||
-        document.visibilityState !== "visible" ||
-        wakeLockRef.current
-      ) {
-        return;
-      }
-
-      const wakeLock = (navigator as NavigatorWithWakeLock).wakeLock;
-
-      if (!wakeLock) {
-        return;
-      }
-
-      try {
-        const sentinel = await wakeLock.request("screen");
-
-        if (cancelled || !isFullscreen) {
-          await sentinel.release().catch(() => {});
-          return;
-        }
-
-        wakeLockRef.current = sentinel;
-        sentinel.addEventListener("release", () => {
-          if (wakeLockRef.current === sentinel) {
-            wakeLockRef.current = null;
-          }
-        });
-      } catch {
-        wakeLockRef.current = null;
-      }
-    }
-
-    function syncVisibility() {
-      if (document.visibilityState === "visible") {
-        void requestWakeLock();
-        return;
-      }
-
-      void releaseWakeLock();
-    }
-
-    if (isFullscreen) {
-      void requestWakeLock();
-      document.addEventListener("visibilitychange", syncVisibility);
-    } else {
-      void releaseWakeLock();
-    }
-
-    return () => {
-      cancelled = true;
-      document.removeEventListener("visibilitychange", syncVisibility);
-      void releaseWakeLock();
-    };
-  }, [isFullscreen]);
 
   return (
     <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground sm:p-3">
