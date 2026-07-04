@@ -106,7 +106,6 @@ function initializeSchema(database: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS match_drafts (
       match_id TEXT PRIMARY KEY REFERENCES matches(id) ON DELETE CASCADE,
       active_set_index INTEGER NOT NULL DEFAULT 0,
-      swapped INTEGER NOT NULL DEFAULT 0,
       sets_json TEXT NOT NULL,
       updated_by_member_id TEXT REFERENCES room_members(id) ON DELETE SET NULL,
       updated_at TEXT NOT NULL
@@ -228,7 +227,6 @@ function runMigrations(database: DatabaseSync) {
           CREATE TABLE IF NOT EXISTS match_drafts (
             match_id TEXT PRIMARY KEY REFERENCES matches(id) ON DELETE CASCADE,
             active_set_index INTEGER NOT NULL DEFAULT 0,
-            swapped INTEGER NOT NULL DEFAULT 0,
             sets_json TEXT NOT NULL,
             updated_by_member_id TEXT REFERENCES room_members(id) ON DELETE SET NULL,
             updated_at TEXT NOT NULL
@@ -248,17 +246,6 @@ function runMigrations(database: DatabaseSync) {
       version: 6,
       apply: () => {
         addRoomMemberSortOrder(database);
-      },
-    },
-    {
-      version: 7,
-      apply: () => {
-        ensureColumn(
-          database,
-          "match_drafts",
-          "swapped",
-          "INTEGER NOT NULL DEFAULT 0",
-        );
       },
     },
   ];

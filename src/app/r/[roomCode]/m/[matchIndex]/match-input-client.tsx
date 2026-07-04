@@ -18,7 +18,6 @@ type MatchDraft = {
   roomCode: string;
   matchId: string;
   activeSetIndex: number;
-  swapped: boolean;
   sets: SetScore[];
   updatedAt?: number;
 };
@@ -62,9 +61,7 @@ export function MatchInputClient({
       ? Math.min(match.draft.activeSetIndex, initialDraftSets.length - 1)
       : 0,
   );
-  const [swapped, setSwapped] = useState(
-    !isFinal && match.draft ? match.draft.swapped : false,
-  );
+  const [swapped, setSwapped] = useState(false);
   const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
@@ -213,7 +210,6 @@ export function MatchInputClient({
       skipNextDraftSaveRef.current = true;
       setSets(draft.sets.map(createSetDraft));
       setActiveSetIndex(Math.min(draft.activeSetIndex, draft.sets.length - 1));
-      setSwapped(draft.swapped);
     });
 
     return () => {
@@ -235,7 +231,6 @@ export function MatchInputClient({
       roomCode,
       matchId: match.id,
       activeSetIndex,
-      swapped,
       sets: sets.map((set) => ({
         playerAScore: set.playerAScore,
         playerBScore: set.playerBScore,
@@ -248,7 +243,7 @@ export function MatchInputClient({
     return () => {
       window.clearTimeout(timeout);
     };
-  }, [activeSetIndex, canSubmit, isFinal, match.id, roomCode, sets, swapped]);
+  }, [activeSetIndex, canSubmit, isFinal, match.id, roomCode, sets]);
 
   useEffect(() => {
     setFullscreenAvailable("requestFullscreen" in document.documentElement);

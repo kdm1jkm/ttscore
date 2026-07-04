@@ -343,7 +343,6 @@ export async function saveMatchDraftAction(input: {
   roomCode: string;
   matchId: string;
   activeSetIndex: number;
-  swapped?: boolean;
   sets: Array<{ playerAScore: number; playerBScore: number }>;
 }) {
   const roomCode = String(input.roomCode ?? "");
@@ -365,7 +364,6 @@ export async function saveMatchDraftAction(input: {
   const draft = await saveMatchDraft(room, {
     matchId: String(input.matchId),
     activeSetIndex: Number.parseInt(String(input.activeSetIndex ?? 0), 10),
-    swapped: input.swapped === true,
     sets: Array.isArray(input.sets) ? input.sets : [],
   });
 
