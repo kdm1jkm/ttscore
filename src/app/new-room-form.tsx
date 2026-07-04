@@ -53,13 +53,12 @@ export function NewRoomForm() {
               />
             </Label>
             <Label>
-              운영 비밀번호
+              운영 비밀번호 (선택)
               <Input
                 name="ownerPassword"
                 type="password"
-                required
                 minLength={4}
-                placeholder="링크 입장 후 운영 권한 확인에 사용"
+                placeholder="설정하면 같은 이름으로 운영 권한 재확인 가능"
               />
             </Label>
             <Label className="col-span-2 max-[620px]:col-span-1">

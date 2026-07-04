@@ -201,7 +201,7 @@ export async function createRoomAction(
     return { message: "내 이름을 2자 이상 입력해 주세요." };
   }
 
-  if (ownerPassword.length < 4) {
+  if (ownerPassword && ownerPassword.length < 4) {
     return { message: "운영 비밀번호를 4자 이상 입력해 주세요." };
   }
 

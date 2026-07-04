@@ -15,11 +15,7 @@ export default function Home() {
           </p>
           <Scoreboard />
         </div>
-        <div className="grid gap-3 self-center" id="create-room">
-          <div className="border-l-4 border-l-score bg-card/82 p-4 text-sm font-bold leading-6 text-ink-soft shadow-[0_8px_20px_rgba(17,27,23,0.06)] [word-break:keep-all] max-[620px]:p-3">
-            입장은 공유 링크로 합니다. 링크로 들어온 뒤 이름과 운영 비밀번호로
-            운영 권한을 확인합니다.
-          </div>
+        <div className="grid self-center" id="create-room">
           <NewRoomForm />
         </div>
       </section>

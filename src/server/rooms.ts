@@ -277,7 +277,9 @@ export async function createRoom(input: {
   const tableNumbers = ["1"];
   const now = nowIso();
   const roomName = input.name.trim() || defaultRoomName(new Date(now));
-  const passwordHash = await hashPassword(input.ownerPassword);
+  const passwordHash = input.ownerPassword
+    ? await hashPassword(input.ownerPassword)
+    : null;
   const ownerMemberId = createOpaqueId();
   const ownerToken = createOpaqueId();
 
