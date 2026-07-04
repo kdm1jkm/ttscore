@@ -259,20 +259,25 @@ export function RoomClient({ initialSnapshot }: Props) {
               </Link>
               <Eyebrow>경기방</Eyebrow>
             </div>
-            {viewerMember ? (
-              <form action={logoutRoomAction}>
-                <input type="hidden" name="roomCode" value={roomCode} />
-                <Button
-                  aria-label="현재 방에서 로그아웃"
-                  size="sm"
-                  type="submit"
-                  variant="outline"
-                >
-                  <LogOut />
-                  로그아웃
-                </Button>
-              </form>
-            ) : null}
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {snapshot.viewer.isOwner ? (
+                <AdminRunControls snapshot={snapshot} roomCode={roomCode} />
+              ) : null}
+              {viewerMember ? (
+                <form action={logoutRoomAction}>
+                  <input type="hidden" name="roomCode" value={roomCode} />
+                  <Button
+                    aria-label="현재 방에서 로그아웃"
+                    size="sm"
+                    type="submit"
+                    variant="outline"
+                  >
+                    <LogOut />
+                    로그아웃
+                  </Button>
+                </form>
+              ) : null}
+            </div>
           </div>
           <RoomTitle>{snapshot.room.name}</RoomTitle>
           <div className="mt-3 flex max-w-full flex-wrap items-center gap-2 rounded-lg border border-border/70 bg-background/60 p-2">
@@ -299,9 +304,6 @@ export function RoomClient({ initialSnapshot }: Props) {
               <QrCode />
               QR
             </Button>
-            {snapshot.viewer.isOwner ? (
-              <AdminRunControls snapshot={snapshot} roomCode={roomCode} />
-            ) : null}
           </div>
         </div>
       </RoomHeader>
