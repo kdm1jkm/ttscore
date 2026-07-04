@@ -1,10 +1,6 @@
 import type { MatchRow, RoomRow } from "./room-types.ts";
 import { type ScoringRule, scoringRuleForFormat } from "./tournament.ts";
 
-export function displayRoomName(name: string, createdAt: string) {
-  return name.trim() || defaultRoomName(new Date(createdAt));
-}
-
 export function defaultRoomName(date: Date) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");

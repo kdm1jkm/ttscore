@@ -1,5 +1,4 @@
 import { getDb } from "./db.ts";
-import { createOpaqueId } from "./ids.ts";
 import type { SetScore } from "./tournament.ts";
 
 export function replaceConfirmedSets(matchId: string, sets: SetScore[]) {
@@ -9,16 +8,10 @@ export function replaceConfirmedSets(matchId: string, sets: SetScore[]) {
     getDb()
       .prepare(
         `INSERT INTO match_sets (
-          id, match_id, set_index, player_a_score, player_b_score
-        ) VALUES (?, ?, ?, ?, ?)`,
+          match_id, set_index, player_a_score, player_b_score
+        ) VALUES (?, ?, ?, ?)`,
       )
-      .run(
-        createOpaqueId(),
-        matchId,
-        index + 1,
-        set.playerAScore,
-        set.playerBScore,
-      );
+      .run(matchId, index + 1, set.playerAScore, set.playerBScore);
   });
 }
 

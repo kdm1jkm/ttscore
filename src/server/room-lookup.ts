@@ -1,12 +1,27 @@
 import { getOne } from "./db.ts";
+import { base64UrlToUuidBytes, uuidBytesToBase64Url } from "./ids.ts";
 import type { RoomRow } from "./room-types.ts";
 
 export function getRoomByCode(roomCode: string) {
-  return getOne<RoomRow>(
-    `SELECT id, code, name, match_format, phase, scoring_rule_json, status,
-            is_completed, created_at
+  let roomId: Uint8Array;
+
+  try {
+    roomId = base64UrlToUuidBytes(roomCode);
+  } catch {
+    return undefined;
+  }
+
+  const room = getOne<Omit<RoomRow, "code">>(
+    `SELECT id, name, match_format, phase, scoring_rule_json
      FROM rooms
-     WHERE code = ?`,
-    roomCode,
+     WHERE id = ?`,
+    Buffer.from(roomId),
   );
+
+  return room
+    ? {
+        ...room,
+        code: uuidBytesToBase64Url(room.id),
+      }
+    : undefined;
 }

@@ -43,7 +43,10 @@ export function clampDraftIndex(value: unknown, setCount: number) {
   return Math.min(Math.max(0, setCount - 1), Math.max(0, numberValue));
 }
 
-export function winnerFromSets(match: MatchRow, sets: SetScore[]) {
+export function winnerFromSets(
+  match: Pick<MatchRow, "player_a_member_id" | "player_b_member_id">,
+  sets: SetScore[],
+) {
   const counts = countSets(sets);
   return counts.playerASets > counts.playerBSets
     ? match.player_a_member_id

@@ -17,8 +17,7 @@ test("realtime room join requires an existing room code", async () => {
   const setupDb = new DatabaseSync(dbPath);
   setupDb.exec(`
     CREATE TABLE rooms (
-      id BLOB PRIMARY KEY,
-      code TEXT NOT NULL UNIQUE
+      id BLOB PRIMARY KEY
     );
   `);
 
@@ -26,9 +25,7 @@ test("realtime room join requires an existing room code", async () => {
   const missingCode = roomCode();
   const roomId = Buffer.from(base64UrlToUuidBytes(existingCode));
 
-  setupDb
-    .prepare("INSERT INTO rooms (id, code) VALUES (?, ?)")
-    .run(roomId, existingCode);
+  setupDb.prepare("INSERT INTO rooms (id) VALUES (?)").run(roomId);
   setupDb.close();
 
   const { canJoinPrivateRealtimeRoom } = await import(

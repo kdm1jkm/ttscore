@@ -103,6 +103,5 @@ test("room access is shared and participant changes stop after schedule creation
 
   assert.ok(completedSnapshot);
   assert.equal(completedMatch?.status, "completed");
-  assert.ok(completedMatch?.confirmed_submission_id);
   assert.equal(completedSnapshot.standings[0]?.wins, 1);
 });

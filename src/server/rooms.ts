@@ -1,5 +1,5 @@
-import { getDb, nowIso } from "./db.ts";
-import { assertRoomIsOpen, logRoomEvent } from "./room-db-helpers.ts";
+import { getDb } from "./db.ts";
+import { assertRoomIsOpen, roomIdParam } from "./room-db-helpers.ts";
 import type { RoomRow } from "./room-types.ts";
 
 export { createRoom } from "./room-create.ts";
@@ -32,11 +32,10 @@ export async function completeRoom(room: RoomRow) {
     getDb()
       .prepare(
         `UPDATE rooms
-         SET phase = 'completed', status = 'completed', is_completed = 1, updated_at = ?
-         WHERE code = ?`,
+         SET phase = 'completed'
+         WHERE id = ?`,
       )
-      .run(nowIso(), room.code);
-    logRoomEvent(room, "room.completed", { roomCode: room.code });
+      .run(roomIdParam(room));
     getDb().exec("COMMIT");
   } catch (error) {
     getDb().exec("ROLLBACK");

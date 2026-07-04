@@ -1,10 +1,9 @@
 import { randomInt } from "node:crypto";
-import { getAll, getDb, getOne, nowIso } from "./db.ts";
-import { createOpaqueId } from "./ids.ts";
+import { getAll, getDb, getOne } from "./db.ts";
+import { createUuidV7String } from "./ids.ts";
 import {
   assertParticipantSetupOpen,
   assertRoomIsOpen,
-  logRoomEvent,
   roomIdParam,
 } from "./room-db-helpers.ts";
 import type { MemberRow, RoomRow } from "./room-types.ts";
@@ -22,7 +21,7 @@ export async function addMember(room: RoomRow, displayName: string) {
   const existingByName = getOne<MemberRow>(
     `SELECT * FROM room_members
      WHERE room_id = ? AND display_name = ?
-     ORDER BY sort_order ASC, created_at ASC`,
+     ORDER BY sort_order ASC, id ASC`,
     roomIdParam(room),
     trimmedName,
   );
@@ -40,17 +39,10 @@ export async function addMember(room: RoomRow, displayName: string) {
   getDb()
     .prepare(
       `INSERT INTO room_members (
-        id, room_id, display_name, sort_order, created_at
-      ) VALUES (?, ?, ?, ?, ?)`,
+        id, room_id, display_name, sort_order
+      ) VALUES (?, ?, ?, ?)`,
     )
-    .run(
-      createOpaqueId(),
-      roomIdParam(room),
-      trimmedName,
-      nextSortOrder,
-      nowIso(),
-    );
-  logRoomEvent(room, "member.added", { displayName: trimmedName });
+    .run(createUuidV7String(), roomIdParam(room), trimmedName, nextSortOrder);
 }
 
 export async function deleteMember(room: RoomRow, memberId: string) {
@@ -79,7 +71,6 @@ export async function deleteMember(room: RoomRow, memberId: string) {
   getDb()
     .prepare("DELETE FROM room_members WHERE room_id = ? AND id = ?")
     .run(roomIdParam(room), memberId);
-  logRoomEvent(room, "member.deleted", { memberId });
 }
 
 export async function moveMember(
@@ -93,7 +84,7 @@ export async function moveMember(
   const members = getAll<MemberRow>(
     `SELECT * FROM room_members
      WHERE room_id = ?
-     ORDER BY sort_order ASC, created_at ASC, id ASC`,
+     ORDER BY sort_order ASC, id ASC`,
     roomIdParam(room),
   );
   const currentIndex = members.findIndex((member) => member.id === memberId);
@@ -122,12 +113,6 @@ export async function moveMember(
         "UPDATE room_members SET sort_order = ? WHERE room_id = ? AND id = ?",
       )
       .run(current.sort_order, roomIdParam(room), target.id);
-    logRoomEvent(room, "member.moved", {
-      memberId,
-      direction,
-      fromIndex: currentIndex,
-      toIndex: targetIndex,
-    });
     getDb().exec("COMMIT");
   } catch (error) {
     getDb().exec("ROLLBACK");
@@ -142,7 +127,7 @@ export async function shuffleMembers(room: RoomRow) {
   const members = getAll<MemberRow>(
     `SELECT * FROM room_members
      WHERE room_id = ?
-     ORDER BY sort_order ASC, created_at ASC, id ASC`,
+     ORDER BY sort_order ASC, id ASC`,
     roomIdParam(room),
   );
 
@@ -172,9 +157,6 @@ export async function shuffleMembers(room: RoomRow) {
 
     shuffled.forEach((member, index) => {
       statement.run(index + 1, roomIdParam(room), member.id);
-    });
-    logRoomEvent(room, "member.shuffled", {
-      memberIds: shuffled.map((member) => member.id),
     });
     getDb().exec("COMMIT");
   } catch (error) {

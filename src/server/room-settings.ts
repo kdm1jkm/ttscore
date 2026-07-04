@@ -1,4 +1,4 @@
-import { getDb, getOne, nowIso } from "./db.ts";
+import { getDb, getOne } from "./db.ts";
 import { assertRoomIsOpen, roomIdParam } from "./room-db-helpers.ts";
 import type { RoomRow } from "./room-types.ts";
 import type { MatchFormat, ScoringRule } from "./tournament.ts";
@@ -27,8 +27,8 @@ export async function updateRoomSettings(
   getDb()
     .prepare(
       `UPDATE rooms
-       SET match_format = ?, scoring_rule_json = ?, updated_at = ?
-      WHERE code = ?`,
+       SET match_format = ?, scoring_rule_json = ?
+      WHERE id = ?`,
     )
-    .run(matchFormat, scoringRuleJson, nowIso(), room.code);
+    .run(matchFormat, scoringRuleJson, roomIdParam(room));
 }

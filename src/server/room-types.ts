@@ -10,21 +10,15 @@ export type RoomRow = {
   code: string;
   name: string;
   match_format: MatchFormat;
-  phase: "setup" | "league" | "knockout" | "completed";
+  phase: "setup" | "league" | "completed";
   scoring_rule_json: string;
-  status: "setup" | "running" | "completed";
-  is_completed: number;
-  created_at: string;
 };
 
 export type MemberRow = {
   id: string;
   room_id: Uint8Array;
   display_name: string;
-  group_label: string | null;
-  group_seed: number | null;
   sort_order: number;
-  created_at: string;
 };
 
 export type MatchRow = {
@@ -34,18 +28,7 @@ export type MatchRow = {
   sequence_index: number;
   player_a_member_id: string;
   player_b_member_id: string;
-  table_number: string | null;
   status: "scheduled" | "in_progress" | "completed" | "corrected";
-  stage: "league" | "group" | "knockout";
-  group_label: string | null;
-  bracket_round: number | null;
-  bracket_position: number | null;
-  next_match_id: string | null;
-  next_slot: "A" | "B" | null;
-  winner_member_id: string | null;
-  confirmed_submission_id: string | null;
-  created_at: string;
-  updated_at: string;
   player_a_name: string;
   player_b_name: string;
 };

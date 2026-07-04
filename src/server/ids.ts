@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 
 export function createUuidV7Bytes(date = new Date()) {
   const bytes = randomBytes(16);
@@ -39,10 +39,18 @@ export function base64UrlToUuidBytes(value: string) {
   return bytes;
 }
 
-export function createRoomCode() {
-  return uuidBytesToBase64Url(createUuidV7Bytes());
+export function uuidBytesToString(bytes: Uint8Array) {
+  const hex = Buffer.from(bytes).toString("hex");
+
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join("-");
 }
 
-export function createOpaqueId() {
-  return randomUUID();
+export function createUuidV7String() {
+  return uuidBytesToString(createUuidV7Bytes());
 }

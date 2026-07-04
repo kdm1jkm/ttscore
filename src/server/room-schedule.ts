@@ -1,4 +1,4 @@
-import { getAll, getDb, getOne, nowIso } from "./db.ts";
+import { getAll, getDb, getOne } from "./db.ts";
 import {
   assertRoomIsOpen,
   insertScheduledMatch,
@@ -25,7 +25,7 @@ export async function generateSchedule(
   const members = getAll<MemberRow>(
     `SELECT * FROM room_members
      WHERE room_id = ?
-     ORDER BY sort_order ASC, created_at ASC, id ASC`,
+     ORDER BY sort_order ASC, id ASC`,
     roomIdParam(room),
   );
 
@@ -50,15 +50,12 @@ export async function generateSchedule(
         sequenceIndex: match.sequenceIndex,
         playerAId: match.playerAId,
         playerBId: match.playerBId,
-        stage: "league",
       });
     }
 
     getDb()
-      .prepare(
-        "UPDATE rooms SET status = 'running', phase = 'league', updated_at = ? WHERE code = ?",
-      )
-      .run(nowIso(), room.code);
+      .prepare("UPDATE rooms SET phase = 'league' WHERE id = ?")
+      .run(roomIdParam(room));
     getDb().exec("COMMIT");
   } catch (error) {
     getDb().exec("ROLLBACK");

@@ -1,6 +1,6 @@
-import { getDb, getOne, nowIso } from "./db.ts";
-import { createOpaqueId } from "./ids.ts";
-import type { MatchRow, RoomRow } from "./room-types.ts";
+import { getDb, getOne } from "./db.ts";
+import { createUuidV7String } from "./ids.ts";
+import type { RoomRow } from "./room-types.ts";
 
 export function roomIdParam(room: RoomRow) {
   return Buffer.from(room.id);
@@ -9,12 +9,7 @@ export function roomIdParam(room: RoomRow) {
 export function assertRoomIsOpen(room: RoomRow) {
   const current = getCurrentRoomState(room);
 
-  if (
-    room.is_completed ||
-    room.phase === "completed" ||
-    current?.is_completed ||
-    current?.phase === "completed"
-  ) {
+  if (room.phase === "completed" || current?.phase === "completed") {
     throw new Error("종료된 방은 더 이상 변경할 수 없습니다.");
   }
 }
@@ -35,21 +30,6 @@ export function assertParticipantSetupOpen(room: RoomRow) {
   }
 }
 
-export function logRoomEvent(room: RoomRow, type: string, payload: unknown) {
-  getDb()
-    .prepare(
-      `INSERT INTO room_events (id, room_id, type, payload_json, created_at)
-       VALUES (?, ?, ?, ?, ?)`,
-    )
-    .run(
-      createOpaqueId(),
-      roomIdParam(room),
-      type,
-      JSON.stringify(payload),
-      nowIso(),
-    );
-}
-
 export function insertScheduledMatch(
   room: RoomRow,
   match: {
@@ -57,44 +37,31 @@ export function insertScheduledMatch(
     sequenceIndex: number;
     playerAId: string;
     playerBId: string;
-    stage: MatchRow["stage"];
   },
 ) {
-  const timestamp = nowIso();
-
   getDb()
     .prepare(
       `INSERT INTO matches (
         id, room_id, round_index, sequence_index, player_a_member_id,
-        player_b_member_id, table_number, status, winner_member_id,
-        confirmed_submission_id, stage, group_label, bracket_round,
-        bracket_position, next_match_id, next_slot, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, NULL, 'scheduled', NULL, NULL, ?, ?, ?, ?, NULL, NULL, ?, ?)`,
+        player_b_member_id, status
+      ) VALUES (?, ?, ?, ?, ?, ?, 'scheduled')`,
     )
     .run(
-      createOpaqueId(),
+      createUuidV7String(),
       roomIdParam(room),
       match.roundIndex,
       match.sequenceIndex,
       match.playerAId,
       match.playerBId,
-      match.stage,
-      null,
-      null,
-      null,
-      timestamp,
-      timestamp,
     );
 }
 
 function getCurrentRoomState(room: RoomRow) {
   return getOne<{
     phase: RoomRow["phase"];
-    status: RoomRow["status"];
-    is_completed: number;
-  }>("SELECT phase, status, is_completed FROM rooms WHERE code = ?", room.code);
+  }>("SELECT phase FROM rooms WHERE id = ?", roomIdParam(room));
 }
 
-function isRoomStarted(room: Pick<RoomRow, "phase" | "status">) {
-  return room.phase !== "setup" || room.status !== "setup";
+function isRoomStarted(room: Pick<RoomRow, "phase">) {
+  return room.phase !== "setup";
 }
