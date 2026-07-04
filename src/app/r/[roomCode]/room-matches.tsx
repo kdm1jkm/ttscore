@@ -32,6 +32,8 @@ export function MatchListSection({
     return null;
   }
 
+  const showInput = !snapshot.room.isCompleted;
+
   return (
     <section>
       <Panel className="overflow-hidden border-l-4 border-l-rubber">
@@ -40,7 +42,11 @@ export function MatchListSection({
             <SectionHeading title="경기" meta={`${matches.length} matches`} />
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[46rem] border-separate border-spacing-0 text-sm">
+            <table
+              className={`w-full border-separate border-spacing-0 text-sm ${
+                showInput ? "min-w-[46rem]" : "min-w-[40rem]"
+              }`}
+            >
               <thead className="bg-muted text-muted-foreground">
                 <tr>
                   <th className="border-b border-border px-4 py-2 text-left text-[13px] font-extrabold max-[620px]:px-3">
@@ -55,9 +61,11 @@ export function MatchListSection({
                   <th className="border-b border-border px-3 py-2 text-left text-[13px] font-extrabold">
                     세부 스코어
                   </th>
-                  <th className="border-b border-border px-4 py-2 text-right text-[13px] font-extrabold max-[620px]:px-3">
-                    입력
-                  </th>
+                  {showInput ? (
+                    <th className="border-b border-border px-4 py-2 text-right text-[13px] font-extrabold max-[620px]:px-3">
+                      입력
+                    </th>
+                  ) : null}
                 </tr>
               </thead>
               <tbody>
@@ -115,18 +123,20 @@ export function MatchListSection({
                           sets={setDisplay.sets}
                         />
                       </td>
-                      <td className="border-b border-border px-4 py-2.5 text-right align-middle max-[620px]:px-3">
-                        <Button
-                          asChild
-                          className="h-7 shrink-0 px-2 text-[13px]"
-                          size="sm"
-                          variant={isDone ? "outline" : "default"}
-                        >
-                          <Link href={`/r/${roomCode}/m/${matchIndex}`}>
-                            입력
-                          </Link>
-                        </Button>
-                      </td>
+                      {showInput ? (
+                        <td className="border-b border-border px-4 py-2.5 text-right align-middle max-[620px]:px-3">
+                          <Button
+                            asChild
+                            className="h-7 shrink-0 px-2 text-[13px]"
+                            size="sm"
+                            variant={isDone ? "outline" : "default"}
+                          >
+                            <Link href={`/r/${roomCode}/m/${matchIndex}`}>
+                              입력
+                            </Link>
+                          </Button>
+                        </td>
+                      ) : null}
                     </tr>
                   );
                 })}

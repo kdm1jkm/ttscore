@@ -74,7 +74,7 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
               </Link>
               <Eyebrow>경기방</Eyebrow>
             </div>
-            {!isSetupPhase ? (
+            {!isSetupPhase && !snapshot.room.isCompleted ? (
               <div className="flex flex-wrap items-center justify-end gap-2">
                 <RunControls snapshot={snapshot} roomCode={roomCode} />
               </div>
@@ -122,7 +122,7 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
                   memberIndexById={memberIndexById}
                   members={approvedMembers}
                   roomCode={roomCode}
-                  showMatchButtons
+                  showMatchButtons={!snapshot.room.isCompleted}
                   snapshot={snapshot}
                 />
               </PanelBody>

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ScoreStepButtons } from "./match-score-controls";
 
 export function MatchInputHeader({
-  isFinal,
+  modeLabel,
   matchFormat,
   activeSetNumber,
   setCount,
@@ -14,7 +14,7 @@ export function MatchInputHeader({
   onToggleFullscreen,
   onBack,
 }: {
-  isFinal: boolean;
+  modeLabel: string;
   matchFormat: string;
   activeSetNumber: number;
   setCount: number;
@@ -28,8 +28,7 @@ export function MatchInputHeader({
     <header className="grid min-h-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-foreground shadow-sm [@media(max-height:520px)]:py-1.5">
       <div className="min-w-0">
         <p className="m-0 font-mono text-[11px] font-extrabold uppercase text-primary">
-          {isFinal ? "정정" : "경기 입력"} · {matchFormat} · {activeSetNumber}/
-          {setCount}
+          {modeLabel} · {matchFormat} · {activeSetNumber}/{setCount}
         </p>
         <h1 className="m-0 truncate text-[17px] font-extrabold leading-tight text-foreground sm:text-[22px] [@media(max-height:520px)]:text-sm">
           {title}

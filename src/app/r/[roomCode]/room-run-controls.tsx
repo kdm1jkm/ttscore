@@ -53,14 +53,5 @@ export function RunControls({
     );
   }
 
-  if (snapshot.room.isCompleted) {
-    return (
-      <Button disabled size="sm" type="button" variant="outline">
-        <Flag />
-        대회 종료됨
-      </Button>
-    );
-  }
-
   return null;
 }
