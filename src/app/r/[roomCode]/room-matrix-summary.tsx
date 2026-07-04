@@ -35,9 +35,9 @@ export function RoundRobinAggregateSummary({
         </strong>
       </div>
       <div className="w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
-        <table className="w-full min-w-[520px] table-fixed border-separate border-spacing-0 text-[13px] min-[621px]:text-sm">
+        <table className="w-full min-w-[430px] table-auto border-separate border-spacing-0 text-[13px] min-[621px]:text-sm">
           <colgroup>
-            <col className="w-36 min-[621px]:w-[34%]" />
+            <col className="w-px" />
             <col className="w-16 min-[621px]:w-[12%]" />
             <col className="w-24 min-[621px]:w-[18%]" />
             <col className="w-24 min-[621px]:w-[18%]" />
@@ -81,12 +81,12 @@ export function RoundRobinAggregateSummary({
 
               return (
                 <tr className="border-t border-border bg-card" key={member.id}>
-                  <td className="min-w-0 px-2 py-1.5 font-extrabold min-[621px]:px-3 min-[621px]:py-2">
-                    <span className="inline-flex max-w-32 items-baseline gap-1 whitespace-nowrap min-[621px]:max-w-none">
+                  <td className="whitespace-nowrap px-2 py-1.5 font-extrabold min-[621px]:px-3 min-[621px]:py-2">
+                    <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
                       <span className="font-mono text-[11px] text-primary">
                         #{memberIndexById.get(member.id)}
                       </span>
-                      <span className="truncate">{member.displayName}</span>
+                      <span>{member.displayName}</span>
                     </span>
                   </td>
                   <td className="px-1.5 py-1.5 text-center font-mono font-extrabold text-foreground min-[621px]:px-2 min-[621px]:py-2">
