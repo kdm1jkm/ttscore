@@ -1057,12 +1057,10 @@ function MatchListSection({
                 const isDone = isFinalMatch(match.status);
                 const canEnter =
                   canSubmit(snapshot, match) || isFinalMatch(match.status);
-                const scoreText =
-                  match.sets.length > 0 ? formatSets(match.sets) : "--";
 
                 return (
                   <li
-                    className={`flex min-w-max items-center gap-2 whitespace-nowrap border-b border-border px-4 py-2 text-sm last:border-b-0 ${
+                    className={`flex min-w-[22rem] items-center gap-2 border-b border-border px-4 py-2 text-sm last:border-b-0 ${
                       isDone ? "bg-muted/55 text-muted-foreground" : "bg-card"
                     }`}
                     key={match.id}
@@ -1070,32 +1068,27 @@ function MatchListSection({
                     <span className="font-mono text-xs font-black text-muted-foreground">
                       R{match.round_index}
                     </span>
-                    <span className="text-muted-foreground/35">|</span>
-                    <span className="max-w-[18rem] truncate font-black text-foreground">
+                    <span className="min-w-0 max-w-[18rem] truncate font-black text-foreground">
                       {match.player_a_name} vs {match.player_b_name}
                     </span>
-                    <span className="text-muted-foreground/35">|</span>
-                    <span className="font-mono text-xs font-bold text-muted-foreground">
-                      {scoreText}
-                    </span>
-                    <span className="text-muted-foreground/35">|</span>
-                    <span className="text-xs font-extrabold text-muted-foreground">
+                    <span
+                      aria-hidden="true"
+                      className="h-px min-w-6 flex-1 bg-border"
+                    />
+                    <span className="shrink-0 text-xs font-extrabold text-muted-foreground">
                       {statusLabel(match.status)}
                     </span>
                     {canEnter ? (
-                      <>
-                        <span className="text-muted-foreground/35">|</span>
-                        <Button
-                          asChild
-                          className="h-7 px-2 text-xs"
-                          size="sm"
-                          variant={isDone ? "outline" : "default"}
-                        >
-                          <Link href={`/r/${roomCode}/m/${matchIndex}`}>
-                            입력
-                          </Link>
-                        </Button>
-                      </>
+                      <Button
+                        asChild
+                        className="h-7 shrink-0 px-2 text-xs"
+                        size="sm"
+                        variant={isDone ? "outline" : "default"}
+                      >
+                        <Link href={`/r/${roomCode}/m/${matchIndex}`}>
+                          입력
+                        </Link>
+                      </Button>
                     ) : null}
                   </li>
                 );
