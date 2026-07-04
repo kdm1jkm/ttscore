@@ -42,34 +42,26 @@ export function MatchListSection({
             <SectionHeading title="경기" meta={`${matches.length} matches`} />
           </div>
           <div className="max-w-full overflow-x-auto overscroll-x-contain p-2 [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] max-[620px]:p-0 max-[620px]:touch-pan-x">
-            <table className="w-full min-w-[42rem] border-separate border-spacing-0 overflow-hidden rounded-lg border border-border bg-card text-sm max-[620px]:w-max max-[620px]:min-w-[38rem]">
-              <colgroup>
-                <col className="w-14" />
-                <col className="w-[18rem]" />
-                <col className="w-20" />
-                <col className="w-20" />
-                <col className="w-32" />
-                {showInput ? <col className="w-16" /> : null}
-              </colgroup>
+            <table className="w-full table-auto border-separate border-spacing-0 overflow-hidden rounded-lg border border-border bg-card text-sm">
               <thead className="bg-muted text-muted-foreground">
                 <tr>
-                  <th className="sticky left-0 z-20 border-b border-border bg-muted px-2 py-2 text-left text-[13px] font-extrabold">
+                  <th className="sticky left-0 z-20 whitespace-nowrap border-b border-border bg-muted px-2 py-2 text-left text-[13px] font-extrabold">
                     매치
                   </th>
-                  <th className="border-b border-border px-2 py-2 text-left text-[13px] font-extrabold">
+                  <th className="whitespace-nowrap border-b border-border px-2 py-2 text-left text-[13px] font-extrabold">
                     선수
                   </th>
-                  <th className="border-b border-border px-2 py-2 text-left text-[13px] font-extrabold">
+                  <th className="whitespace-nowrap border-b border-border px-2 py-2 text-left text-[13px] font-extrabold">
                     상태
                   </th>
-                  <th className="border-b border-border px-2 py-2 text-center text-[13px] font-extrabold">
+                  <th className="whitespace-nowrap border-b border-border px-2 py-2 text-center text-[13px] font-extrabold">
                     스코어
                   </th>
-                  <th className="border-b border-border px-2 py-2 text-left text-[13px] font-extrabold">
+                  <th className="whitespace-nowrap border-b border-border px-2 py-2 text-left text-[13px] font-extrabold">
                     세부 스코어
                   </th>
                   {showInput ? (
-                    <th className="border-b border-border px-2 py-2 text-right text-[13px] font-extrabold">
+                    <th className="whitespace-nowrap border-b border-border px-2 py-2 text-right text-[13px] font-extrabold">
                       입력
                     </th>
                   ) : null}
@@ -106,7 +98,7 @@ export function MatchListSection({
                         </span>
                       </td>
                       <td className="border-b border-border px-2 py-2">
-                        <span className="flex min-w-0 max-w-[18rem] items-baseline gap-1.5 truncate font-extrabold text-foreground">
+                        <span className="flex min-w-0 items-baseline gap-1.5 truncate font-extrabold text-foreground">
                           <MemberName
                             index={memberIndexById.get(
                               match.player_a_member_id,
