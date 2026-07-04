@@ -2,6 +2,7 @@
 
 import { House, Maximize2 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
   Notice,
@@ -36,6 +37,7 @@ type Props = {
 export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
   const [activeTab, setActiveTab] = useState<RoomTab>("matrix");
   const [sortMode, setSortMode] = useState<AggregateSortMode>("rank");
+  const router = useRouter();
   const { matchDrafts, snapshot } = useRoomLiveState(initialSnapshot);
   const roomCode = snapshot.room.code;
   const isSetupPhase =
@@ -61,6 +63,16 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
         viewMode={viewMode}
       />
     );
+  }
+
+  async function openFullscreenView(tab: RoomTab) {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch {}
+
+    router.push(`/r/${roomCode}?view=${tab}`);
   }
 
   return (
@@ -123,13 +135,16 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
                     sortMode={sortMode}
                   />
                 ) : null}
-                <Button asChild size="icon-sm" variant="outline">
-                  <Link
-                    aria-label={`${roomTabLabel(activeTab)} 화면만 보기`}
-                    href={`/r/${roomCode}?view=${activeTab}`}
-                  >
-                    <Maximize2 />
-                  </Link>
+                <Button
+                  aria-label={`${roomTabLabel(activeTab)} 전체화면`}
+                  onClick={() => {
+                    void openFullscreenView(activeTab);
+                  }}
+                  size="icon-sm"
+                  type="button"
+                  variant="outline"
+                >
+                  <Maximize2 />
                 </Button>
               </div>
             </div>

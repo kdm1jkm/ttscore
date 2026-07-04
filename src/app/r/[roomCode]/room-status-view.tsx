@@ -32,12 +32,7 @@ export function StatusOnlyView({
 }) {
   const [sortMode, setSortMode] = useState<AggregateSortMode>("rank");
   const router = useRouter();
-  const {
-    exitFullscreen,
-    fullscreenAvailable,
-    isFullscreen,
-    toggleFullscreen,
-  } = useFullscreenWakeLock();
+  const { exitFullscreen } = useFullscreenWakeLock();
   const roomCode = snapshot.room.code;
 
   async function goBackToRoom() {
@@ -64,15 +59,6 @@ export function StatusOnlyView({
                 sortMode={sortMode}
               />
             ) : null}
-            <Button
-              disabled={!fullscreenAvailable}
-              onClick={toggleFullscreen}
-              size="sm"
-              type="button"
-              variant="outline"
-            >
-              {isFullscreen ? "전체해제" : "전체화면"}
-            </Button>
             <Button
               onClick={goBackToRoom}
               size="sm"
