@@ -1,5 +1,27 @@
+import type { Metadata } from "next";
 import { Scoreboard, Shell } from "@/components/ttscore/app-chrome";
 import { NewRoomForm } from "./new-room-form";
+
+const homeTitle = "TTScore";
+const homeDescription =
+  "탁구 경기방을 만들고 링크로 현황표, 순위, 점수 입력을 함께 공유하세요.";
+
+export const metadata: Metadata = {
+  title: homeTitle,
+  description: homeDescription,
+  openGraph: {
+    title: homeTitle,
+    description: homeDescription,
+    siteName: "TTScore",
+    locale: "ko_KR",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: homeTitle,
+    description: homeDescription,
+  },
+};
 
 export default function Home() {
   return (
