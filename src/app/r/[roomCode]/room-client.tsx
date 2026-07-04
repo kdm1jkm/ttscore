@@ -358,9 +358,7 @@ export function RoomClient({ initialSnapshot }: Props) {
         <Notice>종료된 경기방입니다. 결과는 보존됩니다.</Notice>
       ) : null}
 
-      {!snapshot.viewer.memberId &&
-      !snapshot.room.isCompleted &&
-      !hasStarted ? (
+      {!snapshot.viewer.memberId && !snapshot.room.isCompleted ? (
         <Panel className="border-l-4 border-l-rubber">
           <PanelBody>
             <form
@@ -392,7 +390,9 @@ export function RoomClient({ initialSnapshot }: Props) {
                   placeholder="같은 이름으로 다시 들어올 때 사용"
                 />
               </Label>
-              <Button type="submit">참가하기</Button>
+              <Button type="submit">
+                {hasStarted ? "입장하기" : "참가하기"}
+              </Button>
               {joinState.message ? (
                 <p className="m-0 font-extrabold text-destructive">
                   {joinState.message}
