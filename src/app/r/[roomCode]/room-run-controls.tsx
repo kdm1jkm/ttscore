@@ -31,11 +31,11 @@ export function RunControls({
         <Button
           disabled={!canGenerateSchedule}
           size="sm"
-          title={approvedCount >= 2 ? "대진 만들기" : "참가자 2명 이상 필요"}
+          title={approvedCount >= 2 ? "경기 시작" : "참가자 2명 이상 필요"}
           type="submit"
         >
           <CalendarPlus />
-          대진 만들기
+          경기 시작
         </Button>
       </form>
     );
