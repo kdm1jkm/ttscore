@@ -1,39 +1,30 @@
-"use client";
-
-import { useState } from "react";
 import type { RoomSnapshot } from "@/server/rooms";
+
+export type AggregateSortMode = "rank" | "index";
 
 export function RoundRobinAggregateSummary({
   members,
   memberIndexById,
   pointTotals,
+  sortMode,
   standingsByMemberId,
   setTotals,
 }: {
   members: RoomSnapshot["members"];
   memberIndexById: Map<string, number>;
   pointTotals: Map<string, { won: number; lost: number }>;
+  sortMode: AggregateSortMode;
   standingsByMemberId: Map<
     string,
     RoomSnapshot["standings"][number] & { rank: number }
   >;
   setTotals: Map<string, { won: number; lost: number }>;
 }) {
-  const [sortMode, setSortMode] = useState<"rank" | "index">("rank");
-  const sortedMembers = [...members].sort((left, right) => {
-    if (sortMode === "index") {
-      return (
-        (memberIndexById.get(left.id) ?? Number.MAX_SAFE_INTEGER) -
-        (memberIndexById.get(right.id) ?? Number.MAX_SAFE_INTEGER)
-      );
-    }
-
-    return (
-      (standingsByMemberId.get(left.id)?.rank ?? Number.MAX_SAFE_INTEGER) -
-        (standingsByMemberId.get(right.id)?.rank ?? Number.MAX_SAFE_INTEGER) ||
-      (memberIndexById.get(left.id) ?? Number.MAX_SAFE_INTEGER) -
-        (memberIndexById.get(right.id) ?? Number.MAX_SAFE_INTEGER)
-    );
+  const sortedMembers = sortMembersForAggregate({
+    memberIndexById,
+    members,
+    sortMode,
+    standingsByMemberId,
   });
 
   return (
@@ -42,19 +33,6 @@ export function RoundRobinAggregateSummary({
         <strong className="text-[13px] font-extrabold text-muted-foreground">
           집계
         </strong>
-        <fieldset className="m-0 flex rounded-lg border border-border bg-card p-0.5">
-          <legend className="sr-only">집계 정렬</legend>
-          <SortOption
-            checked={sortMode === "rank"}
-            label="순위순"
-            onChange={() => setSortMode("rank")}
-          />
-          <SortOption
-            checked={sortMode === "index"}
-            label="순서순"
-            onChange={() => setSortMode("index")}
-          />
-        </fieldset>
       </div>
       <div className="w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
         <table className="w-full min-w-[520px] table-fixed border-separate border-spacing-0 text-[13px] min-[621px]:text-sm">
@@ -142,6 +120,68 @@ export function RoundRobinAggregateSummary({
   );
 }
 
+export function AggregateSortControl({
+  sortMode,
+  onSortModeChange,
+}: {
+  sortMode: AggregateSortMode;
+  onSortModeChange: (sortMode: AggregateSortMode) => void;
+}) {
+  return (
+    <fieldset className="m-0 flex rounded-lg border border-border bg-card p-0.5">
+      <legend className="sr-only">현황 정렬</legend>
+      <SortOption
+        checked={sortMode === "rank"}
+        label="순위순"
+        onChange={() => onSortModeChange("rank")}
+      />
+      <SortOption
+        checked={sortMode === "index"}
+        label="순서순"
+        onChange={() => onSortModeChange("index")}
+      />
+    </fieldset>
+  );
+}
+
+export function sortMembersForAggregate({
+  members,
+  memberIndexById,
+  standingsByMemberId,
+  sortMode,
+}: {
+  members: RoomSnapshot["members"];
+  memberIndexById: Map<string, number>;
+  standingsByMemberId: Map<
+    string,
+    RoomSnapshot["standings"][number] & { rank: number }
+  >;
+  sortMode: AggregateSortMode;
+}) {
+  return [...members].sort((left, right) => {
+    if (sortMode === "index") {
+      return (
+        memberSortIndex(left, memberIndexById) -
+        memberSortIndex(right, memberIndexById)
+      );
+    }
+
+    return (
+      (standingsByMemberId.get(left.id)?.rank ?? Number.MAX_SAFE_INTEGER) -
+        (standingsByMemberId.get(right.id)?.rank ?? Number.MAX_SAFE_INTEGER) ||
+      memberSortIndex(left, memberIndexById) -
+        memberSortIndex(right, memberIndexById)
+    );
+  });
+}
+
+function memberSortIndex(
+  member: RoomSnapshot["members"][number],
+  memberIndexById: Map<string, number>,
+) {
+  return memberIndexById.get(member.id) ?? Number.MAX_SAFE_INTEGER;
+}
+
 function SortOption({
   checked,
   label,
@@ -175,7 +215,13 @@ function signedNumber(value: number) {
   return value > 0 ? `+${value}` : String(value);
 }
 
-function AggregateValue({ detail, value }: { detail: string; value: number }) {
+export function AggregateValue({
+  detail,
+  value,
+}: {
+  detail: string;
+  value: number;
+}) {
   return (
     <span className="inline-grid justify-items-center gap-0.5 whitespace-nowrap font-mono leading-none">
       <strong className="text-sm font-extrabold text-foreground min-[621px]:text-base">

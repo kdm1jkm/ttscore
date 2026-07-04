@@ -17,6 +17,10 @@ import { RoomControlPanel } from "./room-controls";
 import { useRoomLiveState } from "./room-live-state";
 import { MatchListSection } from "./room-matches";
 import { RoundRobinMatrix, RoundRobinSummary } from "./room-matrix";
+import {
+  AggregateSortControl,
+  type AggregateSortMode,
+} from "./room-matrix-summary";
 import { RunControls } from "./room-run-controls";
 import { RoomShare } from "./room-share";
 import { StatusOnlyView } from "./room-status-view";
@@ -31,6 +35,7 @@ type Props = {
 
 export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
   const [activeTab, setActiveTab] = useState<RoomTab>("matrix");
+  const [sortMode, setSortMode] = useState<AggregateSortMode>("rank");
   const { matchDrafts, snapshot } = useRoomLiveState(initialSnapshot);
   const roomCode = snapshot.room.code;
   const isSetupPhase =
@@ -113,21 +118,29 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
                   onClick={() => setActiveTab("matches")}
                 />
               </fieldset>
-              <Button asChild size="icon-sm" variant="outline">
-                <Link
-                  aria-label={`${roomTabLabel(activeTab)} 화면만 보기`}
-                  href={`/r/${roomCode}?view=${activeTab}`}
-                >
-                  <Maximize2 />
-                </Link>
-              </Button>
+              <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                {activeTab === "summary" ? (
+                  <AggregateSortControl
+                    onSortModeChange={setSortMode}
+                    sortMode={sortMode}
+                  />
+                ) : null}
+                <Button asChild size="icon-sm" variant="outline">
+                  <Link
+                    aria-label={`${roomTabLabel(activeTab)} 화면만 보기`}
+                    href={`/r/${roomCode}?view=${activeTab}`}
+                  >
+                    <Maximize2 />
+                  </Link>
+                </Button>
+              </div>
             </div>
             {activeTab === "matrix" ? (
               <RoundRobinMatrix
                 matchDrafts={matchDrafts}
                 memberIndexById={memberIndexById}
                 members={approvedMembers}
-                showSummary={false}
+                sortMode="index"
                 snapshot={snapshot}
               />
             ) : null}
@@ -136,6 +149,7 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
                 matchDrafts={matchDrafts}
                 memberIndexById={memberIndexById}
                 members={approvedMembers}
+                sortMode={sortMode}
                 snapshot={snapshot}
               />
             ) : null}

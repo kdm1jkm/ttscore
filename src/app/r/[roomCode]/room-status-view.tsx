@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
@@ -11,6 +12,10 @@ import {
   RoundRobinMatrix,
   RoundRobinSummary,
 } from "./room-matrix";
+import {
+  AggregateSortControl,
+  type AggregateSortMode,
+} from "./room-matrix-summary";
 
 export function StatusOnlyView({
   snapshot,
@@ -25,6 +30,7 @@ export function StatusOnlyView({
   matchDrafts: Record<string, MatchDraft>;
   viewMode: Exclude<RoomViewMode, "default">;
 }) {
+  const [sortMode, setSortMode] = useState<AggregateSortMode>("rank");
   const router = useRouter();
   const {
     exitFullscreen,
@@ -52,6 +58,12 @@ export function StatusOnlyView({
             </h1>
           </div>
           <div className="flex items-center gap-1.5">
+            {viewMode === "summary" ? (
+              <AggregateSortControl
+                onSortModeChange={setSortMode}
+                sortMode={sortMode}
+              />
+            ) : null}
             <Button
               disabled={!fullscreenAvailable}
               onClick={toggleFullscreen}
@@ -77,7 +89,7 @@ export function StatusOnlyView({
               matchDrafts={matchDrafts}
               memberIndexById={memberIndexById}
               members={members}
-              showSummary={false}
+              sortMode="index"
               snapshot={snapshot}
             />
           ) : null}
@@ -86,6 +98,7 @@ export function StatusOnlyView({
               matchDrafts={matchDrafts}
               memberIndexById={memberIndexById}
               members={members}
+              sortMode={sortMode}
               snapshot={snapshot}
             />
           ) : null}
