@@ -17,7 +17,8 @@ export default function Home() {
         </div>
         <div className="grid gap-3" id="create-room">
           <div className="rounded-lg border border-table/20 bg-table/5 p-4 text-sm font-bold leading-6 text-ink-soft [word-break:keep-all]">
-            이름과 운영 비밀번호로 다시 들어올 수 있습니다.
+            입장은 공유 링크로 합니다. 링크로 들어온 뒤 이름과 운영 비밀번호로
+            운영 권한을 확인합니다.
           </div>
           <NewRoomForm />
         </div>

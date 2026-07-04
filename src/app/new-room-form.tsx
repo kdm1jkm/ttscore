@@ -61,7 +61,7 @@ export function NewRoomForm() {
                 type="password"
                 required
                 minLength={4}
-                placeholder="이 이름으로 다시 운영할 때 사용"
+                placeholder="링크 입장 후 운영 권한 확인에 사용"
               />
             </Label>
             <Label className="col-span-2 max-[620px]:col-span-1">
