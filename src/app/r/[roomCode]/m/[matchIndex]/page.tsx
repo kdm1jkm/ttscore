@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requestOriginFromHeaders } from "@/server/request-origin";
-import { getRoomByCode, loadRoomSnapshot } from "@/server/rooms";
+import { loadRoomSnapshot } from "@/server/rooms";
 import { MatchInputClient } from "./match-input-client";
 
 export default async function MatchInputPage({
@@ -10,16 +10,15 @@ export default async function MatchInputPage({
   params: Promise<{ roomCode: string; matchIndex: string }>;
 }) {
   const { roomCode, matchIndex: matchIndexParam } = await params;
-  const room = getRoomByCode(roomCode);
-
-  if (!room) {
-    notFound();
-  }
-
   const snapshot = await loadRoomSnapshot(
     roomCode,
     requestOriginFromHeaders(await headers()),
   );
+
+  if (!snapshot) {
+    redirect("/");
+  }
+
   const matchIndex = /^[1-9]\d*$/.test(matchIndexParam)
     ? Number.parseInt(matchIndexParam, 10)
     : Number.NaN;
@@ -28,7 +27,7 @@ export default async function MatchInputPage({
       ? snapshot?.matches[matchIndex - 1]
       : undefined;
 
-  if (!snapshot || !match) {
+  if (!match) {
     notFound();
   }
 
