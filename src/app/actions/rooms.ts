@@ -24,7 +24,6 @@ import {
 import {
   matchIdPattern,
   type RoomFormState,
-  readBoolean,
   readDisplayName,
   readRoomCode,
   readRoomName,
@@ -172,8 +171,8 @@ export async function updateSettingsAction(formData: FormData) {
   await mutateRoom(formData, (room) =>
     updateRoomSettings(room, {
       maxPlayers: null,
-      allowGuests: readBoolean(formData, "allowGuests"),
-      autoApprove: readBoolean(formData, "autoApprove"),
+      allowGuests: true,
+      autoApprove: true,
       ...readRoomSettings(formData),
     }),
   );

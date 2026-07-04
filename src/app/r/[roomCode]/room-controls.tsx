@@ -43,13 +43,6 @@ function settingsFormData(roomCode: string, draft: SettingsDraft) {
 
   formData.set("roomCode", roomCode);
   formData.set("matchFormat", draft.matchFormat);
-  formData.set("tournamentMode", "round_robin");
-  formData.set("resultPolicy", "latest");
-  formData.set("groupCount", "2");
-  formData.set("knockoutQualifiersPerGroup", "2");
-
-  formData.set("allowGuests", "on");
-  formData.set("autoApprove", "on");
 
   return formData;
 }
