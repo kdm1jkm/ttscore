@@ -431,30 +431,6 @@ export async function deleteMember(room: RoomRow, memberId: string) {
   logRoomEvent(room, "member.deleted", { memberId });
 }
 
-export async function assignMemberGroup(
-  room: RoomRow,
-  input: { memberId: string; groupLabel: string },
-) {
-  assertRoomIsOpen(room);
-  assertParticipantSetupOpen(room);
-
-  const groupLabel = input.groupLabel.trim().toUpperCase();
-
-  if (!/^[A-Z]$/.test(groupLabel)) {
-    throw new Error("조 이름은 A-Z 한 글자로 입력해 주세요.");
-  }
-
-  getDb()
-    .prepare(
-      "UPDATE room_members SET group_label = ? WHERE room_id = ? AND id = ?",
-    )
-    .run(groupLabel, roomIdParam(room), input.memberId);
-  logRoomEvent(room, "member.group_assigned", {
-    memberId: input.memberId,
-    groupLabel,
-  });
-}
-
 export async function generateSchedule(room: RoomRow) {
   assertRoomIsOpen(room);
 

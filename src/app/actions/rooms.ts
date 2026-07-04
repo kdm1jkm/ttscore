@@ -6,7 +6,6 @@ import { assertRateLimit } from "@/server/rate-limit";
 import { broadcastRoom } from "@/server/realtime";
 import {
   addMember,
-  assignMemberGroup,
   completeRoom,
   confirmResult,
   correctResult,
@@ -99,23 +98,8 @@ function readMatchFormat(formData: FormData) {
 }
 
 function readTournamentMode(formData: FormData): TournamentMode {
-  const directMode = String(formData.get("tournamentMode") ?? "");
-
-  if (
-    directMode === "round_robin" ||
-    directMode === "single_elimination" ||
-    directMode === "groups_knockout"
-  ) {
-    return directMode;
-  }
-
-  if (formData.get("hasQualifier") === "yes") {
-    return "groups_knockout";
-  }
-
-  return formData.get("finalMode") === "single_elimination"
-    ? "single_elimination"
-    : "round_robin";
+  void formData;
+  return "round_robin";
 }
 
 function readResultPolicy(_formData: FormData): ResultPolicy {
@@ -177,14 +161,6 @@ export async function createRoomAction(
 
   const name = sanitizeShortText(formData.get("name"), maxRoomNameLength);
   const matchFormat = readMatchFormat(formData);
-  const hasQualifier = formData.get("hasQualifier") === "yes";
-  const finalMode = String(formData.get("finalMode") ?? "round_robin");
-
-  if (hasQualifier && finalMode !== "single_elimination") {
-    return {
-      message: "예선이 있으면 본선 방식은 싱글 엘리미네이션을 선택해 주세요.",
-    };
-  }
 
   const code = await createRoom({
     name,
@@ -303,21 +279,6 @@ export async function deleteMemberAction(formData: FormData) {
   }
 
   await deleteMember(room, String(formData.get("memberId") ?? ""));
-  await refreshRoom(roomCode);
-}
-
-export async function assignMemberGroupAction(formData: FormData) {
-  const roomCode = String(formData.get("roomCode") ?? "");
-  const room = getRoomByCode(roomCode);
-
-  if (!room) {
-    throw new Error("방을 찾을 수 없습니다.");
-  }
-
-  await assignMemberGroup(room, {
-    memberId: String(formData.get("memberId") ?? ""),
-    groupLabel: String(formData.get("groupLabel") ?? ""),
-  });
   await refreshRoom(roomCode);
 }
 

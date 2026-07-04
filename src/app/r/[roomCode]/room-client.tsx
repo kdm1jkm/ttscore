@@ -24,7 +24,6 @@ import {
 import { io } from "socket.io-client";
 import {
   addMemberAction,
-  assignMemberGroupAction,
   completeRoomAction,
   confirmResultAction,
   createKnockoutBracketAction,
@@ -58,34 +57,16 @@ import type { RoomSnapshot } from "@/server/rooms";
 
 const joinInitialState: RoomFormState = { message: "" };
 const optionBase =
-  "grid min-h-20 gap-1 rounded-lg border p-3 text-left transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-45";
+  "rounded-md border px-3 py-2 text-center text-sm font-black transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-45";
 const optionIdle =
   "border-border bg-card text-foreground hover:border-primary/40 hover:bg-accent";
 const optionActive =
   "border-primary bg-primary text-primary-foreground shadow-sm";
 
 const matchFormatOptions = [
-  { value: "FT1", label: "FT1", detail: "한 세트" },
-  { value: "FT2", label: "FT2", detail: "3판 2선승" },
-  { value: "FT3", label: "FT3", detail: "5판 3선승" },
-] as const;
-
-const tournamentModeOptions = [
-  {
-    value: "round_robin",
-    label: "모두 한 번씩",
-    detail: "동호회 풀리그",
-  },
-  {
-    value: "single_elimination",
-    label: "바로 토너먼트",
-    detail: "지면 탈락",
-  },
-  {
-    value: "groups_knockout",
-    label: "조별 후 본선",
-    detail: "예선 풀리그 + 싱글 본선",
-  },
+  { value: "FT1", label: "단판" },
+  { value: "FT2", label: "3판 2선승" },
+  { value: "FT3", label: "5판 3선승" },
 ] as const;
 
 type Props = {
@@ -1192,19 +1173,11 @@ function MatchCard({ match }: { match: RoomSnapshot["matches"][number] }) {
 
 type SettingsDraft = {
   matchFormat: RoomSnapshot["room"]["matchFormat"];
-  tournamentMode: RoomSnapshot["room"]["tournamentMode"];
-  groupCount: string;
-  knockoutQualifiersPerGroup: string;
 };
 
 function settingsDraftFromSnapshot(snapshot: RoomSnapshot): SettingsDraft {
   return {
     matchFormat: snapshot.room.matchFormat,
-    tournamentMode: snapshot.room.tournamentMode,
-    groupCount: String(snapshot.room.groupCount),
-    knockoutQualifiersPerGroup: String(
-      snapshot.room.knockoutQualifiersPerGroup,
-    ),
   };
 }
 
@@ -1213,10 +1186,10 @@ function settingsFormData(roomCode: string, draft: SettingsDraft) {
 
   formData.set("roomCode", roomCode);
   formData.set("matchFormat", draft.matchFormat);
-  formData.set("tournamentMode", draft.tournamentMode);
+  formData.set("tournamentMode", "round_robin");
   formData.set("resultPolicy", "latest");
-  formData.set("groupCount", draft.groupCount);
-  formData.set("knockoutQualifiersPerGroup", draft.knockoutQualifiersPerGroup);
+  formData.set("groupCount", "2");
+  formData.set("knockoutQualifiersPerGroup", "2");
 
   formData.set("allowGuests", "on");
   formData.set("autoApprove", "on");
@@ -1237,18 +1210,8 @@ function RoomControlPanel({
   useEffect(() => {
     setDraft({
       matchFormat: snapshot.room.matchFormat,
-      tournamentMode: snapshot.room.tournamentMode,
-      groupCount: String(snapshot.room.groupCount),
-      knockoutQualifiersPerGroup: String(
-        snapshot.room.knockoutQualifiersPerGroup,
-      ),
     });
-  }, [
-    snapshot.room.matchFormat,
-    snapshot.room.tournamentMode,
-    snapshot.room.groupCount,
-    snapshot.room.knockoutQualifiersPerGroup,
-  ]);
+  }, [snapshot.room.matchFormat]);
 
   const canManageParticipants =
     !snapshot.room.isCompleted && !roomHasStarted(snapshot);
@@ -1281,7 +1244,7 @@ function RoomControlPanel({
                 대진 생성 후에는 경기 방식을 변경할 수 없습니다.
               </p>
             ) : null}
-            <div className="grid grid-cols-3 gap-2 max-[620px]:grid-cols-1">
+            <div className="grid max-w-xl grid-cols-3 gap-2 max-[620px]:grid-cols-1">
               {matchFormatOptions.map((option) => (
                 <button
                   className={`${optionBase} ${
@@ -1295,85 +1258,8 @@ function RoomControlPanel({
                   type="button"
                 >
                   <strong>{option.label}</strong>
-                  <span
-                    className={
-                      draft.matchFormat === option.value
-                        ? "text-xs font-bold text-primary-foreground/75"
-                        : "text-xs font-bold text-muted-foreground"
-                    }
-                  >
-                    {option.detail}
-                  </span>
                 </button>
               ))}
-            </div>
-            <div className="grid grid-cols-3 gap-2 max-[620px]:grid-cols-1">
-              {tournamentModeOptions.map((option) => (
-                <button
-                  className={`${optionBase} ${
-                    draft.tournamentMode === option.value
-                      ? optionActive
-                      : optionIdle
-                  }`}
-                  disabled={!canChangeMatchSetup}
-                  key={option.value}
-                  onClick={() => saveSettings({ tournamentMode: option.value })}
-                  type="button"
-                >
-                  <strong>{option.label}</strong>
-                  <span
-                    className={
-                      draft.tournamentMode === option.value
-                        ? "text-xs font-bold text-primary-foreground/75"
-                        : "text-xs font-bold text-muted-foreground"
-                    }
-                  >
-                    {option.detail}
-                  </span>
-                </button>
-              ))}
-            </div>
-            <div className="grid grid-cols-2 gap-3 max-[620px]:grid-cols-1">
-              {draft.tournamentMode === "groups_knockout" ? (
-                <>
-                  <Label>
-                    조 수
-                    <Input
-                      type="number"
-                      min={1}
-                      value={draft.groupCount}
-                      disabled={!canChangeMatchSetup}
-                      onBlur={() =>
-                        canChangeMatchSetup ? saveSettings({}) : undefined
-                      }
-                      onChange={(event) =>
-                        setDraft((current) => ({
-                          ...current,
-                          groupCount: event.target.value,
-                        }))
-                      }
-                    />
-                  </Label>
-                  <Label>
-                    조별 본선 진출
-                    <Input
-                      type="number"
-                      min={1}
-                      value={draft.knockoutQualifiersPerGroup}
-                      disabled={!canChangeMatchSetup}
-                      onBlur={() =>
-                        canChangeMatchSetup ? saveSettings({}) : undefined
-                      }
-                      onChange={(event) =>
-                        setDraft((current) => ({
-                          ...current,
-                          knockoutQualifiersPerGroup: event.target.value,
-                        }))
-                      }
-                    />
-                  </Label>
-                </>
-              ) : null}
             </div>
           </div>
         </div>
@@ -1401,28 +1287,6 @@ function RoomControlPanel({
                 <strong className="block truncate">{member.displayName}</strong>
               </div>
               <div className="flex flex-wrap justify-end gap-2 max-[620px]:justify-start">
-                {snapshot.room.tournamentMode === "groups_knockout" ? (
-                  <form action={assignMemberGroupAction} className="flex gap-2">
-                    <input type="hidden" name="roomCode" value={roomCode} />
-                    <input type="hidden" name="memberId" value={member.id} />
-                    <Input
-                      className="w-16"
-                      name="groupLabel"
-                      defaultValue={member.groupLabel ?? ""}
-                      disabled={!canManageParticipants}
-                      placeholder="A"
-                      aria-label={`${member.displayName} 조`}
-                    />
-                    <Button
-                      disabled={!canManageParticipants}
-                      variant="outline"
-                      size="sm"
-                      type="submit"
-                    >
-                      조 저장
-                    </Button>
-                  </form>
-                ) : null}
                 {canDeleteMembers ? (
                   <form action={deleteMemberAction}>
                     <input type="hidden" name="roomCode" value={roomCode} />
