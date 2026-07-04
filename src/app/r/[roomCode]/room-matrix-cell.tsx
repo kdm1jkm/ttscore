@@ -73,7 +73,7 @@ export function RoundRobinCell({
         {showInput ? (
           <Link
             aria-label={`M${matchIndex} 경기 입력`}
-            className="absolute right-0 bottom-0 rounded-sm px-1 font-bold text-[10px] leading-4 text-muted-foreground transition hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 max-[620px]:text-[9px]"
+            className="absolute right-0 bottom-0 rounded-sm border border-border/70 bg-background/55 px-1 font-bold text-[10px] leading-4 text-muted-foreground transition hover:border-primary/40 hover:bg-background/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 max-[620px]:text-[9px]"
             href={`/r/${roomCode}/m/${matchIndex}`}
           >
             입력
