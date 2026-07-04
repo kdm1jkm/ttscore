@@ -76,19 +76,15 @@ export function MatchListSection({
 
                   return (
                     <tr
-                      className={`group border-b border-border last:[&_td]:border-b-0 ${
-                        isDone
-                          ? "bg-muted/45 text-muted-foreground"
-                          : "bg-card hover:bg-accent/35"
-                      }`}
+                      className={`group border-b border-border last:[&_td]:border-b-0 ${matchRowClass(
+                        match.status,
+                      )}`}
                       key={match.id}
                     >
                       <td
-                        className={`sticky left-0 z-10 border-b border-border px-2 py-2 transition ${
-                          isDone
-                            ? "bg-muted"
-                            : "bg-card group-hover:bg-accent/35"
-                        }`}
+                        className={`sticky left-0 z-10 border-b border-border px-2 py-2 transition ${matchStickyCellClass(
+                          match.status,
+                        )}`}
                       >
                         <span className="font-mono text-[13px] font-extrabold text-muted-foreground">
                           M{matchIndex}
@@ -112,15 +108,16 @@ export function MatchListSection({
                         </span>
                       </td>
                       <td className="border-b border-border px-2 py-2 text-center align-middle">
-                        <strong className="inline-flex min-w-10 justify-center rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-[13px] font-extrabold text-foreground">
+                        <strong
+                          className={`inline-flex min-w-10 justify-center rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-[13px] font-extrabold ${matchScoreClass(
+                            match.status,
+                          )}`}
+                        >
                           {setDisplay.setScore}
                         </strong>
                       </td>
                       <td className="whitespace-nowrap border-b border-border px-2 py-2 align-middle">
-                        <MatchSetMiniCards
-                          activeSetIndex={setDisplay.activeSetIndex}
-                          sets={setDisplay.sets}
-                        />
+                        <MatchSetMiniCards sets={setDisplay.sets} />
                       </td>
                       {showInput ? (
                         <td className="border-b border-border px-2 py-2 text-right align-middle">
@@ -146,6 +143,46 @@ export function MatchListSection({
       </Panel>
     </section>
   );
+}
+
+function matchRowClass(status: string) {
+  if (status === "in_progress") {
+    return "bg-score/10 text-foreground hover:bg-score/15";
+  }
+
+  if (isFinalStatus(status)) {
+    return "bg-primary/10 text-foreground hover:bg-primary/15";
+  }
+
+  return "bg-card text-foreground hover:bg-accent/35";
+}
+
+function matchStickyCellClass(status: string) {
+  if (status === "in_progress") {
+    return "bg-score/10 group-hover:bg-score/15";
+  }
+
+  if (isFinalStatus(status)) {
+    return "bg-primary/10 group-hover:bg-primary/15";
+  }
+
+  return "bg-card group-hover:bg-accent/35";
+}
+
+function matchScoreClass(status: string) {
+  if (status === "in_progress") {
+    return "text-score";
+  }
+
+  if (isFinalStatus(status)) {
+    return "text-primary";
+  }
+
+  return "text-foreground";
+}
+
+function isFinalStatus(status: string) {
+  return status === "completed" || status === "corrected";
 }
 
 function MemberName({ index, name }: { index?: number; name: string }) {
@@ -186,7 +223,6 @@ function matchSetDisplay(
   );
 
   return {
-    activeSetIndex: draft?.activeSetIndex,
     setScore:
       sets.length > 0
         ? `${setCounts.playerASets}:${setCounts.playerBSets}`
@@ -196,10 +232,8 @@ function matchSetDisplay(
 }
 
 function MatchSetMiniCards({
-  activeSetIndex,
   sets,
 }: {
-  activeSetIndex?: number;
   sets: Array<{
     index: number;
     playerAScore?: number;
@@ -217,13 +251,9 @@ function MatchSetMiniCards({
         return (
           <span
             className={`rounded-md px-1.5 py-1 font-mono text-[11px] font-extrabold ${
-              set.index === activeSetIndex
-                ? "bg-primary text-primary-foreground"
-                : hasScore && playerAScore > playerBScore
-                  ? "bg-accent text-primary"
-                  : hasScore
-                    ? "bg-muted text-muted-foreground"
-                    : "bg-muted/55 text-muted-foreground/60"
+              hasScore
+                ? "bg-muted text-muted-foreground"
+                : "bg-muted/55 text-muted-foreground/60"
             }`}
             key={`set-${set.index + 1}`}
           >
