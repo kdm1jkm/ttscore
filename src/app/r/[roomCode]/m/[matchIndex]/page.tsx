@@ -31,11 +31,5 @@ export default async function MatchInputPage({
     notFound();
   }
 
-  return (
-    <MatchInputClient
-      match={match}
-      matchIndex={matchIndex}
-      snapshot={snapshot}
-    />
-  );
+  return <MatchInputClient match={match} snapshot={snapshot} />;
 }

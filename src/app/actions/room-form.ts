@@ -6,7 +6,6 @@ export type RoomFormState = {
 
 const maxRoomNameLength = 80;
 const maxDisplayNameLength = 40;
-const maxSetsTextLength = 200;
 
 export const roomCodePattern = /^[A-Za-z0-9_-]{22}$/;
 export const matchIdPattern = /^[0-9a-f-]{36}$/i;
@@ -21,10 +20,6 @@ export function readRoomName(formData: FormData) {
 
 export function readDisplayName(formData: FormData) {
   return sanitizeShortText(formData.get("displayName"), maxDisplayNameLength);
-}
-
-export function readSetsText(formData: FormData) {
-  return String(formData.get("sets") ?? "").slice(0, maxSetsTextLength);
 }
 
 export function readRoomSettings(formData: FormData) {

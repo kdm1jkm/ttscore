@@ -74,12 +74,6 @@ export function displayName(match: Match, swapped: boolean, side: DisplaySide) {
   return player === "A" ? match.player_a_name : match.player_b_name;
 }
 
-export function setsToText(sets: SetScore[]) {
-  return sets
-    .map((set) => `${set.playerAScore}-${set.playerBScore}`)
-    .join("\n");
-}
-
 export function sanitizeScore(score: number) {
   if (!Number.isFinite(score)) {
     return 0;

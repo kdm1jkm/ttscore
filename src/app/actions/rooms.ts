@@ -7,17 +7,14 @@ import { broadcastRoom } from "@/server/realtime";
 import {
   addMember,
   completeRoom,
-  correctResult,
   createRoom,
   deleteMember,
   generateSchedule,
   getRoomByCode,
   moveMember,
-  parseSetScores,
   type RoomRow,
   saveMatchDraft,
   shuffleMembers,
-  submitResult,
   updateRoomSettings,
 } from "@/server/rooms";
 import {
@@ -27,7 +24,6 @@ import {
   readRoomCode,
   readRoomName,
   readRoomSettings,
-  readSetsText,
   roomCodePattern,
 } from "./room-form";
 
@@ -66,24 +62,11 @@ function requireRoom(roomCode: string) {
 async function mutateRoom(
   formData: FormData,
   mutation: (room: RoomRow, roomCode: string) => Promise<void> | void,
-  options: { revalidateMatchInput?: boolean } = {},
 ) {
   const roomCode = readRoomCode(formData);
 
   await mutation(requireRoom(roomCode), roomCode);
   await refreshRoom(roomCode);
-
-  if (options.revalidateMatchInput) {
-    revalidateMatchInputPath(roomCode, formData);
-  }
-}
-
-function revalidateMatchInputPath(roomCode: string, formData: FormData) {
-  const matchIndex = String(formData.get("matchIndex") ?? "");
-
-  if (/^[1-9]\d*$/.test(matchIndex)) {
-    revalidatePath(`/r/${roomCode}/m/${matchIndex}`);
-  }
 }
 
 function readScheduleVariant(formData: FormData) {
@@ -206,18 +189,6 @@ export async function generateScheduleAction(formData: FormData) {
   );
 }
 
-export async function submitResultAction(formData: FormData) {
-  await mutateRoom(
-    formData,
-    (room) =>
-      submitResult(room, {
-        matchId: String(formData.get("matchId") ?? ""),
-        sets: parseSetScores(readSetsText(formData)),
-      }),
-    { revalidateMatchInput: true },
-  );
-}
-
 export async function saveMatchDraftAction(input: {
   roomCode: string;
   matchId: string;
@@ -240,30 +211,32 @@ export async function saveMatchDraftAction(input: {
     throw new Error("방을 찾을 수 없습니다.");
   }
 
-  const draft = await saveMatchDraft(room, {
+  const saved = await saveMatchDraft(room, {
     matchId: String(input.matchId),
     activeSetIndex: Number.parseInt(String(input.activeSetIndex ?? 0), 10),
     sets: Array.isArray(input.sets) ? input.sets : [],
   });
 
-  if (draft) {
-    broadcastRoom(roomCode, "room:match-draft", draft);
+  if (saved.kind === "draft") {
+    broadcastRoom(roomCode, "room:match-draft", saved.draft);
+    if (saved.refreshRoom) {
+      broadcastRoom(roomCode, "room:refresh", { roomCode });
+    }
+  } else {
+    if (saved.kind === "final") {
+      broadcastRoom(roomCode, "room:match-draft", saved.draft);
+    }
+    broadcastRoom(roomCode, "room:match-draft-clear", {
+      roomCode,
+      matchId: saved.matchId,
+    });
+    if (saved.kind === "final" || saved.refreshRoom) {
+      broadcastRoom(roomCode, "room:refresh", { roomCode });
+    }
   }
 
   revalidatePath(`/r/${roomCode}`);
-  return draft;
-}
-
-export async function correctResultAction(formData: FormData) {
-  await mutateRoom(
-    formData,
-    (room) =>
-      correctResult(room, {
-        matchId: String(formData.get("matchId") ?? ""),
-        sets: parseSetScores(readSetsText(formData)),
-      }),
-    { revalidateMatchInput: true },
-  );
+  return saved;
 }
 
 export async function completeRoomAction(formData: FormData) {

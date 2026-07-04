@@ -58,9 +58,6 @@ export function MatchInputFooter({
   rightName,
   guidance,
   activeSetIndex,
-  canSubmit,
-  isFinal,
-  isValidResult,
   canAdvanceToNextSet,
   onLeftMinus,
   onLeftPlus,
@@ -75,9 +72,6 @@ export function MatchInputFooter({
   rightName: string;
   guidance: string;
   activeSetIndex: number;
-  canSubmit: boolean;
-  isFinal: boolean;
-  isValidResult: boolean;
   canAdvanceToNextSet: boolean;
   onLeftMinus: () => void;
   onLeftPlus: () => void;
@@ -122,25 +116,15 @@ export function MatchInputFooter({
         >
           이전 세트
         </Button>
-        {isValidResult ? (
-          <Button
-            className="h-10 [@media(max-height:520px)]:h-9"
-            disabled={!canSubmit}
-            type="submit"
-          >
-            {isFinal ? "정정 저장" : "결과 제출"}
-          </Button>
-        ) : (
-          <Button
-            className="h-10 [@media(max-height:520px)]:h-9"
-            disabled={!canAdvanceToNextSet}
-            onClick={onNextSet}
-            type="button"
-            variant="outline"
-          >
-            다음 세트
-          </Button>
-        )}
+        <Button
+          className="h-10 [@media(max-height:520px)]:h-9"
+          disabled={!canAdvanceToNextSet}
+          onClick={onNextSet}
+          type="button"
+          variant="outline"
+        >
+          다음 세트
+        </Button>
         <Button
           className="h-10 [@media(max-height:520px)]:h-9"
           onClick={onSwap}

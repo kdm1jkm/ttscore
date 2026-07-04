@@ -15,16 +15,14 @@ export function useMatchDraftSync({
   matchId,
   activeSetIndex,
   sets,
-  isFinal,
-  canSubmit,
+  canSave,
   onRemoteDraft,
 }: {
   roomCode: string;
   matchId: string;
   activeSetIndex: number;
   sets: SetDraft[];
-  isFinal: boolean;
-  canSubmit: boolean;
+  canSave: boolean;
   onRemoteDraft: (sets: SetScore[], activeSetIndex: number) => void;
 }) {
   const skipNextDraftSaveRef = useRef(false);
@@ -47,7 +45,7 @@ export function useMatchDraftSync({
   }, [matchId, onRemoteDraft, roomCode]);
 
   useEffect(() => {
-    if (isFinal || !canSubmit) {
+    if (!canSave) {
       return;
     }
 
@@ -69,5 +67,5 @@ export function useMatchDraftSync({
     return () => {
       window.clearTimeout(timeout);
     };
-  }, [activeSetIndex, canSubmit, isFinal, matchId, roomCode, sets]);
+  }, [activeSetIndex, canSave, matchId, roomCode, sets]);
 }

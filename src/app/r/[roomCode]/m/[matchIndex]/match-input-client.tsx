@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { correctResultAction, submitResultAction } from "@/app/actions/rooms";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
 import {
@@ -10,7 +9,6 @@ import {
   displayName,
   displayScore,
   playerForDisplaySide,
-  setsToText,
 } from "./match-input-draft";
 import {
   MatchInputFooter,
@@ -30,11 +28,9 @@ type Match = RoomSnapshot["matches"][number];
 export function MatchInputClient({
   snapshot,
   match,
-  matchIndex,
 }: {
   snapshot: RoomSnapshot;
   match: Match;
-  matchIndex: number;
 }) {
   const router = useRouter();
   const isFinal = match.status === "completed" || match.status === "corrected";
@@ -60,8 +56,7 @@ export function MatchInputClient({
     toggleFullscreen,
   } = useFullscreenWakeLock();
   const roomCode = snapshot.room.code;
-  const canSubmit = !snapshot.room.isCompleted;
-  const action = isFinal ? correctResultAction : submitResultAction;
+  const canSave = !snapshot.room.isCompleted;
   const validation = useMemo(
     () => validateLocalSets(sets, snapshot.room.scoringRule),
     [sets, snapshot.room.scoringRule],
@@ -111,8 +106,7 @@ export function MatchInputClient({
   );
   useMatchDraftSync({
     activeSetIndex,
-    canSubmit,
-    isFinal,
+    canSave,
     matchId: match.id,
     onRemoteDraft: replaceWithRemote,
     roomCode,
@@ -121,15 +115,7 @@ export function MatchInputClient({
 
   return (
     <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground sm:p-3">
-      <form
-        action={action}
-        className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_auto_minmax(0,1fr)_auto]"
-      >
-        <input type="hidden" name="roomCode" value={roomCode} />
-        <input type="hidden" name="matchId" value={match.id} />
-        <input type="hidden" name="matchIndex" value={matchIndex} />
-        <input type="hidden" name="sets" value={setsToText(sets)} />
-
+      <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_auto_minmax(0,1fr)_auto]">
         <MatchInputHeader
           activeSetNumber={activeSetIndex + 1}
           fullscreenAvailable={fullscreenAvailable}
@@ -165,10 +151,7 @@ export function MatchInputClient({
         <MatchInputFooter
           activeSetIndex={activeSetIndex}
           canAdvanceToNextSet={canAdvanceToNextSet}
-          canSubmit={canSubmit}
           guidance={guidance}
-          isFinal={isFinal}
-          isValidResult={validation.ok}
           leftName={leftName}
           onBack={goBackToRoom}
           onLeftMinus={() => stepDisplaySide("left", -1)}
@@ -180,7 +163,7 @@ export function MatchInputClient({
           onSwap={() => setSwapped((current) => !current)}
           rightName={rightName}
         />
-      </form>
+      </div>
     </main>
   );
 }
