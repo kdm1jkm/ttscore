@@ -382,9 +382,7 @@ export function MatchInputClient({
           <ScoreSide
             label={leftName}
             score={leftScore}
-            onDown={() => stepDisplaySide("left", -1)}
             onScoreChange={(score) => setDisplaySide("left", score)}
-            onUp={() => stepDisplaySide("left", 1)}
           />
           <div className="grid min-w-3 place-items-center">
             <span className="font-mono text-[clamp(24px,6vmin,56px)] font-black text-muted-foreground/45">
@@ -394,14 +392,12 @@ export function MatchInputClient({
           <ScoreSide
             label={rightName}
             score={rightScore}
-            onDown={() => stepDisplaySide("right", -1)}
             onScoreChange={(score) => setDisplaySide("right", score)}
-            onUp={() => stepDisplaySide("right", 1)}
           />
         </section>
 
         <footer className="grid min-h-0 gap-2">
-          <div className="hidden grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 max-[620px]:grid [@media(max-height:520px)]:grid">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2">
             <div className="grid grid-cols-2 gap-2">
               <ScoreStepButton
                 label={leftName}
@@ -500,21 +496,17 @@ export function MatchInputClient({
 function ScoreSide({
   label,
   score,
-  onDown,
   onScoreChange,
-  onUp,
 }: {
   label: string;
   score: number;
-  onDown: () => void;
   onScoreChange: (score: number) => void;
-  onUp: () => void;
 }) {
   const [keypadOpen, setKeypadOpen] = useState(false);
   const [draftScore, setDraftScore] = useState(String(score));
 
   function openKeypad() {
-    setDraftScore(String(score));
+    setDraftScore("0");
     setKeypadOpen(true);
   }
 
@@ -540,17 +532,10 @@ function ScoreSide({
   }
 
   return (
-    <div className="grid min-h-0 min-w-0 gap-2 rounded-lg border border-border bg-card p-2 text-foreground shadow-sm [grid-template-rows:auto_auto_minmax(0,1fr)_auto] max-[620px]:[grid-template-rows:auto_minmax(0,1fr)] sm:p-3 [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:p-1.5 [@media(max-height:520px)]:[grid-template-rows:auto_minmax(0,1fr)]">
+    <div className="grid min-h-0 min-w-0 gap-2 rounded-lg border border-border bg-card p-2 text-foreground shadow-sm [grid-template-rows:auto_minmax(0,1fr)] sm:p-3 [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:p-1.5">
       <strong className="min-w-0 truncate text-center text-sm font-black sm:text-base [@media(max-height:520px)]:text-xs">
         {label}
       </strong>
-      <button
-        className="min-h-8 rounded-lg border border-primary bg-primary font-mono text-2xl font-black text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20 max-[620px]:hidden [@media(max-height:520px)]:hidden [@media(max-height:520px)]:min-h-7"
-        onClick={onUp}
-        type="button"
-      >
-        +
-      </button>
       <button
         aria-label={`${label} 점수`}
         className="min-h-0 w-full cursor-pointer rounded-lg border border-border bg-background/80 text-center font-mono text-[clamp(54px,22vmin,150px)] font-black leading-none text-foreground shadow-inner outline-none transition hover:border-primary/45 hover:bg-accent/55 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-ring/25"
@@ -558,13 +543,6 @@ function ScoreSide({
         type="button"
       >
         {score}
-      </button>
-      <button
-        className="min-h-8 rounded-lg border border-border bg-background font-mono text-2xl font-black text-foreground transition hover:border-destructive/40 hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20 max-[620px]:hidden [@media(max-height:520px)]:hidden [@media(max-height:520px)]:min-h-7"
-        onClick={onDown}
-        type="button"
-      >
-        -
       </button>
       {keypadOpen ? (
         <div className="fixed inset-0 z-50 grid place-items-center p-4">
