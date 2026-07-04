@@ -101,6 +101,23 @@ export function countSets(sets: SetScore[]) {
   );
 }
 
+export function isValidSetScore(set: SetScore, scoringRule: ScoringRule) {
+  if (set.playerAScore === set.playerBScore) {
+    return false;
+  }
+
+  const winnerScore = Math.max(set.playerAScore, set.playerBScore);
+  const loserScore = Math.min(set.playerAScore, set.playerBScore);
+  const normalWin =
+    winnerScore === scoringRule.targetPoints &&
+    winnerScore - loserScore >= scoringRule.winBy;
+  const deuceWin =
+    winnerScore === loserScore + scoringRule.winBy &&
+    loserScore >= scoringRule.targetPoints - scoringRule.winBy + 1;
+
+  return normalWin || deuceWin;
+}
+
 export function validateResult(
   format: MatchFormat,
   sets: SetScore[],
@@ -120,16 +137,10 @@ export function validateResult(
   }
 
   for (const set of sets) {
-    const winnerScore = Math.max(set.playerAScore, set.playerBScore);
-    const loserScore = Math.min(set.playerAScore, set.playerBScore);
-
-    if (
-      winnerScore < scoringRule.targetPoints ||
-      winnerScore - loserScore < scoringRule.winBy
-    ) {
+    if (!isValidSetScore(set, scoringRule)) {
       return {
         ok: false,
-        message: `A set must reach ${scoringRule.targetPoints} points and be won by ${scoringRule.winBy}.`,
+        message: `A set must end at a valid ${scoringRule.targetPoints}-point score.`,
       };
     }
   }

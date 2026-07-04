@@ -1010,8 +1010,13 @@ function isCompletedSet(
 
   const winner = Math.max(set.playerAScore, set.playerBScore);
   const loser = Math.min(set.playerAScore, set.playerBScore);
+  const normalWin =
+    winner === rule.targetPoints && winner - loser >= rule.winBy;
+  const deuceWin =
+    winner === loser + rule.winBy &&
+    loser >= rule.targetPoints - rule.winBy + 1;
 
-  return winner >= rule.targetPoints && winner - loser >= rule.winBy;
+  return normalWin || deuceWin;
 }
 
 function RoundRobinOrder({

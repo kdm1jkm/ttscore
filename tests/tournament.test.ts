@@ -74,6 +74,14 @@ test("custom scoring rule enforces target points and win-by margin", () => {
   assert.equal(valid.ok, true);
 });
 
+test("result validation rejects impossible scores after a set should be over", () => {
+  const result = validateResult("FT1", [
+    { playerAScore: 17, playerBScore: 13 },
+  ]);
+
+  assert.equal(result.ok, false);
+});
+
 test("custom scoring rule rejects matches beyond best-of set limit", () => {
   const result = validateResult(
     "FT2",

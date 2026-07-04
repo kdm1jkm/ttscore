@@ -38,6 +38,8 @@ export function MatchInputClient({
   const skipNextDraftEmitRef = useRef(false);
   const [activeSetIndex, setActiveSetIndex] = useState(0);
   const [swapped, setSwapped] = useState(false);
+  const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const currentSet = sets[activeSetIndex] ?? sets[0];
   const roomCode = snapshot.room.code;
   const isFinal = match.status === "completed" || match.status === "corrected";
@@ -108,6 +110,23 @@ export function MatchInputClient({
     setActiveSetIndex(nextIndex);
   }
 
+  async function toggleFullscreen() {
+    if (!fullscreenAvailable) {
+      return;
+    }
+
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+        return;
+      }
+
+      await document.documentElement.requestFullscreen();
+    } catch {
+      setFullscreenAvailable(false);
+    }
+  }
+
   const leftName = swapped ? match.player_b_name : match.player_a_name;
   const rightName = swapped ? match.player_a_name : match.player_b_name;
   const leftScore = swapped ? currentSet.playerBScore : currentSet.playerAScore;
@@ -119,10 +138,9 @@ export function MatchInputClient({
     sets.length < snapshot.room.scoringRule.bestOfSets;
   const canAdvanceToNextSet =
     canGoNext && currentSetCompletion.ok && !validation.ok;
-  const guidance = validation.ok
-    ? ""
-    : currentSetCompletion.ok
-      ? validation.message
+  const guidance =
+    validation.ok || currentSetCompletion.ok
+      ? ""
       : currentSetCompletion.message;
   const setSummary = sets
     .map((set, index) =>
@@ -173,6 +191,21 @@ export function MatchInputClient({
     });
   }, [activeSetIndex, match.id, roomCode, sets]);
 
+  useEffect(() => {
+    setFullscreenAvailable("requestFullscreen" in document.documentElement);
+
+    const syncFullscreen = () => {
+      setIsFullscreen(document.fullscreenElement !== null);
+    };
+
+    syncFullscreen();
+    document.addEventListener("fullscreenchange", syncFullscreen);
+
+    return () => {
+      document.removeEventListener("fullscreenchange", syncFullscreen);
+    };
+  }, []);
+
   return (
     <main className="fixed inset-0 overflow-hidden bg-night p-2 text-primary-foreground sm:p-3">
       <form
@@ -194,9 +227,20 @@ export function MatchInputClient({
               {match.player_a_name} vs {match.player_b_name}
             </h1>
           </div>
-          <Button asChild size="sm" variant="outline">
-            <Link href={`/r/${roomCode}`}>나가기</Link>
-          </Button>
+          <div className="flex items-center gap-1.5">
+            <Button
+              disabled={!fullscreenAvailable}
+              onClick={toggleFullscreen}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              {isFullscreen ? "전체해제" : "전체화면"}
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <Link href={`/r/${roomCode}`}>돌아가기</Link>
+            </Button>
+          </div>
         </header>
 
         <section className="grid min-h-0 items-stretch gap-2 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)]">
@@ -220,6 +264,28 @@ export function MatchInputClient({
         </section>
 
         <footer className="grid min-h-0 gap-2">
+          <div className="hidden grid-cols-4 gap-2 max-[620px]:grid">
+            <ScoreStepButton
+              label={leftName}
+              sign="+"
+              onClick={() => stepDisplaySide("left", 1)}
+            />
+            <ScoreStepButton
+              label={leftName}
+              sign="-"
+              onClick={() => stepDisplaySide("left", -1)}
+            />
+            <ScoreStepButton
+              label={rightName}
+              sign="+"
+              onClick={() => stepDisplaySide("right", 1)}
+            />
+            <ScoreStepButton
+              label={rightName}
+              sign="-"
+              onClick={() => stepDisplaySide("right", -1)}
+            />
+          </div>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-primary-foreground/15 bg-primary-foreground/8 px-3 py-2 [@media(max-height:520px)]:py-1.5">
             <p className="m-0 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[11px] font-black text-primary-foreground/78">
               {setSummary}
@@ -243,7 +309,7 @@ export function MatchInputClient({
               type="button"
               variant="outline"
             >
-              이전
+              이전 세트
             </Button>
             {validation.ok ? (
               <Button
@@ -261,7 +327,7 @@ export function MatchInputClient({
                 type="button"
                 variant="outline"
               >
-                다음
+                다음 세트
               </Button>
             )}
             <Button
@@ -270,14 +336,14 @@ export function MatchInputClient({
               type="button"
               variant="outline"
             >
-              좌우
+              좌우 교체
             </Button>
             <Button
               asChild
               className="h-10 bg-chalk text-night hover:bg-score/25 [@media(max-height:520px)]:h-9"
               variant="outline"
             >
-              <Link href={`/r/${roomCode}`}>방</Link>
+              <Link href={`/r/${roomCode}`}>돌아가기</Link>
             </Button>
           </div>
         </footer>
@@ -298,12 +364,12 @@ function ScoreSide({
   onUp: () => void;
 }) {
   return (
-    <div className="grid min-h-0 min-w-0 gap-2 rounded-lg border border-primary-foreground/15 bg-chalk p-2 text-night shadow-[0_14px_34px_rgba(0,0,0,0.25)] [grid-template-rows:auto_auto_minmax(0,1fr)_auto] sm:p-3 [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:p-1.5">
+    <div className="grid min-h-0 min-w-0 gap-2 rounded-lg border border-primary-foreground/15 bg-chalk p-2 text-night shadow-[0_14px_34px_rgba(0,0,0,0.25)] [grid-template-rows:auto_auto_minmax(0,1fr)_auto] max-[620px]:[grid-template-rows:auto_minmax(0,1fr)] sm:p-3 [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:p-1.5">
       <strong className="min-w-0 truncate text-center text-sm font-black sm:text-base [@media(max-height:520px)]:text-xs">
         {label}
       </strong>
       <button
-        className="min-h-8 rounded-lg border border-night/15 bg-night font-mono text-2xl font-black text-primary-foreground transition hover:bg-table focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [@media(max-height:520px)]:min-h-7"
+        className="min-h-8 rounded-lg border border-night/15 bg-night font-mono text-2xl font-black text-primary-foreground transition hover:bg-table focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 max-[620px]:hidden [@media(max-height:520px)]:min-h-7"
         onClick={onUp}
         type="button"
       >
@@ -313,13 +379,36 @@ function ScoreSide({
         {score}
       </span>
       <button
-        className="min-h-8 rounded-lg border border-night/15 bg-background font-mono text-2xl font-black text-night transition hover:border-rubber/60 hover:bg-rubber/10 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [@media(max-height:520px)]:min-h-7"
+        className="min-h-8 rounded-lg border border-night/15 bg-background font-mono text-2xl font-black text-night transition hover:border-rubber/60 hover:bg-rubber/10 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 max-[620px]:hidden [@media(max-height:520px)]:min-h-7"
         onClick={onDown}
         type="button"
       >
         -
       </button>
     </div>
+  );
+}
+
+function ScoreStepButton({
+  label,
+  sign,
+  onClick,
+}: {
+  label: string;
+  sign: "+" | "-";
+  onClick: () => void;
+}) {
+  return (
+    <button
+      className="grid h-12 min-w-0 place-items-center rounded-lg border border-primary-foreground/15 bg-chalk px-1 text-night transition hover:bg-score/25 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      onClick={onClick}
+      type="button"
+    >
+      <span className="max-w-full truncate text-[10px] font-black leading-none text-muted-foreground">
+        {label}
+      </span>
+      <span className="font-mono text-2xl font-black leading-none">{sign}</span>
+    </button>
   );
 }
 
@@ -339,20 +428,40 @@ function validateSetCompletion(
   rule: RoomSnapshot["room"]["scoringRule"],
 ) {
   if (set.playerAScore === set.playerBScore) {
-    return { ok: false, message: "현재 세트가 아직 끝나지 않았습니다." };
+    return { ok: false, message: "세트가 끝나지 않았습니다." };
   }
 
   const winner = Math.max(set.playerAScore, set.playerBScore);
   const loser = Math.min(set.playerAScore, set.playerBScore);
 
   if (winner < rule.targetPoints || winner - loser < rule.winBy) {
-    return {
-      ok: false,
-      message: `${rule.targetPoints}점 이상, ${rule.winBy}점 차 이상이면 다음으로 넘어갑니다.`,
-    };
+    return { ok: false, message: "세트가 끝나지 않았습니다." };
+  }
+
+  if (!isValidSetScore(set, rule)) {
+    return { ok: false, message: "잘못된 점수입니다." };
   }
 
   return { ok: true, message: "" };
+}
+
+function isValidSetScore(
+  set: SetScore,
+  rule: RoomSnapshot["room"]["scoringRule"],
+) {
+  if (set.playerAScore === set.playerBScore) {
+    return false;
+  }
+
+  const winner = Math.max(set.playerAScore, set.playerBScore);
+  const loser = Math.min(set.playerAScore, set.playerBScore);
+  const normalWin =
+    winner === rule.targetPoints && winner - loser >= rule.winBy;
+  const deuceWin =
+    winner === loser + rule.winBy &&
+    loser >= rule.targetPoints - rule.winBy + 1;
+
+  return normalWin || deuceWin;
 }
 
 function validateLocalSets(
@@ -375,7 +484,7 @@ function validateLocalSets(
   const loserSets = Math.min(counts.a, counts.b);
 
   if (sets.some((set) => set.playerAScore === set.playerBScore)) {
-    return { ok: false, message: "동점 세트는 제출할 수 없습니다." };
+    return { ok: false, message: "세트가 끝나지 않았습니다." };
   }
 
   if (
@@ -385,21 +494,19 @@ function validateLocalSets(
       return winner < rule.targetPoints || winner - loser < rule.winBy;
     })
   ) {
-    return {
-      ok: false,
-      message: `${rule.targetPoints}점 이상, ${rule.winBy}점 차 이상이어야 합니다.`,
-    };
+    return { ok: false, message: "세트가 끝나지 않았습니다." };
+  }
+
+  if (sets.some((set) => !isValidSetScore(set, rule))) {
+    return { ok: false, message: "잘못된 점수입니다." };
   }
 
   if (sets.length > rule.bestOfSets) {
-    return { ok: false, message: `최대 ${rule.bestOfSets}세트입니다.` };
+    return { ok: false, message: "잘못된 점수입니다." };
   }
 
   if (winnerSets !== winsRequired || loserSets >= winsRequired) {
-    return {
-      ok: false,
-      message: `${winsRequired}세트를 먼저 이긴 결과만 제출할 수 있습니다.`,
-    };
+    return { ok: false, message: "세트가 끝나지 않았습니다." };
   }
 
   return { ok: true, message: "" };
