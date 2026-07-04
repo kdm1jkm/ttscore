@@ -419,7 +419,7 @@ function ScoreSide({
       </button>
       <input
         aria-label={`${label} 점수`}
-        className="min-h-0 w-full bg-transparent text-center font-mono text-[clamp(54px,22vmin,150px)] font-black leading-none text-foreground outline-none [appearance:textfield] focus-visible:ring-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="min-h-0 w-full cursor-text rounded-lg border border-border bg-background/80 text-center font-mono text-[clamp(54px,22vmin,150px)] font-black leading-none text-foreground shadow-inner outline-none transition [appearance:textfield] hover:border-primary/45 hover:bg-accent/55 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-ring/25 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         inputMode="numeric"
         min={0}
         onChange={(event) =>
