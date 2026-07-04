@@ -604,8 +604,8 @@ function RoundRobinMatrix({
 
   return (
     <>
-      <div className="-mx-4 overflow-x-auto px-4 max-[620px]:-mx-3.5 max-[620px]:px-3.5">
-        <table className="w-full min-w-[1080px] border-separate border-spacing-px rounded-lg bg-border text-sm shadow-sm ring-1 ring-border max-[620px]:min-w-max max-[620px]:text-[11px]">
+      <div className="-mx-4 overflow-x-auto overscroll-x-contain px-4 [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] max-[620px]:-mx-3.5 max-[620px]:touch-pan-x max-[620px]:px-3.5">
+        <table className="w-full min-w-[1080px] border-separate border-spacing-px rounded-lg bg-border text-sm shadow-sm ring-1 ring-border max-[620px]:w-max max-[620px]:min-w-0 max-[620px]:text-[11px]">
           <thead>
             <tr>
               <th className="sticky left-0 z-20 w-40 min-w-40 rounded-tl-lg bg-muted p-2 text-left text-xs font-black text-muted-foreground shadow-[8px_0_12px_rgba(15,23,42,0.08)] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1.5 max-[620px]:text-[10px]">
@@ -781,14 +781,23 @@ function RoundRobinAggregateSummary({
                 <td className="p-2 text-center font-mono font-black text-foreground min-[621px]:p-3">
                   {standing ? standing.rank : "-"}
                 </td>
-                <td className="p-2 text-center font-mono font-black min-[621px]:p-3">
-                  {`${signedNumber(wins - losses)}(${wins} - ${losses})`}
+                <td className="p-1.5 text-center min-[621px]:p-3">
+                  <AggregateValue
+                    detail={`${wins} - ${losses}`}
+                    value={wins - losses}
+                  />
                 </td>
-                <td className="p-2 text-center font-mono font-black min-[621px]:p-3">
-                  {`${signedNumber(totals.won - totals.lost)}(${totals.won} - ${totals.lost})`}
+                <td className="p-1.5 text-center min-[621px]:p-3">
+                  <AggregateValue
+                    detail={`${totals.won} - ${totals.lost}`}
+                    value={totals.won - totals.lost}
+                  />
                 </td>
-                <td className="p-2 text-center font-mono font-black text-muted-foreground min-[621px]:p-3">
-                  {`${signedNumber(points.won - points.lost)}(${points.won} - ${points.lost})`}
+                <td className="p-1.5 text-center min-[621px]:p-3">
+                  <AggregateValue
+                    detail={`${points.won} - ${points.lost}`}
+                    value={points.won - points.lost}
+                  />
                 </td>
               </tr>
             );
@@ -1077,6 +1086,19 @@ function aggregateSets(
 
 function signedNumber(value: number) {
   return value > 0 ? `+${value}` : String(value);
+}
+
+function AggregateValue({ detail, value }: { detail: string; value: number }) {
+  return (
+    <span className="inline-grid justify-items-center gap-0.5 whitespace-nowrap font-mono leading-none">
+      <strong className="text-sm font-black text-foreground min-[621px]:text-base">
+        {signedNumber(value)}
+      </strong>
+      <span className="text-[10px] font-extrabold text-muted-foreground/70 min-[621px]:text-xs">
+        {detail}
+      </span>
+    </span>
+  );
 }
 
 function findMatrixMatch(
