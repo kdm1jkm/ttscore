@@ -333,11 +333,13 @@ export function MatchInputClient({
             </span>
           </div>
 
-          {guidance ? (
-            <p className="m-0 min-h-4 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-bold text-muted-foreground [@media(max-height:520px)]:hidden">
-              {guidance}
-            </p>
-          ) : null}
+          <p
+            className={`m-0 min-h-4 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-bold text-muted-foreground [@media(max-height:520px)]:hidden ${
+              guidance ? "" : "invisible"
+            }`}
+          >
+            {guidance || "안내"}
+          </p>
 
           <div className="grid grid-cols-4 gap-2 max-[520px]:grid-cols-2">
             <Button
