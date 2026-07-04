@@ -11,6 +11,16 @@ type MatrixCellState =
   | "completed-win"
   | "completed-loss";
 
+type MatrixCellDisplay = {
+  state: MatrixCellState;
+  draft?: MatchDraft;
+  displaySets: Array<{ playerAScore: number; playerBScore: number }>;
+  currentDraftSet?: { playerAScore: number; playerBScore: number };
+  rowSets: number;
+  rowCurrentScore?: number;
+  columnCurrentScore?: number;
+};
+
 export function RoundRobinCell({
   rowMember,
   columnMember,
@@ -38,88 +48,66 @@ export function RoundRobinCell({
     return <EmptyMatrixCell />;
   }
 
-  const completed = isFinalMatch(match.status);
-  const draft = completed ? undefined : matchDrafts[match.id];
-  const displaySets = draft?.sets ?? match.sets;
-  const currentDraftSet = draft
-    ? (displaySets[draft.activeSetIndex] ?? displaySets.at(-1))
-    : undefined;
+  const display = matrixCellDisplay({
+    match,
+    matchDrafts,
+    rowMemberId: rowMember.id,
+    scoringRule,
+  });
   const canEnterMatch = showMatchButton && matchIndex > 0;
-  const countedSets = draft
-    ? displaySets.filter((set, index) => {
-        if (index !== draft.activeSetIndex) {
-          return true;
-        }
-
-        return isValidSetScore(set, scoringRule);
-      })
-    : displaySets;
-  const rowSets = countSetsForMember(match, rowMember.id, countedSets);
-  const columnSets = countSetsForMember(match, columnMember.id, countedSets);
-  const cellState: MatrixCellState = completed
-    ? rowSets > columnSets
-      ? "completed-win"
-      : "completed-loss"
-    : draft
-      ? "in-progress"
-      : "not-played";
-  const rowCurrentScore =
-    currentDraftSet && match.player_a_member_id === rowMember.id
-      ? currentDraftSet.playerAScore
-      : currentDraftSet?.playerBScore;
-  const columnCurrentScore =
-    currentDraftSet && match.player_a_member_id === rowMember.id
-      ? currentDraftSet.playerBScore
-      : currentDraftSet?.playerAScore;
 
   return (
     <td
-      aria-label={matrixCellStatusLabel(cellState)}
+      aria-label={matrixCellStatusLabel(display.state)}
       className={`h-[104px] w-36 min-w-36 p-2 align-top max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1 ${matchToneClass(
-        cellState,
+        display.state,
       )}`}
     >
       <div className="grid h-full content-between gap-2 max-[620px]:gap-1">
         <div className="flex items-start justify-between gap-2 max-[620px]:gap-1">
           <strong
             className={`font-mono text-[30px] leading-none max-[620px]:text-xl ${matrixCellScoreClass(
-              cellState,
+              display.state,
             )}`}
           >
-            {displaySets.length > 0 || draft ? rowSets : "-"}
+            {display.displaySets.length > 0 || display.draft
+              ? display.rowSets
+              : "-"}
           </strong>
           <span className="grid justify-items-end gap-0.5 text-right font-mono text-[10px] font-extrabold leading-none text-muted-foreground max-[620px]:text-[8px]">
             <span
               aria-hidden="true"
-              className={matrixCellMarkerClass(cellState)}
+              className={matrixCellMarkerClass(display.state)}
             />
             <span className="text-muted-foreground/70">
-              {draft ? `S${draft.activeSetIndex + 1}` : `R${match.round_index}`}
+              {display.draft
+                ? `S${display.draft.activeSetIndex + 1}`
+                : `R${match.round_index}`}
             </span>
           </span>
         </div>
-        {draft ? (
+        {display.draft ? (
           <span className="font-mono text-[10px] font-black leading-tight text-muted-foreground max-[620px]:text-[8px]">
             <span className="max-[620px]:hidden">
-              {currentDraftSet
-                ? `현재 세트: ${rowCurrentScore}:${columnCurrentScore}`
+              {display.currentDraftSet
+                ? `현재 세트: ${display.rowCurrentScore}:${display.columnCurrentScore}`
                 : ""}
             </span>
             <span className="hidden max-[620px]:inline">
-              {currentDraftSet
-                ? `현재 세트: ${rowCurrentScore}:${columnCurrentScore}`
+              {display.currentDraftSet
+                ? `현재 세트: ${display.rowCurrentScore}:${display.columnCurrentScore}`
                 : ""}
             </span>
           </span>
         ) : null}
-        {displaySets.length > 0 || canEnterMatch ? (
+        {display.displaySets.length > 0 || canEnterMatch ? (
           <div className="flex items-end gap-1 max-[620px]:gap-0.5">
-            {displaySets.length > 0 ? (
+            {display.displaySets.length > 0 ? (
               <MatrixSetChips
-                activeSetIndex={draft?.activeSetIndex}
+                activeSetIndex={display.draft?.activeSetIndex}
                 match={match}
                 rowMemberId={rowMember.id}
-                sets={displaySets}
+                sets={display.displaySets}
               />
             ) : (
               <span className="min-w-0 flex-1" />
@@ -142,6 +130,67 @@ export function RoundRobinCell({
       </div>
     </td>
   );
+}
+
+function matrixCellDisplay({
+  match,
+  rowMemberId,
+  matchDrafts,
+  scoringRule,
+}: {
+  match: RoomSnapshot["matches"][number];
+  rowMemberId: string;
+  matchDrafts: Record<string, MatchDraft>;
+  scoringRule: RoomSnapshot["room"]["scoringRule"];
+}): MatrixCellDisplay {
+  const completed = isFinalMatch(match.status);
+  const draft = completed ? undefined : matchDrafts[match.id];
+  const displaySets = draft?.sets ?? match.sets;
+  const currentDraftSet = draft
+    ? (displaySets[draft.activeSetIndex] ?? displaySets.at(-1))
+    : undefined;
+  const countedSets = draft
+    ? displaySets.filter((set, index) => {
+        if (index !== draft.activeSetIndex) {
+          return true;
+        }
+
+        return isValidSetScore(set, scoringRule);
+      })
+    : displaySets;
+  const rowSets = countSetsForMember(match, rowMemberId, countedSets);
+  const columnSets = countSetsForMember(
+    match,
+    match.player_a_member_id === rowMemberId
+      ? match.player_b_member_id
+      : match.player_a_member_id,
+    countedSets,
+  );
+  const state: MatrixCellState = completed
+    ? rowSets > columnSets
+      ? "completed-win"
+      : "completed-loss"
+    : draft
+      ? "in-progress"
+      : "not-played";
+  const rowCurrentScore =
+    currentDraftSet && match.player_a_member_id === rowMemberId
+      ? currentDraftSet.playerAScore
+      : currentDraftSet?.playerBScore;
+  const columnCurrentScore =
+    currentDraftSet && match.player_a_member_id === rowMemberId
+      ? currentDraftSet.playerBScore
+      : currentDraftSet?.playerAScore;
+
+  return {
+    state,
+    draft,
+    displaySets,
+    currentDraftSet,
+    rowSets,
+    rowCurrentScore,
+    columnCurrentScore,
+  };
 }
 
 function DiagonalMatrixCell() {
