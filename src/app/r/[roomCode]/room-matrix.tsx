@@ -36,20 +36,24 @@ export function RoundRobinMatrix({
   const setTotals = memberSetTotals(snapshot, matchDrafts);
   const pointTotals = memberPointTotals(snapshot, matchDrafts);
   const standingsByMemberId = rankedStandingsByMemberId(snapshot.standings);
+  const tableMinWidth = 80 + members.length * 92;
 
   return (
     <>
       <div className="overflow-x-auto overscroll-x-contain border-y border-border bg-border [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
-        <table className="w-full table-fixed border-separate border-spacing-px text-sm max-[620px]:text-xs">
+        <table
+          className="w-full table-fixed border-separate border-spacing-px text-sm max-[620px]:text-xs"
+          style={{ minWidth: `max(100%, ${tableMinWidth}px)` }}
+        >
           <colgroup>
-            <col className="w-28 min-[621px]:w-36" />
+            <col className="w-20 min-[621px]:w-32" />
             {members.map((member) => (
-              <col key={member.id} />
+              <col className="w-[92px] min-[621px]:w-28" key={member.id} />
             ))}
           </colgroup>
           <thead>
             <tr>
-              <th className="sticky left-0 z-20 bg-muted px-2 py-1.5 text-left text-xs font-extrabold text-muted-foreground max-[620px]:px-1.5 max-[620px]:py-1 max-[620px]:text-[11px]">
+              <th className="sticky left-0 z-20 bg-muted px-1.5 py-1.5 text-left text-xs font-extrabold text-muted-foreground max-[620px]:py-1 max-[620px]:text-[11px]">
                 선수
               </th>
               {members.map((member) => (
@@ -57,7 +61,7 @@ export function RoundRobinMatrix({
                   className="bg-muted px-2 py-1.5 text-center text-xs font-extrabold text-muted-foreground max-[620px]:px-1.5 max-[620px]:py-1 max-[620px]:text-[11px]"
                   key={member.id}
                 >
-                  <span className="inline-flex max-w-28 items-baseline justify-center gap-1 whitespace-nowrap max-[620px]:max-w-16">
+                  <span className="inline-flex max-w-full items-baseline justify-center gap-1 whitespace-nowrap">
                     <span className="font-mono text-primary">
                       #{memberIndexById.get(member.id)}
                     </span>
@@ -70,8 +74,8 @@ export function RoundRobinMatrix({
           <tbody>
             {members.map((rowMember) => (
               <tr key={rowMember.id}>
-                <th className="sticky left-0 z-10 bg-muted px-2 py-1.5 text-left font-black text-foreground max-[620px]:px-1.5 max-[620px]:py-1">
-                  <span className="inline-flex max-w-28 items-baseline gap-1 whitespace-nowrap max-[620px]:max-w-20">
+                <th className="sticky left-0 z-10 bg-muted px-1.5 py-1.5 text-left font-black text-foreground max-[620px]:py-1">
+                  <span className="inline-flex max-w-full items-baseline gap-1 whitespace-nowrap">
                     <span className="font-mono text-[11px] text-primary">
                       #{memberIndexById.get(rowMember.id)}
                     </span>
