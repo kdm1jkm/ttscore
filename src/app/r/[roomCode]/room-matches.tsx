@@ -51,9 +51,6 @@ export function MatchListSection({
                   <th className="whitespace-nowrap border-b border-border px-2 py-2 text-left text-[13px] font-extrabold">
                     선수
                   </th>
-                  <th className="whitespace-nowrap border-b border-border px-2 py-2 text-left text-[13px] font-extrabold">
-                    상태
-                  </th>
                   <th className="whitespace-nowrap border-b border-border px-2 py-2 text-center text-[13px] font-extrabold">
                     스코어
                   </th>
@@ -114,9 +111,6 @@ export function MatchListSection({
                           />
                         </span>
                       </td>
-                      <td className="border-b border-border px-2 py-2 align-middle text-[13px] font-bold text-muted-foreground">
-                        {statusLabel(match.status)}
-                      </td>
                       <td className="border-b border-border px-2 py-2 text-center align-middle">
                         <strong className="inline-flex min-w-10 justify-center rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-[13px] font-extrabold text-foreground">
                           {setDisplay.setScore}
@@ -163,22 +157,6 @@ function MemberName({ index, name }: { index?: number; name: string }) {
       <span className="truncate">{name}</span>
     </span>
   );
-}
-
-function statusLabel(status: string) {
-  if (status === "scheduled") {
-    return "예정";
-  }
-
-  if (status === "in_progress") {
-    return "진행 중";
-  }
-
-  if (status === "corrected") {
-    return "정정";
-  }
-
-  return "완료";
 }
 
 function matchSetDisplay(

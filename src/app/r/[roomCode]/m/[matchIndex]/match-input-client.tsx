@@ -40,7 +40,7 @@ export function MatchInputClient({
     activeSetIndex,
     currentSet,
     goNextSet,
-    goPreviousSet,
+    goToSet,
     replaceWithRemote,
     setPoint,
     sets,
@@ -158,7 +158,11 @@ export function MatchInputClient({
           title={`${match.player_a_name} vs ${match.player_b_name}`}
         />
 
-        <MatchSetStrip activeSetIndex={activeSetIndex} sets={setCards} />
+        <MatchSetStrip
+          activeSetIndex={activeSetIndex}
+          onSelectSet={goToSet}
+          sets={setCards}
+        />
 
         <section className="grid min-h-0 items-stretch gap-2 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)]">
           <ScoreSide
@@ -179,7 +183,6 @@ export function MatchInputClient({
         </section>
 
         <MatchInputFooter
-          activeSetIndex={activeSetIndex}
           canAdvanceToNextSet={canAdvanceToNextSet}
           guidance={guidance}
           leftName={leftName}
@@ -187,7 +190,6 @@ export function MatchInputClient({
           onLeftMinus={() => stepDisplaySide("left", -1)}
           onLeftPlus={() => stepDisplaySide("left", 1)}
           onNextSet={goNextSet}
-          onPreviousSet={goPreviousSet}
           onRightMinus={() => stepDisplaySide("right", -1)}
           onRightPlus={() => stepDisplaySide("right", 1)}
           onSwap={() => setSwapped((current) => !current)}

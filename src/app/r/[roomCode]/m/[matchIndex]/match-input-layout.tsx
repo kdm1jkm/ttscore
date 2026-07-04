@@ -56,13 +56,11 @@ export function MatchInputFooter({
   leftName,
   rightName,
   guidance,
-  activeSetIndex,
   canAdvanceToNextSet,
   onLeftMinus,
   onLeftPlus,
   onRightMinus,
   onRightPlus,
-  onPreviousSet,
   onNextSet,
   onSwap,
   onBack,
@@ -70,13 +68,11 @@ export function MatchInputFooter({
   leftName: string;
   rightName: string;
   guidance: string;
-  activeSetIndex: number;
   canAdvanceToNextSet: boolean;
   onLeftMinus: () => void;
   onLeftPlus: () => void;
   onRightMinus: () => void;
   onRightPlus: () => void;
-  onPreviousSet: () => void;
   onNextSet: () => void;
   onSwap: () => void;
   onBack: () => void;
@@ -105,16 +101,7 @@ export function MatchInputFooter({
         {guidance || "안내"}
       </p>
 
-      <div className="grid grid-cols-4 gap-2 max-[520px]:grid-cols-2">
-        <Button
-          className="h-10 [@media(max-height:520px)]:h-9"
-          disabled={activeSetIndex === 0}
-          onClick={onPreviousSet}
-          type="button"
-          variant="outline"
-        >
-          이전 세트
-        </Button>
+      <div className="grid grid-cols-3 gap-2 max-[520px]:grid-cols-1">
         <Button
           className="h-10 [@media(max-height:520px)]:h-9"
           disabled={!canAdvanceToNextSet}
@@ -147,9 +134,11 @@ export function MatchInputFooter({
 
 export function MatchSetStrip({
   activeSetIndex,
+  onSelectSet,
   sets,
 }: {
   activeSetIndex: number;
+  onSelectSet?: (index: number) => void;
   sets: Array<{
     index: number;
     leftScore?: number;
@@ -165,15 +154,19 @@ export function MatchSetStrip({
           typeof set.rightScore === "number";
 
         return (
-          <div
-            className={`rounded-md border px-2 py-1.5 shadow-sm [@media(max-height:520px)]:py-1 ${
+          <button
+            aria-pressed={active}
+            className={`rounded-md border px-2 py-1.5 text-left shadow-sm transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 [@media(max-height:520px)]:py-1 ${
               active
                 ? "border-primary bg-primary text-primary-foreground"
                 : hasScore
-                  ? "border-border bg-card text-foreground"
-                  : "border-border bg-muted/55 text-muted-foreground"
+                  ? "border-border bg-card text-foreground enabled:hover:border-primary/35 enabled:hover:bg-accent"
+                  : "border-border bg-muted/55 text-muted-foreground enabled:hover:border-primary/30 enabled:hover:bg-accent"
             }`}
+            disabled={!onSelectSet}
             key={set.index}
+            onClick={() => onSelectSet?.(set.index)}
+            type="button"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[11px] font-extrabold uppercase opacity-75">
@@ -183,7 +176,7 @@ export function MatchSetStrip({
                 {hasScore ? `${set.leftScore}:${set.rightScore}` : "-:-"}
               </strong>
             </div>
-          </div>
+          </button>
         );
       })}
     </div>

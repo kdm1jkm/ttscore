@@ -65,10 +65,6 @@ export function useMatchInputSets({
     }));
   }
 
-  function goPreviousSet() {
-    setActiveSetIndex((current) => Math.max(0, current - 1));
-  }
-
   function goNextSet() {
     const nextIndex = activeSetIndex + 1;
 
@@ -88,6 +84,23 @@ export function useMatchInputSets({
     setActiveSetIndex(nextIndex);
   }
 
+  function goToSet(index: number) {
+    const nextIndex = Math.max(0, Math.min(index, bestOfSets - 1));
+
+    if (sets[nextIndex]) {
+      setActiveSetIndex(nextIndex);
+      return;
+    }
+
+    setSets((current) => [
+      ...current,
+      ...Array.from({ length: nextIndex - current.length + 1 }, () =>
+        createSetDraft({ playerAScore: 0, playerBScore: 0 }),
+      ),
+    ]);
+    setActiveSetIndex(nextIndex);
+  }
+
   const replaceWithRemote = useCallback(
     (draftSets: SetScore[], index: number) => {
       setSets(draftSets.map(createSetDraft));
@@ -100,7 +113,7 @@ export function useMatchInputSets({
     activeSetIndex,
     currentSet,
     goNextSet,
-    goPreviousSet,
+    goToSet,
     replaceWithRemote,
     setPoint,
     sets,
