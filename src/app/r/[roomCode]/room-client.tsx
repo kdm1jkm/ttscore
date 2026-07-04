@@ -58,6 +58,8 @@ import {
 } from "@/components/ui/table";
 import type { RoomSnapshot } from "@/server/rooms";
 
+type RoomViewMode = "default" | "status";
+
 const joinInitialState: RoomFormState = { message: "" };
 const optionBase =
   "rounded-md border px-3 py-2 text-center text-sm font-black transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-45";
@@ -74,6 +76,7 @@ const matchFormatOptions = [
 
 type Props = {
   initialSnapshot: RoomSnapshot;
+  viewMode?: RoomViewMode;
 };
 
 type MatchDraft = {
@@ -90,6 +93,17 @@ type MatrixCellState =
   | "completed-win"
   | "completed-loss";
 
+type WakeLockSentinelLike = {
+  release: () => Promise<void>;
+  addEventListener: (type: "release", listener: () => void) => void;
+};
+
+type NavigatorWithWakeLock = Navigator & {
+  wakeLock?: {
+    request: (type: "screen") => Promise<WakeLockSentinelLike>;
+  };
+};
+
 function matchDraftsFromSnapshot(snapshot: RoomSnapshot) {
   return Object.fromEntries(
     snapshot.matches
@@ -102,7 +116,7 @@ function roomHasStarted(snapshot: RoomSnapshot) {
   return snapshot.room.phase !== "setup" || snapshot.room.status !== "setup";
 }
 
-export function RoomClient({ initialSnapshot }: Props) {
+export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
   const router = useRouter();
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [shareCopied, setShareCopied] = useState(false);
@@ -210,6 +224,17 @@ export function RoomClient({ initialSnapshot }: Props) {
     window.setTimeout(() => setShareCopied(false), 1600);
   };
 
+  if (viewMode === "status") {
+    return (
+      <StatusOnlyView
+        matchDrafts={matchDrafts}
+        memberIndexById={memberIndexById}
+        members={approvedMembers}
+        snapshot={snapshot}
+      />
+    );
+  }
+
   return (
     <Shell className="grid gap-4 py-5 pb-14 max-[620px]:gap-3 max-[620px]:py-3">
       <RoomHeader>
@@ -229,6 +254,9 @@ export function RoomClient({ initialSnapshot }: Props) {
               <Eyebrow>경기방</Eyebrow>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/r/${roomCode}?view=status`}>현황 화면</Link>
+              </Button>
               <RunControls snapshot={snapshot} roomCode={roomCode} />
             </div>
           </div>
@@ -416,6 +444,7 @@ export function RoomClient({ initialSnapshot }: Props) {
               memberIndexById={memberIndexById}
               members={approvedMembers}
               roomCode={roomCode}
+              showMatchButtons
               snapshot={snapshot}
             />
           </PanelBody>
@@ -447,18 +476,193 @@ export function RoomClient({ initialSnapshot }: Props) {
   );
 }
 
+function StatusOnlyView({
+  snapshot,
+  members,
+  memberIndexById,
+  matchDrafts,
+}: {
+  snapshot: RoomSnapshot;
+  members: RoomSnapshot["members"];
+  memberIndexById: Map<string, number>;
+  matchDrafts: Record<string, MatchDraft>;
+}) {
+  const router = useRouter();
+  const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
+  const roomCode = snapshot.room.code;
+
+  async function toggleFullscreen() {
+    if (!fullscreenAvailable) {
+      return;
+    }
+
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+        return;
+      }
+
+      await document.documentElement.requestFullscreen();
+    } catch {
+      setFullscreenAvailable(false);
+    }
+  }
+
+  async function goBackToRoom() {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      }
+    } catch {}
+
+    router.push(`/r/${roomCode}`);
+  }
+
+  useEffect(() => {
+    setFullscreenAvailable("requestFullscreen" in document.documentElement);
+
+    const syncFullscreen = () => {
+      setIsFullscreen(document.fullscreenElement !== null);
+    };
+
+    syncFullscreen();
+    document.addEventListener("fullscreenchange", syncFullscreen);
+
+    return () => {
+      document.removeEventListener("fullscreenchange", syncFullscreen);
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function releaseWakeLock() {
+      const wakeLock = wakeLockRef.current;
+      wakeLockRef.current = null;
+
+      await wakeLock?.release().catch(() => {});
+    }
+
+    async function requestWakeLock() {
+      if (
+        !isFullscreen ||
+        document.visibilityState !== "visible" ||
+        wakeLockRef.current
+      ) {
+        return;
+      }
+
+      const wakeLock = (navigator as NavigatorWithWakeLock).wakeLock;
+
+      if (!wakeLock) {
+        return;
+      }
+
+      try {
+        const sentinel = await wakeLock.request("screen");
+
+        if (cancelled || !isFullscreen) {
+          await sentinel.release().catch(() => {});
+          return;
+        }
+
+        wakeLockRef.current = sentinel;
+        sentinel.addEventListener("release", () => {
+          if (wakeLockRef.current === sentinel) {
+            wakeLockRef.current = null;
+          }
+        });
+      } catch {
+        wakeLockRef.current = null;
+      }
+    }
+
+    function syncVisibility() {
+      if (document.visibilityState === "visible") {
+        void requestWakeLock();
+        return;
+      }
+
+      void releaseWakeLock();
+    }
+
+    if (isFullscreen) {
+      void requestWakeLock();
+      document.addEventListener("visibilitychange", syncVisibility);
+    } else {
+      void releaseWakeLock();
+    }
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", syncVisibility);
+      void releaseWakeLock();
+    };
+  }, [isFullscreen]);
+
+  return (
+    <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground sm:p-3">
+      <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)]">
+        <header className="grid min-h-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-foreground shadow-sm">
+          <div className="min-w-0">
+            <p className="m-0 font-mono text-[10px] font-black uppercase text-primary">
+              현황 화면
+            </p>
+            <h1 className="m-0 truncate text-base font-black leading-tight text-foreground sm:text-xl">
+              {snapshot.room.name}
+            </h1>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <Button
+              disabled={!fullscreenAvailable}
+              onClick={toggleFullscreen}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              {isFullscreen ? "전체해제" : "전체화면"}
+            </Button>
+            <Button
+              onClick={goBackToRoom}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              돌아가기
+            </Button>
+          </div>
+        </header>
+        <section className="min-h-0 overflow-auto rounded-lg border border-border bg-card p-3 shadow-sm">
+          <RoundRobinMatrix
+            matchDrafts={matchDrafts}
+            memberIndexById={memberIndexById}
+            members={members}
+            roomCode={roomCode}
+            showMatchButtons={false}
+            snapshot={snapshot}
+          />
+        </section>
+      </div>
+    </main>
+  );
+}
+
 function RoundRobinMatrix({
   snapshot,
   members,
   memberIndexById,
   matchDrafts,
   roomCode,
+  showMatchButtons = true,
 }: {
   snapshot: RoomSnapshot;
   members: RoomSnapshot["members"];
   memberIndexById: Map<string, number>;
   matchDrafts: Record<string, MatchDraft>;
   roomCode: string;
+  showMatchButtons?: boolean;
 }) {
   if (members.length === 0) {
     return (
@@ -524,6 +728,7 @@ function RoundRobinMatrix({
                       roomCode={roomCode}
                       rowMember={rowMember}
                       scoringRule={snapshot.room.scoringRule}
+                      showMatchButton={showMatchButtons}
                     />
                   );
                 })}
@@ -710,6 +915,7 @@ function RoundRobinCell({
   matchIndex,
   roomCode,
   scoringRule,
+  showMatchButton,
 }: {
   rowMember: RoomSnapshot["members"][number];
   columnMember: RoomSnapshot["members"][number];
@@ -718,6 +924,7 @@ function RoundRobinCell({
   matchIndex: number;
   roomCode: string;
   scoringRule: RoomSnapshot["room"]["scoringRule"];
+  showMatchButton: boolean;
 }) {
   if (rowMember.id === columnMember.id) {
     return (
@@ -752,7 +959,7 @@ function RoundRobinCell({
   const currentDraftSet = draft
     ? (displaySets[draft.activeSetIndex] ?? displaySets.at(-1))
     : undefined;
-  const canEnterMatch = matchIndex > 0;
+  const canEnterMatch = showMatchButton && matchIndex > 0;
   const countedSets = draft
     ? displaySets.filter((set, index) => {
         if (index !== draft.activeSetIndex) {

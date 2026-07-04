@@ -6,10 +6,13 @@ import { RoomClient } from "./room-client";
 
 export default async function RoomPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ roomCode: string }>;
+  searchParams: Promise<{ view?: string | string[] }>;
 }) {
   const { roomCode } = await params;
+  const view = (await searchParams).view;
   const room = getRoomByCode(roomCode);
 
   if (!room) {
@@ -25,5 +28,10 @@ export default async function RoomPage({
     notFound();
   }
 
-  return <RoomClient initialSnapshot={snapshot} />;
+  return (
+    <RoomClient
+      initialSnapshot={snapshot}
+      viewMode={view === "status" ? "status" : "default"}
+    />
+  );
 }
