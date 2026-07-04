@@ -1,18 +1,10 @@
 "use client";
 
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
+import { useEffect, useState, useTransition } from "react";
 import {
-  useActionState,
-  useEffect,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
-import {
-  addMemberAction,
   deleteMemberAction,
   moveMemberAction,
-  type RoomFormState,
   updateSettingsAction,
 } from "@/app/actions/rooms";
 import {
@@ -22,11 +14,9 @@ import {
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import type { RoomSnapshot } from "@/server/rooms";
+import { AddMemberForm } from "./room-add-member-form";
 
-const joinInitialState: RoomFormState = { message: "" };
 const optionBase =
   "rounded-md border px-3 py-2 text-center text-sm font-black transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-45";
 const optionIdle =
@@ -206,63 +196,5 @@ export function RoomControlPanel({
         </div>
       </PanelBody>
     </Panel>
-  );
-}
-
-function AddMemberForm({ roomCode }: { roomCode: string }) {
-  const [state, action, pending] = useActionState(
-    addMemberAction,
-    joinInitialState,
-  );
-  const inputRef = useRef<HTMLInputElement>(null);
-  const wasPendingRef = useRef(false);
-
-  useEffect(() => {
-    if (wasPendingRef.current && !pending) {
-      const input = inputRef.current;
-
-      if (input) {
-        if (!state.message) {
-          input.value = "";
-        }
-
-        input.focus({ preventScroll: true });
-      }
-    }
-
-    wasPendingRef.current = pending;
-  }, [pending, state.message]);
-
-  return (
-    <form
-      action={action}
-      className="grid gap-2 border-t border-border pt-2.5 grid-cols-[minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
-    >
-      <input type="hidden" name="roomCode" value={roomCode} />
-      <Label>
-        참가자 추가
-        <Input
-          autoComplete="off"
-          minLength={2}
-          name="displayName"
-          onKeyDown={(event) => {
-            if (pending && event.key === "Enter") {
-              event.preventDefault();
-            }
-          }}
-          placeholder="이름 입력 후 Enter"
-          ref={inputRef}
-          required
-        />
-      </Label>
-      <Button className="self-end" disabled={pending} type="submit">
-        추가
-      </Button>
-      {state.message ? (
-        <p className="col-span-2 m-0 text-sm font-extrabold text-destructive max-[620px]:col-span-1">
-          {state.message}
-        </p>
-      ) : null}
-    </form>
   );
 }
