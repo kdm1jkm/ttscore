@@ -61,10 +61,10 @@ export function RoomShare({ shareUrl }: { shareUrl: string }) {
 
   return (
     <>
-      <div className="mt-3 flex max-w-full flex-wrap items-center gap-2 rounded-lg border border-border/70 bg-background/60 p-2">
-        <p className="m-0 min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[13px] font-bold text-muted-foreground">
-          참가: {shareUrl}
-        </p>
+      <section
+        aria-label="공유"
+        className="mt-3 flex max-w-full flex-wrap items-center gap-2 rounded-lg border border-border/70 bg-background/60 p-2"
+      >
         <Button
           aria-label="참가 URL 복사"
           onClick={copyShareUrl}
@@ -85,7 +85,7 @@ export function RoomShare({ shareUrl }: { shareUrl: string }) {
           <QrCode />
           QR
         </Button>
-      </div>
+      </section>
 
       {qrOpen ? (
         <div
