@@ -42,7 +42,6 @@ import {
   RoomTitle,
   SectionHeading,
   Shell,
-  StatusBadge,
 } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -422,10 +421,6 @@ export function RoomClient({ initialSnapshot }: Props) {
         >
           <PanelBody>
             <SectionHeading title="현황" meta="행 기준 세트" />
-            <RoundRobinOrder
-              matches={snapshot.matches}
-              memberIndexById={memberIndexById}
-            />
             <RoundRobinMatrix
               matchDrafts={matchDrafts}
               memberIndexById={memberIndexById}
@@ -437,7 +432,11 @@ export function RoomClient({ initialSnapshot }: Props) {
         </Panel>
       </section>
 
-      <ResultEntrySection snapshot={snapshot} roomCode={roomCode} />
+      <MatchListSection
+        memberIndexById={memberIndexById}
+        roomCode={roomCode}
+        snapshot={snapshot}
+      />
 
       {snapshot.bracket.matches.length > 0 ? (
         <section className="grid gap-4" id="matches">
@@ -783,7 +782,7 @@ function RoundRobinCell({
           <strong className="font-mono text-[30px] leading-none text-foreground max-[620px]:text-xl">
             {displaySets.length > 0 || draft ? rowSets : "-"}
           </strong>
-          <span className="rounded-md bg-background/50 px-1.5 py-1 text-[10px] font-extrabold text-muted-foreground max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]">
+          <span className="font-mono text-[10px] font-extrabold text-muted-foreground max-[620px]:text-[8px]">
             {draft ? `S${draft.activeSetIndex + 1}` : `R${match.round_index}`}
           </span>
         </div>
@@ -1018,51 +1017,6 @@ function isCompletedSet(
   return normalWin || deuceWin;
 }
 
-function RoundRobinOrder({
-  matches,
-  memberIndexById,
-}: {
-  matches: RoomSnapshot["matches"];
-  memberIndexById: Map<string, number>;
-}) {
-  const leagueMatches = matches
-    .filter(
-      (match) =>
-        match.stage !== "knockout" &&
-        memberIndexById.has(match.player_a_member_id) &&
-        memberIndexById.has(match.player_b_member_id),
-    )
-    .sort(
-      (left, right) =>
-        left.round_index - right.round_index ||
-        left.sequence_index - right.sequence_index,
-    );
-
-  if (leagueMatches.length === 0) {
-    return null;
-  }
-
-  return (
-    <div className="mb-4 flex flex-wrap gap-1.5">
-      {leagueMatches.map((match) => {
-        const completed = isFinalMatch(match.status);
-
-        return (
-          <span
-            className={`rounded-md px-2 py-1 font-mono text-xs font-black ${matchToneClass(
-              completed,
-            )}`}
-            key={match.id}
-          >
-            {memberIndexById.get(match.player_a_member_id)}:
-            {memberIndexById.get(match.player_b_member_id)}
-          </span>
-        );
-      })}
-    </div>
-  );
-}
-
 function matchToneClass(completed: boolean) {
   if (completed) {
     return "bg-muted text-muted-foreground ring-1 ring-border";
@@ -1071,99 +1025,126 @@ function matchToneClass(completed: boolean) {
   return "bg-card text-foreground ring-1 ring-border";
 }
 
-function ResultEntrySection({
+function MatchListSection({
   snapshot,
   roomCode,
+  memberIndexById,
 }: {
   snapshot: RoomSnapshot;
   roomCode: string;
+  memberIndexById: Map<string, number>;
 }) {
-  const matches = snapshot.matches.filter(
-    (match) =>
-      canSubmit(snapshot, match) ||
-      match.submissions.some((submission) =>
-        canConfirmSubmission(snapshot, match, submission),
-      ) ||
-      isFinalMatch(match.status),
-  );
+  const matches = snapshot.matches
+    .filter(
+      (match) =>
+        canSubmit(snapshot, match) ||
+        match.submissions.some((submission) =>
+          canConfirmSubmission(snapshot, match, submission),
+        ) ||
+        isFinalMatch(match.status),
+    )
+    .sort(
+      (left, right) =>
+        matchOrderIndex(snapshot, left) - matchOrderIndex(snapshot, right),
+    );
 
   if (matches.length === 0) {
     return null;
   }
 
   return (
-    <section className="grid gap-3">
-      <SectionHeading
-        title="경기 결과 입력"
-        meta={`${matches.length} matches`}
-      />
-      <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
-        {matches.map((match) => {
-          const matchIndex = matchOrderIndex(snapshot, match);
+    <section>
+      <Panel className="overflow-hidden border-l-4 border-l-rubber">
+        <PanelBody className="gap-0 p-0">
+          <div className="border-b border-border px-4 py-3 max-[620px]:px-3">
+            <SectionHeading title="경기" meta={`${matches.length} matches`} />
+          </div>
+          <ol className="m-0 grid list-none p-0">
+            {matches.map((match) => {
+              const matchIndex = matchOrderIndex(snapshot, match);
+              const isDone = isFinalMatch(match.status);
+              const canEnter =
+                canSubmit(snapshot, match) || isFinalMatch(match.status);
+              const playerAIndex = memberIndexById.get(
+                match.player_a_member_id,
+              );
+              const playerBIndex = memberIndexById.get(
+                match.player_b_member_id,
+              );
 
-          return (
-            <Panel className="border-l-4 border-l-rubber" key={match.id}>
-              <PanelBody className="grid gap-3">
-                <div className="flex flex-wrap gap-2">
-                  <StatusBadge>
-                    {match.group_label
-                      ? `${match.group_label}조 R${match.round_index}`
-                      : match.stage === "knockout"
-                        ? `본선 R${match.bracket_round}`
-                        : `R${match.round_index}`}
-                  </StatusBadge>
-                  <StatusBadge>{statusLabel(match.status)}</StatusBadge>
-                </div>
-                <h3 className="m-0 text-lg font-black">
-                  {match.player_a_name} vs {match.player_b_name}
-                </h3>
-                {match.sets.length > 0 ? (
-                  <p className="m-0 font-mono font-black text-primary">
-                    {formatSets(match.sets)}
-                  </p>
-                ) : null}
-                {canSubmit(snapshot, match) || isFinalMatch(match.status) ? (
-                  <Button asChild variant="outline" size="sm">
-                    <Link href={`/r/${roomCode}/m/${matchIndex}`}>
-                      경기 들어가기
-                    </Link>
-                  </Button>
-                ) : null}
-                {match.submissions
-                  .filter((submission) =>
-                    canConfirmSubmission(snapshot, match, submission),
-                  )
-                  .map((submission) => (
-                    <form
-                      action={confirmResultAction}
-                      className="flex items-center justify-between gap-3 border-t border-border pt-2.5"
-                      key={submission.id}
+              return (
+                <li
+                  className={`grid items-center gap-3 border-b border-border px-4 py-2.5 last:border-b-0 max-[620px]:grid-cols-[auto_minmax(0,1fr)] max-[620px]:px-3 ${
+                    isDone ? "bg-muted/55 text-muted-foreground" : "bg-card"
+                  } grid-cols-[4.5rem_minmax(0,1fr)_8rem_auto]`}
+                  key={match.id}
+                >
+                  <div className="font-mono text-xs font-black text-muted-foreground">
+                    {matchIndex}
+                    <span className="mx-1 text-muted-foreground/45">/</span>
+                    {playerAIndex}:{playerBIndex}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-black text-foreground">
+                      {match.player_a_name} vs {match.player_b_name}
+                    </div>
+                    {match.sets.length > 0 ? (
+                      <div className="mt-0.5 truncate font-mono text-xs font-bold text-muted-foreground">
+                        {formatSets(match.sets)}
+                      </div>
+                    ) : null}
+                  </div>
+                  <div className="text-right text-xs font-extrabold text-muted-foreground max-[620px]:col-start-2 max-[620px]:row-start-2 max-[620px]:text-left">
+                    {matchMetaText(match)}
+                    <span className="mx-1.5 text-muted-foreground/40">·</span>
+                    {statusLabel(match.status)}
+                  </div>
+                  {canEnter ? (
+                    <Button
+                      asChild
+                      className="h-8 px-2.5 text-xs max-[620px]:col-start-1 max-[620px]:row-span-2 max-[620px]:row-start-1 max-[620px]:h-9"
+                      size="sm"
+                      variant={isDone ? "outline" : "default"}
                     >
-                      <input type="hidden" name="roomCode" value={roomCode} />
-                      <input
-                        type="hidden"
-                        name="submissionId"
-                        value={submission.id}
-                      />
-                      <span className="min-w-0 text-sm font-bold text-muted-foreground">
-                        {submission.submitter_name}:{" "}
-                        {formatSets(
-                          JSON.parse(submission.sets_json) as Array<{
-                            playerAScore: number;
-                            playerBScore: number;
-                          }>,
-                        )}
-                      </span>
-                      <Button variant="outline" size="sm" type="submit">
-                        확정
-                      </Button>
-                    </form>
-                  ))}
-              </PanelBody>
-            </Panel>
-          );
-        })}
-      </div>
+                      <Link href={`/r/${roomCode}/m/${matchIndex}`}>입력</Link>
+                    </Button>
+                  ) : null}
+                  {match.submissions
+                    .filter((submission) =>
+                      canConfirmSubmission(snapshot, match, submission),
+                    )
+                    .map((submission) => (
+                      <form
+                        action={confirmResultAction}
+                        className="col-span-full grid items-center gap-2 border-t border-border pt-2 grid-cols-[minmax(0,1fr)_auto]"
+                        key={submission.id}
+                      >
+                        <input type="hidden" name="roomCode" value={roomCode} />
+                        <input
+                          type="hidden"
+                          name="submissionId"
+                          value={submission.id}
+                        />
+                        <span className="min-w-0 truncate text-xs font-bold text-muted-foreground">
+                          {submission.submitter_name}:{" "}
+                          {formatSets(
+                            JSON.parse(submission.sets_json) as Array<{
+                              playerAScore: number;
+                              playerBScore: number;
+                            }>,
+                          )}
+                        </span>
+                        <Button variant="outline" size="sm" type="submit">
+                          확정
+                        </Button>
+                      </form>
+                    ))}
+                </li>
+              );
+            })}
+          </ol>
+        </PanelBody>
+      </Panel>
     </section>
   );
 }
@@ -1183,15 +1164,10 @@ function MatchCard({ match }: { match: RoomSnapshot["matches"][number] }) {
   return (
     <Panel className="border-t-4 border-primary">
       <PanelBody className="grid gap-3">
-        <div className="flex flex-wrap gap-2">
-          <StatusBadge>
-            {match.stage === "knockout"
-              ? `본선 R${match.bracket_round}`
-              : match.group_label
-                ? `${match.group_label}조 R${match.round_index}`
-                : `R${match.round_index}`}
-          </StatusBadge>
-          <StatusBadge>{statusLabel(match.status)}</StatusBadge>
+        <div className="text-xs font-extrabold text-muted-foreground">
+          {matchMetaText(match)}
+          <span className="mx-1.5 text-muted-foreground/40">·</span>
+          {statusLabel(match.status)}
         </div>
         <h3 className="m-0 grid items-center gap-2.5 text-xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] max-[620px]:grid-cols-1">
           <span className="min-w-0 break-words [overflow-wrap:anywhere]">
@@ -1660,6 +1636,18 @@ function statusLabel(status: string) {
   }
 
   return "완료";
+}
+
+function matchMetaText(match: RoomSnapshot["matches"][number]) {
+  if (match.stage === "knockout") {
+    return `본선 R${match.bracket_round}`;
+  }
+
+  if (match.group_label) {
+    return `${match.group_label}조 R${match.round_index}`;
+  }
+
+  return `R${match.round_index}`;
 }
 
 function isFinalMatch(status: string) {
