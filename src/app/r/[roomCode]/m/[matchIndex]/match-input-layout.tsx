@@ -56,8 +56,6 @@ export function MatchInputHeader({
 export function MatchInputFooter({
   leftName,
   rightName,
-  summary,
-  targetPoints,
   guidance,
   activeSetIndex,
   canSubmit,
@@ -75,8 +73,6 @@ export function MatchInputFooter({
 }: {
   leftName: string;
   rightName: string;
-  summary: string;
-  targetPoints: number;
   guidance: string;
   activeSetIndex: number;
   canSubmit: boolean;
@@ -106,14 +102,6 @@ export function MatchInputFooter({
           onMinus={onRightMinus}
           onPlus={onRightPlus}
         />
-      </div>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 shadow-sm [@media(max-height:520px)]:py-1.5">
-        <p className="m-0 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[11px] font-black text-muted-foreground">
-          {summary}
-        </p>
-        <span className="font-mono text-[11px] font-black text-primary">
-          {targetPoints}점
-        </span>
       </div>
 
       <p
@@ -171,5 +159,50 @@ export function MatchInputFooter({
         </Button>
       </div>
     </footer>
+  );
+}
+
+export function MatchSetStrip({
+  activeSetIndex,
+  sets,
+}: {
+  activeSetIndex: number;
+  sets: Array<{
+    index: number;
+    leftScore?: number;
+    rightScore?: number;
+  }>;
+}) {
+  return (
+    <div className="grid grid-cols-3 gap-1.5 sm:gap-2 min-[560px]:grid-cols-5">
+      {sets.map((set) => {
+        const active = set.index === activeSetIndex;
+        const hasScore =
+          typeof set.leftScore === "number" &&
+          typeof set.rightScore === "number";
+
+        return (
+          <div
+            className={`rounded-md border px-2 py-1.5 shadow-sm [@media(max-height:520px)]:py-1 ${
+              active
+                ? "border-primary bg-primary text-primary-foreground"
+                : hasScore
+                  ? "border-border bg-card text-foreground"
+                  : "border-border bg-muted/55 text-muted-foreground"
+            }`}
+            key={set.index}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[10px] font-black uppercase opacity-75">
+                S{set.index + 1}
+              </span>
+              <strong className="font-mono text-sm font-black leading-none sm:text-base [@media(max-height:520px)]:text-xs">
+                {hasScore ? `${set.leftScore}:${set.rightScore}` : "-:-"}
+              </strong>
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }

@@ -74,16 +74,6 @@ export function displayName(match: Match, swapped: boolean, side: DisplaySide) {
   return player === "A" ? match.player_a_name : match.player_b_name;
 }
 
-export function setSummary(sets: SetScore[], activeSetIndex: number) {
-  return sets
-    .map((set, index) =>
-      index === activeSetIndex
-        ? `${index + 1}세트 [${set.playerAScore}:${set.playerBScore}]`
-        : `${index + 1}세트 ${set.playerAScore}:${set.playerBScore}`,
-    )
-    .join("  ·  ");
-}
-
 export function setsToText(sets: SetScore[]) {
   return sets
     .map((set) => `${set.playerAScore}-${set.playerBScore}`)

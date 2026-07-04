@@ -10,10 +10,13 @@ import {
   displayName,
   displayScore,
   playerForDisplaySide,
-  setSummary,
   setsToText,
 } from "./match-input-draft";
-import { MatchInputFooter, MatchInputHeader } from "./match-input-layout";
+import {
+  MatchInputFooter,
+  MatchInputHeader,
+  MatchSetStrip,
+} from "./match-input-layout";
 import {
   validateLocalSets,
   validateSetCompletion,
@@ -94,7 +97,18 @@ export function MatchInputClient({
     validation.ok || currentSetCompletion.ok
       ? ""
       : currentSetCompletion.message;
-  const summary = setSummary(sets, activeSetIndex);
+  const setCards = Array.from(
+    { length: snapshot.room.scoringRule.bestOfSets },
+    (_, index) => {
+      const set = sets[index];
+
+      return {
+        index,
+        leftScore: set ? displayScore(set, swapped, "left") : undefined,
+        rightScore: set ? displayScore(set, swapped, "right") : undefined,
+      };
+    },
+  );
   useMatchDraftSync({
     activeSetIndex,
     canSubmit,
@@ -109,7 +123,7 @@ export function MatchInputClient({
     <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground sm:p-3">
       <form
         action={action}
-        className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)_auto]"
+        className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_auto_minmax(0,1fr)_auto]"
       >
         <input type="hidden" name="roomCode" value={roomCode} />
         <input type="hidden" name="matchId" value={match.id} />
@@ -124,9 +138,11 @@ export function MatchInputClient({
           matchFormat={snapshot.room.matchFormat}
           onBack={goBackToRoom}
           onToggleFullscreen={toggleFullscreen}
-          setCount={sets.length}
+          setCount={snapshot.room.scoringRule.bestOfSets}
           title={`${match.player_a_name} vs ${match.player_b_name}`}
         />
+
+        <MatchSetStrip activeSetIndex={activeSetIndex} sets={setCards} />
 
         <section className="grid min-h-0 items-stretch gap-2 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)]">
           <ScoreSide
@@ -163,8 +179,6 @@ export function MatchInputClient({
           onRightPlus={() => stepDisplaySide("right", 1)}
           onSwap={() => setSwapped((current) => !current)}
           rightName={rightName}
-          summary={summary}
-          targetPoints={snapshot.room.scoringRule.targetPoints}
         />
       </form>
     </main>
