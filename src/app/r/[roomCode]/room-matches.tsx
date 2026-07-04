@@ -28,26 +28,12 @@ export function MatchListSection({
     return null;
   }
 
-  const orderText = matches
-    .map((match) => {
-      const playerAIndex = memberIndexById.get(match.player_a_member_id) ?? "?";
-      const playerBIndex = memberIndexById.get(match.player_b_member_id) ?? "?";
-
-      return `${playerAIndex}:${playerBIndex}`;
-    })
-    .join(" ");
-
   return (
     <section>
       <Panel className="overflow-hidden border-l-4 border-l-rubber">
         <PanelBody className="gap-0 p-0">
           <div className="grid gap-2 border-b border-border px-4 py-3 max-[620px]:px-3">
             <SectionHeading title="경기" meta={`${matches.length} matches`} />
-            <div className="overflow-x-auto pb-1">
-              <p className="min-w-max font-mono text-xs font-black text-muted-foreground">
-                {orderText}
-              </p>
-            </div>
           </div>
           <div className="overflow-x-auto">
             <ol className="m-0 grid min-w-full list-none p-0">
@@ -63,10 +49,18 @@ export function MatchListSection({
                     key={match.id}
                   >
                     <span className="font-mono text-xs font-black text-muted-foreground">
-                      R{match.round_index}
+                      R{matchIndex}
                     </span>
                     <span className="min-w-0 max-w-[18rem] truncate font-black text-foreground">
-                      {match.player_a_name} vs {match.player_b_name}
+                      <MemberName
+                        index={memberIndexById.get(match.player_a_member_id)}
+                        name={match.player_a_name}
+                      />
+                      <span className="mx-1.5 text-muted-foreground">vs</span>
+                      <MemberName
+                        index={memberIndexById.get(match.player_b_member_id)}
+                        name={match.player_b_name}
+                      />
                     </span>
                     <span className="shrink-0 text-xs font-extrabold text-muted-foreground">
                       {statusLabel(match.status)}
@@ -88,6 +82,17 @@ export function MatchListSection({
         </PanelBody>
       </Panel>
     </section>
+  );
+}
+
+function MemberName({ index, name }: { index?: number; name: string }) {
+  return (
+    <span className="inline-flex min-w-0 max-w-[8rem] items-baseline gap-1 whitespace-nowrap align-bottom">
+      <span className="font-mono text-[10px] text-primary">
+        #{index ?? "?"}
+      </span>
+      <span className="truncate">{name}</span>
+    </span>
   );
 }
 
