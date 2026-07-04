@@ -723,8 +723,8 @@ function RoundRobinCell({
 
   if (!match) {
     return (
-      <td className="h-[104px] w-36 min-w-36 bg-card p-2 text-center font-mono text-lg font-black text-muted-foreground/45 max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1 max-[620px]:text-xs">
-        -
+      <td className="h-[104px] w-36 min-w-36 bg-card p-2 text-center font-mono text-sm font-black text-muted-foreground/55 ring-1 ring-border max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1 max-[620px]:text-[10px]">
+        미실시
       </td>
     );
   }
@@ -746,6 +746,14 @@ function RoundRobinCell({
       })
     : displaySets;
   const rowSets = countSetsForMember(match, rowMember.id, countedSets);
+  const columnSets = countSetsForMember(match, columnMember.id, countedSets);
+  const cellState = completed
+    ? rowSets > columnSets
+      ? "completed-win"
+      : "completed-loss"
+    : draft
+      ? "in-progress"
+      : "not-played";
   const rowCurrentScore =
     currentDraftSet && match.player_a_member_id === rowMember.id
       ? currentDraftSet.playerAScore
@@ -758,7 +766,7 @@ function RoundRobinCell({
   return (
     <td
       className={`h-[104px] w-36 min-w-36 p-2 align-top max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1 ${matchToneClass(
-        completed,
+        cellState,
       )}`}
     >
       <div className="grid h-full content-between gap-2 max-[620px]:gap-1">
@@ -766,8 +774,11 @@ function RoundRobinCell({
           <strong className="font-mono text-[30px] leading-none text-foreground max-[620px]:text-xl">
             {displaySets.length > 0 || draft ? rowSets : "-"}
           </strong>
-          <span className="font-mono text-[10px] font-extrabold text-muted-foreground max-[620px]:text-[8px]">
-            {draft ? `S${draft.activeSetIndex + 1}` : `R${match.round_index}`}
+          <span className="grid justify-items-end gap-0.5 text-right font-mono text-[10px] font-extrabold leading-none text-muted-foreground max-[620px]:text-[8px]">
+            <span>{matrixCellStatusLabel(cellState)}</span>
+            <span className="text-muted-foreground/70">
+              {draft ? `S${draft.activeSetIndex + 1}` : `R${match.round_index}`}
+            </span>
           </span>
         </div>
         {draft ? (
@@ -1001,9 +1012,37 @@ function isCompletedSet(
   return normalWin || deuceWin;
 }
 
-function matchToneClass(completed: boolean) {
-  if (completed) {
-    return "bg-muted text-muted-foreground ring-1 ring-border";
+function matrixCellStatusLabel(
+  state: "not-played" | "in-progress" | "completed-win" | "completed-loss",
+) {
+  if (state === "in-progress") {
+    return "실시 중";
+  }
+
+  if (state === "completed-win") {
+    return "실시(승)";
+  }
+
+  if (state === "completed-loss") {
+    return "실시(패)";
+  }
+
+  return "미실시";
+}
+
+function matchToneClass(
+  state: "not-played" | "in-progress" | "completed-win" | "completed-loss",
+) {
+  if (state === "in-progress") {
+    return "bg-score/15 text-foreground ring-1 ring-score/35";
+  }
+
+  if (state === "completed-win") {
+    return "bg-accent text-foreground ring-1 ring-primary/30";
+  }
+
+  if (state === "completed-loss") {
+    return "bg-ui-danger-soft text-foreground ring-1 ring-ui-danger/25";
   }
 
   return "bg-card text-foreground ring-1 ring-border";
