@@ -22,9 +22,6 @@ test("room access is shared and participant changes stop after schedule creation
 
   const roomCode = await createRoom({
     name: "",
-    maxPlayers: null,
-    allowGuests: true,
-    autoApprove: true,
     matchFormat: "FT1",
     scoringRule: scoringRuleForFormat("FT1"),
   });

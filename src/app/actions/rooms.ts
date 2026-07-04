@@ -103,9 +103,6 @@ export async function createRoomAction(
 
   const code = await createRoom({
     name,
-    maxPlayers: null,
-    allowGuests: true,
-    autoApprove: true,
     ...settings,
   });
 
@@ -168,9 +165,6 @@ export async function addMemberAction(
 export async function updateSettingsAction(formData: FormData) {
   await mutateRoom(formData, (room) =>
     updateRoomSettings(room, {
-      maxPlayers: null,
-      allowGuests: true,
-      autoApprove: true,
       ...readRoomSettings(formData),
     }),
   );

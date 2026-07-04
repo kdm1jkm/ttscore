@@ -92,9 +92,6 @@ export type RoomSnapshot = {
     code: string;
     name: string;
     shareUrl: string;
-    maxPlayers: number | null;
-    allowGuests: boolean;
-    autoApprove: boolean;
     matchFormat: MatchFormat;
     phase: "setup" | "league" | "knockout" | "completed";
     scoringRule: ScoringRule;

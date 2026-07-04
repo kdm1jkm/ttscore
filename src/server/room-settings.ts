@@ -6,9 +6,6 @@ import type { MatchFormat, ScoringRule } from "./tournament.ts";
 export async function updateRoomSettings(
   room: RoomRow,
   input: {
-    maxPlayers: number | null;
-    allowGuests: boolean;
-    autoApprove: boolean;
     matchFormat: MatchFormat;
     scoringRule: ScoringRule;
   },
@@ -33,12 +30,12 @@ export async function updateRoomSettings(
        SET max_players = ?, allow_guests = ?, auto_approve = ?, match_format = ?,
            result_policy = ?, tournament_mode = ?, scoring_rule_json = ?,
            group_count = ?, knockout_qualifiers_per_group = ?, updated_at = ?
-       WHERE code = ?`,
+      WHERE code = ?`,
     )
     .run(
-      input.maxPlayers,
-      input.allowGuests ? 1 : 0,
-      input.autoApprove ? 1 : 0,
+      null,
+      1,
+      1,
       matchFormat,
       "latest",
       "round_robin",

@@ -5,9 +5,6 @@ import type { MatchFormat, ScoringRule } from "./tournament.ts";
 
 export async function createRoom(input: {
   name: string;
-  maxPlayers: number | null;
-  allowGuests: boolean;
-  autoApprove: boolean;
   matchFormat: MatchFormat;
   scoringRule: ScoringRule;
 }) {
@@ -33,9 +30,9 @@ export async function createRoom(input: {
         roomId,
         code,
         roomName,
-        input.maxPlayers,
-        input.allowGuests ? 1 : 0,
-        input.autoApprove ? 1 : 0,
+        null,
+        1,
+        1,
         input.matchFormat,
         "latest",
         "round_robin",
