@@ -66,22 +66,20 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
   return (
     <Shell className="grid gap-4 py-5 pb-14 max-[620px]:gap-3 max-[620px]:py-3">
       <RoomHeader>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <Link
-              aria-label="메인 화면으로 이동"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-card text-primary transition hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20"
-              href="/"
-            >
-              <House className="h-4 w-4" />
-            </Link>
-            <div className="min-w-0">
-              <RoomTitle className="truncate text-[clamp(22px,3vw,34px)]">
-                {snapshot.room.name}
-              </RoomTitle>
-            </div>
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 min-[621px]:flex min-[621px]:justify-between min-[621px]:gap-3">
+          <Link
+            aria-label="메인 화면으로 이동"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-card text-primary transition hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20"
+            href="/"
+          >
+            <House className="h-4 w-4" />
+          </Link>
+          <div className="col-span-2 row-start-2 min-w-0 min-[621px]:col-auto min-[621px]:row-auto min-[621px]:flex-1">
+            <RoomTitle className="truncate text-[clamp(22px,3vw,34px)]">
+              {snapshot.room.name}
+            </RoomTitle>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <div className="col-start-2 row-start-1 flex min-w-0 shrink-0 flex-wrap items-center justify-end gap-2 min-[621px]:col-auto min-[621px]:row-auto">
             <RoomShare shareUrl={snapshot.room.shareUrl} />
             {!isSetupPhase && !snapshot.room.isCompleted ? (
               <RunControls snapshot={snapshot} roomCode={roomCode} />
