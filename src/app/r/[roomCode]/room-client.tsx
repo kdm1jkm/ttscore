@@ -8,6 +8,7 @@ import {
   Copy,
   Flag,
   House,
+  Maximize2,
   QrCode,
   Trash2,
   Trophy,
@@ -254,9 +255,6 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
               <Eyebrow>경기방</Eyebrow>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
-              <Button asChild size="sm" variant="outline">
-                <Link href={`/r/${roomCode}?view=status`}>현황 화면</Link>
-              </Button>
               <RunControls snapshot={snapshot} roomCode={roomCode} />
             </div>
           </div>
@@ -438,7 +436,24 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
           id="status"
         >
           <PanelBody>
-            <SectionHeading title="현황" meta="행 기준 세트" />
+            <div className="mb-3.5 flex items-center justify-between gap-3 border-b border-border/70 pb-2.5">
+              <div className="min-w-0">
+                <h2 className="m-0 text-base font-black text-foreground">
+                  현황
+                </h2>
+                <p className="m-0 font-mono text-[11px] font-black uppercase text-muted-foreground">
+                  행 기준 세트
+                </p>
+              </div>
+              <Button asChild size="icon-sm" variant="outline">
+                <Link
+                  aria-label="현황 화면만 보기"
+                  href={`/r/${roomCode}?view=status`}
+                >
+                  <Maximize2 />
+                </Link>
+              </Button>
+            </div>
             <RoundRobinMatrix
               matchDrafts={matchDrafts}
               memberIndexById={memberIndexById}
