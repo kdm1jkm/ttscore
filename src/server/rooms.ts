@@ -105,6 +105,46 @@ function logRoomEvent(room: RoomRow, type: string, payload: unknown) {
     );
 }
 
+function insertScheduledMatch(
+  room: RoomRow,
+  match: {
+    roundIndex: number;
+    sequenceIndex: number;
+    playerAId: string;
+    playerBId: string;
+    stage: MatchRow["stage"];
+    groupLabel?: string | null;
+    bracketRound?: number | null;
+    bracketPosition?: number | null;
+  },
+) {
+  const timestamp = nowIso();
+
+  getDb()
+    .prepare(
+      `INSERT INTO matches (
+        id, room_id, round_index, sequence_index, player_a_member_id,
+        player_b_member_id, table_number, status, winner_member_id,
+        confirmed_submission_id, stage, group_label, bracket_round,
+        bracket_position, next_match_id, next_slot, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, NULL, 'scheduled', NULL, NULL, ?, ?, ?, ?, NULL, NULL, ?, ?)`,
+    )
+    .run(
+      createOpaqueId(),
+      roomIdParam(room),
+      match.roundIndex,
+      match.sequenceIndex,
+      match.playerAId,
+      match.playerBId,
+      match.stage,
+      match.groupLabel ?? null,
+      match.bracketRound ?? null,
+      match.bracketPosition ?? null,
+      timestamp,
+      timestamp,
+    );
+}
+
 export function getRoomByCode(roomCode: string) {
   return getOne<RoomRow>("SELECT * FROM rooms WHERE code = ?", roomCode);
 }
@@ -444,27 +484,14 @@ export async function generateSchedule(room: RoomRow) {
     }
 
     for (const match of generated) {
-      getDb()
-        .prepare(
-          `INSERT INTO matches (
-            id, room_id, round_index, sequence_index, player_a_member_id,
-            player_b_member_id, table_number, status, winner_member_id,
-            confirmed_submission_id, stage, group_label, bracket_round,
-            bracket_position, next_match_id, next_slot, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, NULL, 'scheduled', NULL, NULL, ?, ?, NULL, NULL, NULL, NULL, ?, ?)`,
-        )
-        .run(
-          createOpaqueId(),
-          roomIdParam(room),
-          match.roundIndex,
-          match.sequenceIndex,
-          match.playerAId,
-          match.playerBId,
-          match.stage,
-          match.groupLabel,
-          nowIso(),
-          nowIso(),
-        );
+      insertScheduledMatch(room, {
+        roundIndex: match.roundIndex,
+        sequenceIndex: match.sequenceIndex,
+        playerAId: match.playerAId,
+        playerBId: match.playerBId,
+        stage: match.stage,
+        groupLabel: match.groupLabel,
+      });
     }
 
     getDb()
@@ -511,27 +538,15 @@ function createSingleEliminationSchedule(room: RoomRow, members: MemberRow[]) {
     }
 
     for (const match of bracket.pairs) {
-      getDb()
-        .prepare(
-          `INSERT INTO matches (
-            id, room_id, round_index, sequence_index, player_a_member_id,
-            player_b_member_id, table_number, status, winner_member_id,
-            confirmed_submission_id, stage, group_label, bracket_round,
-            bracket_position, next_match_id, next_slot, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, NULL, 'scheduled', NULL, NULL, 'knockout', NULL, ?, ?, NULL, NULL, ?, ?)`,
-        )
-        .run(
-          createOpaqueId(),
-          roomIdParam(room),
-          match.roundIndex,
-          match.positionIndex,
-          match.playerAId,
-          match.playerBId,
-          match.roundIndex,
-          match.positionIndex,
-          nowIso(),
-          nowIso(),
-        );
+      insertScheduledMatch(room, {
+        roundIndex: match.roundIndex,
+        sequenceIndex: match.positionIndex,
+        playerAId: match.playerAId,
+        playerBId: match.playerBId,
+        stage: "knockout",
+        bracketRound: match.roundIndex,
+        bracketPosition: match.positionIndex,
+      });
     }
 
     getDb()
@@ -637,27 +652,15 @@ export async function createKnockoutBracket(room: RoomRow) {
     }
 
     for (const match of bracket.pairs) {
-      getDb()
-        .prepare(
-          `INSERT INTO matches (
-            id, room_id, round_index, sequence_index, player_a_member_id,
-            player_b_member_id, table_number, status, winner_member_id,
-            confirmed_submission_id, stage, group_label, bracket_round,
-            bracket_position, next_match_id, next_slot, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, NULL, 'scheduled', NULL, NULL, 'knockout', NULL, ?, ?, NULL, NULL, ?, ?)`,
-        )
-        .run(
-          createOpaqueId(),
-          roomIdParam(room),
-          match.roundIndex,
-          10_000 + match.positionIndex,
-          match.playerAId,
-          match.playerBId,
-          match.roundIndex,
-          match.positionIndex,
-          nowIso(),
-          nowIso(),
-        );
+      insertScheduledMatch(room, {
+        roundIndex: match.roundIndex,
+        sequenceIndex: 10_000 + match.positionIndex,
+        playerAId: match.playerAId,
+        playerBId: match.playerBId,
+        stage: "knockout",
+        bracketRound: match.roundIndex,
+        bracketPosition: match.positionIndex,
+      });
     }
 
     getDb()
@@ -789,27 +792,15 @@ function advanceKnockoutWinner(room: RoomRow, completedMatch: MatchRow) {
   getDb().exec("BEGIN");
   try {
     for (const match of pairKnockoutWinners(entrants, nextRound)) {
-      getDb()
-        .prepare(
-          `INSERT INTO matches (
-            id, room_id, round_index, sequence_index, player_a_member_id,
-            player_b_member_id, table_number, status, winner_member_id,
-            confirmed_submission_id, stage, group_label, bracket_round,
-            bracket_position, next_match_id, next_slot, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, NULL, 'scheduled', NULL, NULL, 'knockout', NULL, ?, ?, NULL, NULL, ?, ?)`,
-        )
-        .run(
-          createOpaqueId(),
-          roomIdParam(room),
-          match.roundIndex,
-          match.roundIndex * 100 + match.positionIndex,
-          match.playerAId,
-          match.playerBId,
-          match.roundIndex,
-          match.positionIndex,
-          nowIso(),
-          nowIso(),
-        );
+      insertScheduledMatch(room, {
+        roundIndex: match.roundIndex,
+        sequenceIndex: match.roundIndex * 100 + match.positionIndex,
+        playerAId: match.playerAId,
+        playerBId: match.playerBId,
+        stage: "knockout",
+        bracketRound: match.roundIndex,
+        bracketPosition: match.positionIndex,
+      });
     }
 
     getDb().exec("COMMIT");
