@@ -48,9 +48,6 @@ export function MatchListSection({
                   <th className="sticky left-0 z-20 whitespace-nowrap border-b border-border bg-muted px-2 py-2 text-left text-[13px] font-extrabold">
                     매치
                   </th>
-                  <th className="whitespace-nowrap border-b border-border px-2 py-2 text-left text-[13px] font-extrabold">
-                    선수
-                  </th>
                   <th className="whitespace-nowrap border-b border-border px-2 py-2 text-center text-[13px] font-extrabold">
                     스코어
                   </th>
@@ -82,29 +79,29 @@ export function MatchListSection({
                       key={match.id}
                     >
                       <td
-                        className={`sticky left-0 z-10 border-b border-border px-2 py-2 transition ${matchStickyCellClass(
+                        className={`sticky left-0 z-10 min-w-[190px] border-b border-border px-2 py-2 transition max-[620px]:min-w-[172px] ${matchStickyCellClass(
                           match.status,
                         )}`}
                       >
-                        <span className="font-mono text-[13px] font-extrabold text-muted-foreground">
-                          M{matchIndex}
-                        </span>
-                      </td>
-                      <td className="border-b border-border px-2 py-2">
-                        <span className="flex min-w-0 items-baseline gap-1.5 truncate font-extrabold text-foreground">
-                          <MemberName
-                            index={memberIndexById.get(
-                              match.player_a_member_id,
-                            )}
-                            name={match.player_a_name}
-                          />
-                          <span className="text-muted-foreground">vs</span>
-                          <MemberName
-                            index={memberIndexById.get(
-                              match.player_b_member_id,
-                            )}
-                            name={match.player_b_name}
-                          />
+                        <span className="flex min-w-0 items-baseline gap-2 whitespace-nowrap font-extrabold text-foreground">
+                          <span className="shrink-0 font-mono text-[13px] text-muted-foreground">
+                            M{matchIndex}
+                          </span>
+                          <span className="flex min-w-0 items-baseline gap-1.5 truncate">
+                            <MemberName
+                              index={memberIndexById.get(
+                                match.player_a_member_id,
+                              )}
+                              name={match.player_a_name}
+                            />
+                            <span className="text-muted-foreground">vs</span>
+                            <MemberName
+                              index={memberIndexById.get(
+                                match.player_b_member_id,
+                              )}
+                              name={match.player_b_name}
+                            />
+                          </span>
                         </span>
                       </td>
                       <td className="border-b border-border px-2 py-2 text-center align-middle">
