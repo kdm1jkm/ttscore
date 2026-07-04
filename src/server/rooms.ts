@@ -47,6 +47,7 @@ import {
 
 export { addMember, deleteMember, moveMember } from "./room-members.ts";
 export { parseSetScores } from "./room-scoring.ts";
+export { updateRoomSettings } from "./room-settings.ts";
 export type {
   MatchDraftSnapshot,
   MatchRow,
@@ -115,64 +116,6 @@ export async function createRoom(input: {
   }
 
   return code;
-}
-
-export async function updateRoomSettings(
-  room: RoomRow,
-  input: {
-    maxPlayers: number | null;
-    allowGuests: boolean;
-    autoApprove: boolean;
-    matchFormat: MatchFormat;
-    resultPolicy: ResultPolicy;
-    tournamentMode: TournamentMode;
-    scoringRule: ScoringRule;
-    groupCount: number;
-    knockoutQualifiersPerGroup: number;
-  },
-) {
-  assertRoomIsOpen(room);
-
-  const matchCount = getOne<{ count: number }>(
-    "SELECT COUNT(*) AS count FROM matches WHERE room_id = ?",
-    roomIdParam(room),
-  )?.count;
-  const canChangeMatchSetup = !matchCount;
-  const matchFormat = canChangeMatchSetup
-    ? input.matchFormat
-    : room.match_format;
-  const tournamentMode = canChangeMatchSetup
-    ? input.tournamentMode
-    : room.tournament_mode;
-  const scoringRuleJson = canChangeMatchSetup
-    ? JSON.stringify(input.scoringRule)
-    : room.scoring_rule_json;
-  const groupCount = canChangeMatchSetup ? input.groupCount : room.group_count;
-  const knockoutQualifiersPerGroup = canChangeMatchSetup
-    ? input.knockoutQualifiersPerGroup
-    : room.knockout_qualifiers_per_group;
-
-  getDb()
-    .prepare(
-      `UPDATE rooms
-       SET max_players = ?, allow_guests = ?, auto_approve = ?, match_format = ?,
-           result_policy = ?, tournament_mode = ?, scoring_rule_json = ?,
-           group_count = ?, knockout_qualifiers_per_group = ?, updated_at = ?
-       WHERE code = ?`,
-    )
-    .run(
-      input.maxPlayers,
-      input.allowGuests ? 1 : 0,
-      input.autoApprove ? 1 : 0,
-      matchFormat,
-      input.resultPolicy,
-      tournamentMode,
-      scoringRuleJson,
-      groupCount,
-      knockoutQualifiersPerGroup,
-      nowIso(),
-      room.code,
-    );
 }
 
 export async function generateSchedule(room: RoomRow) {
