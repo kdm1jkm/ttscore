@@ -1455,7 +1455,7 @@ function AdminPanel({
           meta={isSaving ? "저장 중" : "자동 저장"}
         />
         <div className="grid gap-4">
-          <div className="grid gap-3 border-t border-border pt-3">
+          <div className="grid gap-3">
             <Eyebrow>경기 방식</Eyebrow>
             {!canChangeMatchSetup ? (
               <p className="m-0 text-sm font-bold text-muted-foreground">
