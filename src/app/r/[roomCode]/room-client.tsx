@@ -573,21 +573,6 @@ function RoundRobinMatrix({
                   </span>
                 </th>
               ))}
-              <th className="w-16 min-w-16 bg-night p-2 text-center text-xs font-black text-primary-foreground max-[620px]:hidden">
-                순위
-              </th>
-              <th className="w-20 min-w-20 bg-night p-2 text-center text-xs font-black text-primary-foreground max-[620px]:hidden">
-                승패
-              </th>
-              <th className="w-24 min-w-24 bg-night p-2 text-center text-xs font-black text-primary-foreground max-[620px]:hidden">
-                세트
-              </th>
-              <th className="w-20 min-w-20 bg-night p-2 text-center text-xs font-black text-primary-foreground max-[620px]:hidden">
-                세트득실
-              </th>
-              <th className="w-20 min-w-20 rounded-tr-lg bg-night p-2 text-center text-xs font-black text-primary-foreground max-[620px]:hidden">
-                점수득실
-              </th>
             </tr>
           </thead>
           <tbody>
@@ -616,10 +601,6 @@ function RoundRobinMatrix({
                     viewerMemberId={snapshot.viewer.memberId}
                   />
                 ))}
-                <RoundRobinAggregateCells
-                  setTotals={setTotals.get(rowMember.id) ?? { won: 0, lost: 0 }}
-                  standing={standingsByMemberId.get(rowMember.id)}
-                />
               </tr>
             ))}
           </tbody>
@@ -631,34 +612,6 @@ function RoundRobinMatrix({
         setTotals={setTotals}
         standingsByMemberId={standingsByMemberId}
       />
-    </>
-  );
-}
-
-function RoundRobinAggregateCells({
-  standing,
-  setTotals,
-}: {
-  standing?: RoomSnapshot["standings"][number] & { rank: number };
-  setTotals: { won: number; lost: number };
-}) {
-  return (
-    <>
-      <td className="h-24 bg-card p-2 text-center align-middle font-mono text-lg font-black text-table max-[620px]:hidden">
-        {standing ? standing.rank : "-"}
-      </td>
-      <td className="h-24 bg-card p-2 text-center align-middle font-mono text-sm font-black text-foreground max-[620px]:hidden">
-        {standing ? `${standing.wins}-${standing.losses}` : "0-0"}
-      </td>
-      <td className="h-24 bg-card p-2 text-center align-middle font-mono text-sm font-black text-foreground max-[620px]:hidden">
-        {setTotals.won}:{setTotals.lost}
-      </td>
-      <td className="h-24 bg-card p-2 text-center align-middle font-mono text-sm font-black text-muted-foreground max-[620px]:hidden">
-        {standing ? signedNumber(standing.setDiff) : "0"}
-      </td>
-      <td className="h-24 bg-card p-2 text-center align-middle font-mono text-sm font-black text-muted-foreground max-[620px]:hidden">
-        {standing ? signedNumber(standing.pointDiff) : "0"}
-      </td>
     </>
   );
 }
@@ -678,15 +631,15 @@ function RoundRobinAggregateSummary({
   setTotals: Map<string, { won: number; lost: number }>;
 }) {
   return (
-    <div className="mt-3 overflow-hidden rounded-lg border border-border bg-background min-[621px]:hidden">
-      <table className="w-full text-xs">
+    <div className="mt-3 overflow-hidden rounded-lg border border-border bg-background">
+      <table className="w-full text-xs min-[621px]:text-sm">
         <thead className="bg-night text-primary-foreground">
           <tr>
-            <th className="p-2 text-left font-black">선수</th>
-            <th className="p-2 text-center font-black">순위</th>
-            <th className="p-2 text-center font-black">승패</th>
-            <th className="p-2 text-center font-black">세트</th>
-            <th className="p-2 text-center font-black">득실</th>
+            <th className="p-2 text-left font-black min-[621px]:p-3">선수</th>
+            <th className="p-2 text-center font-black min-[621px]:p-3">순위</th>
+            <th className="p-2 text-center font-black min-[621px]:p-3">승패</th>
+            <th className="p-2 text-center font-black min-[621px]:p-3">세트</th>
+            <th className="p-2 text-center font-black min-[621px]:p-3">득실</th>
           </tr>
         </thead>
         <tbody>
@@ -696,24 +649,24 @@ function RoundRobinAggregateSummary({
 
             return (
               <tr className="border-t border-border" key={member.id}>
-                <td className="min-w-0 p-2 font-black">
-                  <span className="inline-flex max-w-28 items-baseline gap-1 whitespace-nowrap">
+                <td className="min-w-0 p-2 font-black min-[621px]:p-3">
+                  <span className="inline-flex max-w-28 items-baseline gap-1 whitespace-nowrap min-[621px]:max-w-none">
                     <span className="font-mono text-[10px] text-score">
                       #{memberIndexById.get(member.id)}
                     </span>
                     <span className="truncate">{member.displayName}</span>
                   </span>
                 </td>
-                <td className="p-2 text-center font-mono font-black text-table">
+                <td className="p-2 text-center font-mono font-black text-table min-[621px]:p-3">
                   {standing ? standing.rank : "-"}
                 </td>
-                <td className="p-2 text-center font-mono font-black">
+                <td className="p-2 text-center font-mono font-black min-[621px]:p-3">
                   {standing ? `${standing.wins}-${standing.losses}` : "0-0"}
                 </td>
-                <td className="p-2 text-center font-mono font-black">
+                <td className="p-2 text-center font-mono font-black min-[621px]:p-3">
                   {totals.won}:{totals.lost}
                 </td>
-                <td className="p-2 text-center font-mono font-black text-muted-foreground">
+                <td className="p-2 text-center font-mono font-black text-muted-foreground min-[621px]:p-3">
                   {standing
                     ? `${signedNumber(standing.setDiff)}/${signedNumber(standing.pointDiff)}`
                     : "0/0"}
