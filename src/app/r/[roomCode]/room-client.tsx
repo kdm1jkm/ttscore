@@ -1055,7 +1055,7 @@ function matrixCellStatusLabel(state: MatrixCellState) {
 
 function matrixCellMarkerClass(state: MatrixCellState) {
   if (state === "in-progress") {
-    return "h-2 w-2 rounded-full bg-score ring-4 ring-score/20";
+    return "h-1.5 w-5 rounded-full bg-score";
   }
 
   if (state === "completed-win") {
@@ -1087,7 +1087,7 @@ function matrixCellScoreClass(state: MatrixCellState) {
 
 function matchToneClass(state: MatrixCellState) {
   if (state === "in-progress") {
-    return "bg-score/15 text-foreground ring-1 ring-score/35";
+    return "border-t-4 border-t-score bg-card text-foreground ring-1 ring-score/35";
   }
 
   if (state === "completed-win") {

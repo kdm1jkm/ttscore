@@ -78,28 +78,37 @@ export function MatchInputClient({
     snapshot.room.scoringRule,
   );
 
-  function updateSet(index: number, next: SetScore) {
+  function updateSet(
+    index: number,
+    next: SetScore | ((current: SetScore) => SetScore),
+  ) {
     setSets((current) =>
-      current.map((set, setIndex) =>
-        setIndex === index ? { ...next, key: set.key } : set,
-      ),
+      current.map((set, setIndex) => {
+        if (setIndex !== index) {
+          return set;
+        }
+
+        const nextSet = typeof next === "function" ? next(set) : next;
+
+        return { ...nextSet, key: set.key };
+      }),
     );
   }
 
   function stepPoint(player: "A" | "B", delta: number) {
     const key = player === "A" ? "playerAScore" : "playerBScore";
-    updateSet(activeSetIndex, {
-      ...currentSet,
-      [key]: Math.max(0, currentSet[key] + delta),
-    });
+    updateSet(activeSetIndex, (set) => ({
+      ...set,
+      [key]: Math.max(0, set[key] + delta),
+    }));
   }
 
   function setPoint(player: "A" | "B", score: number) {
     const key = player === "A" ? "playerAScore" : "playerBScore";
-    updateSet(activeSetIndex, {
-      ...currentSet,
+    updateSet(activeSetIndex, (set) => ({
+      ...set,
       [key]: sanitizeScore(score),
-    });
+    }));
   }
 
   function stepDisplaySide(side: "left" | "right", delta: number) {
