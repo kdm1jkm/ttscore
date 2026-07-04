@@ -4,7 +4,6 @@ import { House, Maximize2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import {
-  Eyebrow,
   Notice,
   Panel,
   PanelBody,
@@ -59,32 +58,26 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
   return (
     <Shell className="grid gap-4 py-5 pb-14 max-[620px]:gap-3 max-[620px]:py-3">
       <RoomHeader>
-        <div>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                aria-label="메인 화면으로 이동"
-                className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 font-mono text-[13px] font-extrabold text-primary shadow-sm transition hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20"
-                href="/"
-              >
-                <span className="grid h-5 w-5 place-items-center rounded-md bg-primary text-primary-foreground">
-                  <House className="h-3.5 w-3.5" />
-                </span>
-                TTScore
-              </Link>
-              <Eyebrow>경기방</Eyebrow>
-            </div>
-            {!isSetupPhase && !snapshot.room.isCompleted ? (
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <RunControls snapshot={snapshot} roomCode={roomCode} />
-              </div>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <Link
+              aria-label="메인 화면으로 이동"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-card text-primary transition hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20"
+              href="/"
+            >
+              <House className="h-4 w-4" />
+            </Link>
             <div className="min-w-0">
-              <RoomTitle>{snapshot.room.name}</RoomTitle>
+              <RoomTitle className="truncate text-[clamp(22px,3vw,34px)]">
+                {snapshot.room.name}
+              </RoomTitle>
             </div>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
             <RoomShare shareUrl={snapshot.room.shareUrl} />
+            {!isSetupPhase && !snapshot.room.isCompleted ? (
+              <RunControls snapshot={snapshot} roomCode={roomCode} />
+            ) : null}
           </div>
         </div>
       </RoomHeader>
@@ -98,12 +91,9 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
       ) : (
         <>
           <section className="grid items-start gap-3.5">
-            <Panel
-              className="overflow-hidden border-l-4 border-l-table"
-              id="status"
-            >
+            <Panel className="overflow-visible" id="status">
               <PanelBody>
-                <div className="mb-3.5 flex items-center justify-between gap-3 border-b border-border/70 pb-2.5">
+                <div className="mb-3 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="m-0 text-[17px] font-extrabold text-foreground">
                       현황

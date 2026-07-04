@@ -37,8 +37,8 @@ export function RoundRobinAggregateSummary({
   });
 
   return (
-    <div className="mt-3 overflow-hidden rounded-lg border border-border bg-card shadow-sm">
-      <div className="flex items-center justify-between gap-2 border-b border-border bg-muted px-2 py-2 text-foreground min-[621px]:px-3">
+    <div className="mt-3 overflow-hidden border-y border-border bg-transparent">
+      <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/70 px-2 py-2 text-foreground min-[621px]:px-3">
         <strong className="text-[13px] font-extrabold text-muted-foreground">
           집계
         </strong>

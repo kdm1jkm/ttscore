@@ -34,7 +34,7 @@ export function StatusOnlyView({
   return (
     <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground sm:p-3">
       <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)]">
-        <header className="grid min-h-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-foreground shadow-sm">
+        <header className="grid min-h-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-2 py-2 text-foreground">
           <div className="min-w-0">
             <p className="m-0 font-mono text-[11px] font-extrabold uppercase text-primary">
               현황 화면
@@ -63,7 +63,7 @@ export function StatusOnlyView({
             </Button>
           </div>
         </header>
-        <section className="min-h-0 overflow-auto rounded-lg border border-border bg-card p-3 shadow-sm">
+        <section className="min-h-0 overflow-auto p-2">
           <RoundRobinMatrix
             matchDrafts={matchDrafts}
             memberIndexById={memberIndexById}

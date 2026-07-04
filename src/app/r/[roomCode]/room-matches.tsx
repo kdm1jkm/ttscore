@@ -35,13 +35,13 @@ export function MatchListSection({
 
   return (
     <section className="min-w-0">
-      <Panel className="min-w-0 overflow-hidden border-l-4 border-l-rubber">
+      <Panel className="min-w-0 overflow-visible">
         <PanelBody className="min-w-0 gap-0 p-0">
-          <div className="grid gap-2 border-b border-border px-4 py-3 max-[620px]:px-3">
+          <div className="grid gap-2 py-3">
             <SectionHeading title="경기" meta={`${matches.length} matches`} />
           </div>
-          <div className="max-w-full overflow-x-auto overscroll-x-contain p-2 [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] max-[620px]:p-0">
-            <table className="w-full table-auto border-separate border-spacing-0 overflow-hidden rounded-lg border border-border bg-card text-sm">
+          <div className="max-w-full overflow-x-auto overscroll-x-contain [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
+            <table className="w-full table-auto border-separate border-spacing-0 border-y border-border bg-transparent text-sm">
               <thead className="bg-muted text-muted-foreground">
                 <tr>
                   <th className="sticky left-0 z-20 whitespace-nowrap border-b border-border bg-muted px-2 py-2 text-left text-[13px] font-extrabold">

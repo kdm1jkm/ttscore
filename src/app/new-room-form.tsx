@@ -16,7 +16,7 @@ export function NewRoomForm() {
   );
 
   return (
-    <Panel className="max-[620px]:shadow-[0_8px_18px_rgba(15,23,42,0.05)]">
+    <Panel>
       <PanelBody className="max-[620px]:p-3">
         <form action={action} className="grid gap-5 max-[620px]:gap-3.5">
           <div className="grid gap-1 border-b border-border/70 pb-4 max-[620px]:pb-3">

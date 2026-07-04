@@ -102,7 +102,7 @@ export function RoomControlPanel({
   };
 
   return (
-    <Panel className="border-l-4 border-l-score" id="settings">
+    <Panel id="settings">
       <PanelBody className="grid gap-3">
         <SectionHeading title="설정" />
         <div className="grid gap-4">
