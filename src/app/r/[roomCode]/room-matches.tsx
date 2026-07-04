@@ -53,8 +53,6 @@ export function MatchListSection({
               {matches.map((match) => {
                 const matchIndex = matchOrderIndex(snapshot, match);
                 const isDone = isFinalMatch(match.status);
-                const canEnter =
-                  canSubmit(snapshot, match) || isFinalMatch(match.status);
 
                 return (
                   <li
@@ -73,18 +71,14 @@ export function MatchListSection({
                       {statusLabel(match.status)}
                     </span>
                     <span aria-hidden="true" className="min-w-6 flex-1" />
-                    {canEnter ? (
-                      <Button
-                        asChild
-                        className="h-7 shrink-0 px-2 text-xs"
-                        size="sm"
-                        variant={isDone ? "outline" : "default"}
-                      >
-                        <Link href={`/r/${roomCode}/m/${matchIndex}`}>
-                          입력
-                        </Link>
-                      </Button>
-                    ) : null}
+                    <Button
+                      asChild
+                      className="h-7 shrink-0 px-2 text-xs"
+                      size="sm"
+                      variant={isDone ? "outline" : "default"}
+                    >
+                      <Link href={`/r/${roomCode}/m/${matchIndex}`}>입력</Link>
+                    </Button>
                   </li>
                 );
               })}
