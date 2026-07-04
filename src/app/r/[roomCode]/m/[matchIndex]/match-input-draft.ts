@@ -89,3 +89,11 @@ export function setsToText(sets: SetScore[]) {
     .map((set) => `${set.playerAScore}-${set.playerBScore}`)
     .join("\n");
 }
+
+export function sanitizeScore(score: number) {
+  if (!Number.isFinite(score)) {
+    return 0;
+  }
+
+  return Math.max(0, Math.trunc(score));
+}

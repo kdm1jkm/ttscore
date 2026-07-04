@@ -114,14 +114,6 @@ function KeypadButton({
   );
 }
 
-export function sanitizeScore(score: number) {
-  if (!Number.isFinite(score)) {
-    return 0;
-  }
-
-  return Math.max(0, Math.trunc(score));
-}
-
 export function ScoreStepButton({
   label,
   sign,

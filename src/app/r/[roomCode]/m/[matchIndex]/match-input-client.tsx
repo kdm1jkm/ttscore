@@ -1,21 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { correctResultAction, submitResultAction } from "@/app/actions/rooms";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
 import {
-  createSetDraft,
   type DisplaySide,
   displayName,
   displayScore,
-  initialActiveSetIndex,
-  initialMatchSets,
-  type PlayerKey,
   playerForDisplaySide,
-  type SetDraft,
-  type SetScore,
   setSummary,
   setsToText,
 } from "./match-input-draft";
@@ -24,8 +18,9 @@ import {
   validateLocalSets,
   validateSetCompletion,
 } from "./match-input-validation";
-import { ScoreSide, sanitizeScore } from "./match-score-controls";
+import { ScoreSide } from "./match-score-controls";
 import { useMatchDraftSync } from "./use-match-draft-sync";
+import { useMatchInputSets } from "./use-match-input-sets";
 
 type Match = RoomSnapshot["matches"][number];
 
@@ -40,21 +35,27 @@ export function MatchInputClient({
 }) {
   const router = useRouter();
   const isFinal = match.status === "completed" || match.status === "corrected";
-  const initialDraftSets = initialMatchSets(match, isFinal);
-  const [sets, setSets] = useState<SetDraft[]>(
-    initialDraftSets.map(createSetDraft),
-  );
-  const [activeSetIndex, setActiveSetIndex] = useState(() =>
-    initialActiveSetIndex(match, initialDraftSets),
-  );
   const [swapped, setSwapped] = useState(false);
+  const {
+    activeSetIndex,
+    currentSet,
+    goNextSet,
+    goPreviousSet,
+    replaceWithRemote,
+    setPoint,
+    sets,
+    stepPoint,
+  } = useMatchInputSets({
+    bestOfSets: snapshot.room.scoringRule.bestOfSets,
+    isFinal,
+    match,
+  });
   const {
     exitFullscreen,
     fullscreenAvailable,
     isFullscreen,
     toggleFullscreen,
   } = useFullscreenWakeLock();
-  const currentSet = sets[activeSetIndex] ?? sets[0];
   const roomCode = snapshot.room.code;
   const canSubmit = !snapshot.room.isCompleted;
   const action = isFinal ? correctResultAction : submitResultAction;
@@ -67,68 +68,12 @@ export function MatchInputClient({
     snapshot.room.scoringRule,
   );
 
-  function updateSet(
-    index: number,
-    next: SetScore | ((current: SetScore) => SetScore),
-  ) {
-    setSets((current) =>
-      current.map((set, setIndex) => {
-        if (setIndex !== index) {
-          return set;
-        }
-
-        const nextSet = typeof next === "function" ? next(set) : next;
-
-        return { ...nextSet, key: set.key };
-      }),
-    );
-  }
-
-  function stepPoint(player: PlayerKey, delta: number) {
-    const key = player === "A" ? "playerAScore" : "playerBScore";
-    updateSet(activeSetIndex, (set) => ({
-      ...set,
-      [key]: Math.max(0, set[key] + delta),
-    }));
-  }
-
-  function setPoint(player: PlayerKey, score: number) {
-    const key = player === "A" ? "playerAScore" : "playerBScore";
-    updateSet(activeSetIndex, (set) => ({
-      ...set,
-      [key]: sanitizeScore(score),
-    }));
-  }
-
   function stepDisplaySide(side: DisplaySide, delta: number) {
     stepPoint(playerForDisplaySide(swapped, side), delta);
   }
 
   function setDisplaySide(side: DisplaySide, score: number) {
     setPoint(playerForDisplaySide(swapped, side), score);
-  }
-
-  function goPreviousSet() {
-    setActiveSetIndex((current) => Math.max(0, current - 1));
-  }
-
-  function goNextSet() {
-    const nextIndex = activeSetIndex + 1;
-
-    if (sets[nextIndex]) {
-      setActiveSetIndex(nextIndex);
-      return;
-    }
-
-    if (sets.length >= snapshot.room.scoringRule.bestOfSets) {
-      return;
-    }
-
-    setSets((current) => [
-      ...current,
-      createSetDraft({ playerAScore: 0, playerBScore: 0 }),
-    ]);
-    setActiveSetIndex(nextIndex);
   }
 
   async function goBackToRoom() {
@@ -150,20 +95,12 @@ export function MatchInputClient({
       ? ""
       : currentSetCompletion.message;
   const summary = setSummary(sets, activeSetIndex);
-  const handleRemoteDraft = useCallback(
-    (draftSets: SetScore[], index: number) => {
-      setSets(draftSets.map(createSetDraft));
-      setActiveSetIndex(Math.min(index, draftSets.length - 1));
-    },
-    [],
-  );
-
   useMatchDraftSync({
     activeSetIndex,
     canSubmit,
     isFinal,
     matchId: match.id,
-    onRemoteDraft: handleRemoteDraft,
+    onRemoteDraft: replaceWithRemote,
     roomCode,
     sets,
   });
