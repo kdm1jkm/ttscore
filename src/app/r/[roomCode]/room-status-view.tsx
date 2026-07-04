@@ -4,18 +4,26 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
-import { type MatchDraft, RoundRobinMatrix } from "./room-matrix";
+import type { RoomViewMode } from "./room-client";
+import { MatchListSection } from "./room-matches";
+import {
+  type MatchDraft,
+  RoundRobinMatrix,
+  RoundRobinSummary,
+} from "./room-matrix";
 
 export function StatusOnlyView({
   snapshot,
   members,
   memberIndexById,
   matchDrafts,
+  viewMode,
 }: {
   snapshot: RoomSnapshot;
   members: RoomSnapshot["members"];
   memberIndexById: Map<string, number>;
   matchDrafts: Record<string, MatchDraft>;
+  viewMode: Exclude<RoomViewMode, "default">;
 }) {
   const router = useRouter();
   const {
@@ -37,7 +45,7 @@ export function StatusOnlyView({
         <header className="grid min-h-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-2 py-2 text-foreground">
           <div className="min-w-0">
             <p className="m-0 font-mono text-[11px] font-extrabold uppercase text-primary">
-              현황 화면
+              {roomViewLabel(viewMode)} 화면
             </p>
             <h1 className="m-0 truncate text-[17px] font-extrabold leading-tight text-foreground sm:text-[22px]">
               {snapshot.room.name}
@@ -64,14 +72,46 @@ export function StatusOnlyView({
           </div>
         </header>
         <section className="min-h-0 min-w-0 overflow-y-auto overflow-x-hidden p-2">
-          <RoundRobinMatrix
-            matchDrafts={matchDrafts}
-            memberIndexById={memberIndexById}
-            members={members}
-            snapshot={snapshot}
-          />
+          {viewMode === "matrix" ? (
+            <RoundRobinMatrix
+              matchDrafts={matchDrafts}
+              memberIndexById={memberIndexById}
+              members={members}
+              showSummary={false}
+              snapshot={snapshot}
+            />
+          ) : null}
+          {viewMode === "summary" ? (
+            <RoundRobinSummary
+              matchDrafts={matchDrafts}
+              memberIndexById={memberIndexById}
+              members={members}
+              snapshot={snapshot}
+            />
+          ) : null}
+          {viewMode === "matches" ? (
+            <MatchListSection
+              embedded
+              matchDrafts={matchDrafts}
+              memberIndexById={memberIndexById}
+              roomCode={roomCode}
+              snapshot={snapshot}
+            />
+          ) : null}
         </section>
       </div>
     </main>
   );
+}
+
+function roomViewLabel(viewMode: Exclude<RoomViewMode, "default">) {
+  if (viewMode === "summary") {
+    return "집계";
+  }
+
+  if (viewMode === "matches") {
+    return "경기";
+  }
+
+  return "현황";
 }

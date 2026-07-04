@@ -21,8 +21,8 @@ import { RunControls } from "./room-run-controls";
 import { RoomShare } from "./room-share";
 import { StatusOnlyView } from "./room-status-view";
 
-type RoomViewMode = "default" | "status";
 type RoomTab = "matrix" | "summary" | "matches";
+export type RoomViewMode = "default" | RoomTab;
 
 type Props = {
   initialSnapshot: RoomSnapshot;
@@ -46,13 +46,14 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
       ),
     [approvedMembers],
   );
-  if (viewMode === "status") {
+  if (viewMode !== "default") {
     return (
       <StatusOnlyView
         matchDrafts={matchDrafts}
         memberIndexById={memberIndexById}
         members={approvedMembers}
         snapshot={snapshot}
+        viewMode={viewMode}
       />
     );
   }
@@ -114,8 +115,8 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
               </fieldset>
               <Button asChild size="icon-sm" variant="outline">
                 <Link
-                  aria-label="현황 화면만 보기"
-                  href={`/r/${roomCode}?view=status`}
+                  aria-label={`${roomTabLabel(activeTab)} 화면만 보기`}
+                  href={`/r/${roomCode}?view=${activeTab}`}
                 >
                   <Maximize2 />
                 </Link>
@@ -152,6 +153,18 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
       )}
     </Shell>
   );
+}
+
+function roomTabLabel(tab: RoomTab) {
+  if (tab === "summary") {
+    return "집계";
+  }
+
+  if (tab === "matches") {
+    return "경기";
+  }
+
+  return "현황";
 }
 
 function RoomTabButton({

@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requestOriginFromHeaders } from "@/server/request-origin";
 import { loadRoomSnapshot } from "@/server/rooms";
-import { RoomClient } from "./room-client";
+import { RoomClient, type RoomViewMode } from "./room-client";
 
 export async function generateMetadata({
   params,
@@ -64,10 +64,21 @@ export default async function RoomPage({
     redirect("/");
   }
 
-  return (
-    <RoomClient
-      initialSnapshot={snapshot}
-      viewMode={view === "status" ? "status" : "default"}
-    />
-  );
+  const viewMode = readRoomViewMode(view);
+
+  return <RoomClient initialSnapshot={snapshot} viewMode={viewMode} />;
+}
+
+function readRoomViewMode(view: string | string[] | undefined): RoomViewMode {
+  const value = Array.isArray(view) ? view[0] : view;
+
+  if (value === "status" || value === "matrix") {
+    return "matrix";
+  }
+
+  if (value === "summary" || value === "matches") {
+    return value;
+  }
+
+  return "default";
 }
