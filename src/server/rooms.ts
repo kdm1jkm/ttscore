@@ -11,7 +11,7 @@ export {
   correctResult,
   submitResult,
 } from "./room-results.ts";
-export { createKnockoutBracket, generateSchedule } from "./room-schedule.ts";
+export { generateSchedule } from "./room-schedule.ts";
 export { parseSetScores } from "./room-scoring.ts";
 export { updateRoomSettings } from "./room-settings.ts";
 export { loadRoomSnapshot } from "./room-snapshot.ts";

@@ -4,21 +4,8 @@ import {
   insertScheduledMatch,
   roomIdParam,
 } from "./room-db-helpers.ts";
-import { createSingleEliminationSchedule } from "./room-single-elimination.ts";
 import type { MemberRow, RoomRow } from "./room-types.ts";
-import type { GroupAssignment } from "./tournament.ts";
-import { generateGroups, generateRoundRobin } from "./tournament.ts";
-
-export { createKnockoutBracket } from "./room-knockout-bracket.ts";
-
-type ScheduleMatch = {
-  roundIndex: number;
-  sequenceIndex: number;
-  playerAId: string;
-  playerBId: string;
-  stage: "league" | "group";
-  groupLabel: string | null;
-};
+import { generateRoundRobin } from "./tournament.ts";
 
 export async function generateSchedule(room: RoomRow) {
   assertRoomIsOpen(room);
@@ -43,35 +30,13 @@ export async function generateSchedule(room: RoomRow) {
     throw new Error("참가자가 2명 이상 필요합니다.");
   }
 
-  if (room.tournament_mode === "single_elimination") {
-    createSingleEliminationSchedule(room, members);
-    return;
-  }
-
-  const groupAssignments = createGroupAssignments(room, members);
-  const generated = createScheduleMatches(room, members, groupAssignments);
+  const generated = generateRoundRobin(members.map((member) => member.id));
 
   getDb().exec("BEGIN");
   try {
     getDb()
       .prepare("DELETE FROM matches WHERE room_id = ?")
       .run(roomIdParam(room));
-    getDb()
-      .prepare("DELETE FROM bracket_seeds WHERE room_id = ?")
-      .run(roomIdParam(room));
-
-    for (const assignment of groupAssignments) {
-      getDb()
-        .prepare(
-          "UPDATE room_members SET group_label = ?, group_seed = ? WHERE room_id = ? AND id = ?",
-        )
-        .run(
-          assignment.groupLabel,
-          assignment.seed,
-          roomIdParam(room),
-          assignment.memberId,
-        );
-    }
 
     for (const match of generated) {
       insertScheduledMatch(room, {
@@ -79,8 +44,8 @@ export async function generateSchedule(room: RoomRow) {
         sequenceIndex: match.sequenceIndex,
         playerAId: match.playerAId,
         playerBId: match.playerBId,
-        stage: match.stage,
-        groupLabel: match.groupLabel,
+        stage: "league",
+        groupLabel: null,
       });
     }
 
@@ -94,61 +59,4 @@ export async function generateSchedule(room: RoomRow) {
     getDb().exec("ROLLBACK");
     throw error;
   }
-}
-
-function createGroupAssignments(
-  room: RoomRow,
-  members: MemberRow[],
-): GroupAssignment[] {
-  if (room.tournament_mode !== "groups_knockout") {
-    return [];
-  }
-
-  return [
-    ...members
-      .filter((member) => member.group_label)
-      .map((member) => ({
-        memberId: member.id,
-        groupLabel: member.group_label as string,
-        seed: member.group_seed ?? 1,
-      })),
-    ...generateGroups(
-      members
-        .filter((member) => !member.group_label)
-        .map((member) => member.id),
-      room.group_count,
-    ),
-  ] satisfies GroupAssignment[];
-}
-
-function createScheduleMatches(
-  room: RoomRow,
-  members: MemberRow[],
-  groupAssignments: GroupAssignment[],
-): ScheduleMatch[] {
-  if (room.tournament_mode !== "groups_knockout") {
-    return generateRoundRobin(members.map((member) => member.id)).map(
-      (match) => ({
-        ...match,
-        stage: "league" as const,
-        groupLabel: null,
-      }),
-    ) satisfies ScheduleMatch[];
-  }
-
-  return groupAssignments.flatMap((assignment) => {
-    const groupMemberIds = groupAssignments
-      .filter((candidate) => candidate.groupLabel === assignment.groupLabel)
-      .map((candidate) => candidate.memberId);
-
-    if (groupMemberIds[0] !== assignment.memberId) {
-      return [];
-    }
-
-    return generateRoundRobin(groupMemberIds).map((match) => ({
-      ...match,
-      stage: "group" as const,
-      groupLabel: assignment.groupLabel,
-    }));
-  }) satisfies ScheduleMatch[];
 }

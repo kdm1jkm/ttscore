@@ -1,13 +1,4 @@
-export {
-  generateKnockoutFirstRound,
-  nextPowerOfTwo,
-  pairKnockoutWinners,
-  selectGroupQualifiers,
-} from "./tournament-knockout.ts";
-export {
-  generateGroups,
-  generateRoundRobin,
-} from "./tournament-round-robin.ts";
+export { generateRoundRobin } from "./tournament-round-robin.ts";
 export {
   countSets,
   isValidSetScore,
@@ -19,10 +10,6 @@ export {
 export { calculateStandings } from "./tournament-standings.ts";
 export type {
   GeneratedMatch,
-  GroupAssignment,
-  GroupQualifier,
-  KnockoutBye,
-  KnockoutPair,
   MatchFormat,
   MatchStatus,
   ResultPolicy,

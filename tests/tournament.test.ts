@@ -2,11 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   calculateStandings,
-  generateGroups,
-  generateKnockoutFirstRound,
   generateRoundRobin,
-  pairKnockoutWinners,
-  selectGroupQualifiers,
   validateResult,
 } from "../src/server/tournament.ts";
 
@@ -97,15 +93,6 @@ test("custom scoring rule rejects matches beyond best-of set limit", () => {
   assert.equal(result.ok, false);
 });
 
-test("group assignment distributes players across groups", () => {
-  const groups = generateGroups(["a", "b", "c", "d", "e", "f"], 2);
-
-  assert.deepEqual(
-    groups.map((group) => group.groupLabel),
-    ["A", "B", "B", "A", "A", "B"],
-  );
-});
-
 test("standings sort by wins, set diff, head-to-head, then point diff", () => {
   const standings = calculateStandings(
     ["a", "b", "c"],
@@ -160,90 +147,4 @@ test("standings use head-to-head before point diff", () => {
   assert.equal(standings[0]?.memberId, "a");
   assert.equal(standings[1]?.memberId, "b");
   assert.equal(standings[0]?.headToHeadWins, 1);
-});
-
-test("group qualifiers interleave ranks by group", () => {
-  const qualifiers = selectGroupQualifiers(
-    [
-      {
-        groupLabel: "A",
-        standings: [
-          {
-            memberId: "a1",
-            played: 1,
-            wins: 1,
-            losses: 0,
-            setDiff: 2,
-            pointDiff: 8,
-          },
-          {
-            memberId: "a2",
-            played: 1,
-            wins: 0,
-            losses: 1,
-            setDiff: -2,
-            pointDiff: -8,
-          },
-        ],
-      },
-      {
-        groupLabel: "B",
-        standings: [
-          {
-            memberId: "b1",
-            played: 1,
-            wins: 1,
-            losses: 0,
-            setDiff: 2,
-            pointDiff: 6,
-          },
-          {
-            memberId: "b2",
-            played: 1,
-            wins: 0,
-            losses: 1,
-            setDiff: -2,
-            pointDiff: -6,
-          },
-        ],
-      },
-    ],
-    2,
-  );
-
-  assert.deepEqual(
-    qualifiers.map((qualifier) => qualifier.memberId),
-    ["a1", "b1", "a2", "b2"],
-  );
-});
-
-test("knockout first round pairs high and low seeds", () => {
-  const bracket = generateKnockoutFirstRound(["s1", "s2", "s3", "s4"]);
-
-  assert.equal(bracket.bracketSize, 4);
-  assert.deepEqual(bracket.pairs, [
-    { roundIndex: 1, positionIndex: 1, playerAId: "s1", playerBId: "s4" },
-    { roundIndex: 1, positionIndex: 2, playerAId: "s2", playerBId: "s3" },
-  ]);
-});
-
-test("knockout first round reports byes for non-power-of-two seed counts", () => {
-  const bracket = generateKnockoutFirstRound(["s1", "s2", "s3"]);
-
-  assert.equal(bracket.bracketSize, 4);
-  assert.deepEqual(bracket.pairs, [
-    { roundIndex: 1, positionIndex: 2, playerAId: "s2", playerBId: "s3" },
-  ]);
-  assert.deepEqual(bracket.byes, [
-    { seedIndex: 1, memberId: "s1", advancesToRoundIndex: 2 },
-  ]);
-});
-
-test("knockout winners pair into the next round", () => {
-  const pairs = pairKnockoutWinners(["w1", "w2", "w3", "w4"], 2);
-
-  assert.deepEqual(pairs, [
-    { roundIndex: 2, positionIndex: 1, playerAId: "w1", playerBId: "w2" },
-    { roundIndex: 2, positionIndex: 2, playerAId: "w3", playerBId: "w4" },
-  ]);
 });

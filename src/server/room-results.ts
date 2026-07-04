@@ -5,7 +5,6 @@ import {
   logRoomEvent,
   roomIdParam,
 } from "./room-db-helpers.ts";
-import { advanceKnockoutWinner } from "./room-knockout-advancement.ts";
 import { getMatch, getMatchSets } from "./room-match-queries.ts";
 import { isFinalMatchStatus, parseScoringRule } from "./room-model.ts";
 import { deleteMatchDraft, replaceConfirmedSets } from "./room-result-sets.ts";
@@ -72,7 +71,7 @@ export async function submitResult(
       submission.created_at,
     );
 
-  confirmSubmission(room, submission, match);
+  confirmSubmission(submission, match);
 }
 
 export async function confirmResult(room: RoomRow, submissionId: string) {
@@ -98,7 +97,7 @@ export async function confirmResult(room: RoomRow, submissionId: string) {
     throw new Error("경기를 찾을 수 없습니다.");
   }
 
-  confirmSubmission(room, submission, match);
+  confirmSubmission(submission, match);
 }
 
 export async function correctResult(
@@ -151,11 +150,7 @@ export async function correctResult(
   }
 }
 
-function confirmSubmission(
-  room: RoomRow,
-  submission: SubmissionRow,
-  match: MatchRow,
-) {
+function confirmSubmission(submission: SubmissionRow, match: MatchRow) {
   const sets = JSON.parse(submission.sets_json) as SetScore[];
   const winnerId = winnerFromSets(match, sets);
 
@@ -180,13 +175,5 @@ function confirmSubmission(
   } catch (error) {
     getDb().exec("ROLLBACK");
     throw error;
-  }
-
-  if (match.stage === "knockout") {
-    advanceKnockoutWinner(room, {
-      ...match,
-      winner_member_id: winnerId,
-      status: "completed",
-    });
   }
 }

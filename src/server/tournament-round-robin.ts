@@ -1,23 +1,4 @@
-import type { GeneratedMatch, GroupAssignment } from "./tournament-types.ts";
-
-export function generateGroups(memberIds: string[], groupCount: number) {
-  const safeGroupCount = Math.max(1, Math.min(groupCount, memberIds.length));
-  const labels = Array.from({ length: safeGroupCount }, (_, index) =>
-    String.fromCharCode(65 + index),
-  );
-
-  return memberIds.map((memberId, index) => {
-    const cycle = Math.floor(index / safeGroupCount);
-    const offset = index % safeGroupCount;
-    const groupIndex = cycle % 2 === 0 ? offset : safeGroupCount - offset - 1;
-
-    return {
-      memberId,
-      groupLabel: labels[groupIndex] ?? "A",
-      seed: cycle + 1,
-    } satisfies GroupAssignment;
-  });
-}
+import type { GeneratedMatch } from "./tournament-types.ts";
 
 export function generateRoundRobin(memberIds: string[]) {
   if (memberIds.length < 2) {

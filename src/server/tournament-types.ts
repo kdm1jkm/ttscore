@@ -1,10 +1,7 @@
 export type MatchFormat = "FT1" | "FT2" | "FT3";
 export type MatchStatus = "scheduled" | "in_progress" | "completed";
 export type ResultPolicy = "latest" | "confirm";
-export type TournamentMode =
-  | "round_robin"
-  | "single_elimination"
-  | "groups_knockout";
+export type TournamentMode = "round_robin";
 
 export type ScoringRule = {
   targetPoints: number;
@@ -39,30 +36,4 @@ export type Standing = {
   setDiff: number;
   headToHeadWins?: number;
   pointDiff: number;
-};
-
-export type GroupAssignment = {
-  memberId: string;
-  groupLabel: string;
-  seed: number;
-};
-
-export type GroupQualifier = {
-  memberId: string;
-  groupLabel: string;
-  groupRank: number;
-  seedIndex: number;
-};
-
-export type KnockoutPair = {
-  roundIndex: number;
-  positionIndex: number;
-  playerAId: string;
-  playerBId: string;
-};
-
-export type KnockoutBye = {
-  seedIndex: number;
-  memberId: string;
-  advancesToRoundIndex: number;
 };
