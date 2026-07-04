@@ -47,6 +47,10 @@ function settingsFormData(roomCode: string, draft: SettingsDraft) {
   return formData;
 }
 
+function optionClass(active: boolean) {
+  return `${optionBase} ${active ? optionActive : optionIdle}`;
+}
+
 export function RoomControlPanel({
   snapshot,
   roomCode,
@@ -95,11 +99,7 @@ export function RoomControlPanel({
             <div className="grid max-w-xl grid-cols-3 gap-2 max-[620px]:grid-cols-1">
               {matchFormatOptions.map((option) => (
                 <button
-                  className={`${optionBase} ${
-                    draft.matchFormat === option.value
-                      ? optionActive
-                      : optionIdle
-                  }`}
+                  className={optionClass(draft.matchFormat === option.value)}
                   disabled={!canChangeMatchSetup}
                   key={option.value}
                   onClick={() => saveSettings({ matchFormat: option.value })}

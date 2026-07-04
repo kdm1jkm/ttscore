@@ -18,7 +18,7 @@ export function MatchListSection({
   memberIndexById: Map<string, number>;
 }) {
   const matches = snapshot.matches
-    .filter((match) => canSubmit(snapshot, match) || isFinalMatch(match.status))
+    .filter((match) => !snapshot.room.isCompleted || isFinalMatch(match.status))
     .sort(
       (left, right) =>
         matchOrderIndex(snapshot, left) - matchOrderIndex(snapshot, right),
@@ -89,17 +89,6 @@ export function MatchListSection({
       </Panel>
     </section>
   );
-}
-
-function canSubmit(
-  snapshot: RoomSnapshot,
-  match: RoomSnapshot["matches"][number],
-) {
-  if (snapshot.room.isCompleted || isFinalMatch(match.status)) {
-    return false;
-  }
-
-  return true;
 }
 
 function statusLabel(status: string) {

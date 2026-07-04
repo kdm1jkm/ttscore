@@ -78,16 +78,9 @@ export function RoundRobinCell({
         </div>
         {display.draft ? (
           <span className="font-mono text-[10px] font-black leading-tight text-muted-foreground max-[620px]:text-[8px]">
-            <span className="max-[620px]:hidden">
-              {display.currentDraftSet
-                ? `현재 세트: ${display.rowCurrentScore}:${display.columnCurrentScore}`
-                : ""}
-            </span>
-            <span className="hidden max-[620px]:inline">
-              {display.currentDraftSet
-                ? `현재 세트: ${display.rowCurrentScore}:${display.columnCurrentScore}`
-                : ""}
-            </span>
+            {display.currentDraftSet
+              ? `현재 세트: ${display.rowCurrentScore}:${display.columnCurrentScore}`
+              : ""}
           </span>
         ) : null}
         {display.displaySets.length > 0 || canEnterMatch ? (
