@@ -1,7 +1,14 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { currentProgressSetIndex } from "@/lib/match-progress";
 import type { RoomSnapshot } from "@/server/rooms";
+import {
+  completedSetPrefix,
+  countSets,
+  isValidSetScore,
+  winsRequiredForRule,
+} from "@/server/tournament";
 import {
   createSetDraft,
   initialActiveSetIndex,
@@ -35,6 +42,7 @@ export function useMatchInputSets({
     playerAScore: 0,
     playerBScore: 0,
   };
+  const winsRequired = winsRequiredForRule(scoringRule);
 
   function updateSet(
     index: number,
@@ -65,10 +73,42 @@ export function useMatchInputSets({
 
   function stepPoint(player: PlayerKey, delta: number) {
     const key = player === "A" ? "playerAScore" : "playerBScore";
+    const nextSet = {
+      ...currentSet,
+      [key]: Math.max(0, currentSet[key] + delta),
+    };
+
     updateSet(activeSetIndex, (set) => ({
       ...set,
       [key]: Math.max(0, set[key] + delta),
     }));
+
+    const nextIndex = activeSetIndex + 1;
+
+    if (!isValidSetScore(nextSet, scoringRule)) {
+      return;
+    }
+
+    const nextSets = [
+      ...sets,
+      ...Array.from(
+        { length: Math.max(0, activeSetIndex - sets.length + 1) },
+        () => createSetDraft({ playerAScore: 0, playerBScore: 0 }),
+      ),
+    ];
+    const effectiveSets = nextSets.map((set, index) =>
+      index === activeSetIndex ? nextSet : set,
+    );
+    const completedSets = completedSetPrefix(effectiveSets, scoringRule);
+    const counts = countSets(completedSets);
+    const matchDone =
+      Math.max(counts.playerASets, counts.playerBSets) >= winsRequired;
+    const canMoveByProgress =
+      currentProgressSetIndex(effectiveSets, scoringRule) === nextIndex;
+
+    if (!matchDone && canMoveByProgress && nextIndex < scoringRule.bestOfSets) {
+      setActiveSetIndex(nextIndex);
+    }
   }
 
   function setPoint(player: PlayerKey, score: number) {
@@ -77,16 +117,6 @@ export function useMatchInputSets({
       ...set,
       [key]: sanitizeScore(score),
     }));
-  }
-
-  function goNextSet() {
-    const nextIndex = activeSetIndex + 1;
-
-    if (nextIndex >= scoringRule.bestOfSets) {
-      return;
-    }
-
-    setActiveSetIndex(nextIndex);
   }
 
   function goToSet(index: number) {
@@ -108,7 +138,6 @@ export function useMatchInputSets({
   return {
     activeSetIndex,
     currentSet,
-    goNextSet,
     goToSet,
     replaceWithRemote,
     setPoint,

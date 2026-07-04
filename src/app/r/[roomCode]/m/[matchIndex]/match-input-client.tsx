@@ -39,7 +39,6 @@ export function MatchInputClient({
   const {
     activeSetIndex,
     currentSet,
-    goNextSet,
     goToSet,
     replaceWithRemote,
     setPoint,
@@ -84,11 +83,6 @@ export function MatchInputClient({
   const rightName = displayName(match, swapped, "right");
   const leftScore = displayScore(currentSet, swapped, "left");
   const rightScore = displayScore(currentSet, swapped, "right");
-  const canGoNext =
-    activeSetIndex < sets.length - 1 ||
-    sets.length < snapshot.room.scoringRule.bestOfSets;
-  const canAdvanceToNextSet =
-    canGoNext && currentSetCompletion.ok && !validation.ok;
   const guidance =
     validation.ok || currentSetCompletion.ok
       ? ""
@@ -183,13 +177,11 @@ export function MatchInputClient({
         </section>
 
         <MatchInputFooter
-          canAdvanceToNextSet={canAdvanceToNextSet}
           guidance={guidance}
           leftName={leftName}
           onBack={goBackToRoom}
           onLeftMinus={() => stepDisplaySide("left", -1)}
           onLeftPlus={() => stepDisplaySide("left", 1)}
-          onNextSet={goNextSet}
           onRightMinus={() => stepDisplaySide("right", -1)}
           onRightPlus={() => stepDisplaySide("right", 1)}
           onSwap={() => setSwapped((current) => !current)}

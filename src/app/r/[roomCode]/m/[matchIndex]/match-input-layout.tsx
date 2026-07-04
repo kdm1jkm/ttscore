@@ -56,24 +56,20 @@ export function MatchInputFooter({
   leftName,
   rightName,
   guidance,
-  canAdvanceToNextSet,
   onLeftMinus,
   onLeftPlus,
   onRightMinus,
   onRightPlus,
-  onNextSet,
   onSwap,
   onBack,
 }: {
   leftName: string;
   rightName: string;
   guidance: string;
-  canAdvanceToNextSet: boolean;
   onLeftMinus: () => void;
   onLeftPlus: () => void;
   onRightMinus: () => void;
   onRightPlus: () => void;
-  onNextSet: () => void;
   onSwap: () => void;
   onBack: () => void;
 }) {
@@ -101,16 +97,7 @@ export function MatchInputFooter({
         {guidance || "안내"}
       </p>
 
-      <div className="grid grid-cols-3 gap-2 max-[520px]:grid-cols-1">
-        <Button
-          className="h-10 [@media(max-height:520px)]:h-9"
-          disabled={!canAdvanceToNextSet}
-          onClick={onNextSet}
-          type="button"
-          variant="outline"
-        >
-          다음 세트
-        </Button>
+      <div className="grid grid-cols-2 gap-2">
         <Button
           className="h-10 [@media(max-height:520px)]:h-9"
           onClick={onSwap}
