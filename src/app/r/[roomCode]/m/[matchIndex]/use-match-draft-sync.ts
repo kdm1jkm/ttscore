@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import { io } from "socket.io-client";
 import { saveMatchDraftAction } from "@/app/actions/rooms";
+import { currentProgressSetIndex } from "@/lib/match-progress";
+import type { RoomSnapshot } from "@/server/rooms";
 import {
   type MatchDraft,
   type SetDraft,
@@ -13,17 +15,17 @@ import {
 export function useMatchDraftSync({
   roomCode,
   matchId,
-  activeSetIndex,
   sets,
+  scoringRule,
   canSave,
   onRemoteDraft,
 }: {
   roomCode: string;
   matchId: string;
-  activeSetIndex: number;
   sets: SetDraft[];
+  scoringRule: RoomSnapshot["room"]["scoringRule"];
   canSave: boolean;
-  onRemoteDraft: (sets: SetScore[], activeSetIndex: number) => void;
+  onRemoteDraft: (sets: SetScore[]) => void;
 }) {
   const skipNextDraftSaveRef = useRef(false);
 
@@ -36,7 +38,7 @@ export function useMatchDraftSync({
       }
 
       skipNextDraftSaveRef.current = true;
-      onRemoteDraft(draft.sets, draft.activeSetIndex);
+      onRemoteDraft(draft.sets);
     });
 
     return () => {
@@ -54,11 +56,12 @@ export function useMatchDraftSync({
       return;
     }
 
+    const scoreSets = setDraftsToScores(sets);
     const payload = {
       roomCode,
       matchId,
-      activeSetIndex,
-      sets: setDraftsToScores(sets),
+      activeSetIndex: currentProgressSetIndex(scoreSets, scoringRule),
+      sets: scoreSets,
     };
     const timeout = window.setTimeout(() => {
       saveMatchDraftAction(payload).catch(() => {});
@@ -67,5 +70,5 @@ export function useMatchDraftSync({
     return () => {
       window.clearTimeout(timeout);
     };
-  }, [activeSetIndex, canSave, matchId, roomCode, sets]);
+  }, [canSave, matchId, roomCode, scoringRule, sets]);
 }

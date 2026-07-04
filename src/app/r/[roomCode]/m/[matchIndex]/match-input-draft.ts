@@ -1,3 +1,4 @@
+import { currentProgressSetIndex } from "@/lib/match-progress";
 import type { RoomSnapshot } from "@/server/rooms";
 import type { SetScore } from "@/server/tournament";
 
@@ -34,10 +35,16 @@ export function initialMatchSets(match: Match, isFinal: boolean) {
     : [{ playerAScore: 0, playerBScore: 0 }];
 }
 
-export function initialActiveSetIndex(match: Match, sets: SetScore[]) {
-  return match.draft
-    ? Math.min(match.draft.activeSetIndex, sets.length - 1)
-    : 0;
+export function initialActiveSetIndex(
+  sets: SetScore[],
+  isFinal: boolean,
+  scoringRule: RoomSnapshot["room"]["scoringRule"],
+) {
+  if (isFinal) {
+    return Math.max(0, Math.min(sets.length - 1, scoringRule.bestOfSets - 1));
+  }
+
+  return currentProgressSetIndex(sets, scoringRule);
 }
 
 export function setDraftsToScores(sets: SetDraft[]) {

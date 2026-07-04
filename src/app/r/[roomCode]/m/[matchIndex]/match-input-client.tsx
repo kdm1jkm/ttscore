@@ -46,9 +46,9 @@ export function MatchInputClient({
     sets,
     stepPoint,
   } = useMatchInputSets({
-    bestOfSets: snapshot.room.scoringRule.bestOfSets,
     isFinal,
     match,
+    scoringRule: snapshot.room.scoringRule,
   });
   const {
     exitFullscreen,
@@ -106,11 +106,11 @@ export function MatchInputClient({
     },
   );
   useMatchDraftSync({
-    activeSetIndex,
     canSave,
     matchId: match.id,
     onRemoteDraft: replaceWithRemote,
     roomCode,
+    scoringRule: snapshot.room.scoringRule,
     sets,
   });
 

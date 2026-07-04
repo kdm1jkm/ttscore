@@ -53,7 +53,7 @@ export function RoundRobinCell({
       <div className="relative grid h-full place-items-center">
         <span className="absolute right-0 top-0 font-mono text-[11px] font-extrabold leading-none text-muted-foreground/65 max-[620px]:text-[9px]">
           {display.draft
-            ? `S${display.draft.activeSetIndex + 1}`
+            ? `S${(display.progressSetIndex ?? 0) + 1}`
             : `M${matchIndex}`}
         </span>
         <strong

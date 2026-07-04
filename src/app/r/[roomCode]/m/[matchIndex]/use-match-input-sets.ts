@@ -15,29 +15,43 @@ import {
 type Match = RoomSnapshot["matches"][number];
 
 export function useMatchInputSets({
-  bestOfSets,
   isFinal,
   match,
+  scoringRule,
 }: {
-  bestOfSets: number;
   isFinal: boolean;
   match: Match;
+  scoringRule: RoomSnapshot["room"]["scoringRule"];
 }) {
   const initialDraftSets = initialMatchSets(match, isFinal);
   const [sets, setSets] = useState<SetDraft[]>(
     initialDraftSets.map(createSetDraft),
   );
   const [activeSetIndex, setActiveSetIndex] = useState(() =>
-    initialActiveSetIndex(match, initialDraftSets),
+    initialActiveSetIndex(initialDraftSets, isFinal, scoringRule),
   );
-  const currentSet = sets[activeSetIndex] ?? sets[0];
+  const currentSet = sets[activeSetIndex] ?? {
+    key: "pending-set",
+    playerAScore: 0,
+    playerBScore: 0,
+  };
 
   function updateSet(
     index: number,
     next: SetScore | ((current: SetScore) => SetScore),
   ) {
-    setSets((current) =>
-      current.map((set, setIndex) => {
+    setSets((current) => {
+      const nextSets =
+        index < current.length
+          ? current
+          : [
+              ...current,
+              ...Array.from({ length: index - current.length + 1 }, () =>
+                createSetDraft({ playerAScore: 0, playerBScore: 0 }),
+              ),
+            ];
+
+      return nextSets.map((set, setIndex) => {
         if (setIndex !== index) {
           return set;
         }
@@ -45,8 +59,8 @@ export function useMatchInputSets({
         const nextSet = typeof next === "function" ? next(set) : next;
 
         return { ...nextSet, key: set.key };
-      }),
-    );
+      });
+    });
   }
 
   function stepPoint(player: PlayerKey, delta: number) {
@@ -68,45 +82,27 @@ export function useMatchInputSets({
   function goNextSet() {
     const nextIndex = activeSetIndex + 1;
 
-    if (sets[nextIndex]) {
-      setActiveSetIndex(nextIndex);
+    if (nextIndex >= scoringRule.bestOfSets) {
       return;
     }
 
-    if (sets.length >= bestOfSets) {
-      return;
-    }
-
-    setSets((current) => [
-      ...current,
-      createSetDraft({ playerAScore: 0, playerBScore: 0 }),
-    ]);
     setActiveSetIndex(nextIndex);
   }
 
   function goToSet(index: number) {
-    const nextIndex = Math.max(0, Math.min(index, bestOfSets - 1));
+    const nextIndex = Math.max(0, Math.min(index, scoringRule.bestOfSets - 1));
 
-    if (sets[nextIndex]) {
-      setActiveSetIndex(nextIndex);
-      return;
-    }
-
-    setSets((current) => [
-      ...current,
-      ...Array.from({ length: nextIndex - current.length + 1 }, () =>
-        createSetDraft({ playerAScore: 0, playerBScore: 0 }),
-      ),
-    ]);
     setActiveSetIndex(nextIndex);
   }
 
   const replaceWithRemote = useCallback(
-    (draftSets: SetScore[], index: number) => {
+    (draftSets: SetScore[]) => {
       setSets(draftSets.map(createSetDraft));
-      setActiveSetIndex(Math.min(index, draftSets.length - 1));
+      setActiveSetIndex((current) =>
+        Math.max(0, Math.min(current, scoringRule.bestOfSets - 1)),
+      );
     },
-    [],
+    [scoringRule],
   );
 
   return {

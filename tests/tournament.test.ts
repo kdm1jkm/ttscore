@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  currentProgressSet,
+  currentProgressSetIndex,
+} from "../src/lib/match-progress.ts";
+import {
   calculateStandings,
   completedSetPrefix,
   generateRoundRobin,
@@ -185,6 +189,29 @@ test("completed set prefix returns an empty list when the first set is incomplet
   );
 
   assert.deepEqual(sets, []);
+});
+
+test("current progress set is the first set that is not validly complete", () => {
+  const scoringRule = { targetPoints: 11, winBy: 2, bestOfSets: 5 };
+  const sets = [
+    { playerAScore: 11, playerBScore: 7 },
+    { playerAScore: 17, playerBScore: 13 },
+    { playerAScore: 11, playerBScore: 4 },
+  ];
+
+  assert.equal(currentProgressSetIndex(sets, scoringRule), 1);
+  assert.deepEqual(currentProgressSet(sets, scoringRule), {
+    playerAScore: 17,
+    playerBScore: 13,
+  });
+});
+
+test("current progress set moves to the next empty set after a valid set", () => {
+  const scoringRule = { targetPoints: 11, winBy: 2, bestOfSets: 3 };
+  const sets = [{ playerAScore: 11, playerBScore: 7 }];
+
+  assert.equal(currentProgressSetIndex(sets, scoringRule), 1);
+  assert.equal(currentProgressSet(sets, scoringRule), undefined);
 });
 
 test("custom scoring rule rejects matches beyond best-of set limit", () => {
