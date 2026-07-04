@@ -107,9 +107,6 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
                     <h2 className="m-0 text-base font-black text-foreground">
                       현황
                     </h2>
-                    <p className="m-0 font-mono text-[11px] font-black uppercase text-muted-foreground">
-                      행 기준 세트
-                    </p>
                   </div>
                   <Button asChild size="icon-sm" variant="outline">
                     <Link

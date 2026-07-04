@@ -61,7 +61,7 @@ export function RoundRobinCell({
             )}`}
           >
             {display.displaySets.length > 0 || display.draft
-              ? display.rowSets
+              ? `${display.rowSets}:${display.columnSets}`
               : "-"}
           </strong>
           <span className="grid justify-items-end gap-0.5 text-right font-mono text-[10px] font-extrabold leading-none text-muted-foreground max-[620px]:text-[8px]">

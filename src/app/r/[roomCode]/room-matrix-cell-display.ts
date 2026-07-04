@@ -15,6 +15,7 @@ export type MatrixCellDisplay = {
   displaySets: Array<{ playerAScore: number; playerBScore: number }>;
   currentDraftSet?: { playerAScore: number; playerBScore: number };
   rowSets: number;
+  columnSets: number;
   rowCurrentScore?: number;
   columnCurrentScore?: number;
 };
@@ -75,6 +76,7 @@ export function matrixCellDisplay({
     displaySets,
     currentDraftSet,
     rowSets,
+    columnSets,
     rowCurrentScore,
     columnCurrentScore,
   };
