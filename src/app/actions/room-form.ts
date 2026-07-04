@@ -33,10 +33,7 @@ export function readRoomSettings(formData: FormData) {
   return {
     matchFormat,
     resultPolicy: "latest" as const,
-    tournamentMode: "round_robin" as const,
     scoringRule: scoringRuleForFormat(matchFormat),
-    groupCount: 2,
-    knockoutQualifiersPerGroup: 2,
   };
 }
 

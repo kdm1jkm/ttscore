@@ -27,10 +27,7 @@ test("room access is shared and participant changes stop after schedule creation
     autoApprove: true,
     matchFormat: "FT1",
     resultPolicy: "confirm",
-    tournamentMode: "round_robin",
     scoringRule: scoringRuleForFormat("FT1"),
-    groupCount: 2,
-    knockoutQualifiersPerGroup: 2,
   });
   const setupRoom = getRoomByCode(roomCode);
 

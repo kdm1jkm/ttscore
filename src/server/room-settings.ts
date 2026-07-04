@@ -1,12 +1,7 @@
 import { getDb, getOne, nowIso } from "./db.ts";
 import { assertRoomIsOpen, roomIdParam } from "./room-db-helpers.ts";
 import type { RoomRow } from "./room-types.ts";
-import type {
-  MatchFormat,
-  ResultPolicy,
-  ScoringRule,
-  TournamentMode,
-} from "./tournament.ts";
+import type { MatchFormat, ResultPolicy, ScoringRule } from "./tournament.ts";
 
 export async function updateRoomSettings(
   room: RoomRow,
@@ -16,10 +11,7 @@ export async function updateRoomSettings(
     autoApprove: boolean;
     matchFormat: MatchFormat;
     resultPolicy: ResultPolicy;
-    tournamentMode: TournamentMode;
     scoringRule: ScoringRule;
-    groupCount: number;
-    knockoutQualifiersPerGroup: number;
   },
 ) {
   assertRoomIsOpen(room);
@@ -32,16 +24,9 @@ export async function updateRoomSettings(
   const matchFormat = canChangeMatchSetup
     ? input.matchFormat
     : room.match_format;
-  const tournamentMode = canChangeMatchSetup
-    ? input.tournamentMode
-    : room.tournament_mode;
   const scoringRuleJson = canChangeMatchSetup
     ? JSON.stringify(input.scoringRule)
     : room.scoring_rule_json;
-  const groupCount = canChangeMatchSetup ? input.groupCount : room.group_count;
-  const knockoutQualifiersPerGroup = canChangeMatchSetup
-    ? input.knockoutQualifiersPerGroup
-    : room.knockout_qualifiers_per_group;
 
   getDb()
     .prepare(
@@ -57,10 +42,10 @@ export async function updateRoomSettings(
       input.autoApprove ? 1 : 0,
       matchFormat,
       input.resultPolicy,
-      tournamentMode,
+      "round_robin",
       scoringRuleJson,
-      groupCount,
-      knockoutQualifiersPerGroup,
+      2,
+      2,
       nowIso(),
       room.code,
     );

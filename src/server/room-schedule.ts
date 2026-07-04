@@ -45,7 +45,6 @@ export async function generateSchedule(room: RoomRow) {
         playerAId: match.playerAId,
         playerBId: match.playerBId,
         stage: "league",
-        groupLabel: null,
       });
     }
 

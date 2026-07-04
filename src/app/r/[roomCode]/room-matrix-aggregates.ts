@@ -45,10 +45,6 @@ export function memberSetTotals(
   }
 
   for (const match of snapshot.matches) {
-    if (match.stage === "knockout") {
-      continue;
-    }
-
     const playerA = totals.get(match.player_a_member_id);
     const playerB = totals.get(match.player_b_member_id);
 
@@ -86,10 +82,6 @@ export function memberPointTotals(
   }
 
   for (const match of snapshot.matches) {
-    if (match.stage === "knockout") {
-      continue;
-    }
-
     const playerA = totals.get(match.player_a_member_id);
     const playerB = totals.get(match.player_b_member_id);
 
@@ -115,11 +107,10 @@ export function findMatrixMatch(
 ) {
   return snapshot.matches.find(
     (match) =>
-      match.stage !== "knockout" &&
-      ((match.player_a_member_id === rowMemberId &&
+      (match.player_a_member_id === rowMemberId &&
         match.player_b_member_id === columnMemberId) ||
-        (match.player_a_member_id === columnMemberId &&
-          match.player_b_member_id === rowMemberId)),
+      (match.player_a_member_id === columnMemberId &&
+        match.player_b_member_id === rowMemberId),
   );
 }
 

@@ -58,9 +58,6 @@ export function insertScheduledMatch(
     playerAId: string;
     playerBId: string;
     stage: MatchRow["stage"];
-    groupLabel?: string | null;
-    bracketRound?: number | null;
-    bracketPosition?: number | null;
   },
 ) {
   const timestamp = nowIso();
@@ -82,31 +79,11 @@ export function insertScheduledMatch(
       match.playerAId,
       match.playerBId,
       match.stage,
-      match.groupLabel ?? null,
-      match.bracketRound ?? null,
-      match.bracketPosition ?? null,
+      null,
+      null,
+      null,
       timestamp,
       timestamp,
-    );
-}
-
-export function insertBracketSeed(
-  room: RoomRow,
-  seed: { seedIndex: number; memberId: string; sourceLabel: string },
-) {
-  getDb()
-    .prepare(
-      `INSERT INTO bracket_seeds (
-        id, room_id, seed_index, member_id, source_label, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      createOpaqueId(),
-      roomIdParam(room),
-      seed.seedIndex,
-      seed.memberId,
-      seed.sourceLabel,
-      nowIso(),
     );
 }
 

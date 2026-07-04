@@ -98,37 +98,15 @@ export type RoomSnapshot = {
     autoApprove: boolean;
     matchFormat: MatchFormat;
     resultPolicy: ResultPolicy;
-    tournamentMode: TournamentMode;
     phase: "setup" | "league" | "knockout" | "completed";
     scoringRule: ScoringRule;
-    groupCount: number;
-    knockoutQualifiersPerGroup: number;
     status: "setup" | "running" | "completed";
     isCompleted: boolean;
   };
   members: Array<{
     id: string;
     displayName: string;
-    groupLabel: string | null;
-    groupSeed: number | null;
   }>;
   matches: MatchSnapshot[];
   standings: ReturnType<typeof calculateStandings>;
-  groups: Array<{
-    label: string;
-    members: Array<{
-      id: string;
-      displayName: string;
-    }>;
-    standings: ReturnType<typeof calculateStandings>;
-  }>;
-  bracket: {
-    seeds: Array<{
-      seedIndex: number;
-      memberId: string | null;
-      displayName: string | null;
-      sourceLabel: string | null;
-    }>;
-    matches: MatchSnapshot[];
-  };
 };
