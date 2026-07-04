@@ -1,21 +1,15 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
-import {
-  deleteMemberAction,
-  moveMemberAction,
-  updateSettingsAction,
-} from "@/app/actions/rooms";
+import { updateSettingsAction } from "@/app/actions/rooms";
 import {
   Eyebrow,
   Panel,
   PanelBody,
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
-import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
-import { AddMemberForm } from "./room-add-member-form";
+import { RoomParticipantsControl } from "./room-participants-control";
 
 const optionBase =
   "rounded-md border px-3 py-2 text-center text-sm font-black transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-45";
@@ -78,8 +72,6 @@ export function RoomControlPanel({
 
   const canManageParticipants =
     !snapshot.room.isCompleted && !roomHasStarted(snapshot);
-  const canDeleteMembers =
-    canManageParticipants && snapshot.matches.length === 0;
   const canChangeMatchSetup =
     !snapshot.room.isCompleted && snapshot.matches.length === 0;
   const saveSettings = (next: Partial<SettingsDraft>) => {
@@ -126,74 +118,11 @@ export function RoomControlPanel({
             </div>
           </div>
         </div>
-        <div className="m-0 grid list-none gap-3 p-0" id="participants">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
-            <div className="grid gap-1">
-              <Eyebrow>참가자</Eyebrow>
-              {!canManageParticipants ? (
-                <span className="text-xs font-bold text-muted-foreground">
-                  대진 생성 후에는 참가자를 추가하거나 삭제할 수 없습니다.
-                </span>
-              ) : null}
-            </div>
-            <span className="font-mono text-xs font-black text-muted-foreground">
-              {snapshot.members.length}명
-            </span>
-          </div>
-          {canManageParticipants ? <AddMemberForm roomCode={roomCode} /> : null}
-          {snapshot.members.map((member, index) => (
-            <div
-              className="grid items-center gap-2 border-t border-border pt-2.5 grid-cols-[minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
-              key={member.id}
-            >
-              <div className="min-w-0">
-                <strong className="block truncate">{member.displayName}</strong>
-              </div>
-              <div className="flex flex-wrap justify-end gap-2 max-[620px]:justify-start">
-                {canDeleteMembers ? (
-                  <>
-                    <form action={moveMemberAction}>
-                      <input type="hidden" name="roomCode" value={roomCode} />
-                      <input type="hidden" name="memberId" value={member.id} />
-                      <input type="hidden" name="direction" value="up" />
-                      <Button
-                        aria-label={`${member.displayName} 위로 이동`}
-                        disabled={index === 0}
-                        size="icon-sm"
-                        type="submit"
-                        variant="outline"
-                      >
-                        <ArrowUp />
-                      </Button>
-                    </form>
-                    <form action={moveMemberAction}>
-                      <input type="hidden" name="roomCode" value={roomCode} />
-                      <input type="hidden" name="memberId" value={member.id} />
-                      <input type="hidden" name="direction" value="down" />
-                      <Button
-                        aria-label={`${member.displayName} 아래로 이동`}
-                        disabled={index === snapshot.members.length - 1}
-                        size="icon-sm"
-                        type="submit"
-                        variant="outline"
-                      >
-                        <ArrowDown />
-                      </Button>
-                    </form>
-                    <form action={deleteMemberAction}>
-                      <input type="hidden" name="roomCode" value={roomCode} />
-                      <input type="hidden" name="memberId" value={member.id} />
-                      <Button variant="destructive" size="sm" type="submit">
-                        <Trash2 />
-                        삭제
-                      </Button>
-                    </form>
-                  </>
-                ) : null}
-              </div>
-            </div>
-          ))}
-        </div>
+        <RoomParticipantsControl
+          canManageParticipants={canManageParticipants}
+          roomCode={roomCode}
+          snapshot={snapshot}
+        />
       </PanelBody>
     </Panel>
   );
