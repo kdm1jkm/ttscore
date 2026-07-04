@@ -53,13 +53,6 @@ function optionClass(active: boolean) {
   return `${optionBase} ${active ? optionActive : optionIdle}`;
 }
 
-function matchFormatLabel(matchFormat: RoomSnapshot["room"]["matchFormat"]) {
-  return (
-    matchFormatOptions.find((option) => option.value === matchFormat)?.label ??
-    matchFormat
-  );
-}
-
 export function RoomControlPanel({
   snapshot,
   roomCode,
@@ -204,28 +197,4 @@ function scheduleOptionText(
   return matches
     .map((match) => `${match.playerAId}:${match.playerBId}`)
     .join(" ");
-}
-
-export function RoomSettingsSummary({ snapshot }: { snapshot: RoomSnapshot }) {
-  return (
-    <Panel className="border-l-4 border-l-score" id="settings">
-      <PanelBody className="grid gap-3">
-        <SectionHeading title="설정" meta="읽기 전용" />
-        <dl className="grid gap-2 text-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <dt className="font-bold text-muted-foreground">경기 방식</dt>
-            <dd className="m-0 font-black text-foreground">
-              {matchFormatLabel(snapshot.room.matchFormat)}
-            </dd>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <dt className="font-bold text-muted-foreground">참가자</dt>
-            <dd className="m-0 font-mono font-black text-foreground">
-              {snapshot.members.length}명
-            </dd>
-          </div>
-        </dl>
-      </PanelBody>
-    </Panel>
-  );
 }

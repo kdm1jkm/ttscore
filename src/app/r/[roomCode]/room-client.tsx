@@ -14,7 +14,7 @@ import {
 } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
-import { RoomControlPanel, RoomSettingsSummary } from "./room-controls";
+import { RoomControlPanel } from "./room-controls";
 import { useRoomLiveState } from "./room-live-state";
 import { MatchListSection } from "./room-matches";
 import { RoundRobinMatrix } from "./room-matrix";
@@ -137,8 +137,6 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
             roomCode={roomCode}
             snapshot={snapshot}
           />
-
-          <RoomSettingsSummary snapshot={snapshot} />
         </>
       )}
     </Shell>
