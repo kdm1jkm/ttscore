@@ -18,6 +18,7 @@ import {
   useActionState,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useTransition,
 } from "react";
@@ -1311,6 +1312,24 @@ function AddMemberForm({ roomCode }: { roomCode: string }) {
     addMemberAction,
     joinInitialState,
   );
+  const inputRef = useRef<HTMLInputElement>(null);
+  const wasPendingRef = useRef(false);
+
+  useEffect(() => {
+    if (wasPendingRef.current && !pending) {
+      const input = inputRef.current;
+
+      if (input) {
+        if (!state.message) {
+          input.value = "";
+        }
+
+        input.focus();
+      }
+    }
+
+    wasPendingRef.current = pending;
+  }, [pending, state.message]);
 
   return (
     <form
@@ -1322,10 +1341,15 @@ function AddMemberForm({ roomCode }: { roomCode: string }) {
         참가자 추가
         <Input
           autoComplete="off"
-          disabled={pending}
           minLength={2}
           name="displayName"
+          onKeyDown={(event) => {
+            if (pending && event.key === "Enter") {
+              event.preventDefault();
+            }
+          }}
           placeholder="이름 입력 후 Enter"
+          ref={inputRef}
           required
         />
       </Label>
