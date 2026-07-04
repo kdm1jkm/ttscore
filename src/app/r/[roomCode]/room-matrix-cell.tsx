@@ -54,8 +54,8 @@ export function RoundRobinCell({
       )}`}
     >
       <div className="grid h-full content-between gap-2 max-[620px]:gap-1">
-        <div className="grid justify-items-center gap-1">
-          <span className="grid justify-items-center gap-0.5 text-center font-mono text-[11px] font-extrabold leading-none text-muted-foreground max-[620px]:text-[9px]">
+        <div className="grid gap-1">
+          <span className="grid justify-items-end gap-0.5 text-right font-mono text-[11px] font-extrabold leading-none text-muted-foreground max-[620px]:text-[9px]">
             <span className="text-muted-foreground/70">
               {display.draft
                 ? `S${display.draft.activeSetIndex + 1}`
@@ -63,7 +63,7 @@ export function RoundRobinCell({
             </span>
           </span>
           <strong
-            className={`font-mono text-3xl leading-none max-[620px]:text-xl ${matrixCellScoreClass(
+            className={`justify-self-center font-mono text-3xl leading-none max-[620px]:text-xl ${matrixCellScoreClass(
               display.state,
             )}`}
           >
