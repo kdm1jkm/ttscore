@@ -86,6 +86,14 @@ export function MatchInputClient({
     });
   }
 
+  function setPoint(player: "A" | "B", score: number) {
+    const key = player === "A" ? "playerAScore" : "playerBScore";
+    updateSet(activeSetIndex, {
+      ...currentSet,
+      [key]: sanitizeScore(score),
+    });
+  }
+
   function stepDisplaySide(side: "left" | "right", delta: number) {
     const player = swapped
       ? side === "left"
@@ -96,6 +104,18 @@ export function MatchInputClient({
         : "B";
 
     stepPoint(player, delta);
+  }
+
+  function setDisplaySide(side: "left" | "right", score: number) {
+    const player = swapped
+      ? side === "left"
+        ? "B"
+        : "A"
+      : side === "left"
+        ? "A"
+        : "B";
+
+    setPoint(player, score);
   }
 
   function goPreviousSet() {
@@ -264,6 +284,7 @@ export function MatchInputClient({
             label={leftName}
             score={leftScore}
             onDown={() => stepDisplaySide("left", -1)}
+            onScoreChange={(score) => setDisplaySide("left", score)}
             onUp={() => stepDisplaySide("left", 1)}
           />
           <div className="grid min-w-3 place-items-center">
@@ -275,6 +296,7 @@ export function MatchInputClient({
             label={rightName}
             score={rightScore}
             onDown={() => stepDisplaySide("right", -1)}
+            onScoreChange={(score) => setDisplaySide("right", score)}
             onUp={() => stepDisplaySide("right", 1)}
           />
         </section>
@@ -372,11 +394,13 @@ function ScoreSide({
   label,
   score,
   onDown,
+  onScoreChange,
   onUp,
 }: {
   label: string;
   score: number;
   onDown: () => void;
+  onScoreChange: (score: number) => void;
   onUp: () => void;
 }) {
   return (
@@ -391,9 +415,19 @@ function ScoreSide({
       >
         +
       </button>
-      <span className="grid min-h-0 place-items-center text-center font-mono text-[clamp(54px,22vmin,150px)] font-black leading-none text-foreground">
-        {score}
-      </span>
+      <input
+        aria-label={`${label} 점수`}
+        className="min-h-0 w-full bg-transparent text-center font-mono text-[clamp(54px,22vmin,150px)] font-black leading-none text-foreground outline-none [appearance:textfield] focus-visible:ring-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        inputMode="numeric"
+        min={0}
+        onChange={(event) =>
+          onScoreChange(Number.parseInt(event.currentTarget.value || "0", 10))
+        }
+        onFocus={(event) => event.currentTarget.select()}
+        pattern="[0-9]*"
+        type="number"
+        value={score}
+      />
       <button
         className="min-h-8 rounded-lg border border-border bg-background font-mono text-2xl font-black text-foreground transition hover:border-destructive/40 hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20 max-[620px]:hidden [@media(max-height:520px)]:min-h-7"
         onClick={onDown}
@@ -403,6 +437,14 @@ function ScoreSide({
       </button>
     </div>
   );
+}
+
+function sanitizeScore(score: number) {
+  if (!Number.isFinite(score)) {
+    return 0;
+  }
+
+  return Math.max(0, Math.trunc(score));
 }
 
 function ScoreStepButton({
