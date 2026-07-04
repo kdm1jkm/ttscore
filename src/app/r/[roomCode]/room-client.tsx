@@ -646,9 +646,9 @@ function RoundRobinAggregateSummary({
   setTotals: Map<string, { won: number; lost: number }>;
   viewerMemberId: string | null;
 }) {
-  const [sortMode, setSortMode] = useState<"rank" | "index">("rank");
+  const [isRankSorted, setIsRankSorted] = useState(true);
   const sortedMembers = [...members].sort((left, right) => {
-    if (sortMode === "index") {
+    if (!isRankSorted) {
       return (
         (memberIndexById.get(left.id) ?? Number.MAX_SAFE_INTEGER) -
         (memberIndexById.get(right.id) ?? Number.MAX_SAFE_INTEGER)
@@ -669,22 +669,18 @@ function RoundRobinAggregateSummary({
         <strong className="text-xs font-black text-muted-foreground">
           집계
         </strong>
-        <div className="inline-grid grid-cols-2 rounded-lg border border-border bg-background p-0.5">
-          {(["rank", "index"] as const).map((mode) => (
-            <button
-              className={`rounded-md px-2.5 py-1 text-xs font-black transition ${
-                sortMode === mode
-                  ? "bg-table text-primary-foreground"
-                  : "text-muted-foreground hover:bg-table/5 hover:text-table"
-              }`}
-              key={mode}
-              onClick={() => setSortMode(mode)}
-              type="button"
-            >
-              {mode === "rank" ? "순위순" : "index순"}
-            </button>
-          ))}
-        </div>
+        <button
+          aria-pressed={isRankSorted}
+          className={`rounded-lg border px-2.5 py-1 text-xs font-black transition ${
+            isRankSorted
+              ? "border-table bg-table text-primary-foreground"
+              : "border-border bg-background text-muted-foreground hover:bg-table/5 hover:text-table"
+          }`}
+          onClick={() => setIsRankSorted((current) => !current)}
+          type="button"
+        >
+          순위순
+        </button>
       </div>
       <table className="w-full text-xs min-[621px]:text-sm">
         <thead className="bg-night text-primary-foreground">
