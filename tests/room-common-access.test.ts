@@ -17,6 +17,7 @@ test("room access is shared and participant changes stop after schedule creation
     getRoomByCode,
     loadRoomSnapshot,
     moveMember,
+    saveMatchDraft,
     submitResult,
   } = await import("../src/server/rooms.ts");
 
@@ -79,6 +80,16 @@ test("room access is shared and participant changes stop after schedule creation
 
   const match = runningSnapshot.matches[0];
   assert.ok(match);
+
+  await saveMatchDraft(setupRoom, {
+    matchId: match.id,
+    activeSetIndex: 0,
+    swapped: true,
+    sets: [{ playerAScore: 3, playerBScore: 5 }],
+  });
+
+  const draftSnapshot = await loadRoomSnapshot(roomCode, "http://test.local");
+  assert.equal(draftSnapshot?.matches[0]?.draft?.swapped, true);
 
   await submitResult(setupRoom, {
     matchId: match.id,

@@ -80,6 +80,7 @@ type MatchDraft = {
   roomCode: string;
   matchId: string;
   activeSetIndex: number;
+  swapped: boolean;
   sets: Array<{ playerAScore: number; playerBScore: number }>;
   updatedAt: number;
 };

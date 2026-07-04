@@ -88,6 +88,7 @@ export type MatchDraftSnapshot = {
   roomCode: string;
   matchId: string;
   activeSetIndex: number;
+  swapped: boolean;
   sets: SetScore[];
   updatedAt: number;
 };
@@ -1112,6 +1113,7 @@ export async function saveMatchDraft(
   input: {
     matchId: string;
     activeSetIndex: number;
+    swapped: boolean;
     sets: SetScore[];
   },
 ) {
@@ -1142,10 +1144,11 @@ export async function saveMatchDraft(
     getDb()
       .prepare(
         `INSERT INTO match_drafts (
-          match_id, active_set_index, sets_json, updated_by_member_id, updated_at
-        ) VALUES (?, ?, ?, ?, ?)
+          match_id, active_set_index, swapped, sets_json, updated_by_member_id, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?)
         ON CONFLICT(match_id) DO UPDATE SET
           active_set_index = excluded.active_set_index,
+          swapped = excluded.swapped,
           sets_json = excluded.sets_json,
           updated_by_member_id = excluded.updated_by_member_id,
           updated_at = excluded.updated_at`,
@@ -1153,6 +1156,7 @@ export async function saveMatchDraft(
       .run(
         match.id,
         activeSetIndex,
+        input.swapped ? 1 : 0,
         JSON.stringify(sets),
         match.player_a_member_id,
         updatedAt,
@@ -1175,6 +1179,7 @@ export async function saveMatchDraft(
     roomCode: room.code,
     matchId: match.id,
     activeSetIndex,
+    swapped: input.swapped,
     sets,
     updatedAt: Date.parse(updatedAt),
   } satisfies MatchDraftSnapshot;
@@ -1319,10 +1324,11 @@ function getMatchSets(matchId: string) {
 function getMatchDraft(roomCode: string, matchId: string) {
   const draft = getOne<{
     active_set_index: number;
+    swapped: number;
     sets_json: string;
     updated_at: string;
   }>(
-    `SELECT active_set_index, sets_json, updated_at
+    `SELECT active_set_index, swapped, sets_json, updated_at
      FROM match_drafts
      WHERE match_id = ?`,
     matchId,
@@ -1343,6 +1349,7 @@ function getMatchDraft(roomCode: string, matchId: string) {
       roomCode,
       matchId,
       activeSetIndex: clampDraftIndex(draft.active_set_index, sets.length),
+      swapped: draft.swapped === 1,
       sets,
       updatedAt: Date.parse(draft.updated_at),
     } satisfies MatchDraftSnapshot;
