@@ -8,6 +8,7 @@ import {
 import { advanceKnockoutWinner } from "./room-knockout-advancement.ts";
 import { getMatch, getMatchSets } from "./room-match-queries.ts";
 import { isFinalMatchStatus, parseScoringRule } from "./room-model.ts";
+import { deleteMatchDraft, replaceConfirmedSets } from "./room-result-sets.ts";
 import { winnerFromSets } from "./room-scoring.ts";
 import type { MatchRow, RoomRow, SubmissionRow } from "./room-types.ts";
 import { countSets, type SetScore, validateResult } from "./tournament.ts";
@@ -148,30 +149,6 @@ export async function correctResult(
     getDb().exec("ROLLBACK");
     throw error;
   }
-}
-
-function replaceConfirmedSets(matchId: string, sets: SetScore[]) {
-  getDb().prepare("DELETE FROM match_sets WHERE match_id = ?").run(matchId);
-
-  sets.forEach((set, index) => {
-    getDb()
-      .prepare(
-        `INSERT INTO match_sets (
-          id, match_id, set_index, player_a_score, player_b_score
-        ) VALUES (?, ?, ?, ?, ?)`,
-      )
-      .run(
-        createOpaqueId(),
-        matchId,
-        index + 1,
-        set.playerAScore,
-        set.playerBScore,
-      );
-  });
-}
-
-function deleteMatchDraft(matchId: string) {
-  getDb().prepare("DELETE FROM match_drafts WHERE match_id = ?").run(matchId);
 }
 
 function confirmSubmission(
