@@ -1,5 +1,5 @@
 import type { RoomSnapshot } from "@/server/rooms";
-import { isValidSetScore } from "@/server/tournament";
+import { completedSetPrefix } from "@/server/tournament";
 import { isFinalMatch } from "./room-match-utils";
 import { countSetsForMember, type MatchDraft } from "./room-matrix-aggregates";
 
@@ -30,23 +30,17 @@ export function matrixCellDisplay({
 }): MatrixCellDisplay {
   const completed = isFinalMatch(match.status);
   const draft = completed ? undefined : matchDrafts[match.id];
-  const displaySets = draft?.sets ?? match.sets;
-  const countedSets = draft
-    ? displaySets.filter((set, index) => {
-        if (index !== draft.activeSetIndex) {
-          return true;
-        }
-
-        return isValidSetScore(set, scoringRule);
-      })
-    : displaySets;
-  const rowSets = countSetsForMember(match, rowMemberId, countedSets);
+  const displaySets = completedSetPrefix(
+    draft?.sets ?? match.sets,
+    scoringRule,
+  );
+  const rowSets = countSetsForMember(match, rowMemberId, displaySets);
   const columnSets = countSetsForMember(
     match,
     match.player_a_member_id === rowMemberId
       ? match.player_b_member_id
       : match.player_a_member_id,
-    countedSets,
+    displaySets,
   );
   const state: MatrixCellState = completed
     ? rowSets > columnSets

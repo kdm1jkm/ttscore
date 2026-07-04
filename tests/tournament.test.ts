@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   calculateStandings,
+  completedSetPrefix,
   generateRoundRobin,
   generateRoundRobinVariants,
   validateResult,
@@ -159,6 +160,31 @@ test("result validation rejects impossible scores after a set should be over", (
   ]);
 
   assert.equal(result.ok, false);
+});
+
+test("completed set prefix ignores sets after the first incomplete set", () => {
+  const sets = completedSetPrefix(
+    [
+      { playerAScore: 11, playerBScore: 7 },
+      { playerAScore: 7, playerBScore: 5 },
+      { playerAScore: 11, playerBScore: 4 },
+    ],
+    { targetPoints: 11, winBy: 2, bestOfSets: 3 },
+  );
+
+  assert.deepEqual(sets, [{ playerAScore: 11, playerBScore: 7 }]);
+});
+
+test("completed set prefix returns an empty list when the first set is incomplete", () => {
+  const sets = completedSetPrefix(
+    [
+      { playerAScore: 7, playerBScore: 5 },
+      { playerAScore: 11, playerBScore: 4 },
+    ],
+    { targetPoints: 11, winBy: 2, bestOfSets: 3 },
+  );
+
+  assert.deepEqual(sets, []);
 });
 
 test("custom scoring rule rejects matches beyond best-of set limit", () => {

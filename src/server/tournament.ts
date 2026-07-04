@@ -3,6 +3,7 @@ export {
   generateRoundRobinVariants,
 } from "./tournament-round-robin.ts";
 export {
+  completedSetPrefix,
   countSets,
   isValidSetScore,
   scoringRuleForFormat,

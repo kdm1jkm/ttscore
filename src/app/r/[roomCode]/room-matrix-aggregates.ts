@@ -1,5 +1,5 @@
 import type { RoomSnapshot } from "@/server/rooms";
-import { isValidSetScore } from "@/server/tournament";
+import { completedSetPrefix } from "@/server/tournament";
 import { isFinalMatch } from "./room-match-utils";
 
 export type MatchDraft = {
@@ -52,12 +52,7 @@ export function memberSetTotals(
       continue;
     }
 
-    for (const set of aggregateSets(
-      match,
-      matchDrafts,
-      snapshot,
-      "completed",
-    )) {
+    for (const set of aggregateSets(match, matchDrafts, snapshot)) {
       if (set.playerAScore > set.playerBScore) {
         playerA.won += 1;
         playerB.lost += 1;
@@ -89,7 +84,7 @@ export function memberPointTotals(
       continue;
     }
 
-    for (const set of aggregateSets(match, matchDrafts, snapshot, "all")) {
+    for (const set of aggregateSets(match, matchDrafts, snapshot)) {
       playerA.won += set.playerAScore;
       playerA.lost += set.playerBScore;
       playerB.won += set.playerBScore;
@@ -149,17 +144,12 @@ function aggregateSets(
   match: RoomSnapshot["matches"][number],
   matchDrafts: Record<string, MatchDraft>,
   snapshot: RoomSnapshot,
-  mode: "all" | "completed",
 ) {
   if (isFinalMatch(match.status)) {
-    return match.sets;
+    return completedSetPrefix(match.sets, snapshot.room.scoringRule);
   }
 
   const sets = matchDrafts[match.id]?.sets ?? match.draft?.sets ?? [];
 
-  if (mode === "all") {
-    return sets;
-  }
-
-  return sets.filter((set) => isValidSetScore(set, snapshot.room.scoringRule));
+  return completedSetPrefix(sets, snapshot.room.scoringRule);
 }

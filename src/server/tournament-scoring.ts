@@ -52,6 +52,16 @@ export function isValidSetScore(set: SetScore, scoringRule: ScoringRule) {
   return normalWin || deuceWin;
 }
 
+export function completedSetPrefix(sets: SetScore[], scoringRule: ScoringRule) {
+  const firstIncompleteIndex = sets.findIndex(
+    (set) => !isValidSetScore(set, scoringRule),
+  );
+
+  return firstIncompleteIndex === -1
+    ? sets
+    : sets.slice(0, firstIncompleteIndex);
+}
+
 export function validateResult(
   format: MatchFormat,
   sets: SetScore[],

@@ -6,7 +6,7 @@ import {
 } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
-import { countSets, isValidSetScore } from "@/server/tournament";
+import { completedSetPrefix, countSets } from "@/server/tournament";
 import { isFinalMatch, matchOrderIndex } from "./room-match-utils";
 import type { MatchDraft } from "./room-matrix-aggregates";
 
@@ -204,11 +204,8 @@ function matchSetDisplay(
   const draft = isFinalMatch(match.status)
     ? undefined
     : (matchDrafts[match.id] ?? match.draft ?? undefined);
-  const sets = draft?.sets ?? match.sets;
-  const countedSets = isFinalMatch(match.status)
-    ? sets
-    : sets.filter((set) => isValidSetScore(set, scoringRule));
-  const setCounts = countSets(countedSets);
+  const sets = completedSetPrefix(draft?.sets ?? match.sets, scoringRule);
+  const setCounts = countSets(sets);
   const setCards = Array.from(
     { length: scoringRule.bestOfSets },
     (_, index) => {
