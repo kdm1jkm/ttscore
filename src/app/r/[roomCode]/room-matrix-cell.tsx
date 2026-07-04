@@ -134,34 +134,12 @@ export function RoundRobinCell({
         {displaySets.length > 0 || canEnterMatch ? (
           <div className="flex items-end gap-1 max-[620px]:gap-0.5">
             {displaySets.length > 0 ? (
-              <div className="flex min-w-0 flex-1 flex-wrap gap-1 max-[620px]:gap-0.5">
-                {displaySets.map((set, index) => {
-                  const rowScore =
-                    match.player_a_member_id === rowMember.id
-                      ? set.playerAScore
-                      : set.playerBScore;
-                  const columnScore =
-                    match.player_a_member_id === rowMember.id
-                      ? set.playerBScore
-                      : set.playerAScore;
-                  const rowWon = rowScore > columnScore;
-
-                  return (
-                    <span
-                      className={
-                        draft && index === draft.activeSetIndex
-                          ? "rounded-md bg-primary px-1.5 py-1 font-mono text-[10px] font-black text-primary-foreground max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]"
-                          : rowWon
-                            ? "rounded-md bg-accent px-1.5 py-1 font-mono text-[10px] font-black text-primary max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]"
-                            : "rounded-md bg-muted px-1.5 py-1 font-mono text-[10px] font-bold text-muted-foreground max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]"
-                      }
-                      key={`${match.id}-${index}`}
-                    >
-                      {rowScore}-{columnScore}
-                    </span>
-                  );
-                })}
-              </div>
+              <MatrixSetChips
+                activeSetIndex={draft?.activeSetIndex}
+                match={match}
+                rowMemberId={rowMember.id}
+                sets={displaySets}
+              />
             ) : (
               <span className="min-w-0 flex-1" />
             )}
@@ -182,6 +160,45 @@ export function RoundRobinCell({
         ) : null}
       </div>
     </td>
+  );
+}
+
+function MatrixSetChips({
+  match,
+  rowMemberId,
+  sets,
+  activeSetIndex,
+}: {
+  match: RoomSnapshot["matches"][number];
+  rowMemberId: string;
+  sets: Array<{ playerAScore: number; playerBScore: number }>;
+  activeSetIndex?: number;
+}) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-wrap gap-1 max-[620px]:gap-0.5">
+      {sets.map((set, index) => {
+        const rowScore =
+          match.player_a_member_id === rowMemberId
+            ? set.playerAScore
+            : set.playerBScore;
+        const columnScore =
+          match.player_a_member_id === rowMemberId
+            ? set.playerBScore
+            : set.playerAScore;
+
+        return (
+          <span
+            className={matrixSetChipClass({
+              active: index === activeSetIndex,
+              rowWon: rowScore > columnScore,
+            })}
+            key={`${match.id}-${index}`}
+          >
+            {rowScore}-{columnScore}
+          </span>
+        );
+      })}
+    </div>
   );
 }
 
@@ -247,4 +264,22 @@ function matchToneClass(state: MatrixCellState) {
   }
 
   return "bg-card text-foreground ring-1 ring-border";
+}
+
+function matrixSetChipClass({
+  active,
+  rowWon,
+}: {
+  active: boolean;
+  rowWon: boolean;
+}) {
+  if (active) {
+    return "rounded-md bg-primary px-1.5 py-1 font-mono text-[10px] font-black text-primary-foreground max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]";
+  }
+
+  if (rowWon) {
+    return "rounded-md bg-accent px-1.5 py-1 font-mono text-[10px] font-black text-primary max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]";
+  }
+
+  return "rounded-md bg-muted px-1.5 py-1 font-mono text-[10px] font-bold text-muted-foreground max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]";
 }
