@@ -4,16 +4,9 @@ import { Check, Copy, QrCode } from "lucide-react";
 import Image from "next/image";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
-import { Eyebrow } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 
-export function RoomShare({
-  roomName,
-  shareUrl,
-}: {
-  roomName: string;
-  shareUrl: string;
-}) {
+export function RoomShare({ shareUrl }: { shareUrl: string }) {
   const [shareCopied, setShareCopied] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState("");
@@ -96,18 +89,13 @@ export function RoomShare({
 
       {qrOpen ? (
         <div
+          aria-label="참가 QR"
           aria-modal="true"
           className="fixed inset-0 z-50 grid place-items-center bg-foreground/45 p-4"
           role="dialog"
         >
-          <div className="grid w-full max-w-[360px] gap-4 rounded-lg border border-border bg-background p-4 shadow-[0_24px_70px_rgba(17,27,23,0.24)]">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <Eyebrow>참가 QR</Eyebrow>
-                <h2 className="m-0 truncate text-lg font-extrabold">
-                  {roomName}
-                </h2>
-              </div>
+          <div className="grid w-full max-w-[360px] gap-3 rounded-lg border border-border bg-background p-4 shadow-[0_24px_70px_rgba(17,27,23,0.24)]">
+            <div className="flex justify-end">
               <Button
                 onClick={() => setQrOpen(false)}
                 size="sm"
@@ -128,14 +116,11 @@ export function RoomShare({
                   width={288}
                 />
               ) : (
-                <div className="grid h-72 w-72 max-w-full place-items-center font-bold text-muted-foreground">
-                  {qrError || "QR 생성 중"}
+                <div className="grid h-72 w-72 max-w-full place-items-center text-center text-sm font-bold text-muted-foreground">
+                  {qrError}
                 </div>
               )}
             </div>
-            <p className="m-0 break-all font-mono text-xs font-bold text-muted-foreground">
-              {shareUrl}
-            </p>
           </div>
         </div>
       ) : null}

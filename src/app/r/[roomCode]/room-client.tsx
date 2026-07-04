@@ -81,10 +81,7 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
             ) : null}
           </div>
           <RoomTitle>{snapshot.room.name}</RoomTitle>
-          <RoomShare
-            roomName={snapshot.room.name}
-            shareUrl={snapshot.room.shareUrl}
-          />
+          <RoomShare shareUrl={snapshot.room.shareUrl} />
         </div>
       </RoomHeader>
 
