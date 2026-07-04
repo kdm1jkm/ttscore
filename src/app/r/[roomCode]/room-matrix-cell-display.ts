@@ -13,6 +13,7 @@ export type MatrixCellDisplay = {
   state: MatrixCellState;
   draft?: MatchDraft;
   displaySets: Array<{ playerAScore: number; playerBScore: number }>;
+  activeSet?: { playerAScore: number; playerBScore: number };
   rowSets: number;
   columnSets: number;
 };
@@ -29,11 +30,12 @@ export function matrixCellDisplay({
   scoringRule: RoomSnapshot["room"]["scoringRule"];
 }): MatrixCellDisplay {
   const completed = isFinalMatch(match.status);
-  const draft = completed ? undefined : matchDrafts[match.id];
+  const draft = completed ? undefined : (matchDrafts[match.id] ?? match.draft);
   const displaySets = completedSetPrefix(
     draft?.sets ?? match.sets,
     scoringRule,
   );
+  const activeSet = draft?.sets[draft.activeSetIndex];
   const rowSets = countSetsForMember(match, rowMemberId, displaySets);
   const columnSets = countSetsForMember(
     match,
@@ -54,6 +56,7 @@ export function matrixCellDisplay({
     state,
     draft,
     displaySets,
+    activeSet,
     rowSets,
     columnSets,
   };

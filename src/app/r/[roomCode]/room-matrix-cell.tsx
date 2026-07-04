@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { RoomSnapshot } from "@/server/rooms";
 import type { MatchDraft } from "./room-matrix-aggregates";
 import { matrixCellDisplay } from "./room-matrix-cell-display";
@@ -14,14 +15,18 @@ export function RoundRobinCell({
   match,
   matchDrafts,
   matchIndex,
+  roomCode,
   scoringRule,
+  showInput,
 }: {
   rowMember: RoomSnapshot["members"][number];
   columnMember: RoomSnapshot["members"][number];
   match?: RoomSnapshot["matches"][number];
   matchDrafts: Record<string, MatchDraft>;
   matchIndex: number;
+  roomCode: string;
   scoringRule: RoomSnapshot["room"]["scoringRule"];
+  showInput: boolean;
 }) {
   if (rowMember.id === columnMember.id) {
     return <DiagonalMatrixCell />;
@@ -61,11 +66,19 @@ export function RoundRobinCell({
             : "-"}
         </strong>
         <MatrixSetDetails
-          activeSetIndex={display.draft?.activeSetIndex}
           match={match}
           rowMemberId={rowMember.id}
-          sets={display.displaySets}
+          set={display.activeSet}
         />
+        {showInput ? (
+          <Link
+            aria-label={`M${matchIndex} 경기 입력`}
+            className="absolute right-0 bottom-0 rounded-sm px-1 font-bold text-[10px] leading-4 text-muted-foreground transition hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 max-[620px]:text-[9px]"
+            href={`/r/${roomCode}/m/${matchIndex}`}
+          >
+            입력
+          </Link>
+        ) : null}
       </div>
     </td>
   );
@@ -80,47 +93,31 @@ function DiagonalMatrixCell() {
 }
 
 function MatrixSetDetails({
-  activeSetIndex,
   match,
   rowMemberId,
-  sets,
+  set,
 }: {
-  activeSetIndex?: number;
   match: RoomSnapshot["matches"][number];
   rowMemberId: string;
-  sets: Array<{ playerAScore: number; playerBScore: number }>;
+  set?: { playerAScore: number; playerBScore: number };
 }) {
-  if (sets.length === 0) {
+  if (!set) {
     return null;
   }
 
-  return (
-    <div className="absolute bottom-0 left-0 flex max-w-full flex-wrap gap-x-1 overflow-hidden font-mono text-[10px] font-extrabold leading-none max-[620px]:text-[8px]">
-      {sets.map((set, index) => {
-        const rowScore =
-          match.player_a_member_id === rowMemberId
-            ? set.playerAScore
-            : set.playerBScore;
-        const columnScore =
-          match.player_a_member_id === rowMemberId
-            ? set.playerBScore
-            : set.playerAScore;
-        const tone =
-          index === activeSetIndex
-            ? "text-score"
-            : rowScore > columnScore
-              ? "text-primary"
-              : rowScore < columnScore
-                ? "text-ui-danger"
-                : "text-muted-foreground/55";
+  const rowScore =
+    match.player_a_member_id === rowMemberId
+      ? set.playerAScore
+      : set.playerBScore;
+  const columnScore =
+    match.player_a_member_id === rowMemberId
+      ? set.playerBScore
+      : set.playerAScore;
 
-        return (
-          <span className={tone} key={`${match.id}-${index}`}>
-            {rowScore}-{columnScore}
-          </span>
-        );
-      })}
-    </div>
+  return (
+    <span className="absolute bottom-0 left-0 font-mono text-[10px] font-extrabold leading-4 text-score max-[620px]:text-[8px]">
+      {rowScore}-{columnScore}
+    </span>
   );
 }
 

@@ -93,7 +93,9 @@ export function RoundRobinMatrix({
                       matchDrafts={matchDrafts}
                       matchIndex={match ? matchOrderIndex(snapshot, match) : 0}
                       rowMember={rowMember}
+                      roomCode={snapshot.room.code}
                       scoringRule={snapshot.room.scoringRule}
+                      showInput={!snapshot.room.isCompleted}
                     />
                   );
                 })}
