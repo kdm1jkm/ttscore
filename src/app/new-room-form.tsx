@@ -2,12 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { createRoomAction, type RoomFormState } from "@/app/actions/rooms";
-import {
-  PageTitle,
-  Panel,
-  PanelBody,
-  SurfaceHeading,
-} from "@/components/ttscore/app-chrome";
+import { Eyebrow, Panel, PanelBody } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,7 +25,7 @@ export function NewRoomForm() {
   }, []);
 
   return (
-    <Panel className="mt-6">
+    <Panel>
       <PanelBody>
         <form
           action={(formData) => {
@@ -39,10 +34,13 @@ export function NewRoomForm() {
           }}
           className="grid gap-5"
         >
-          <SurfaceHeading>
-            <PageTitle>탁구 경기방 만들기</PageTitle>
-          </SurfaceHeading>
-          <div className="grid grid-cols-2 gap-4 max-[620px]:grid-cols-1">
+          <div className="grid gap-1 border-b border-border/70 pb-4">
+            <Eyebrow>새 경기방</Eyebrow>
+            <h2 className="m-0 text-[clamp(24px,3.2vw,38px)] font-black leading-none text-night">
+              탁구 경기방 만들기
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 gap-3.5 max-[620px]:grid-cols-1">
             <Label>
               내 이름
               <Input
@@ -74,7 +72,7 @@ export function NewRoomForm() {
               {state.message}
             </p>
           ) : null}
-          <Button type="submit" disabled={pending}>
+          <Button className="h-11 w-full" type="submit" disabled={pending}>
             {pending ? "방 생성 중" : "방 만들기"}
           </Button>
         </form>

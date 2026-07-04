@@ -61,7 +61,7 @@ const joinInitialState: RoomFormState = { message: "" };
 const runButtonBase =
   "group grid min-h-24 w-full gap-2 rounded-lg border p-3 text-left transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-45";
 const runButtonPrimary =
-  "border-table bg-table text-primary-foreground shadow-[0_8px_0_rgba(17,23,21,0.18)] hover:bg-table-dark";
+  "border-table bg-table text-primary-foreground shadow-[0_5px_0_rgba(17,27,23,0.2)] hover:bg-table-dark";
 const runButtonIdle =
   "border-border bg-card text-foreground hover:border-table/60 hover:bg-table/5";
 const runButtonDanger =
@@ -71,7 +71,7 @@ const optionBase =
 const optionIdle =
   "border-border bg-card text-foreground hover:border-table/60 hover:bg-table/5";
 const optionActive =
-  "border-table bg-table text-primary-foreground shadow-[0_8px_0_rgba(17,23,21,0.18)]";
+  "border-table bg-table text-primary-foreground shadow-[0_5px_0_rgba(17,27,23,0.2)]";
 
 const matchFormatOptions = [
   { value: "FT1", label: "FT1", detail: "한 세트" },
@@ -233,16 +233,16 @@ export function RoomClient({ initialSnapshot }: Props) {
   };
 
   return (
-    <Shell className="grid gap-4 py-6 pb-14">
+    <Shell className="grid gap-4 py-5 pb-14 max-[620px]:gap-3 max-[620px]:py-3">
       <RoomHeader>
         <div>
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <Link
               aria-label="메인 화면으로 이동"
-              className="inline-flex items-center gap-2 rounded-full border border-table/20 bg-background/70 px-3 py-1.5 font-mono text-xs font-black text-table shadow-[0_8px_18px_rgba(17,23,21,0.08)] transition hover:border-table/45 hover:bg-table/5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="inline-flex items-center gap-2 rounded-lg border border-table/20 bg-background/70 px-3 py-1.5 font-mono text-xs font-black text-table shadow-[0_6px_14px_rgba(17,27,23,0.08)] transition hover:border-table/45 hover:bg-table/5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               href="/"
             >
-              <span className="grid h-5 w-5 place-items-center rounded-full bg-table text-primary-foreground">
+              <span className="grid h-5 w-5 place-items-center rounded-md bg-table text-primary-foreground">
                 <House className="h-3.5 w-3.5" />
               </span>
               TTScore
@@ -250,8 +250,8 @@ export function RoomClient({ initialSnapshot }: Props) {
             <Eyebrow>경기방</Eyebrow>
           </div>
           <RoomTitle>{snapshot.room.name}</RoomTitle>
-          <div className="mt-2 flex max-w-full flex-wrap items-center gap-2">
-            <p className="m-0 min-w-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[13px] text-muted-foreground">
+          <div className="mt-3 flex max-w-full flex-wrap items-center gap-2 rounded-lg border border-border/70 bg-background/60 p-2">
+            <p className="m-0 min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[13px] font-bold text-muted-foreground">
               참가: {snapshot.room.shareUrl}
             </p>
             <Button
@@ -284,7 +284,7 @@ export function RoomClient({ initialSnapshot }: Props) {
           className="fixed inset-0 z-50 grid place-items-center bg-night/55 p-4"
           role="dialog"
         >
-          <div className="grid w-full max-w-[360px] gap-4 rounded-lg border border-border bg-background p-4 shadow-[0_24px_80px_rgba(17,23,21,0.28)]">
+          <div className="grid w-full max-w-[360px] gap-4 rounded-lg border border-border bg-background p-4 shadow-[0_24px_70px_rgba(17,27,23,0.24)]">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <Eyebrow>참가 QR</Eyebrow>
@@ -329,7 +329,7 @@ export function RoomClient({ initialSnapshot }: Props) {
       ) : null}
 
       {!snapshot.viewer.memberId && !snapshot.room.isCompleted ? (
-        <Panel>
+        <Panel className="border-l-4 border-l-rubber">
           <PanelBody>
             <form
               action={async (formData) => {
@@ -337,7 +337,7 @@ export function RoomClient({ initialSnapshot }: Props) {
                 const result = await joinRoomAction(joinState, formData);
                 joinAction(result);
               }}
-              className="grid items-end gap-4 grid-cols-[repeat(3,minmax(0,1fr))_auto] max-[860px]:grid-cols-1"
+              className="grid items-end gap-3.5 grid-cols-[repeat(3,minmax(0,1fr))_auto] max-[860px]:grid-cols-1"
             >
               <input type="hidden" name="roomCode" value={roomCode} />
               <Label>
@@ -471,7 +471,10 @@ export function RoomClient({ initialSnapshot }: Props) {
       ) : null}
 
       <section className="grid items-start gap-3.5">
-        <Panel className="overflow-hidden" id="status">
+        <Panel
+          className="overflow-hidden border-l-4 border-l-table"
+          id="status"
+        >
           <PanelBody>
             <SectionHeading title="현황" meta="행 기준 세트" />
             <RoundRobinOrder
@@ -549,15 +552,15 @@ function RoundRobinMatrix({
   return (
     <>
       <div className="-mx-4 overflow-x-auto px-4 max-[620px]:-mx-3.5 max-[620px]:px-3.5">
-        <table className="w-full min-w-[1060px] border-separate border-spacing-1 rounded-lg bg-border/70 text-sm max-[620px]:min-w-max max-[620px]:border-spacing-0.5 max-[620px]:text-[11px]">
+        <table className="w-full min-w-[1080px] border-separate border-spacing-1 rounded-lg bg-line/80 text-sm shadow-inner max-[620px]:min-w-max max-[620px]:border-spacing-0.5 max-[620px]:text-[11px]">
           <thead>
             <tr>
-              <th className="sticky left-0 z-20 w-40 min-w-40 rounded-tl-lg bg-night p-2 text-left text-xs font-black text-primary-foreground shadow-[8px_0_12px_rgba(17,23,21,0.12)] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1.5 max-[620px]:text-[10px]">
+              <th className="sticky left-0 z-20 w-40 min-w-40 rounded-tl-lg bg-night p-2 text-left text-xs font-black text-primary-foreground shadow-[8px_0_12px_rgba(17,27,23,0.14)] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1.5 max-[620px]:text-[10px]">
                 선수
               </th>
               {members.map((member) => (
                 <th
-                  className="w-40 min-w-40 bg-night p-2 text-center text-xs font-black text-primary-foreground max-[620px]:w-20 max-[620px]:min-w-20 max-[620px]:p-1.5 max-[620px]:text-[10px]"
+                  className="w-40 min-w-40 bg-night p-2 text-center text-xs font-black text-primary-foreground max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1.5 max-[620px]:text-[10px]"
                   key={member.id}
                 >
                   <span className="inline-flex max-w-36 items-baseline justify-center gap-1 whitespace-nowrap max-[620px]:max-w-16">
@@ -573,7 +576,7 @@ function RoundRobinMatrix({
           <tbody>
             {members.map((rowMember) => (
               <tr key={rowMember.id}>
-                <th className="sticky left-0 z-10 w-40 min-w-40 bg-night p-2 text-left font-black text-primary-foreground shadow-[8px_0_12px_rgba(17,23,21,0.12)] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1.5">
+                <th className="sticky left-0 z-10 w-40 min-w-40 bg-night p-2 text-left font-black text-primary-foreground shadow-[8px_0_12px_rgba(17,27,23,0.14)] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1.5">
                   <span className="inline-flex max-w-36 items-baseline gap-1 whitespace-nowrap max-[620px]:max-w-20">
                     <span className="font-mono text-xs text-score">
                       #{memberIndexById.get(rowMember.id)}
@@ -655,17 +658,17 @@ function RoundRobinAggregateSummary({
   });
 
   return (
-    <div className="mt-3 overflow-hidden rounded-lg border border-border bg-background">
-      <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-2 py-2 min-[621px]:px-3">
-        <strong className="text-xs font-black text-muted-foreground">
+    <div className="mt-3 overflow-hidden rounded-lg border border-border bg-background/80">
+      <div className="flex items-center justify-between gap-2 border-b border-border bg-night px-2 py-2 text-primary-foreground min-[621px]:px-3">
+        <strong className="text-xs font-black text-primary-foreground/80">
           집계
         </strong>
         <button
           aria-pressed={isRankSorted}
           className={`rounded-lg border px-2.5 py-1 text-xs font-black transition ${
             isRankSorted
-              ? "border-table bg-table text-primary-foreground"
-              : "border-border bg-background text-muted-foreground hover:bg-table/5 hover:text-table"
+              ? "border-score bg-score text-night"
+              : "border-primary-foreground/20 bg-primary-foreground/8 text-primary-foreground/70 hover:bg-primary-foreground/12"
           }`}
           onClick={() => setIsRankSorted((current) => !current)}
           type="button"
@@ -674,7 +677,7 @@ function RoundRobinAggregateSummary({
         </button>
       </div>
       <table className="w-full text-xs min-[621px]:text-sm">
-        <thead className="bg-night text-primary-foreground">
+        <thead className="bg-card text-night">
           <tr>
             <th className="p-2 text-left font-black min-[621px]:p-3">선수</th>
             <th className="p-2 text-center font-black min-[621px]:p-3">순위</th>
@@ -709,7 +712,7 @@ function RoundRobinAggregateSummary({
 
             return (
               <tr
-                className={`border-t border-border ${
+                className={`border-t border-border/80 ${
                   isViewer ? "bg-score/10" : ""
                 }`}
                 key={member.id}
@@ -768,7 +771,7 @@ function RoundRobinCell({
 }) {
   if (rowMember.id === columnMember.id) {
     return (
-      <td className="h-24 w-36 min-w-36 bg-night/80 p-2 text-center font-mono text-lg font-black text-primary-foreground/45 max-[620px]:h-[68px] max-[620px]:w-20 max-[620px]:min-w-20 max-[620px]:p-1 max-[620px]:text-xs">
+      <td className="h-[104px] w-36 min-w-36 bg-night/85 p-2 text-center font-mono text-lg font-black text-primary-foreground/40 max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1 max-[620px]:text-xs">
         X
       </td>
     );
@@ -776,7 +779,7 @@ function RoundRobinCell({
 
   if (!match) {
     return (
-      <td className="h-24 w-36 min-w-36 bg-card p-2 text-center font-mono text-lg font-black text-muted-foreground max-[620px]:h-[68px] max-[620px]:w-20 max-[620px]:min-w-20 max-[620px]:p-1 max-[620px]:text-xs">
+      <td className="h-[104px] w-36 min-w-36 bg-card p-2 text-center font-mono text-lg font-black text-muted-foreground max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1 max-[620px]:text-xs">
         -
       </td>
     );
@@ -814,14 +817,14 @@ function RoundRobinCell({
 
   return (
     <td
-      className={`h-24 w-36 min-w-36 p-2 align-top max-[620px]:h-[68px] max-[620px]:w-20 max-[620px]:min-w-20 max-[620px]:p-1 ${matchToneClass(
+      className={`h-[104px] w-36 min-w-36 p-2 align-top max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1 ${matchToneClass(
         completed,
         includesViewer,
       )}`}
     >
       <div className="grid h-full content-between gap-2 max-[620px]:gap-1">
         <div className="flex items-start justify-between gap-2 max-[620px]:gap-1">
-          <strong className="font-mono text-[28px] leading-none text-table max-[620px]:text-lg">
+          <strong className="font-mono text-[30px] leading-none text-table max-[620px]:text-xl">
             {displaySets.length > 0 || draft ? rowSets : "-"}
           </strong>
           <span className="rounded-md bg-background/50 px-1.5 py-1 text-[10px] font-extrabold text-muted-foreground max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]">
@@ -879,7 +882,7 @@ function RoundRobinCell({
             {canEnterMatch ? (
               <Button
                 asChild
-                className="h-6 shrink-0 px-1.5 text-[10px] font-black max-[620px]:h-5 max-[620px]:px-1 max-[620px]:text-[8px]"
+                className="h-6 shrink-0 px-1.5 text-[10px] font-black max-[620px]:h-5 max-[620px]:px-1.5 max-[620px]:text-[8px]"
                 size="sm"
                 variant="outline"
               >
@@ -1112,7 +1115,7 @@ function ResultEntrySection({
           const matchIndex = matchOrderIndex(snapshot, match);
 
           return (
-            <Panel className="border-t-4 border-rubber" key={match.id}>
+            <Panel className="border-l-4 border-l-rubber" key={match.id}>
               <PanelBody className="grid gap-3">
                 <div className="flex flex-wrap gap-2">
                   <StatusBadge>
@@ -1336,7 +1339,7 @@ function AdminPanel({
   };
 
   return (
-    <Panel id="settings">
+    <Panel className="border-l-4 border-l-score" id="settings">
       <PanelBody className="grid gap-3">
         <SectionHeading
           title="관리"
@@ -1448,7 +1451,7 @@ function AdminPanel({
         </div>
         <AdminRunControls snapshot={snapshot} roomCode={roomCode} />
         <div className="m-0 grid list-none gap-3 p-0" id="participants">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
             <Eyebrow>참가자 관리</Eyebrow>
             <button
               aria-pressed={draft.autoApprove}
