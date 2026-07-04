@@ -12,6 +12,16 @@ import { Button } from "@/components/ui/button";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
 import {
+  createSetDraft,
+  initialActiveSetIndex,
+  initialMatchSets,
+  type MatchDraft,
+  type SetDraft,
+  type SetScore,
+  setDraftsToScores,
+  setsToText,
+} from "./match-input-draft";
+import {
   validateLocalSets,
   validateSetCompletion,
 } from "./match-input-validation";
@@ -22,17 +32,6 @@ import {
 } from "./match-score-controls";
 
 type Match = RoomSnapshot["matches"][number];
-type SetScore = { playerAScore: number; playerBScore: number };
-type SetDraft = SetScore & { key: string };
-type MatchDraft = {
-  roomCode: string;
-  matchId: string;
-  activeSetIndex: number;
-  sets: SetScore[];
-  updatedAt?: number;
-};
-
-let setDraftCounter = 0;
 
 export function MatchInputClient({
   snapshot,
@@ -45,20 +44,13 @@ export function MatchInputClient({
 }) {
   const router = useRouter();
   const isFinal = match.status === "completed" || match.status === "corrected";
-  const initialDraftSets =
-    !isFinal && match.draft?.sets.length
-      ? match.draft.sets
-      : match.sets.length > 0
-        ? match.sets
-        : [{ playerAScore: 0, playerBScore: 0 }];
+  const initialDraftSets = initialMatchSets(match, isFinal);
   const [sets, setSets] = useState<SetDraft[]>(
     initialDraftSets.map(createSetDraft),
   );
   const skipNextDraftSaveRef = useRef(false);
-  const [activeSetIndex, setActiveSetIndex] = useState(
-    !isFinal && match.draft
-      ? Math.min(match.draft.activeSetIndex, initialDraftSets.length - 1)
-      : 0,
+  const [activeSetIndex, setActiveSetIndex] = useState(() =>
+    initialActiveSetIndex(match, initialDraftSets),
   );
   const [swapped, setSwapped] = useState(false);
   const {
@@ -220,10 +212,7 @@ export function MatchInputClient({
       roomCode,
       matchId: match.id,
       activeSetIndex,
-      sets: sets.map((set) => ({
-        playerAScore: set.playerAScore,
-        playerBScore: set.playerBScore,
-      })),
+      sets: setDraftsToScores(sets),
     };
     const timeout = window.setTimeout(() => {
       saveMatchDraftAction(payload).catch(() => {});
@@ -389,15 +378,4 @@ export function MatchInputClient({
       </form>
     </main>
   );
-}
-
-function createSetDraft(set: SetScore): SetDraft {
-  setDraftCounter += 1;
-  return { ...set, key: `set-${setDraftCounter}` };
-}
-
-function setsToText(sets: SetScore[]) {
-  return sets
-    .map((set) => `${set.playerAScore}-${set.playerBScore}`)
-    .join("\n");
 }
