@@ -18,6 +18,10 @@ import {
   sanitizeDraftSets,
   winnerFromSets,
 } from "./room-scoring.ts";
+import {
+  standingInputFromMatch,
+  standingInputsFromMatches,
+} from "./room-standings.ts";
 import type {
   MatchDraftSnapshot,
   MatchRow,
@@ -51,32 +55,6 @@ export type {
   RoomSnapshot,
   SubmissionRow,
 } from "./room-types.ts";
-
-function standingInputFromMatch(
-  match: Pick<
-    MatchRow,
-    "player_a_member_id" | "player_b_member_id" | "winner_member_id"
-  >,
-  sets: SetScore[],
-) {
-  return {
-    playerAId: match.player_a_member_id,
-    playerBId: match.player_b_member_id,
-    winnerId: match.winner_member_id,
-    sets,
-  };
-}
-
-function standingInputsFromMatches<
-  TMatch extends Pick<
-    MatchRow,
-    "player_a_member_id" | "player_b_member_id" | "winner_member_id" | "status"
-  > & { sets: SetScore[] },
->(matches: TMatch[]) {
-  return matches
-    .filter((match) => isFinalMatchStatus(match.status))
-    .map((match) => standingInputFromMatch(match, match.sets));
-}
 
 export function getRoomByCode(roomCode: string) {
   return getOne<RoomRow>("SELECT * FROM rooms WHERE code = ?", roomCode);
