@@ -22,9 +22,11 @@ let setDraftCounter = 0;
 export function MatchInputClient({
   snapshot,
   match,
+  matchIndex,
 }: {
   snapshot: RoomSnapshot;
   match: Match;
+  matchIndex: number;
 }) {
   const [sets, setSets] = useState<SetDraft[]>(
     (match.sets.length > 0
@@ -179,6 +181,7 @@ export function MatchInputClient({
       >
         <input type="hidden" name="roomCode" value={roomCode} />
         <input type="hidden" name="matchId" value={match.id} />
+        <input type="hidden" name="matchIndex" value={matchIndex} />
         <input type="hidden" name="sets" value={setsToText(sets)} />
 
         <header className="grid min-h-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 shadow-[0_8px_22px_rgba(17,23,21,0.08)] [@media(max-height:520px)]:py-1.5">

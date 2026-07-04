@@ -988,6 +988,7 @@ function ResultEntrySection({
       <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
         {matches.map((match) => {
           const entryTitle = resultEntryTitle(snapshot, match);
+          const matchIndex = matchOrderIndex(snapshot, match);
 
           return (
             <Panel className="border-t-4 border-rubber" key={match.id}>
@@ -1020,7 +1021,7 @@ function ResultEntrySection({
                 {canSubmit(snapshot, match) ||
                 (snapshot.viewer.isOwner && isFinalMatch(match.status)) ? (
                   <Button asChild variant="outline" size="sm">
-                    <Link href={`/r/${roomCode}/m/${match.id}`}>
+                    <Link href={`/r/${roomCode}/m/${matchIndex}`}>
                       경기 들어가기
                     </Link>
                   </Button>
@@ -1062,6 +1063,17 @@ function ResultEntrySection({
       </div>
     </section>
   );
+}
+
+function matchOrderIndex(
+  snapshot: RoomSnapshot,
+  match: RoomSnapshot["matches"][number],
+) {
+  const index = snapshot.matches.findIndex(
+    (candidate) => candidate.id === match.id,
+  );
+
+  return index >= 0 ? index + 1 : 1;
 }
 
 function resultEntryTitle(

@@ -164,6 +164,14 @@ async function refreshRoom(roomCode: string) {
   revalidatePath(`/r/${roomCode}`);
 }
 
+function revalidateMatchInputPath(roomCode: string, formData: FormData) {
+  const matchIndex = String(formData.get("matchIndex") ?? "");
+
+  if (/^[1-9]\d*$/.test(matchIndex)) {
+    revalidatePath(`/r/${roomCode}/m/${matchIndex}`);
+  }
+}
+
 export async function createRoomAction(
   _state: RoomFormState,
   formData: FormData,
@@ -384,7 +392,7 @@ export async function submitResultAction(formData: FormData) {
     ),
   });
   await refreshRoom(roomCode);
-  revalidatePath(`/r/${roomCode}/m/${String(formData.get("matchId") ?? "")}`);
+  revalidateMatchInputPath(roomCode, formData);
 }
 
 export async function confirmResultAction(formData: FormData) {
@@ -414,7 +422,7 @@ export async function correctResultAction(formData: FormData) {
     ),
   });
   await refreshRoom(roomCode);
-  revalidatePath(`/r/${roomCode}/m/${String(formData.get("matchId") ?? "")}`);
+  revalidateMatchInputPath(roomCode, formData);
 }
 
 export async function completeRoomAction(formData: FormData) {
