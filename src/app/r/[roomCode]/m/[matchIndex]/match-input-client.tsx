@@ -305,23 +305,23 @@ export function MatchInputClient({
           <div className="hidden grid-cols-4 gap-2 max-[620px]:grid">
             <ScoreStepButton
               label={leftName}
-              sign="+"
-              onClick={() => stepDisplaySide("left", 1)}
-            />
-            <ScoreStepButton
-              label={leftName}
               sign="-"
               onClick={() => stepDisplaySide("left", -1)}
             />
             <ScoreStepButton
-              label={rightName}
+              label={leftName}
               sign="+"
-              onClick={() => stepDisplaySide("right", 1)}
+              onClick={() => stepDisplaySide("left", 1)}
             />
             <ScoreStepButton
               label={rightName}
               sign="-"
               onClick={() => stepDisplaySide("right", -1)}
+            />
+            <ScoreStepButton
+              label={rightName}
+              sign="+"
+              onClick={() => stepDisplaySide("right", 1)}
             />
           </div>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 shadow-sm [@media(max-height:520px)]:py-1.5">
@@ -458,14 +458,12 @@ function ScoreStepButton({
 }) {
   return (
     <button
+      aria-label={`${label} ${sign}`}
       className="grid h-12 min-w-0 place-items-center rounded-lg border border-border bg-card px-1 text-foreground shadow-sm transition hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20"
       onClick={onClick}
       type="button"
     >
-      <span className="max-w-full truncate text-[10px] font-black leading-none text-muted-foreground">
-        {label}
-      </span>
-      <span className="font-mono text-2xl font-black leading-none">{sign}</span>
+      <span className="font-mono text-3xl font-black leading-none">{sign}</span>
     </button>
   );
 }
