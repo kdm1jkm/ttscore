@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import {
@@ -45,6 +45,7 @@ export function MatchInputClient({
   match: Match;
   matchIndex: number;
 }) {
+  const router = useRouter();
   const isFinal = match.status === "completed" || match.status === "corrected";
   const initialDraftSets =
     !isFinal && match.draft?.sets.length
@@ -166,6 +167,16 @@ export function MatchInputClient({
     } catch {
       setFullscreenAvailable(false);
     }
+  }
+
+  async function goBackToRoom() {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      }
+    } catch {}
+
+    router.push(`/r/${roomCode}`);
   }
 
   const leftName = swapped ? match.player_b_name : match.player_a_name;
@@ -352,8 +363,13 @@ export function MatchInputClient({
             >
               {isFullscreen ? "전체해제" : "전체화면"}
             </Button>
-            <Button asChild size="sm" variant="outline">
-              <Link href={`/r/${roomCode}`}>돌아가기</Link>
+            <Button
+              onClick={goBackToRoom}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              돌아가기
             </Button>
           </div>
         </header>
@@ -463,11 +479,12 @@ export function MatchInputClient({
               좌우 교체
             </Button>
             <Button
-              asChild
               className="h-10 [@media(max-height:520px)]:h-9"
+              onClick={goBackToRoom}
+              type="button"
               variant="outline"
             >
-              <Link href={`/r/${roomCode}`}>돌아가기</Link>
+              돌아가기
             </Button>
           </div>
         </footer>
