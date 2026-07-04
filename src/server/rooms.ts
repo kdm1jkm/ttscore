@@ -45,6 +45,7 @@ export type MemberRow = {
   display_name: string;
   group_label: string | null;
   group_seed: number | null;
+  sort_order: number;
   created_at: string;
 };
 
@@ -325,7 +326,7 @@ export async function addMember(room: RoomRow, displayName: string) {
   const existingByName = getOne<MemberRow>(
     `SELECT * FROM room_members
      WHERE room_id = ? AND display_name = ?
-     ORDER BY created_at ASC`,
+     ORDER BY sort_order ASC, created_at ASC`,
     roomIdParam(room),
     trimmedName,
   );
@@ -334,13 +335,25 @@ export async function addMember(room: RoomRow, displayName: string) {
     throw new Error("이미 같은 이름의 참가자가 있습니다.");
   }
 
+  const nextSortOrder =
+    getOne<{ nextSortOrder: number }>(
+      "SELECT COALESCE(MAX(sort_order), 0) + 1 AS nextSortOrder FROM room_members WHERE room_id = ?",
+      roomIdParam(room),
+    )?.nextSortOrder ?? 1;
+
   getDb()
     .prepare(
       `INSERT INTO room_members (
-        id, room_id, display_name, created_at
-      ) VALUES (?, ?, ?, ?)`,
+        id, room_id, display_name, sort_order, created_at
+      ) VALUES (?, ?, ?, ?, ?)`,
     )
-    .run(createOpaqueId(), roomIdParam(room), trimmedName, nowIso());
+    .run(
+      createOpaqueId(),
+      roomIdParam(room),
+      trimmedName,
+      nextSortOrder,
+      nowIso(),
+    );
   logRoomEvent(room, "member.added", { displayName: trimmedName });
 }
 
@@ -431,6 +444,59 @@ export async function deleteMember(room: RoomRow, memberId: string) {
   logRoomEvent(room, "member.deleted", { memberId });
 }
 
+export async function moveMember(
+  room: RoomRow,
+  memberId: string,
+  direction: "up" | "down",
+) {
+  assertRoomIsOpen(room);
+  assertParticipantSetupOpen(room);
+
+  const members = getAll<MemberRow>(
+    `SELECT * FROM room_members
+     WHERE room_id = ?
+     ORDER BY sort_order ASC, created_at ASC, id ASC`,
+    roomIdParam(room),
+  );
+  const currentIndex = members.findIndex((member) => member.id === memberId);
+
+  if (currentIndex < 0) {
+    throw new Error("참가자를 찾을 수 없습니다.");
+  }
+
+  const targetIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
+  const current = members[currentIndex];
+  const target = members[targetIndex];
+
+  if (!current || !target) {
+    return;
+  }
+
+  getDb().exec("BEGIN");
+  try {
+    getDb()
+      .prepare(
+        "UPDATE room_members SET sort_order = ? WHERE room_id = ? AND id = ?",
+      )
+      .run(target.sort_order, roomIdParam(room), current.id);
+    getDb()
+      .prepare(
+        "UPDATE room_members SET sort_order = ? WHERE room_id = ? AND id = ?",
+      )
+      .run(current.sort_order, roomIdParam(room), target.id);
+    logRoomEvent(room, "member.moved", {
+      memberId,
+      direction,
+      fromIndex: currentIndex,
+      toIndex: targetIndex,
+    });
+    getDb().exec("COMMIT");
+  } catch (error) {
+    getDb().exec("ROLLBACK");
+    throw error;
+  }
+}
+
 export async function generateSchedule(room: RoomRow) {
   assertRoomIsOpen(room);
 
@@ -446,7 +512,7 @@ export async function generateSchedule(room: RoomRow) {
   const members = getAll<MemberRow>(
     `SELECT * FROM room_members
      WHERE room_id = ?
-     ORDER BY created_at ASC`,
+     ORDER BY sort_order ASC, created_at ASC, id ASC`,
     roomIdParam(room),
   );
 
@@ -641,7 +707,7 @@ export async function createKnockoutBracket(room: RoomRow) {
   const members = getAll<MemberRow>(
     `SELECT * FROM room_members
      WHERE room_id = ? AND group_label IS NOT NULL
-     ORDER BY group_label ASC, group_seed ASC, created_at ASC`,
+     ORDER BY group_label ASC, group_seed ASC, sort_order ASC, created_at ASC`,
     roomIdParam(room),
   );
   const matches = getMatches(room).filter((match) => match.stage === "group");
@@ -1294,7 +1360,7 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
 
   const scoringRule = parseScoringRule(room);
   const members = getAll<MemberRow>(
-    "SELECT * FROM room_members WHERE room_id = ? ORDER BY created_at ASC",
+    "SELECT * FROM room_members WHERE room_id = ? ORDER BY sort_order ASC, created_at ASC, id ASC",
     roomIdParam(room),
   );
   const matches = getMatches(room).map((match) => {

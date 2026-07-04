@@ -16,6 +16,7 @@ test("room access is shared and participant changes stop after schedule creation
     generateSchedule,
     getRoomByCode,
     loadRoomSnapshot,
+    moveMember,
     submitResult,
   } = await import("../src/server/rooms.ts");
 
@@ -41,8 +42,21 @@ test("room access is shared and participant changes stop after schedule creation
   const setupSnapshot = await loadRoomSnapshot(roomCode, "http://test.local");
   assert.ok(setupSnapshot);
   assert.equal(setupSnapshot.members.length, 2);
+  assert.deepEqual(
+    setupSnapshot.members.map((member) => member.displayName),
+    ["Alpha", "Beta"],
+  );
 
-  await deleteMember(setupRoom, setupSnapshot.members[1].id);
+  await moveMember(setupRoom, setupSnapshot.members[1].id, "up");
+
+  const movedSnapshot = await loadRoomSnapshot(roomCode, "http://test.local");
+  assert.ok(movedSnapshot);
+  assert.deepEqual(
+    movedSnapshot.members.map((member) => member.displayName),
+    ["Beta", "Alpha"],
+  );
+
+  await deleteMember(setupRoom, movedSnapshot.members[0].id);
   await addMember(setupRoom, "Beta");
   await generateSchedule(setupRoom);
 
@@ -56,6 +70,10 @@ test("room access is shared and participant changes stop after schedule creation
   );
   await assert.rejects(
     deleteMember(setupRoom, runningSnapshot.members[0].id),
+    /대진 생성 후에는 참가자 관리를 변경할 수 없습니다./,
+  );
+  await assert.rejects(
+    moveMember(setupRoom, runningSnapshot.members[0].id, "down"),
     /대진 생성 후에는 참가자 관리를 변경할 수 없습니다./,
   );
 

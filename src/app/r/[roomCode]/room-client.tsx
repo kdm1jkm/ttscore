@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  ArrowDown,
+  ArrowUp,
   CalendarPlus,
   Check,
   Copy,
@@ -30,6 +32,7 @@ import {
   createKnockoutBracketAction,
   deleteMemberAction,
   generateScheduleAction,
+  moveMemberAction,
   type RoomFormState,
   updateSettingsAction,
 } from "@/app/actions/rooms";
@@ -1279,7 +1282,7 @@ function RoomControlPanel({
             </span>
           </div>
           {canManageParticipants ? <AddMemberForm roomCode={roomCode} /> : null}
-          {snapshot.members.map((member) => (
+          {snapshot.members.map((member, index) => (
             <div
               className="grid items-center gap-2 border-t border-border pt-2.5 grid-cols-[minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
               key={member.id}
@@ -1289,14 +1292,44 @@ function RoomControlPanel({
               </div>
               <div className="flex flex-wrap justify-end gap-2 max-[620px]:justify-start">
                 {canDeleteMembers ? (
-                  <form action={deleteMemberAction}>
-                    <input type="hidden" name="roomCode" value={roomCode} />
-                    <input type="hidden" name="memberId" value={member.id} />
-                    <Button variant="destructive" size="sm" type="submit">
-                      <Trash2 />
-                      삭제
-                    </Button>
-                  </form>
+                  <>
+                    <form action={moveMemberAction}>
+                      <input type="hidden" name="roomCode" value={roomCode} />
+                      <input type="hidden" name="memberId" value={member.id} />
+                      <input type="hidden" name="direction" value="up" />
+                      <Button
+                        aria-label={`${member.displayName} 위로 이동`}
+                        disabled={index === 0}
+                        size="icon-sm"
+                        type="submit"
+                        variant="outline"
+                      >
+                        <ArrowUp />
+                      </Button>
+                    </form>
+                    <form action={moveMemberAction}>
+                      <input type="hidden" name="roomCode" value={roomCode} />
+                      <input type="hidden" name="memberId" value={member.id} />
+                      <input type="hidden" name="direction" value="down" />
+                      <Button
+                        aria-label={`${member.displayName} 아래로 이동`}
+                        disabled={index === snapshot.members.length - 1}
+                        size="icon-sm"
+                        type="submit"
+                        variant="outline"
+                      >
+                        <ArrowDown />
+                      </Button>
+                    </form>
+                    <form action={deleteMemberAction}>
+                      <input type="hidden" name="roomCode" value={roomCode} />
+                      <input type="hidden" name="memberId" value={member.id} />
+                      <Button variant="destructive" size="sm" type="submit">
+                        <Trash2 />
+                        삭제
+                      </Button>
+                    </form>
+                  </>
                 ) : null}
               </div>
             </div>

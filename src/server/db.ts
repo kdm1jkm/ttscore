@@ -58,6 +58,7 @@ function initializeSchema(database: DatabaseSync) {
       display_name TEXT NOT NULL,
       group_label TEXT,
       group_seed INTEGER,
+      sort_order INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     );
 
@@ -241,6 +242,12 @@ function runMigrations(database: DatabaseSync) {
         removeRoomMemberAccessSchema(database);
       },
     },
+    {
+      version: 6,
+      apply: () => {
+        addRoomMemberSortOrder(database);
+      },
+    },
   ];
 
   for (const migration of migrations) {
@@ -320,14 +327,15 @@ function removeAccountSchema(database: DatabaseSync) {
           display_name TEXT NOT NULL,
           group_label TEXT,
           group_seed INTEGER,
+          sort_order INTEGER NOT NULL DEFAULT 0,
           created_at TEXT NOT NULL
         );
 
         INSERT INTO room_members_accountless (
-          id, room_id, display_name, group_label, group_seed, created_at
+          id, room_id, display_name, group_label, group_seed, sort_order, created_at
         )
         SELECT
-          id, room_id, display_name, group_label, group_seed, created_at
+          id, room_id, display_name, group_label, group_seed, 0, created_at
         FROM room_members;
 
         DROP TABLE room_members;
@@ -423,14 +431,15 @@ function removeRoomMemberAccessSchema(database: DatabaseSync) {
       display_name TEXT NOT NULL,
       group_label TEXT,
       group_seed INTEGER,
+      sort_order INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     );
 
     INSERT INTO room_members_accessless (
-      id, room_id, display_name, group_label, group_seed, created_at
+      id, room_id, display_name, group_label, group_seed, sort_order, created_at
     )
     SELECT
-      id, room_id, display_name, group_label, group_seed, created_at
+      id, room_id, display_name, group_label, group_seed, 0, created_at
     FROM room_members;
 
     DROP TABLE room_members;
@@ -444,6 +453,33 @@ function removeRoomMemberAccessSchema(database: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS idx_match_drafts_updated_at ON match_drafts(updated_at);
     CREATE INDEX IF NOT EXISTS idx_room_events_room_id ON room_events(room_id);
     CREATE INDEX IF NOT EXISTS idx_bracket_seeds_room_id ON bracket_seeds(room_id);
+  `);
+}
+
+function addRoomMemberSortOrder(database: DatabaseSync) {
+  ensureColumn(
+    database,
+    "room_members",
+    "sort_order",
+    "INTEGER NOT NULL DEFAULT 0",
+  );
+  database.exec(`
+    WITH ordered_members AS (
+      SELECT
+        id,
+        ROW_NUMBER() OVER (
+          PARTITION BY room_id
+          ORDER BY created_at ASC, id ASC
+        ) AS next_sort_order
+      FROM room_members
+    )
+    UPDATE room_members
+    SET sort_order = (
+      SELECT next_sort_order
+      FROM ordered_members
+      WHERE ordered_members.id = room_members.id
+    )
+    WHERE sort_order = 0;
   `);
 }
 

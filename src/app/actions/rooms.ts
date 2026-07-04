@@ -14,6 +14,7 @@ import {
   deleteMember,
   generateSchedule,
   getRoomByCode,
+  moveMember,
   parseSetScores,
   saveMatchDraft,
   submitResult,
@@ -279,6 +280,20 @@ export async function deleteMemberAction(formData: FormData) {
   }
 
   await deleteMember(room, String(formData.get("memberId") ?? ""));
+  await refreshRoom(roomCode);
+}
+
+export async function moveMemberAction(formData: FormData) {
+  const roomCode = String(formData.get("roomCode") ?? "");
+  const room = getRoomByCode(roomCode);
+
+  if (!room) {
+    throw new Error("방을 찾을 수 없습니다.");
+  }
+
+  const direction = formData.get("direction") === "down" ? "down" : "up";
+
+  await moveMember(room, String(formData.get("memberId") ?? ""), direction);
   await refreshRoom(roomCode);
 }
 
