@@ -1,13 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { io } from "socket.io-client";
-import {
-  correctResultAction,
-  saveMatchDraftAction,
-  submitResultAction,
-} from "@/app/actions/rooms";
+import { useCallback, useMemo, useState } from "react";
+import { correctResultAction, submitResultAction } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
@@ -18,12 +13,10 @@ import {
   displayScore,
   initialActiveSetIndex,
   initialMatchSets,
-  type MatchDraft,
   type PlayerKey,
   playerForDisplaySide,
   type SetDraft,
   type SetScore,
-  setDraftsToScores,
   setSummary,
   setsToText,
 } from "./match-input-draft";
@@ -36,6 +29,7 @@ import {
   ScoreStepButtons,
   sanitizeScore,
 } from "./match-score-controls";
+import { useMatchDraftSync } from "./use-match-draft-sync";
 
 type Match = RoomSnapshot["matches"][number];
 
@@ -54,7 +48,6 @@ export function MatchInputClient({
   const [sets, setSets] = useState<SetDraft[]>(
     initialDraftSets.map(createSetDraft),
   );
-  const skipNextDraftSaveRef = useRef(false);
   const [activeSetIndex, setActiveSetIndex] = useState(() =>
     initialActiveSetIndex(match, initialDraftSets),
   );
@@ -161,49 +154,23 @@ export function MatchInputClient({
       ? ""
       : currentSetCompletion.message;
   const summary = setSummary(sets, activeSetIndex);
+  const handleRemoteDraft = useCallback(
+    (draftSets: SetScore[], index: number) => {
+      setSets(draftSets.map(createSetDraft));
+      setActiveSetIndex(Math.min(index, draftSets.length - 1));
+    },
+    [],
+  );
 
-  useEffect(() => {
-    const socket = io({ path: "/socket.io" });
-    socket.emit("room:join", roomCode);
-    socket.on("room:match-draft", (draft: MatchDraft) => {
-      if (draft.roomCode !== roomCode || draft.matchId !== match.id) {
-        return;
-      }
-
-      skipNextDraftSaveRef.current = true;
-      setSets(draft.sets.map(createSetDraft));
-      setActiveSetIndex(Math.min(draft.activeSetIndex, draft.sets.length - 1));
-    });
-
-    return () => {
-      socket.disconnect();
-    };
-  }, [match.id, roomCode]);
-
-  useEffect(() => {
-    if (isFinal || !canSubmit) {
-      return;
-    }
-
-    if (skipNextDraftSaveRef.current) {
-      skipNextDraftSaveRef.current = false;
-      return;
-    }
-
-    const payload = {
-      roomCode,
-      matchId: match.id,
-      activeSetIndex,
-      sets: setDraftsToScores(sets),
-    };
-    const timeout = window.setTimeout(() => {
-      saveMatchDraftAction(payload).catch(() => {});
-    }, 120);
-
-    return () => {
-      window.clearTimeout(timeout);
-    };
-  }, [activeSetIndex, canSubmit, isFinal, match.id, roomCode, sets]);
+  useMatchDraftSync({
+    activeSetIndex,
+    canSubmit,
+    isFinal,
+    matchId: match.id,
+    onRemoteDraft: handleRemoteDraft,
+    roomCode,
+    sets,
+  });
 
   return (
     <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground sm:p-3">
