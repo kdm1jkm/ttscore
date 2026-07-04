@@ -1,7 +1,7 @@
 "use client";
 
 import type { RoomSnapshot } from "@/server/rooms";
-import { matchOrderIndex } from "./room-matches";
+import { matchOrderIndex } from "./room-match-utils";
 import {
   findMatrixMatch,
   type MatchDraft,

@@ -6,6 +6,7 @@ import {
 } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
+import { isFinalMatch, matchOrderIndex } from "./room-match-utils";
 
 export function MatchListSection({
   snapshot,
@@ -122,21 +123,6 @@ export function MatchCard({
       </PanelBody>
     </Panel>
   );
-}
-
-export function matchOrderIndex(
-  snapshot: RoomSnapshot,
-  match: RoomSnapshot["matches"][number],
-) {
-  const index = snapshot.matches.findIndex(
-    (candidate) => candidate.id === match.id,
-  );
-
-  return index >= 0 ? index + 1 : 1;
-}
-
-export function isFinalMatch(status: string) {
-  return status === "completed" || status === "corrected";
 }
 
 function canSubmit(

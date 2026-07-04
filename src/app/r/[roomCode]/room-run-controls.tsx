@@ -8,7 +8,7 @@ import {
 } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
-import { isFinalMatch } from "./room-matches";
+import { isFinalMatch } from "./room-match-utils";
 
 export function RunControls({
   snapshot,

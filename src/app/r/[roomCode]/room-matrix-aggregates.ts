@@ -1,6 +1,6 @@
 import type { RoomSnapshot } from "@/server/rooms";
 import { isValidSetScore } from "@/server/tournament";
-import { isFinalMatch } from "./room-matches";
+import { isFinalMatch } from "./room-match-utils";
 
 export type MatchDraft = {
   roomCode: string;
