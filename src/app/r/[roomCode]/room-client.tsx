@@ -25,10 +25,11 @@ import {
 } from "@/components/ui/table";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
-import { RoomControlPanel, RunControls } from "./room-controls";
+import { RoomControlPanel } from "./room-controls";
 import { useRoomLiveState } from "./room-live-state";
 import { MatchCard, MatchListSection } from "./room-matches";
 import { type MatchDraft, RoundRobinMatrix } from "./room-matrix";
+import { RunControls } from "./room-run-controls";
 import { RoomShare } from "./room-share";
 
 type RoomViewMode = "default" | "status";
