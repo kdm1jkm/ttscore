@@ -211,14 +211,14 @@ export function SurfaceHeading({
 export function Scoreboard() {
   return (
     <div
-      className="grid min-h-52 items-stretch rounded-lg border border-border bg-card text-foreground shadow-[0_16px_36px_rgba(15,23,42,0.08)] grid-cols-[1fr_1px_1fr] max-[860px]:w-[min(100%,380px)] max-[620px]:min-h-36"
+      className="grid min-h-52 items-stretch rounded-lg border border-border bg-card text-foreground shadow-[0_16px_36px_rgba(15,23,42,0.08)] grid-cols-[1fr_1px_1fr] max-[860px]:w-[min(100%,380px)] max-[620px]:min-h-20 max-[620px]:w-full max-[620px]:shadow-[0_8px_18px_rgba(15,23,42,0.05)]"
       aria-hidden="true"
     >
-      <span className="grid place-items-center font-mono text-[clamp(60px,9vw,104px)] font-black leading-none text-primary max-[620px]:text-[56px]">
+      <span className="grid place-items-center font-mono text-[clamp(60px,9vw,104px)] font-black leading-none text-primary max-[620px]:text-[40px]">
         11
       </span>
       <i className="bg-border" />
-      <span className="grid place-items-center font-mono text-[clamp(60px,9vw,104px)] font-black leading-none text-foreground max-[620px]:text-[56px]">
+      <span className="grid place-items-center font-mono text-[clamp(60px,9vw,104px)] font-black leading-none text-foreground max-[620px]:text-[40px]">
         07
       </span>
     </div>
