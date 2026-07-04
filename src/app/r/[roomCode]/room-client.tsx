@@ -246,18 +246,34 @@ export function RoomClient({ initialSnapshot }: Props) {
     <Shell className="grid gap-4 py-5 pb-14 max-[620px]:gap-3 max-[620px]:py-3">
       <RoomHeader>
         <div>
-          <div className="mb-4 flex flex-wrap items-center gap-2">
-            <Link
-              aria-label="메인 화면으로 이동"
-              className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 font-mono text-xs font-black text-primary shadow-sm transition hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20"
-              href="/"
-            >
-              <span className="grid h-5 w-5 place-items-center rounded-md bg-primary text-primary-foreground">
-                <House className="h-3.5 w-3.5" />
-              </span>
-              TTScore
-            </Link>
-            <Eyebrow>경기방</Eyebrow>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                aria-label="메인 화면으로 이동"
+                className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 font-mono text-xs font-black text-primary shadow-sm transition hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20"
+                href="/"
+              >
+                <span className="grid h-5 w-5 place-items-center rounded-md bg-primary text-primary-foreground">
+                  <House className="h-3.5 w-3.5" />
+                </span>
+                TTScore
+              </Link>
+              <Eyebrow>경기방</Eyebrow>
+            </div>
+            {viewerMember ? (
+              <form action={logoutRoomAction}>
+                <input type="hidden" name="roomCode" value={roomCode} />
+                <Button
+                  aria-label="현재 방에서 로그아웃"
+                  size="sm"
+                  type="submit"
+                  variant="outline"
+                >
+                  <LogOut />
+                  로그아웃
+                </Button>
+              </form>
+            ) : null}
           </div>
           <RoomTitle>{snapshot.room.name}</RoomTitle>
           <div className="mt-3 flex max-w-full flex-wrap items-center gap-2 rounded-lg border border-border/70 bg-background/60 p-2">
@@ -284,20 +300,6 @@ export function RoomClient({ initialSnapshot }: Props) {
               <QrCode />
               QR
             </Button>
-            {viewerMember ? (
-              <form action={logoutRoomAction} className="contents">
-                <input type="hidden" name="roomCode" value={roomCode} />
-                <Button
-                  aria-label="현재 방에서 로그아웃"
-                  size="sm"
-                  type="submit"
-                  variant="outline"
-                >
-                  <LogOut />
-                  로그아웃
-                </Button>
-              </form>
-            ) : null}
           </div>
         </div>
       </RoomHeader>
