@@ -19,15 +19,11 @@ export function RoundRobinMatrix({
   members,
   memberIndexById,
   matchDrafts,
-  roomCode,
-  showMatchButtons = true,
 }: {
   snapshot: RoomSnapshot;
   members: RoomSnapshot["members"];
   memberIndexById: Map<string, number>;
   matchDrafts: Record<string, MatchDraft>;
-  roomCode: string;
-  showMatchButtons?: boolean;
 }) {
   if (members.length === 0) {
     return (
@@ -90,10 +86,8 @@ export function RoundRobinMatrix({
                       match={match}
                       matchDrafts={matchDrafts}
                       matchIndex={match ? matchOrderIndex(snapshot, match) : 0}
-                      roomCode={roomCode}
                       rowMember={rowMember}
                       scoringRule={snapshot.room.scoringRule}
-                      showMatchButton={showMatchButtons}
                     />
                   );
                 })}

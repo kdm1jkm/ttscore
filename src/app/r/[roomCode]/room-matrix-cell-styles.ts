@@ -38,11 +38,11 @@ export function matrixCellScoreClass(state: MatrixCellState) {
   }
 
   if (state === "completed-loss") {
-    return "text-foreground";
+    return "text-ui-danger";
   }
 
   if (state === "in-progress") {
-    return "text-foreground";
+    return "text-score";
   }
 
   return "text-muted-foreground/55";
@@ -62,22 +62,4 @@ export function matchToneClass(state: MatrixCellState) {
   }
 
   return "bg-card text-foreground";
-}
-
-export function matrixSetChipClass({
-  active,
-  rowWon,
-}: {
-  active: boolean;
-  rowWon: boolean;
-}) {
-  if (active) {
-    return "rounded-md bg-primary px-1.5 py-1 font-mono text-[11px] font-black text-primary-foreground max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[9px]";
-  }
-
-  if (rowWon) {
-    return "rounded-md bg-accent px-1.5 py-1 font-mono text-[11px] font-black text-primary max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[9px]";
-  }
-
-  return "rounded-md bg-muted px-1.5 py-1 font-mono text-[11px] font-bold text-muted-foreground max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[9px]";
 }

@@ -68,8 +68,6 @@ export function StatusOnlyView({
             matchDrafts={matchDrafts}
             memberIndexById={memberIndexById}
             members={members}
-            roomCode={roomCode}
-            showMatchButtons={false}
             snapshot={snapshot}
           />
         </section>

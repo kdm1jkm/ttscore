@@ -121,8 +121,6 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
                   matchDrafts={matchDrafts}
                   memberIndexById={memberIndexById}
                   members={approvedMembers}
-                  roomCode={roomCode}
-                  showMatchButtons={!snapshot.room.isCompleted}
                   snapshot={snapshot}
                 />
               </PanelBody>
