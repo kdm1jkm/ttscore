@@ -38,6 +38,27 @@ test("round-robin variants keep every pair once", () => {
   );
 });
 
+test("round-robin order avoids adjacent repeated players when possible", () => {
+  const matches = generateRoundRobin(["a", "b", "c", "d", "e", "f"]);
+
+  assert.ok(
+    matches.every((match, index) => {
+      const previous = matches[index - 1];
+
+      if (!previous) {
+        return true;
+      }
+
+      return !(
+        previous.playerAId === match.playerAId ||
+        previous.playerAId === match.playerBId ||
+        previous.playerBId === match.playerAId ||
+        previous.playerBId === match.playerBId
+      );
+    }),
+  );
+});
+
 test("round-robin always keeps the lower member index on the left", () => {
   const memberIds = ["a", "b", "c", "d", "e"];
   const order = new Map(memberIds.map((id, index) => [id, index]));
