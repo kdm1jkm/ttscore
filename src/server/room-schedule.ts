@@ -10,6 +10,7 @@ import { getMatches, getMatchSets } from "./room-match-queries.ts";
 import { isFinalMatchStatus } from "./room-model.ts";
 import { standingInputFromMatch } from "./room-standings.ts";
 import type { MemberRow, RoomRow } from "./room-types.ts";
+import type { GroupAssignment } from "./tournament.ts";
 import {
   calculateStandings,
   generateGroups,
@@ -17,6 +18,15 @@ import {
   generateRoundRobin,
   selectGroupQualifiers,
 } from "./tournament.ts";
+
+type ScheduleMatch = {
+  roundIndex: number;
+  sequenceIndex: number;
+  playerAId: string;
+  playerBId: string;
+  stage: "league" | "group";
+  groupLabel: string | null;
+};
 
 export async function generateSchedule(room: RoomRow) {
   assertRoomIsOpen(room);
@@ -46,48 +56,8 @@ export async function generateSchedule(room: RoomRow) {
     return;
   }
 
-  const groupAssignments =
-    room.tournament_mode === "groups_knockout"
-      ? [
-          ...members
-            .filter((member) => member.group_label)
-            .map((member) => ({
-              memberId: member.id,
-              groupLabel: member.group_label as string,
-              seed: member.group_seed ?? 1,
-            })),
-          ...generateGroups(
-            members
-              .filter((member) => !member.group_label)
-              .map((member) => member.id),
-            room.group_count,
-          ),
-        ]
-      : [];
-  const generated =
-    room.tournament_mode === "groups_knockout"
-      ? groupAssignments.flatMap((assignment) => {
-          const groupMemberIds = groupAssignments
-            .filter(
-              (candidate) => candidate.groupLabel === assignment.groupLabel,
-            )
-            .map((candidate) => candidate.memberId);
-
-          if (groupMemberIds[0] !== assignment.memberId) {
-            return [];
-          }
-
-          return generateRoundRobin(groupMemberIds).map((match) => ({
-            ...match,
-            stage: "group" as const,
-            groupLabel: assignment.groupLabel,
-          }));
-        })
-      : generateRoundRobin(members.map((member) => member.id)).map((match) => ({
-          ...match,
-          stage: "league" as const,
-          groupLabel: null,
-        }));
+  const groupAssignments = createGroupAssignments(room, members);
+  const generated = createScheduleMatches(room, members, groupAssignments);
 
   getDb().exec("BEGIN");
   try {
@@ -132,6 +102,63 @@ export async function generateSchedule(room: RoomRow) {
     getDb().exec("ROLLBACK");
     throw error;
   }
+}
+
+function createGroupAssignments(
+  room: RoomRow,
+  members: MemberRow[],
+): GroupAssignment[] {
+  if (room.tournament_mode !== "groups_knockout") {
+    return [];
+  }
+
+  return [
+    ...members
+      .filter((member) => member.group_label)
+      .map((member) => ({
+        memberId: member.id,
+        groupLabel: member.group_label as string,
+        seed: member.group_seed ?? 1,
+      })),
+    ...generateGroups(
+      members
+        .filter((member) => !member.group_label)
+        .map((member) => member.id),
+      room.group_count,
+    ),
+  ] satisfies GroupAssignment[];
+}
+
+function createScheduleMatches(
+  room: RoomRow,
+  members: MemberRow[],
+  groupAssignments: GroupAssignment[],
+): ScheduleMatch[] {
+  if (room.tournament_mode !== "groups_knockout") {
+    return generateRoundRobin(members.map((member) => member.id)).map(
+      (match) => ({
+        ...match,
+        stage: "league" as const,
+        groupLabel: null,
+      }),
+    ) satisfies ScheduleMatch[];
+  }
+
+  return groupAssignments.flatMap((assignment) => {
+    const groupMemberIds = groupAssignments
+      .filter((candidate) => candidate.groupLabel === assignment.groupLabel)
+      .map((candidate) => candidate.memberId);
+
+    if (groupMemberIds[0] !== assignment.memberId) {
+      return [];
+    }
+
+    return generateRoundRobin(groupMemberIds).map((match) => ({
+      ...match,
+      stage: "group" as const,
+      groupLabel: assignment.groupLabel,
+    }));
+  }) satisfies ScheduleMatch[];
 }
 
 export async function createKnockoutBracket(room: RoomRow) {
