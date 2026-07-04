@@ -18,6 +18,7 @@ import {
   joinRoom,
   logoutRoom,
   parseSetScores,
+  resetMemberPassword,
   saveMatchDraft,
   submitResult,
   updateRoomSettings,
@@ -356,6 +357,18 @@ export async function deleteMemberAction(formData: FormData) {
   }
 
   await deleteMember(room, String(formData.get("memberId") ?? ""));
+  await refreshRoom(roomCode);
+}
+
+export async function resetMemberPasswordAction(formData: FormData) {
+  const roomCode = String(formData.get("roomCode") ?? "");
+  const room = getRoomByCode(roomCode);
+
+  if (!room) {
+    throw new Error("방을 찾을 수 없습니다.");
+  }
+
+  await resetMemberPassword(room, String(formData.get("memberId") ?? ""));
   await refreshRoom(roomCode);
 }
 

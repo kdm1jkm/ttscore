@@ -220,6 +220,16 @@ function assertRoomIsOpen(room: RoomRow) {
   }
 }
 
+function isRoomStarted(room: RoomRow) {
+  return room.phase !== "setup" || room.status !== "setup";
+}
+
+function assertParticipantSetupOpen(room: RoomRow) {
+  if (isRoomStarted(room)) {
+    throw new Error("대진 생성 후에는 참가자 관리를 변경할 수 없습니다.");
+  }
+}
+
 function logRoomEvent(room: RoomRow, type: string, payload: unknown) {
   getDb()
     .prepare(
@@ -415,6 +425,13 @@ export async function joinRoom(input: {
     return { ok: true, message: "" };
   }
 
+  if (isRoomStarted(room)) {
+    return {
+      ok: false,
+      message: "이미 시작된 경기방은 새로 참가할 수 없습니다.",
+    };
+  }
+
   const guestToken = createOpaqueId();
   const passwordHash = input.password
     ? await hashPassword(input.password)
@@ -518,6 +535,7 @@ export async function updateRoomSettings(
 export async function approveMember(room: RoomRow, memberId: string) {
   await assertOwner(room);
   assertRoomIsOpen(room);
+  assertParticipantSetupOpen(room);
   getDb()
     .prepare(
       "UPDATE room_members SET status = 'approved' WHERE room_id = ? AND id = ?",
@@ -528,6 +546,7 @@ export async function approveMember(room: RoomRow, memberId: string) {
 export async function deleteMember(room: RoomRow, memberId: string) {
   await assertOwner(room);
   assertRoomIsOpen(room);
+  assertParticipantSetupOpen(room);
 
   const matchCount = getOne<{ count: number }>(
     "SELECT COUNT(*) AS count FROM matches WHERE room_id = ?",
@@ -558,12 +577,40 @@ export async function deleteMember(room: RoomRow, memberId: string) {
   logRoomEvent(room, "member.deleted", { memberId });
 }
 
+export async function resetMemberPassword(room: RoomRow, memberId: string) {
+  await assertOwner(room);
+  assertRoomIsOpen(room);
+  assertParticipantSetupOpen(room);
+
+  const member = getOne<MemberRow>(
+    "SELECT * FROM room_members WHERE room_id = ? AND id = ?",
+    roomIdParam(room),
+    memberId,
+  );
+
+  if (!member) {
+    throw new Error("참가자를 찾을 수 없습니다.");
+  }
+
+  if (member.role === "owner") {
+    throw new Error("운영자 비밀번호는 여기서 초기화할 수 없습니다.");
+  }
+
+  getDb()
+    .prepare(
+      "UPDATE room_members SET password_hash = NULL WHERE room_id = ? AND id = ?",
+    )
+    .run(roomIdParam(room), memberId);
+  logRoomEvent(room, "member.password_reset", { memberId });
+}
+
 export async function assignMemberGroup(
   room: RoomRow,
   input: { memberId: string; groupLabel: string },
 ) {
   await assertOwner(room);
   assertRoomIsOpen(room);
+  assertParticipantSetupOpen(room);
 
   const groupLabel = input.groupLabel.trim().toUpperCase();
 
@@ -586,13 +633,13 @@ export async function generateSchedule(room: RoomRow) {
   await assertOwner(room);
   assertRoomIsOpen(room);
 
-  const existingCompleted = getOne<{ count: number }>(
-    "SELECT COUNT(*) AS count FROM matches WHERE room_id = ? AND status IN ('completed', 'corrected')",
+  const existingMatchCount = getOne<{ count: number }>(
+    "SELECT COUNT(*) AS count FROM matches WHERE room_id = ?",
     roomIdParam(room),
   )?.count;
 
-  if (existingCompleted) {
-    throw new Error("완료된 경기가 있어 대진을 다시 생성할 수 없습니다.");
+  if (existingMatchCount) {
+    throw new Error("이미 대진이 생성되었습니다.");
   }
 
   const members = getAll<MemberRow>(

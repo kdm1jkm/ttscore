@@ -6,6 +6,7 @@ import {
   Copy,
   Flag,
   House,
+  KeyRound,
   LogOut,
   QrCode,
   Trash2,
@@ -29,6 +30,7 @@ import {
   joinRoomAction,
   logoutRoomAction,
   type RoomFormState,
+  resetMemberPasswordAction,
   updateSettingsAction,
 } from "@/app/actions/rooms";
 import {
@@ -117,6 +119,10 @@ function matchDraftsFromSnapshot(snapshot: RoomSnapshot) {
       .filter((match) => match.draft)
       .map((match) => [match.id, match.draft as MatchDraft]),
   );
+}
+
+function roomHasStarted(snapshot: RoomSnapshot) {
+  return snapshot.room.phase !== "setup" || snapshot.room.status !== "setup";
 }
 
 export function RoomClient({ initialSnapshot }: Props) {
@@ -225,6 +231,7 @@ export function RoomClient({ initialSnapshot }: Props) {
   const viewerMember = snapshot.viewer.memberId
     ? membersById.get(snapshot.viewer.memberId)
     : null;
+  const hasStarted = roomHasStarted(snapshot);
   const copyShareUrl = async () => {
     if (navigator.clipboard) {
       await navigator.clipboard.writeText(snapshot.room.shareUrl);
@@ -354,7 +361,9 @@ export function RoomClient({ initialSnapshot }: Props) {
         <Notice>종료된 경기방입니다. 결과는 보존됩니다.</Notice>
       ) : null}
 
-      {!snapshot.viewer.memberId && !snapshot.room.isCompleted ? (
+      {!snapshot.viewer.memberId &&
+      !snapshot.room.isCompleted &&
+      !hasStarted ? (
         <Panel className="border-l-4 border-l-rubber">
           <PanelBody>
             <form
@@ -397,8 +406,23 @@ export function RoomClient({ initialSnapshot }: Props) {
         </Panel>
       ) : null}
 
+      {!snapshot.viewer.memberId && !snapshot.room.isCompleted && hasStarted ? (
+        <Notice>이미 시작된 경기방입니다. 새 참가자는 받을 수 없습니다.</Notice>
+      ) : null}
+
       {viewerMember?.status === "pending" ? (
         <Notice>관리자 승인을 기다리고 있습니다.</Notice>
+      ) : null}
+
+      {!snapshot.viewer.isOwner &&
+      viewerMember?.status === "approved" &&
+      !snapshot.room.isCompleted &&
+      !hasStarted ? (
+        <Notice>운영자가 대진을 만들기 전입니다. 잠시 준비 중입니다.</Notice>
+      ) : null}
+
+      {snapshot.viewer.isOwner ? (
+        <AdminRunControls snapshot={snapshot} roomCode={roomCode} />
       ) : null}
 
       {snapshot.room.tournamentMode === "groups_knockout" ? (
@@ -1414,8 +1438,10 @@ function AdminPanel({
     snapshot.room.knockoutQualifiersPerGroup,
   ]);
 
+  const canManageParticipants =
+    !snapshot.room.isCompleted && !roomHasStarted(snapshot);
   const canDeleteMembers =
-    !snapshot.room.isCompleted && snapshot.matches.length === 0;
+    canManageParticipants && snapshot.matches.length === 0;
   const canChangeMatchSetup =
     !snapshot.room.isCompleted && snapshot.matches.length === 0;
   const saveSettings = (next: Partial<SettingsDraft>) => {
@@ -1539,10 +1565,16 @@ function AdminPanel({
             </div>
           </div>
         </div>
-        <AdminRunControls snapshot={snapshot} roomCode={roomCode} />
         <div className="m-0 grid list-none gap-3 p-0" id="participants">
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
-            <Eyebrow>참가자 관리</Eyebrow>
+            <div className="grid gap-1">
+              <Eyebrow>참가자 관리</Eyebrow>
+              {!canManageParticipants ? (
+                <span className="text-xs font-bold text-muted-foreground">
+                  대진 생성 후에는 참가자 관리가 잠깁니다.
+                </span>
+              ) : null}
+            </div>
             <button
               aria-pressed={draft.autoApprove}
               className={`rounded-lg border px-2.5 py-1 text-xs font-black transition ${
@@ -1550,6 +1582,7 @@ function AdminPanel({
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-primary"
               }`}
+              disabled={!canManageParticipants}
               onClick={() => saveSettings({ autoApprove: !draft.autoApprove })}
               type="button"
             >
@@ -1572,7 +1605,7 @@ function AdminPanel({
                 </span>
               </div>
               <div className="flex flex-wrap justify-end gap-2 max-[620px]:justify-start">
-                {member.status === "pending" ? (
+                {member.status === "pending" && canManageParticipants ? (
                   <form action={approveMemberAction}>
                     <input type="hidden" name="roomCode" value={roomCode} />
                     <input type="hidden" name="memberId" value={member.id} />
@@ -1590,11 +1623,27 @@ function AdminPanel({
                       className="w-16"
                       name="groupLabel"
                       defaultValue={member.groupLabel ?? ""}
+                      disabled={!canManageParticipants}
                       placeholder="A"
                       aria-label={`${member.displayName} 조`}
                     />
-                    <Button variant="outline" size="sm" type="submit">
+                    <Button
+                      disabled={!canManageParticipants}
+                      variant="outline"
+                      size="sm"
+                      type="submit"
+                    >
                       조 저장
+                    </Button>
+                  </form>
+                ) : null}
+                {canManageParticipants && member.role !== "owner" ? (
+                  <form action={resetMemberPasswordAction}>
+                    <input type="hidden" name="roomCode" value={roomCode} />
+                    <input type="hidden" name="memberId" value={member.id} />
+                    <Button variant="outline" size="sm" type="submit">
+                      <KeyRound />
+                      비밀번호 초기화
                     </Button>
                   </form>
                 ) : null}
@@ -1628,9 +1677,6 @@ function AdminRunControls({
     (member) => member.status === "approved",
   ).length;
   const hasMatches = snapshot.matches.length > 0;
-  const hasFinalResult = snapshot.matches.some((match) =>
-    isFinalMatch(match.status),
-  );
   const leagueMatches = snapshot.matches.filter(
     (match) => match.stage !== "knockout",
   );
@@ -1640,97 +1686,109 @@ function AdminRunControls({
   const usesBracket = snapshot.room.tournamentMode === "groups_knockout";
   const hasBracket = snapshot.bracket.matches.length > 0;
   const canGenerateSchedule =
-    !snapshot.room.isCompleted && approvedCount >= 2 && !hasFinalResult;
+    !snapshot.room.isCompleted && approvedCount >= 2 && !hasMatches;
   const canCreateBracket =
     usesBracket &&
     !snapshot.room.isCompleted &&
     leagueMatches.length > 0 &&
     unfinishedLeagueMatches.length === 0 &&
     !hasBracket;
+  const showBracketAction =
+    usesBracket && hasMatches && !hasBracket && !snapshot.room.isCompleted;
+  const showCompleteAction =
+    hasMatches && !showBracketAction && !snapshot.room.isCompleted;
 
   return (
-    <div className="grid gap-2 border-y border-border/70 py-3">
-      <div className="flex items-center justify-between gap-3">
-        <Eyebrow>경기 진행</Eyebrow>
-        <span className="font-mono text-xs font-extrabold text-muted-foreground">
-          {phaseLabel(snapshot.room.phase)}
-        </span>
-      </div>
-      <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(170px,1fr))]">
-        <form action={generateScheduleAction}>
-          <input type="hidden" name="roomCode" value={roomCode} />
-          <button
-            className={`${runButtonBase} ${
-              canGenerateSchedule ? runButtonPrimary : runButtonIdle
-            }`}
-            disabled={!canGenerateSchedule}
-            type="submit"
-          >
-            <span className="flex items-center justify-between gap-3">
-              <CalendarPlus />
-              <span className="font-mono text-xs font-black">
-                {hasMatches ? "REMAKE" : "START"}
-              </span>
-            </span>
-            <strong>{hasMatches ? "대진 다시 만들기" : "대진 만들기"}</strong>
-            <span className="text-xs font-bold opacity-75">
-              {scheduleControlMeta(approvedCount, hasFinalResult)}
-            </span>
-          </button>
-        </form>
-        {usesBracket ? (
-          <form action={createKnockoutBracketAction}>
-            <input type="hidden" name="roomCode" value={roomCode} />
-            <button
-              className={`${runButtonBase} ${
-                canCreateBracket ? runButtonPrimary : runButtonIdle
-              }`}
-              disabled={!canCreateBracket}
-              type="submit"
-            >
+    <Panel className="border-l-4 border-l-score">
+      <PanelBody className="grid gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <SectionHeading
+            title="경기 진행"
+            meta={phaseLabel(snapshot.room.phase)}
+          />
+          <span className="font-mono text-xs font-extrabold text-muted-foreground">
+            {approvedCount}명 승인
+          </span>
+        </div>
+        <div className="grid gap-2">
+          {!hasMatches && !snapshot.room.isCompleted ? (
+            <form action={generateScheduleAction}>
+              <input type="hidden" name="roomCode" value={roomCode} />
+              <button
+                className={`${runButtonBase} ${
+                  canGenerateSchedule ? runButtonPrimary : runButtonIdle
+                }`}
+                disabled={!canGenerateSchedule}
+                type="submit"
+              >
+                <span className="flex items-center justify-between gap-3">
+                  <CalendarPlus />
+                  <span className="font-mono text-xs font-black">START</span>
+                </span>
+                <strong>대진 만들기</strong>
+                <span className="text-xs font-bold opacity-75">
+                  {approvedCount >= 2 ? "시작 가능" : "승인 2명 이상 필요"}
+                </span>
+              </button>
+            </form>
+          ) : null}
+          {showBracketAction ? (
+            <form action={createKnockoutBracketAction}>
+              <input type="hidden" name="roomCode" value={roomCode} />
+              <button
+                className={`${runButtonBase} ${
+                  canCreateBracket ? runButtonPrimary : runButtonIdle
+                }`}
+                disabled={!canCreateBracket}
+                type="submit"
+              >
+                <span className="flex items-center justify-between gap-3">
+                  <Trophy />
+                  <span className="font-mono text-xs font-black">FINAL</span>
+                </span>
+                <strong>본선 만들기</strong>
+                <span className="text-xs font-bold opacity-75">
+                  {bracketControlMeta(
+                    leagueMatches.length,
+                    unfinishedLeagueMatches.length,
+                    hasBracket,
+                  )}
+                </span>
+              </button>
+            </form>
+          ) : null}
+          {showCompleteAction ? (
+            <form action={completeRoomAction}>
+              <input type="hidden" name="roomCode" value={roomCode} />
+              <button
+                className={`${runButtonBase} ${runButtonDanger}`}
+                type="submit"
+              >
+                <span className="flex items-center justify-between gap-3">
+                  <Flag />
+                  <span className="font-mono text-xs font-black">LOCK</span>
+                </span>
+                <strong>대회 종료</strong>
+                <span className="text-xs font-bold opacity-75">
+                  결과 입력 잠금
+                </span>
+              </button>
+            </form>
+          ) : null}
+          {snapshot.room.isCompleted ? (
+            <div className={`${runButtonBase} ${runButtonIdle}`}>
               <span className="flex items-center justify-between gap-3">
-                <Trophy />
-                <span className="font-mono text-xs font-black">FINAL</span>
+                <Flag />
+                <span className="font-mono text-xs font-black">LOCKED</span>
               </span>
-              <strong>{hasBracket ? "본선 생성됨" : "본선 만들기"}</strong>
-              <span className="text-xs font-bold opacity-75">
-                {bracketControlMeta(
-                  leagueMatches.length,
-                  unfinishedLeagueMatches.length,
-                  hasBracket,
-                )}
-              </span>
-            </button>
-          </form>
-        ) : null}
-        <form action={completeRoomAction}>
-          <input type="hidden" name="roomCode" value={roomCode} />
-          <button
-            className={`${runButtonBase} ${runButtonDanger}`}
-            disabled={snapshot.room.isCompleted}
-            type="submit"
-          >
-            <span className="flex items-center justify-between gap-3">
-              <Flag />
-              <span className="font-mono text-xs font-black">LOCK</span>
-            </span>
-            <strong>대회 종료</strong>
-            <span className="text-xs font-bold opacity-75">
-              {snapshot.room.isCompleted ? "입력 잠김" : "결과 입력 잠금"}
-            </span>
-          </button>
-        </form>
-      </div>
-    </div>
+              <strong>대회 종료됨</strong>
+              <span className="text-xs font-bold opacity-75">입력 잠김</span>
+            </div>
+          ) : null}
+        </div>
+      </PanelBody>
+    </Panel>
   );
-}
-
-function scheduleControlMeta(approvedCount: number, hasFinalResult: boolean) {
-  if (hasFinalResult) {
-    return "완료 결과 있음";
-  }
-
-  return `${approvedCount}명 승인`;
 }
 
 function bracketControlMeta(
