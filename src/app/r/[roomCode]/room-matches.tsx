@@ -40,59 +40,98 @@ export function MatchListSection({
             <SectionHeading title="경기" meta={`${matches.length} matches`} />
           </div>
           <div className="overflow-x-auto">
-            <ol className="m-0 grid min-w-full list-none p-0">
-              {matches.map((match) => {
-                const matchIndex = matchOrderIndex(snapshot, match);
-                const isDone = isFinalMatch(match.status);
-                const setDisplay = matchSetDisplay(
-                  match,
-                  matchDrafts,
-                  snapshot.room.scoringRule,
-                );
+            <table className="w-full min-w-[46rem] border-separate border-spacing-0 text-sm">
+              <thead className="bg-muted text-muted-foreground">
+                <tr>
+                  <th className="border-b border-border px-4 py-2 text-left text-[13px] font-extrabold max-[620px]:px-3">
+                    매치
+                  </th>
+                  <th className="border-b border-border px-3 py-2 text-left text-[13px] font-extrabold">
+                    상태
+                  </th>
+                  <th className="border-b border-border px-3 py-2 text-center text-[13px] font-extrabold">
+                    스코어
+                  </th>
+                  <th className="border-b border-border px-3 py-2 text-left text-[13px] font-extrabold">
+                    세부 스코어
+                  </th>
+                  <th className="border-b border-border px-4 py-2 text-right text-[13px] font-extrabold max-[620px]:px-3">
+                    입력
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {matches.map((match) => {
+                  const matchIndex = matchOrderIndex(snapshot, match);
+                  const isDone = isFinalMatch(match.status);
+                  const setDisplay = matchSetDisplay(
+                    match,
+                    matchDrafts,
+                    snapshot.room.scoringRule,
+                  );
 
-                return (
-                  <li
-                    className={`grid min-w-[34rem] grid-cols-[auto_minmax(9rem,1fr)_auto_minmax(12rem,1.2fr)_auto_auto] items-center gap-2 border-b border-border px-4 py-2 text-sm last:border-b-0 ${
-                      isDone ? "bg-muted/55 text-muted-foreground" : "bg-card"
-                    }`}
-                    key={match.id}
-                  >
-                    <span className="font-mono text-[13px] font-extrabold text-muted-foreground">
-                      M{matchIndex}
-                    </span>
-                    <span className="min-w-0 max-w-[18rem] truncate font-extrabold text-foreground">
-                      <MemberName
-                        index={memberIndexById.get(match.player_a_member_id)}
-                        name={match.player_a_name}
-                      />
-                      <span className="mx-1.5 text-muted-foreground">vs</span>
-                      <MemberName
-                        index={memberIndexById.get(match.player_b_member_id)}
-                        name={match.player_b_name}
-                      />
-                    </span>
-                    <span className="shrink-0 text-[13px] font-bold text-muted-foreground">
-                      {statusLabel(match.status)}
-                    </span>
-                    <strong className="rounded-md border border-border bg-background px-2 py-1 text-center font-mono text-[13px] font-extrabold text-foreground">
-                      {setDisplay.setScore}
-                    </strong>
-                    <MatchSetMiniCards
-                      activeSetIndex={setDisplay.activeSetIndex}
-                      sets={setDisplay.sets}
-                    />
-                    <Button
-                      asChild
-                      className="h-7 shrink-0 px-2 text-[13px]"
-                      size="sm"
-                      variant={isDone ? "outline" : "default"}
+                  return (
+                    <tr
+                      className={`border-b border-border ${
+                        isDone ? "bg-muted/55 text-muted-foreground" : "bg-card"
+                      }`}
+                      key={match.id}
                     >
-                      <Link href={`/r/${roomCode}/m/${matchIndex}`}>입력</Link>
-                    </Button>
-                  </li>
-                );
-              })}
-            </ol>
+                      <td className="border-b border-border px-4 py-2.5 max-[620px]:px-3">
+                        <div className="flex min-w-0 items-baseline gap-2">
+                          <span className="font-mono text-[13px] font-extrabold text-muted-foreground">
+                            M{matchIndex}
+                          </span>
+                          <span className="min-w-0 max-w-[22rem] truncate font-extrabold text-foreground">
+                            <MemberName
+                              index={memberIndexById.get(
+                                match.player_a_member_id,
+                              )}
+                              name={match.player_a_name}
+                            />
+                            <span className="mx-1.5 text-muted-foreground">
+                              vs
+                            </span>
+                            <MemberName
+                              index={memberIndexById.get(
+                                match.player_b_member_id,
+                              )}
+                              name={match.player_b_name}
+                            />
+                          </span>
+                        </div>
+                      </td>
+                      <td className="border-b border-border px-3 py-2.5 align-middle text-[13px] font-bold text-muted-foreground">
+                        {statusLabel(match.status)}
+                      </td>
+                      <td className="border-b border-border px-3 py-2.5 text-center align-middle">
+                        <strong className="inline-flex min-w-12 justify-center rounded-md border border-border bg-background px-2 py-1 font-mono text-[13px] font-extrabold text-foreground">
+                          {setDisplay.setScore}
+                        </strong>
+                      </td>
+                      <td className="border-b border-border px-3 py-2.5 align-middle">
+                        <MatchSetMiniCards
+                          activeSetIndex={setDisplay.activeSetIndex}
+                          sets={setDisplay.sets}
+                        />
+                      </td>
+                      <td className="border-b border-border px-4 py-2.5 text-right align-middle max-[620px]:px-3">
+                        <Button
+                          asChild
+                          className="h-7 shrink-0 px-2 text-[13px]"
+                          size="sm"
+                          variant={isDone ? "outline" : "default"}
+                        >
+                          <Link href={`/r/${roomCode}/m/${matchIndex}`}>
+                            입력
+                          </Link>
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </PanelBody>
       </Panel>
