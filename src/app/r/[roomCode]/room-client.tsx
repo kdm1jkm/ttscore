@@ -760,15 +760,13 @@ function RoundRobinCell({
         {draft ? (
           <span className="font-mono text-[10px] font-black leading-tight text-muted-foreground max-[620px]:text-[8px]">
             <span className="max-[620px]:hidden">
-              SET {rowSets}:{columnSets}
               {currentDraftSet
-                ? ` · 현재 ${rowCurrentScore}:${columnCurrentScore}`
+                ? `현재 세트: ${rowCurrentScore}:${columnCurrentScore}`
                 : ""}
             </span>
             <span className="hidden max-[620px]:inline">
-              S {rowSets}:{columnSets}
               {currentDraftSet
-                ? ` · ${rowCurrentScore}:${columnCurrentScore}`
+                ? `현재 세트: ${rowCurrentScore}:${columnCurrentScore}`
                 : ""}
             </span>
           </span>

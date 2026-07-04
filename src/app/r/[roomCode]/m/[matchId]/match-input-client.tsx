@@ -4,15 +4,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import { correctResultAction, submitResultAction } from "@/app/actions/rooms";
-import {
-  Eyebrow,
-  Panel,
-  PanelBody,
-  RoomTitle,
-  SectionHeading,
-  Shell,
-  StatusBadge,
-} from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
 
@@ -131,6 +122,13 @@ export function MatchInputClient({
     : currentSetCompletion.ok
       ? validation.message
       : currentSetCompletion.message;
+  const setSummary = sets
+    .map((set, index) =>
+      index === activeSetIndex
+        ? `${index + 1}세트 [${set.playerAScore}:${set.playerBScore}]`
+        : `${index + 1}세트 ${set.playerAScore}:${set.playerBScore}`,
+    )
+    .join("  ·  ");
 
   useEffect(() => {
     const socket = io({ path: "/socket.io" });
@@ -174,106 +172,114 @@ export function MatchInputClient({
   }, [activeSetIndex, match.id, roomCode, sets]);
 
   return (
-    <Shell className="grid gap-4 py-6 pb-14">
-      <Panel>
-        <PanelBody className="grid gap-3">
-          <Eyebrow>경기 결과</Eyebrow>
-          <RoomTitle>
-            {match.player_a_name} vs {match.player_b_name}
-          </RoomTitle>
-          <div className="flex flex-wrap gap-2">
-            <StatusBadge>{snapshot.room.matchFormat}</StatusBadge>
-            <StatusBadge>
-              {snapshot.room.scoringRule.targetPoints}점 · best of{" "}
-              {snapshot.room.scoringRule.bestOfSets}
-            </StatusBadge>
-            <StatusBadge>{isFinal ? "정정" : "입력"}</StatusBadge>
+    <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground sm:p-3">
+      <form
+        action={action}
+        className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)_auto]"
+      >
+        <input type="hidden" name="roomCode" value={roomCode} />
+        <input type="hidden" name="matchId" value={match.id} />
+        <input type="hidden" name="sets" value={setsToText(sets)} />
+
+        <header className="grid min-h-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 shadow-[0_8px_22px_rgba(17,23,21,0.08)] [@media(max-height:520px)]:py-1.5">
+          <div className="min-w-0">
+            <p className="m-0 font-mono text-[10px] font-black uppercase text-rubber">
+              {isFinal ? "정정" : "경기 입력"} · {snapshot.room.matchFormat} ·{" "}
+              {activeSetIndex + 1}/{sets.length}
+            </p>
+            <h1 className="m-0 truncate text-base font-black leading-tight text-night sm:text-xl [@media(max-height:520px)]:text-sm">
+              {match.player_a_name} vs {match.player_b_name}
+            </h1>
           </div>
-        </PanelBody>
-      </Panel>
+          <Button asChild size="sm" variant="outline">
+            <Link href={`/r/${roomCode}`}>나가기</Link>
+          </Button>
+        </header>
 
-      <Panel className="overflow-hidden">
-        <PanelBody>
-          <form action={action} className="grid gap-4">
-            <input type="hidden" name="roomCode" value={roomCode} />
-            <input type="hidden" name="matchId" value={match.id} />
-            <input type="hidden" name="sets" value={setsToText(sets)} />
-            <SectionHeading
-              title="세트"
-              meta={`${activeSetIndex + 1}/${sets.length}`}
-            />
+        <section className="grid min-h-0 items-stretch gap-2 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)]">
+          <ScoreSide
+            label={leftName}
+            score={leftScore}
+            onDown={() => stepDisplaySide("left", -1)}
+            onUp={() => stepDisplaySide("left", 1)}
+          />
+          <div className="grid min-w-3 place-items-center">
+            <span className="font-mono text-[clamp(24px,6vmin,56px)] font-black text-muted-foreground">
+              :
+            </span>
+          </div>
+          <ScoreSide
+            label={rightName}
+            score={rightScore}
+            onDown={() => stepDisplaySide("right", -1)}
+            onUp={() => stepDisplaySide("right", 1)}
+          />
+        </section>
 
-            <div className="grid items-stretch gap-3 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)] max-[560px]:gap-2">
-              <ScoreSide
-                label={leftName}
-                score={leftScore}
-                onDown={() => stepDisplaySide("left", -1)}
-                onUp={() => stepDisplaySide("left", 1)}
-              />
-              <div className="grid place-items-center px-1">
-                <span className="font-mono text-5xl font-black text-muted-foreground max-[560px]:text-3xl">
-                  :
-                </span>
-              </div>
-              <ScoreSide
-                label={rightName}
-                score={rightScore}
-                onDown={() => stepDisplaySide("right", -1)}
-                onUp={() => stepDisplaySide("right", 1)}
-              />
-            </div>
+        <footer className="grid min-h-0 gap-2">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 [@media(max-height:520px)]:py-1.5">
+            <p className="m-0 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[11px] font-black text-muted-foreground">
+              {setSummary}
+            </p>
+            <span className="font-mono text-[11px] font-black text-table">
+              {snapshot.room.scoringRule.targetPoints}점
+            </span>
+          </div>
 
-            <div className="rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs font-black text-muted-foreground">
-              {sets
-                .map((set, index) =>
-                  index === activeSetIndex
-                    ? `${index + 1}세트 [${set.playerAScore}:${set.playerBScore}]`
-                    : `${index + 1}세트 ${set.playerAScore}:${set.playerBScore}`,
-                )
-                .join("  ·  ")}
-            </div>
+          {guidance ? (
+            <p className="m-0 min-h-4 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-bold text-muted-foreground [@media(max-height:520px)]:hidden">
+              {guidance}
+            </p>
+          ) : null}
 
-            {guidance ? (
-              <p className="m-0 font-bold text-muted-foreground">{guidance}</p>
-            ) : null}
-            <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-4 gap-2 max-[520px]:grid-cols-2">
+            <Button
+              className="h-10 [@media(max-height:520px)]:h-9"
+              disabled={activeSetIndex === 0}
+              onClick={goPreviousSet}
+              type="button"
+              variant="outline"
+            >
+              이전
+            </Button>
+            {validation.ok ? (
               <Button
-                disabled={activeSetIndex === 0}
-                onClick={goPreviousSet}
+                className="h-10 [@media(max-height:520px)]:h-9"
+                disabled={!canSubmit}
+                type="submit"
+              >
+                {isFinal ? "정정 저장" : "결과 제출"}
+              </Button>
+            ) : (
+              <Button
+                className="h-10 [@media(max-height:520px)]:h-9"
+                disabled={!canAdvanceToNextSet}
+                onClick={goNextSet}
                 type="button"
                 variant="outline"
               >
-                이전 세트
+                다음
               </Button>
-              {validation.ok ? (
-                <Button disabled={!canSubmit} type="submit">
-                  {isFinal ? "정정 저장" : "결과 제출"}
-                </Button>
-              ) : (
-                <Button
-                  disabled={!canAdvanceToNextSet}
-                  onClick={goNextSet}
-                  type="button"
-                  variant="outline"
-                >
-                  다음 세트
-                </Button>
-              )}
-              <Button
-                onClick={() => setSwapped((current) => !current)}
-                type="button"
-                variant="outline"
-              >
-                좌우 바꾸기
-              </Button>
-              <Button asChild variant="outline">
-                <Link href={`/r/${roomCode}`}>방으로 돌아가기</Link>
-              </Button>
-            </div>
-          </form>
-        </PanelBody>
-      </Panel>
-    </Shell>
+            )}
+            <Button
+              className="h-10 [@media(max-height:520px)]:h-9"
+              onClick={() => setSwapped((current) => !current)}
+              type="button"
+              variant="outline"
+            >
+              좌우
+            </Button>
+            <Button
+              asChild
+              className="h-10 [@media(max-height:520px)]:h-9"
+              variant="outline"
+            >
+              <Link href={`/r/${roomCode}`}>방</Link>
+            </Button>
+          </div>
+        </footer>
+      </form>
+    </main>
   );
 }
 
@@ -289,29 +295,27 @@ function ScoreSide({
   onUp: () => void;
 }) {
   return (
-    <div className="grid min-w-0 gap-3 rounded-lg border border-border bg-card p-3">
-      <strong className="min-w-0 truncate text-center text-base">
+    <div className="grid min-h-0 min-w-0 gap-2 rounded-lg border border-border bg-card p-2 [grid-template-rows:auto_auto_minmax(0,1fr)_auto] sm:p-3 [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:p-1.5">
+      <strong className="min-w-0 truncate text-center text-sm sm:text-base [@media(max-height:520px)]:text-xs">
         {label}
       </strong>
-      <div className="grid gap-2">
-        <button
-          className="h-12 rounded-lg border border-border bg-background font-mono text-2xl font-black transition hover:border-table/60 hover:bg-table/5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          onClick={onUp}
-          type="button"
-        >
-          +
-        </button>
-        <span className="text-center font-mono text-[clamp(56px,14vw,132px)] font-black leading-none text-table">
-          {score}
-        </span>
-        <button
-          className="h-12 rounded-lg border border-border bg-background font-mono text-2xl font-black transition hover:border-table/60 hover:bg-table/5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          onClick={onDown}
-          type="button"
-        >
-          -
-        </button>
-      </div>
+      <button
+        className="min-h-8 rounded-lg border border-border bg-background font-mono text-2xl font-black transition hover:border-table/60 hover:bg-table/5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [@media(max-height:520px)]:min-h-7"
+        onClick={onUp}
+        type="button"
+      >
+        +
+      </button>
+      <span className="grid min-h-0 place-items-center text-center font-mono text-[clamp(54px,22vmin,150px)] font-black leading-none text-table">
+        {score}
+      </span>
+      <button
+        className="min-h-8 rounded-lg border border-border bg-background font-mono text-2xl font-black transition hover:border-table/60 hover:bg-table/5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [@media(max-height:520px)]:min-h-7"
+        onClick={onDown}
+        type="button"
+      >
+        -
+      </button>
     </div>
   );
 }
