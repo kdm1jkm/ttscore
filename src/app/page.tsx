@@ -6,7 +6,7 @@ export default function Home() {
     <Shell className="grid min-h-dvh py-6 max-[620px]:min-h-0 max-[620px]:py-3">
       <section className="grid items-center gap-8 py-8 grid-cols-[minmax(0,0.82fr)_minmax(360px,1fr)] max-[860px]:grid-cols-1 max-[620px]:gap-5 max-[620px]:py-3">
         <div className="grid max-w-[760px] gap-5 max-[620px]:gap-4">
-          <h1 className="m-0 font-mono text-[clamp(52px,8vw,104px)] font-black leading-[0.88] tracking-normal text-night max-[620px]:text-[clamp(48px,18vw,76px)]">
+          <h1 className="m-0 font-mono text-[clamp(52px,8vw,104px)] font-black leading-[0.88] tracking-normal text-foreground max-[620px]:text-[clamp(48px,18vw,76px)]">
             TTScore
           </h1>
           <p className="m-0 max-w-[520px] text-[17px] font-bold leading-7 text-ink-soft [word-break:keep-all] max-[620px]:text-[15px] max-[620px]:leading-6">

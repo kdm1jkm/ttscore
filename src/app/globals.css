@@ -5,37 +5,50 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --surface: #fffdf4;
-  --surface-strong: #dbe7dc;
-  --ink-soft: #53645b;
-  --line: #aebfb3;
-  --line-strong: #22352d;
-  --table: #08714f;
-  --table-dark: #063c32;
-  --rubber: #c4382d;
-  --chalk: #fbfff4;
-  --score: #e0aa2a;
-  --night: #111b17;
+  --ui-page: #f6f7f9;
+  --ui-panel: #ffffff;
+  --ui-panel-muted: #f1f4f7;
+  --ui-border: #d9e0e8;
+  --ui-border-strong: #a9b4c2;
+  --ui-text: #111827;
+  --ui-muted: #667085;
+  --ui-accent: #14936b;
+  --ui-accent-strong: #0f6b51;
+  --ui-accent-soft: #e8f5f0;
+  --ui-danger: #d94d4d;
+  --ui-danger-soft: #fbeeee;
+  --ui-warning: #e9ad3f;
+  --surface: var(--ui-page);
+  --surface-strong: var(--ui-panel-muted);
+  --ink-soft: var(--ui-muted);
+  --line: var(--ui-border);
+  --line-strong: var(--ui-border-strong);
+  --table: var(--ui-accent);
+  --table-dark: var(--ui-accent-strong);
+  --rubber: var(--ui-danger);
+  --chalk: var(--ui-panel);
+  --score: var(--ui-warning);
+  --night: var(--ui-text);
   --font-sans-body: var(--font-pretendard), Arial, Helvetica, sans-serif;
   --font-geist-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  --background: #e6eee6;
-  --foreground: #111715;
-  --card: #fffdf5;
-  --card-foreground: #111715;
-  --popover: #fffdf5;
-  --popover-foreground: #111715;
-  --primary: #c7392e;
-  --primary-foreground: #fffdf5;
-  --secondary: #dce8dd;
-  --secondary-foreground: #17231f;
-  --muted: #edf2ed;
-  --muted-foreground: #5d6b62;
-  --accent: #dce8dd;
-  --accent-foreground: #17231f;
+  --background: var(--ui-page);
+  --foreground: var(--ui-text);
+  --card: var(--ui-panel);
+  --card-foreground: var(--ui-text);
+  --popover: var(--ui-panel);
+  --popover-foreground: var(--ui-text);
+  --primary: var(--ui-accent);
+  --primary-foreground: var(--ui-panel);
+  --secondary: var(--ui-panel-muted);
+  --secondary-foreground: var(--ui-text);
+  --muted: var(--ui-panel-muted);
+  --muted-foreground: var(--ui-muted);
+  --accent: var(--ui-accent-soft);
+  --accent-foreground: var(--ui-accent-strong);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: #b3c2b7;
-  --input: #a7b8ad;
-  --ring: #e4ad2d;
+  --border: var(--ui-border);
+  --input: var(--ui-border-strong);
+  --ring: var(--ui-accent);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -52,9 +65,34 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
+[data-theme="blue"] {
+  --ui-accent: #2563eb;
+  --ui-accent-strong: #1d4ed8;
+  --ui-accent-soft: #eff6ff;
+  --ui-warning: #f59e0b;
+}
+
+[data-theme="mono"] {
+  --ui-accent: #334155;
+  --ui-accent-strong: #0f172a;
+  --ui-accent-soft: #f1f5f9;
+  --ui-warning: #a16207;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-ui-page: var(--ui-page);
+  --color-ui-panel: var(--ui-panel);
+  --color-ui-panel-muted: var(--ui-panel-muted);
+  --color-ui-border: var(--ui-border);
+  --color-ui-text: var(--ui-text);
+  --color-ui-muted: var(--ui-muted);
+  --color-ui-accent: var(--ui-accent);
+  --color-ui-accent-soft: var(--ui-accent-soft);
+  --color-ui-danger: var(--ui-danger);
+  --color-ui-danger-soft: var(--ui-danger-soft);
+  --color-ui-warning: var(--ui-warning);
   --color-surface: var(--surface);
   --color-surface-strong: var(--surface-strong);
   --color-ink-soft: var(--ink-soft);
@@ -118,23 +156,10 @@
 
   body {
     @apply m-0 font-sans bg-background text-foreground;
-    background-image:
-      linear-gradient(
-        90deg,
-        transparent calc(50% - 1px),
-        rgba(17, 27, 23, 0.1) calc(50% - 1px),
-        rgba(17, 27, 23, 0.1) calc(50% + 1px),
-        transparent calc(50% + 1px)
-      ), linear-gradient(90deg, rgba(17, 27, 23, 0.055) 1px, transparent 1px),
-      linear-gradient(rgba(17, 27, 23, 0.035) 1px, transparent 1px);
-    background-size:
-      100% 100%,
-      28px 28px,
-      32px 32px;
   }
 
   ::selection {
-    @apply bg-score/45 text-night;
+    @apply bg-primary/18 text-foreground;
   }
 
   button,
@@ -149,7 +174,7 @@
   }
 
   a:focus-visible {
-    @apply outline-3 outline-offset-2 outline-score/45;
+    @apply outline-3 outline-offset-2 outline-ring/35;
   }
 
   input[type="checkbox"] {
@@ -158,20 +183,33 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --ui-page: #0f172a;
+  --ui-panel: #111827;
+  --ui-panel-muted: #1f2937;
+  --ui-border: #334155;
+  --ui-border-strong: #475569;
+  --ui-text: #f8fafc;
+  --ui-muted: #94a3b8;
+  --ui-accent: #34d399;
+  --ui-accent-strong: #6ee7b7;
+  --ui-accent-soft: #132f2a;
+  --ui-danger: #fb7185;
+  --ui-danger-soft: #3f1720;
+  --ui-warning: #fbbf24;
+  --background: var(--ui-page);
+  --foreground: var(--ui-text);
+  --card: var(--ui-panel);
+  --card-foreground: var(--ui-text);
+  --popover: var(--ui-panel);
+  --popover-foreground: var(--ui-text);
+  --primary: var(--ui-accent);
+  --primary-foreground: #06281f;
+  --secondary: var(--ui-panel-muted);
+  --secondary-foreground: var(--ui-text);
+  --muted: var(--ui-panel-muted);
+  --muted-foreground: var(--ui-muted);
+  --accent: var(--ui-accent-soft);
+  --accent-foreground: var(--ui-accent-strong);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);

@@ -21,7 +21,7 @@ export function Brand() {
   return (
     <Link
       href="/"
-      className="inline-flex items-center gap-2 font-mono text-[15px] font-black text-table before:h-3 before:w-3 before:rounded-full before:bg-rubber before:ring-4 before:ring-rubber/12"
+      className="inline-flex items-center gap-2 font-mono text-[15px] font-black text-primary before:h-2.5 before:w-2.5 before:rounded-full before:bg-primary before:ring-4 before:ring-primary/10"
     >
       TTScore
     </Link>
@@ -53,7 +53,7 @@ export function Eyebrow({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
       className={cn(
-        "m-0 font-mono text-[11px] font-black uppercase tracking-normal text-rubber",
+        "m-0 font-mono text-[11px] font-black uppercase tracking-normal text-primary",
         className,
       )}
       {...props}
@@ -65,7 +65,7 @@ export function PageTitle({ className, ...props }: React.ComponentProps<"h1">) {
   return (
     <h1
       className={cn(
-        "m-0 max-w-[760px] text-[clamp(30px,4.4vw,54px)] font-black leading-[0.98] tracking-normal text-night [word-break:keep-all]",
+        "m-0 max-w-[760px] text-[clamp(30px,4.4vw,54px)] font-black leading-[0.98] tracking-normal text-foreground [word-break:keep-all]",
         className,
       )}
       {...props}
@@ -77,7 +77,7 @@ export function HeroTitle({ className, ...props }: React.ComponentProps<"h1">) {
   return (
     <h1
       className={cn(
-        "m-0 max-w-[720px] text-[clamp(42px,7vw,82px)] font-black leading-[0.94] tracking-normal text-night [word-break:keep-all] max-[620px]:text-[clamp(34px,12vw,52px)]",
+        "m-0 max-w-[720px] text-[clamp(42px,7vw,82px)] font-black leading-[0.94] tracking-normal text-foreground [word-break:keep-all] max-[620px]:text-[clamp(34px,12vw,52px)]",
         className,
       )}
       {...props}
@@ -89,7 +89,7 @@ export function RoomTitle({ className, ...props }: React.ComponentProps<"h1">) {
   return (
     <h1
       className={cn(
-        "m-0 max-w-[820px] text-[clamp(30px,4.8vw,64px)] font-black leading-[0.96] tracking-normal text-night [word-break:keep-all]",
+        "m-0 max-w-[820px] text-[clamp(30px,4.8vw,64px)] font-black leading-[0.96] tracking-normal text-foreground [word-break:keep-all]",
         className,
       )}
       {...props}
@@ -104,7 +104,7 @@ export function Panel({
   return (
     <Card
       className={cn(
-        "border-border/80 bg-card/96 shadow-[0_10px_26px_rgba(17,27,23,0.07)]",
+        "border-border/80 bg-card shadow-[0_10px_28px_rgba(15,23,42,0.06)]",
         className,
       )}
       {...props}
@@ -133,7 +133,7 @@ export function SectionHeading({
 }) {
   return (
     <div className="mb-3.5 flex items-center justify-between gap-3 border-b border-border/70 pb-2.5">
-      <h2 className="m-0 text-base font-black text-night">{title}</h2>
+      <h2 className="m-0 text-base font-black text-foreground">{title}</h2>
       {meta ? (
         <span className="font-mono text-[11px] font-black uppercase text-muted-foreground">
           {meta}
@@ -165,7 +165,7 @@ export function Notice({
 }: React.ComponentProps<typeof Alert>) {
   return (
     <Alert
-      className={cn("border-score/45 bg-score/15 font-extrabold", className)}
+      className={cn("border-primary/25 bg-primary/8 font-extrabold", className)}
       {...props}
     />
   );
@@ -178,7 +178,7 @@ export function RoomHeader({
   return (
     <Panel
       className={cn(
-        "grid items-end gap-6 border-l-4 border-l-table bg-[linear-gradient(90deg,rgba(8,113,79,0.13),transparent_48%),linear-gradient(180deg,rgba(255,253,244,0.98),rgba(255,253,244,0.91))] p-5 grid-cols-[minmax(0,1fr)_auto] max-[860px]:grid-cols-1 max-[860px]:items-start max-[620px]:p-4",
+        "grid items-end gap-6 border-l-4 border-l-primary bg-card p-5 grid-cols-[minmax(0,1fr)_auto] max-[860px]:grid-cols-1 max-[860px]:items-start max-[620px]:p-4",
         className,
       )}
       {...props}
@@ -193,7 +193,7 @@ export function FocusPanel({
   return (
     <Panel
       className={cn(
-        "relative overflow-hidden border-l-4 border-l-rubber bg-surface-strong bg-[linear-gradient(135deg,rgba(8,113,79,0.16),transparent_52%)] after:absolute after:right-4 after:bottom-3 after:font-mono after:text-[54px] after:font-black after:leading-none after:text-table/12 after:content-['NEXT']",
+        "relative overflow-hidden border-l-4 border-l-primary bg-card",
         className,
       )}
       {...props}
@@ -211,14 +211,14 @@ export function SurfaceHeading({
 export function Scoreboard() {
   return (
     <div
-      className="grid min-h-52 items-stretch rounded-lg border-[9px] border-night bg-[linear-gradient(90deg,rgba(255,255,255,0.15)_1px,transparent_1px),linear-gradient(180deg,var(--table),var(--table-dark))] bg-[length:24px_24px,auto] text-[#fff7ef] shadow-[0_20px_50px_rgba(17,27,23,0.22)] grid-cols-[1fr_8px_1fr] max-[860px]:w-[min(100%,380px)] max-[620px]:min-h-36 max-[620px]:border-[7px]"
+      className="grid min-h-52 items-stretch rounded-lg border border-border bg-card text-foreground shadow-[0_16px_36px_rgba(15,23,42,0.08)] grid-cols-[1fr_1px_1fr] max-[860px]:w-[min(100%,380px)] max-[620px]:min-h-36"
       aria-hidden="true"
     >
-      <span className="grid place-items-center font-mono text-[clamp(60px,9vw,104px)] font-black leading-none max-[620px]:text-[56px]">
+      <span className="grid place-items-center font-mono text-[clamp(60px,9vw,104px)] font-black leading-none text-primary max-[620px]:text-[56px]">
         11
       </span>
-      <i className="bg-[repeating-linear-gradient(0deg,rgba(248,251,242,0.82)_0_3px,rgba(248,251,242,0.2)_3px_8px),rgba(17,23,21,0.72)]" />
-      <span className="grid place-items-center font-mono text-[clamp(60px,9vw,104px)] font-black leading-none max-[620px]:text-[56px]">
+      <i className="bg-border" />
+      <span className="grid place-items-center font-mono text-[clamp(60px,9vw,104px)] font-black leading-none text-foreground max-[620px]:text-[56px]">
         07
       </span>
     </div>

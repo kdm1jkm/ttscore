@@ -36,7 +36,7 @@ export function NewRoomForm() {
         >
           <div className="grid gap-1 border-b border-border/70 pb-4">
             <Eyebrow>새 경기방</Eyebrow>
-            <h2 className="m-0 text-[clamp(24px,3.2vw,38px)] font-black leading-none text-night">
+            <h2 className="m-0 text-[clamp(24px,3.2vw,38px)] font-black leading-none text-foreground">
               탁구 경기방 만들기
             </h2>
           </div>

@@ -61,17 +61,17 @@ const joinInitialState: RoomFormState = { message: "" };
 const runButtonBase =
   "group grid min-h-24 w-full gap-2 rounded-lg border p-3 text-left transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-45";
 const runButtonPrimary =
-  "border-table bg-table text-primary-foreground shadow-[0_5px_0_rgba(17,27,23,0.2)] hover:bg-table-dark";
+  "border-primary bg-primary text-primary-foreground shadow-sm hover:bg-primary/90";
 const runButtonIdle =
-  "border-border bg-card text-foreground hover:border-table/60 hover:bg-table/5";
+  "border-border bg-card text-foreground hover:border-primary/40 hover:bg-accent";
 const runButtonDanger =
   "border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/20";
 const optionBase =
   "grid min-h-20 gap-1 rounded-lg border p-3 text-left transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-45";
 const optionIdle =
-  "border-border bg-card text-foreground hover:border-table/60 hover:bg-table/5";
+  "border-border bg-card text-foreground hover:border-primary/40 hover:bg-accent";
 const optionActive =
-  "border-table bg-table text-primary-foreground shadow-[0_5px_0_rgba(17,27,23,0.2)]";
+  "border-primary bg-primary text-primary-foreground shadow-sm";
 
 const matchFormatOptions = [
   { value: "FT1", label: "FT1", detail: "한 세트" },
@@ -247,10 +247,10 @@ export function RoomClient({ initialSnapshot }: Props) {
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <Link
               aria-label="메인 화면으로 이동"
-              className="inline-flex items-center gap-2 rounded-lg border border-table/20 bg-background/70 px-3 py-1.5 font-mono text-xs font-black text-table shadow-[0_6px_14px_rgba(17,27,23,0.08)] transition hover:border-table/45 hover:bg-table/5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 font-mono text-xs font-black text-primary shadow-sm transition hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20"
               href="/"
             >
-              <span className="grid h-5 w-5 place-items-center rounded-md bg-table text-primary-foreground">
+              <span className="grid h-5 w-5 place-items-center rounded-md bg-primary text-primary-foreground">
                 <House className="h-3.5 w-3.5" />
               </span>
               TTScore
@@ -289,7 +289,7 @@ export function RoomClient({ initialSnapshot }: Props) {
       {qrOpen ? (
         <div
           aria-modal="true"
-          className="fixed inset-0 z-50 grid place-items-center bg-night/55 p-4"
+          className="fixed inset-0 z-50 grid place-items-center bg-foreground/45 p-4"
           role="dialog"
         >
           <div className="grid w-full max-w-[360px] gap-4 rounded-lg border border-border bg-background p-4 shadow-[0_24px_70px_rgba(17,27,23,0.24)]">
@@ -395,7 +395,7 @@ export function RoomClient({ initialSnapshot }: Props) {
                 <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
                   {snapshot.groups.map((group) => (
                     <article
-                      className="grid gap-3 border-t-4 border-table pt-3"
+                      className="grid gap-3 border-t-4 border-primary pt-3"
                       key={group.label}
                     >
                       <h3 className="m-0">{group.label}조</h3>
@@ -560,19 +560,19 @@ function RoundRobinMatrix({
   return (
     <>
       <div className="-mx-4 overflow-x-auto px-4 max-[620px]:-mx-3.5 max-[620px]:px-3.5">
-        <table className="w-full min-w-[1080px] border-separate border-spacing-1 rounded-lg bg-table-dark/90 text-sm shadow-inner ring-1 ring-table-dark/25 max-[620px]:min-w-max max-[620px]:border-spacing-0.5 max-[620px]:text-[11px]">
+        <table className="w-full min-w-[1080px] border-separate border-spacing-px rounded-lg bg-border text-sm shadow-sm ring-1 ring-border max-[620px]:min-w-max max-[620px]:text-[11px]">
           <thead>
             <tr>
-              <th className="sticky left-0 z-20 w-40 min-w-40 rounded-tl-lg bg-table-dark p-2 text-left text-xs font-black text-chalk shadow-[8px_0_12px_rgba(17,27,23,0.16)] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1.5 max-[620px]:text-[10px]">
+              <th className="sticky left-0 z-20 w-40 min-w-40 rounded-tl-lg bg-muted p-2 text-left text-xs font-black text-muted-foreground shadow-[8px_0_12px_rgba(15,23,42,0.08)] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1.5 max-[620px]:text-[10px]">
                 선수
               </th>
               {members.map((member) => (
                 <th
-                  className="w-40 min-w-40 bg-table-dark p-2 text-center text-xs font-black text-chalk max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1.5 max-[620px]:text-[10px]"
+                  className="w-40 min-w-40 bg-muted p-2 text-center text-xs font-black text-muted-foreground max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1.5 max-[620px]:text-[10px]"
                   key={member.id}
                 >
                   <span className="inline-flex max-w-36 items-baseline justify-center gap-1 whitespace-nowrap max-[620px]:max-w-16">
-                    <span className="font-mono text-score">
+                    <span className="font-mono text-primary">
                       #{memberIndexById.get(member.id)}
                     </span>
                     <span className="truncate">{member.displayName}</span>
@@ -584,9 +584,9 @@ function RoundRobinMatrix({
           <tbody>
             {members.map((rowMember) => (
               <tr key={rowMember.id}>
-                <th className="sticky left-0 z-10 w-40 min-w-40 bg-table-dark p-2 text-left font-black text-chalk shadow-[8px_0_12px_rgba(17,27,23,0.16)] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1.5">
+                <th className="sticky left-0 z-10 w-40 min-w-40 bg-muted p-2 text-left font-black text-foreground shadow-[8px_0_12px_rgba(15,23,42,0.08)] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1.5">
                   <span className="inline-flex max-w-36 items-baseline gap-1 whitespace-nowrap max-[620px]:max-w-20">
-                    <span className="font-mono text-xs text-score">
+                    <span className="font-mono text-xs text-primary">
                       #{memberIndexById.get(rowMember.id)}
                     </span>
                     <span className="truncate">{rowMember.displayName}</span>
@@ -666,15 +666,17 @@ function RoundRobinAggregateSummary({
   });
 
   return (
-    <div className="mt-3 overflow-hidden rounded-lg border border-table-dark/30 bg-table-dark/90 shadow-inner">
-      <div className="flex items-center justify-between gap-2 border-b border-chalk/10 bg-table-dark px-2 py-2 text-chalk min-[621px]:px-3">
-        <strong className="text-xs font-black text-chalk/80">집계</strong>
+    <div className="mt-3 overflow-hidden rounded-lg border border-border bg-card shadow-sm">
+      <div className="flex items-center justify-between gap-2 border-b border-border bg-muted px-2 py-2 text-foreground min-[621px]:px-3">
+        <strong className="text-xs font-black text-muted-foreground">
+          집계
+        </strong>
         <button
           aria-pressed={isRankSorted}
           className={`rounded-lg border px-2.5 py-1 text-xs font-black transition ${
             isRankSorted
-              ? "border-score bg-score text-night"
-              : "border-chalk/20 bg-chalk/8 text-chalk/70 hover:bg-chalk/12"
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-primary"
           }`}
           onClick={() => setIsRankSorted((current) => !current)}
           type="button"
@@ -683,7 +685,7 @@ function RoundRobinAggregateSummary({
         </button>
       </div>
       <table className="w-full border-separate border-spacing-0 text-xs min-[621px]:text-sm">
-        <thead className="bg-surface-strong text-table-dark">
+        <thead className="bg-muted text-muted-foreground">
           <tr>
             <th className="p-2 text-left font-black min-[621px]:p-3">선수</th>
             <th className="p-2 text-center font-black min-[621px]:p-3">순위</th>
@@ -718,20 +720,20 @@ function RoundRobinAggregateSummary({
 
             return (
               <tr
-                className={`border-t border-table/12 bg-chalk ${
-                  isViewer ? "bg-score/18" : ""
+                className={`border-t border-border bg-card ${
+                  isViewer ? "bg-accent" : ""
                 }`}
                 key={member.id}
               >
                 <td className="min-w-0 p-2 font-black min-[621px]:p-3">
                   <span className="inline-flex max-w-28 items-baseline gap-1 whitespace-nowrap min-[621px]:max-w-none">
-                    <span className="font-mono text-[10px] text-table">
+                    <span className="font-mono text-[10px] text-primary">
                       #{memberIndexById.get(member.id)}
                     </span>
                     <span className="truncate">{member.displayName}</span>
                   </span>
                 </td>
-                <td className="p-2 text-center font-mono font-black text-table-dark min-[621px]:p-3">
+                <td className="p-2 text-center font-mono font-black text-foreground min-[621px]:p-3">
                   {standing ? standing.rank : "-"}
                 </td>
                 <td className="p-2 text-center font-mono font-black min-[621px]:p-3">
@@ -740,7 +742,7 @@ function RoundRobinAggregateSummary({
                 <td className="p-2 text-center font-mono font-black min-[621px]:p-3">
                   {`${signedNumber(totals.won - totals.lost)}(${totals.won} - ${totals.lost})`}
                 </td>
-                <td className="p-2 text-center font-mono font-black text-table-dark/70 min-[621px]:p-3">
+                <td className="p-2 text-center font-mono font-black text-muted-foreground min-[621px]:p-3">
                   {`${signedNumber(points.won - points.lost)}(${points.won} - ${points.lost})`}
                 </td>
               </tr>
@@ -773,7 +775,7 @@ function RoundRobinCell({
 }) {
   if (rowMember.id === columnMember.id) {
     return (
-      <td className="h-[104px] w-36 min-w-36 bg-table-dark/90 p-2 text-center font-mono text-lg font-black text-chalk/35 max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1 max-[620px]:text-xs">
+      <td className="h-[104px] w-36 min-w-36 bg-muted p-2 text-center font-mono text-lg font-black text-muted-foreground/45 max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1 max-[620px]:text-xs">
         X
       </td>
     );
@@ -781,7 +783,7 @@ function RoundRobinCell({
 
   if (!match) {
     return (
-      <td className="h-[104px] w-36 min-w-36 bg-chalk/80 p-2 text-center font-mono text-lg font-black text-table-dark/35 max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1 max-[620px]:text-xs">
+      <td className="h-[104px] w-36 min-w-36 bg-card p-2 text-center font-mono text-lg font-black text-muted-foreground/45 max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1 max-[620px]:text-xs">
         -
       </td>
     );
@@ -826,7 +828,7 @@ function RoundRobinCell({
     >
       <div className="grid h-full content-between gap-2 max-[620px]:gap-1">
         <div className="flex items-start justify-between gap-2 max-[620px]:gap-1">
-          <strong className="font-mono text-[30px] leading-none text-table max-[620px]:text-xl">
+          <strong className="font-mono text-[30px] leading-none text-foreground max-[620px]:text-xl">
             {displaySets.length > 0 || draft ? rowSets : "-"}
           </strong>
           <span className="rounded-md bg-background/50 px-1.5 py-1 text-[10px] font-extrabold text-muted-foreground max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]">
@@ -866,9 +868,9 @@ function RoundRobinCell({
                     <span
                       className={
                         draft && index === draft.activeSetIndex
-                          ? "rounded-md bg-score px-1.5 py-1 font-mono text-[10px] font-black text-night max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]"
+                          ? "rounded-md bg-primary px-1.5 py-1 font-mono text-[10px] font-black text-primary-foreground max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]"
                           : rowWon
-                            ? "rounded-md bg-table px-1.5 py-1 font-mono text-[10px] font-black text-primary-foreground max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]"
+                            ? "rounded-md bg-accent px-1.5 py-1 font-mono text-[10px] font-black text-primary max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]"
                             : "rounded-md bg-muted px-1.5 py-1 font-mono text-[10px] font-bold text-muted-foreground max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[8px]"
                       }
                       key={`${match.id}-${index}`}
@@ -1105,18 +1107,18 @@ function RoundRobinOrder({
 
 function matchToneClass(completed: boolean, includesViewer: boolean) {
   if (completed && includesViewer) {
-    return "bg-table/18 text-table-dark ring-1 ring-table/35";
+    return "bg-accent text-primary ring-1 ring-primary/25";
   }
 
   if (completed) {
-    return "bg-surface-strong/75 text-table-dark/60 ring-1 ring-table/10";
+    return "bg-muted text-muted-foreground ring-1 ring-border";
   }
 
   if (includesViewer) {
-    return "bg-rubber/12 text-rubber ring-1 ring-rubber/25";
+    return "bg-primary/8 text-primary ring-1 ring-primary/25";
   }
 
-  return "bg-chalk text-table-dark ring-1 ring-table/15";
+  return "bg-card text-foreground ring-1 ring-border";
 }
 
 function ResultEntrySection({
@@ -1167,7 +1169,9 @@ function ResultEntrySection({
                 <h3 className="m-0 text-lg font-black">
                   {entryTitle.isViewerMatch ? (
                     <>
-                      <span className="font-mono text-xs text-rubber">vs </span>
+                      <span className="font-mono text-xs text-muted-foreground">
+                        vs{" "}
+                      </span>
                       <span>{entryTitle.text}</span>
                     </>
                   ) : (
@@ -1175,7 +1179,7 @@ function ResultEntrySection({
                   )}
                 </h3>
                 {match.sets.length > 0 ? (
-                  <p className="m-0 font-mono font-black text-table">
+                  <p className="m-0 font-mono font-black text-primary">
                     {formatSets(match.sets)}
                   </p>
                 ) : null}
@@ -1259,7 +1263,7 @@ function resultEntryTitle(
 
 function MatchCard({ match }: { match: RoomSnapshot["matches"][number] }) {
   return (
-    <Panel className="border-t-4 border-table">
+    <Panel className="border-t-4 border-primary">
       <PanelBody className="grid gap-3">
         <div className="flex flex-wrap gap-2">
           <StatusBadge>
@@ -1275,13 +1279,15 @@ function MatchCard({ match }: { match: RoomSnapshot["matches"][number] }) {
           <span className="min-w-0 break-words [overflow-wrap:anywhere]">
             {match.player_a_name}
           </span>
-          <span className="font-mono text-xs font-black text-rubber">vs</span>
+          <span className="font-mono text-xs font-black text-muted-foreground">
+            vs
+          </span>
           <span className="min-w-0 break-words text-right [overflow-wrap:anywhere] max-[620px]:text-left">
             {match.player_b_name}
           </span>
         </h3>
         {match.sets.length > 0 ? (
-          <p className="m-0 font-mono font-black text-table">
+          <p className="m-0 font-mono font-black text-primary">
             {formatSets(match.sets)}
           </p>
         ) : null}
@@ -1494,8 +1500,8 @@ function AdminPanel({
               aria-pressed={draft.autoApprove}
               className={`rounded-lg border px-2.5 py-1 text-xs font-black transition ${
                 draft.autoApprove
-                  ? "border-table bg-table text-primary-foreground"
-                  : "border-border bg-card text-muted-foreground hover:bg-table/5 hover:text-table"
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-primary"
               }`}
               onClick={() => saveSettings({ autoApprove: !draft.autoApprove })}
               type="button"
