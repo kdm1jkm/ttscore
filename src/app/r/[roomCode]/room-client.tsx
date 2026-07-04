@@ -76,7 +76,7 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
   }
 
   return (
-    <Shell className="grid gap-4 py-5 pb-14 max-[620px]:gap-3 max-[620px]:py-3">
+    <Shell className="grid w-[min(1680px,calc(100%_-_32px))] gap-4 py-5 pb-14 max-[620px]:w-[min(calc(100%_-_20px),1240px)] max-[620px]:gap-3 max-[620px]:py-3">
       <RoomHeader>
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 min-[621px]:flex min-[621px]:justify-between min-[621px]:gap-3">
           <Link
