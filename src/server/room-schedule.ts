@@ -8,6 +8,7 @@ import {
 } from "./room-db-helpers.ts";
 import { getMatches, getMatchSets } from "./room-match-queries.ts";
 import { isFinalMatchStatus } from "./room-model.ts";
+import { createSingleEliminationSchedule } from "./room-single-elimination.ts";
 import { standingInputFromMatch } from "./room-standings.ts";
 import type { MemberRow, RoomRow } from "./room-types.ts";
 import type { GroupAssignment } from "./tournament.ts";
@@ -255,56 +256,6 @@ export async function createKnockoutBracket(room: RoomRow) {
     logRoomEvent(room, "knockout.created", {
       qualifiers,
       bracketSize: bracket.bracketSize,
-      byes: bracket.byes,
-    });
-    getDb().exec("COMMIT");
-  } catch (error) {
-    getDb().exec("ROLLBACK");
-    throw error;
-  }
-}
-
-function createSingleEliminationSchedule(room: RoomRow, members: MemberRow[]) {
-  const bracket = generateKnockoutFirstRound(
-    members.map((member) => member.id),
-  );
-
-  getDb().exec("BEGIN");
-  try {
-    getDb()
-      .prepare("DELETE FROM matches WHERE room_id = ?")
-      .run(roomIdParam(room));
-    getDb()
-      .prepare("DELETE FROM bracket_seeds WHERE room_id = ?")
-      .run(roomIdParam(room));
-
-    for (const [index, member] of members.entries()) {
-      insertBracketSeed(room, {
-        seedIndex: index + 1,
-        memberId: member.id,
-        sourceLabel: `#${index + 1}`,
-      });
-    }
-
-    for (const match of bracket.pairs) {
-      insertScheduledMatch(room, {
-        roundIndex: match.roundIndex,
-        sequenceIndex: match.positionIndex,
-        playerAId: match.playerAId,
-        playerBId: match.playerBId,
-        stage: "knockout",
-        bracketRound: match.roundIndex,
-        bracketPosition: match.positionIndex,
-      });
-    }
-
-    getDb()
-      .prepare(
-        "UPDATE rooms SET status = 'running', phase = 'knockout', updated_at = ? WHERE code = ?",
-      )
-      .run(nowIso(), room.code);
-    logRoomEvent(room, "knockout.created", {
-      seedMemberIds: members.map((member) => member.id),
       byes: bracket.byes,
     });
     getDb().exec("COMMIT");
