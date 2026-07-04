@@ -41,27 +41,35 @@ export function MatchListSection({
           <div className="grid gap-2 border-b border-border px-4 py-3 max-[620px]:px-3">
             <SectionHeading title="경기" meta={`${matches.length} matches`} />
           </div>
-          <div className="max-w-full overflow-x-auto overscroll-x-contain [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] max-[620px]:touch-pan-x">
-            <table className="w-max border-separate border-spacing-0 text-sm">
+          <div className="max-w-full overflow-x-auto overscroll-x-contain p-2 [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] max-[620px]:p-0 max-[620px]:touch-pan-x">
+            <table className="w-full min-w-[42rem] border-separate border-spacing-0 overflow-hidden rounded-lg border border-border bg-card text-sm max-[620px]:w-max max-[620px]:min-w-[38rem]">
+              <colgroup>
+                <col className="w-14" />
+                <col className="w-[18rem]" />
+                <col className="w-20" />
+                <col className="w-20" />
+                <col className="w-32" />
+                {showInput ? <col className="w-16" /> : null}
+              </colgroup>
               <thead className="bg-muted text-muted-foreground">
                 <tr>
-                  <th className="sticky left-0 z-20 w-14 min-w-14 border-b border-border bg-muted px-2 py-1.5 text-left text-[13px] font-extrabold">
+                  <th className="sticky left-0 z-20 border-b border-border bg-muted px-2 py-2 text-left text-[13px] font-extrabold">
                     매치
                   </th>
-                  <th className="border-b border-border px-2 py-1.5 text-left text-[13px] font-extrabold">
+                  <th className="border-b border-border px-2 py-2 text-left text-[13px] font-extrabold">
                     선수
                   </th>
-                  <th className="border-b border-border px-2 py-1.5 text-left text-[13px] font-extrabold">
+                  <th className="border-b border-border px-2 py-2 text-left text-[13px] font-extrabold">
                     상태
                   </th>
-                  <th className="border-b border-border px-2 py-1.5 text-center text-[13px] font-extrabold">
+                  <th className="border-b border-border px-2 py-2 text-center text-[13px] font-extrabold">
                     스코어
                   </th>
-                  <th className="border-b border-border px-2 py-1.5 text-left text-[13px] font-extrabold">
+                  <th className="border-b border-border px-2 py-2 text-left text-[13px] font-extrabold">
                     세부 스코어
                   </th>
                   {showInput ? (
-                    <th className="border-b border-border px-2 py-1.5 text-right text-[13px] font-extrabold">
+                    <th className="border-b border-border px-2 py-2 text-right text-[13px] font-extrabold">
                       입력
                     </th>
                   ) : null}
@@ -79,21 +87,25 @@ export function MatchListSection({
 
                   return (
                     <tr
-                      className={`border-b border-border ${
-                        isDone ? "bg-muted/55 text-muted-foreground" : "bg-card"
+                      className={`group border-b border-border last:[&_td]:border-b-0 ${
+                        isDone
+                          ? "bg-muted/45 text-muted-foreground"
+                          : "bg-card hover:bg-accent/35"
                       }`}
                       key={match.id}
                     >
                       <td
-                        className={`sticky left-0 z-10 border-b border-border px-2 py-1.5 ${
-                          isDone ? "bg-muted" : "bg-card"
+                        className={`sticky left-0 z-10 border-b border-border px-2 py-2 transition ${
+                          isDone
+                            ? "bg-muted"
+                            : "bg-card group-hover:bg-accent/35"
                         }`}
                       >
                         <span className="font-mono text-[13px] font-extrabold text-muted-foreground">
                           M{matchIndex}
                         </span>
                       </td>
-                      <td className="border-b border-border px-2 py-1.5">
+                      <td className="border-b border-border px-2 py-2">
                         <span className="flex min-w-0 max-w-[18rem] items-baseline gap-1.5 truncate font-extrabold text-foreground">
                           <MemberName
                             index={memberIndexById.get(
@@ -110,22 +122,22 @@ export function MatchListSection({
                           />
                         </span>
                       </td>
-                      <td className="border-b border-border px-2 py-1.5 align-middle text-[13px] font-bold text-muted-foreground">
+                      <td className="border-b border-border px-2 py-2 align-middle text-[13px] font-bold text-muted-foreground">
                         {statusLabel(match.status)}
                       </td>
-                      <td className="border-b border-border px-2 py-1.5 text-center align-middle">
+                      <td className="border-b border-border px-2 py-2 text-center align-middle">
                         <strong className="inline-flex min-w-10 justify-center rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-[13px] font-extrabold text-foreground">
                           {setDisplay.setScore}
                         </strong>
                       </td>
-                      <td className="border-b border-border px-2 py-1.5 align-middle">
+                      <td className="border-b border-border px-2 py-2 align-middle">
                         <MatchSetMiniCards
                           activeSetIndex={setDisplay.activeSetIndex}
                           sets={setDisplay.sets}
                         />
                       </td>
                       {showInput ? (
-                        <td className="border-b border-border px-2 py-1.5 text-right align-middle">
+                        <td className="border-b border-border px-2 py-2 text-right align-middle">
                           <Button
                             asChild
                             className="h-6 shrink-0 px-1.5 text-[13px]"
