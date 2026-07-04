@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { correctResultAction, submitResultAction } from "@/app/actions/rooms";
-import { Button } from "@/components/ui/button";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
 import {
@@ -20,15 +19,12 @@ import {
   setSummary,
   setsToText,
 } from "./match-input-draft";
+import { MatchInputFooter, MatchInputHeader } from "./match-input-layout";
 import {
   validateLocalSets,
   validateSetCompletion,
 } from "./match-input-validation";
-import {
-  ScoreSide,
-  ScoreStepButtons,
-  sanitizeScore,
-} from "./match-score-controls";
+import { ScoreSide, sanitizeScore } from "./match-score-controls";
 import { useMatchDraftSync } from "./use-match-draft-sync";
 
 type Match = RoomSnapshot["matches"][number];
@@ -183,36 +179,17 @@ export function MatchInputClient({
         <input type="hidden" name="matchIndex" value={matchIndex} />
         <input type="hidden" name="sets" value={setsToText(sets)} />
 
-        <header className="grid min-h-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-foreground shadow-sm [@media(max-height:520px)]:py-1.5">
-          <div className="min-w-0">
-            <p className="m-0 font-mono text-[10px] font-black uppercase text-primary">
-              {isFinal ? "정정" : "경기 입력"} · {snapshot.room.matchFormat} ·{" "}
-              {activeSetIndex + 1}/{sets.length}
-            </p>
-            <h1 className="m-0 truncate text-base font-black leading-tight text-foreground sm:text-xl [@media(max-height:520px)]:text-sm">
-              {match.player_a_name} vs {match.player_b_name}
-            </h1>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <Button
-              disabled={!fullscreenAvailable}
-              onClick={toggleFullscreen}
-              size="sm"
-              type="button"
-              variant="outline"
-            >
-              {isFullscreen ? "전체해제" : "전체화면"}
-            </Button>
-            <Button
-              onClick={goBackToRoom}
-              size="sm"
-              type="button"
-              variant="outline"
-            >
-              돌아가기
-            </Button>
-          </div>
-        </header>
+        <MatchInputHeader
+          activeSetNumber={activeSetIndex + 1}
+          fullscreenAvailable={fullscreenAvailable}
+          isFinal={isFinal}
+          isFullscreen={isFullscreen}
+          matchFormat={snapshot.room.matchFormat}
+          onBack={goBackToRoom}
+          onToggleFullscreen={toggleFullscreen}
+          setCount={sets.length}
+          title={`${match.player_a_name} vs ${match.player_b_name}`}
+        />
 
         <section className="grid min-h-0 items-stretch gap-2 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)]">
           <ScoreSide
@@ -232,84 +209,26 @@ export function MatchInputClient({
           />
         </section>
 
-        <footer className="grid min-h-0 gap-2">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2">
-            <ScoreStepButtons
-              label={leftName}
-              onMinus={() => stepDisplaySide("left", -1)}
-              onPlus={() => stepDisplaySide("left", 1)}
-            />
-            <span className="w-3" aria-hidden="true" />
-            <ScoreStepButtons
-              label={rightName}
-              onMinus={() => stepDisplaySide("right", -1)}
-              onPlus={() => stepDisplaySide("right", 1)}
-            />
-          </div>
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 shadow-sm [@media(max-height:520px)]:py-1.5">
-            <p className="m-0 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[11px] font-black text-muted-foreground">
-              {summary}
-            </p>
-            <span className="font-mono text-[11px] font-black text-primary">
-              {snapshot.room.scoringRule.targetPoints}점
-            </span>
-          </div>
-
-          <p
-            className={`m-0 min-h-4 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-bold text-muted-foreground [@media(max-height:520px)]:hidden ${
-              guidance ? "" : "invisible"
-            }`}
-          >
-            {guidance || "안내"}
-          </p>
-
-          <div className="grid grid-cols-4 gap-2 max-[520px]:grid-cols-2">
-            <Button
-              className="h-10 [@media(max-height:520px)]:h-9"
-              disabled={activeSetIndex === 0}
-              onClick={goPreviousSet}
-              type="button"
-              variant="outline"
-            >
-              이전 세트
-            </Button>
-            {validation.ok ? (
-              <Button
-                className="h-10 [@media(max-height:520px)]:h-9"
-                disabled={!canSubmit}
-                type="submit"
-              >
-                {isFinal ? "정정 저장" : "결과 제출"}
-              </Button>
-            ) : (
-              <Button
-                className="h-10 [@media(max-height:520px)]:h-9"
-                disabled={!canAdvanceToNextSet}
-                onClick={goNextSet}
-                type="button"
-                variant="outline"
-              >
-                다음 세트
-              </Button>
-            )}
-            <Button
-              className="h-10 [@media(max-height:520px)]:h-9"
-              onClick={() => setSwapped((current) => !current)}
-              type="button"
-              variant="outline"
-            >
-              좌우 교체
-            </Button>
-            <Button
-              className="h-10 [@media(max-height:520px)]:h-9"
-              onClick={goBackToRoom}
-              type="button"
-              variant="outline"
-            >
-              돌아가기
-            </Button>
-          </div>
-        </footer>
+        <MatchInputFooter
+          activeSetIndex={activeSetIndex}
+          canAdvanceToNextSet={canAdvanceToNextSet}
+          canSubmit={canSubmit}
+          guidance={guidance}
+          isFinal={isFinal}
+          isValidResult={validation.ok}
+          leftName={leftName}
+          onBack={goBackToRoom}
+          onLeftMinus={() => stepDisplaySide("left", -1)}
+          onLeftPlus={() => stepDisplaySide("left", 1)}
+          onNextSet={goNextSet}
+          onPreviousSet={goPreviousSet}
+          onRightMinus={() => stepDisplaySide("right", -1)}
+          onRightPlus={() => stepDisplaySide("right", 1)}
+          onSwap={() => setSwapped((current) => !current)}
+          rightName={rightName}
+          summary={summary}
+          targetPoints={snapshot.room.scoringRule.targetPoints}
+        />
       </form>
     </main>
   );
