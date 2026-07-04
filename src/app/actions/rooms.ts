@@ -16,6 +16,7 @@ import {
   generateSchedule,
   getRoomByCode,
   joinRoom,
+  logoutRoom,
   parseSetScores,
   saveMatchDraft,
   submitResult,
@@ -283,6 +284,24 @@ export async function joinRoomAction(
   }
 
   await refreshRoom(roomCode);
+  redirect(`/r/${roomCode}`);
+}
+
+export async function logoutRoomAction(formData: FormData) {
+  const roomCode = String(formData.get("roomCode") ?? "");
+
+  if (!roomCodePattern.test(roomCode)) {
+    throw new Error("방을 찾을 수 없습니다.");
+  }
+
+  const room = getRoomByCode(roomCode);
+
+  if (!room) {
+    throw new Error("방을 찾을 수 없습니다.");
+  }
+
+  await logoutRoom(room);
+  revalidatePath(`/r/${roomCode}`);
   redirect(`/r/${roomCode}`);
 }
 

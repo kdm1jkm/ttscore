@@ -258,6 +258,11 @@ export async function getViewerMember(room: RoomRow) {
   };
 }
 
+export async function logoutRoom(room: RoomRow) {
+  const cookieStore = await cookies();
+  cookieStore.delete(guestCookieName(room.code));
+}
+
 export async function createRoom(input: {
   ownerName: string;
   ownerPassword: string;

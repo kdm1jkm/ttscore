@@ -6,6 +6,7 @@ import {
   Copy,
   Flag,
   House,
+  LogOut,
   QrCode,
   Trash2,
   Trophy,
@@ -26,6 +27,7 @@ import {
   deleteMemberAction,
   generateScheduleAction,
   joinRoomAction,
+  logoutRoomAction,
   type RoomFormState,
   updateSettingsAction,
 } from "@/app/actions/rooms";
@@ -282,6 +284,20 @@ export function RoomClient({ initialSnapshot }: Props) {
               <QrCode />
               QR
             </Button>
+            {viewerMember ? (
+              <form action={logoutRoomAction} className="contents">
+                <input type="hidden" name="roomCode" value={roomCode} />
+                <Button
+                  aria-label="현재 방에서 로그아웃"
+                  size="sm"
+                  type="submit"
+                  variant="outline"
+                >
+                  <LogOut />
+                  로그아웃
+                </Button>
+              </form>
+            ) : null}
           </div>
         </div>
       </RoomHeader>
