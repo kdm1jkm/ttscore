@@ -19,9 +19,9 @@ export function RoundRobinAggregateSummary({
   >;
   setTotals: Map<string, { won: number; lost: number }>;
 }) {
-  const [isRankSorted, setIsRankSorted] = useState(true);
+  const [sortMode, setSortMode] = useState<"rank" | "index">("rank");
   const sortedMembers = [...members].sort((left, right) => {
-    if (!isRankSorted) {
+    if (sortMode === "index") {
       return (
         (memberIndexById.get(left.id) ?? Number.MAX_SAFE_INTEGER) -
         (memberIndexById.get(right.id) ?? Number.MAX_SAFE_INTEGER)
@@ -42,18 +42,19 @@ export function RoundRobinAggregateSummary({
         <strong className="text-xs font-black text-muted-foreground">
           집계
         </strong>
-        <button
-          aria-pressed={isRankSorted}
-          className={`rounded-lg border px-2.5 py-1 text-xs font-black transition ${
-            isRankSorted
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-primary"
-          }`}
-          onClick={() => setIsRankSorted((current) => !current)}
-          type="button"
-        >
-          순위순
-        </button>
+        <fieldset className="m-0 flex rounded-lg border border-border bg-card p-0.5">
+          <legend className="sr-only">집계 정렬</legend>
+          <SortOption
+            checked={sortMode === "rank"}
+            label="순위순"
+            onChange={() => setSortMode("rank")}
+          />
+          <SortOption
+            checked={sortMode === "index"}
+            label="순서순"
+            onChange={() => setSortMode("index")}
+          />
+        </fieldset>
       </div>
       <table className="w-full border-separate border-spacing-0 text-xs min-[621px]:text-sm">
         <thead className="bg-muted text-muted-foreground">
@@ -125,6 +126,35 @@ export function RoundRobinAggregateSummary({
         </tbody>
       </table>
     </div>
+  );
+}
+
+function SortOption({
+  checked,
+  label,
+  onChange,
+}: {
+  checked: boolean;
+  label: string;
+  onChange: () => void;
+}) {
+  return (
+    <label
+      className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-black transition ${
+        checked
+          ? "bg-primary text-primary-foreground"
+          : "text-muted-foreground hover:bg-accent hover:text-primary"
+      }`}
+    >
+      <input
+        checked={checked}
+        className="sr-only"
+        name="aggregate-sort"
+        onChange={onChange}
+        type="radio"
+      />
+      {label}
+    </label>
   );
 }
 
