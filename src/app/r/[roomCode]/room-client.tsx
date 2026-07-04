@@ -863,7 +863,7 @@ function RoundRobinCell({
     viewerMemberId !== null &&
     (match.player_a_member_id === viewerMemberId ||
       match.player_b_member_id === viewerMemberId);
-  const canEnterMatch = includesViewer && matchIndex > 0;
+  const canEnterMatch = viewerMemberId !== null && matchIndex > 0;
   const countedSets = draft
     ? displaySets.filter((set, index) => {
         if (index !== draft.activeSetIndex) {
