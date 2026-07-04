@@ -62,14 +62,6 @@ import {
 import type { RoomSnapshot } from "@/server/rooms";
 
 const joinInitialState: RoomFormState = { message: "" };
-const runButtonBase =
-  "group flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-45";
-const runButtonPrimary =
-  "border-primary bg-primary text-primary-foreground shadow-sm hover:bg-primary/90";
-const runButtonIdle =
-  "border-border bg-card text-foreground hover:border-primary/40 hover:bg-accent";
-const runButtonDanger =
-  "border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/20";
 const optionBase =
   "grid min-h-20 gap-1 rounded-lg border p-3 text-left transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-45";
 const optionIdle =
@@ -307,6 +299,9 @@ export function RoomClient({ initialSnapshot }: Props) {
               <QrCode />
               QR
             </Button>
+            {snapshot.viewer.isOwner ? (
+              <AdminRunControls snapshot={snapshot} roomCode={roomCode} />
+            ) : null}
           </div>
         </div>
       </RoomHeader>
@@ -419,10 +414,6 @@ export function RoomClient({ initialSnapshot }: Props) {
       !snapshot.room.isCompleted &&
       !hasStarted ? (
         <Notice>운영자가 대진을 만들기 전입니다. 잠시 준비 중입니다.</Notice>
-      ) : null}
-
-      {snapshot.viewer.isOwner ? (
-        <AdminRunControls snapshot={snapshot} roomCode={roomCode} />
       ) : null}
 
       {snapshot.room.tournamentMode === "groups_knockout" ? (
@@ -1698,97 +1689,66 @@ function AdminRunControls({
   const showCompleteAction =
     hasMatches && !showBracketAction && !snapshot.room.isCompleted;
 
-  return (
-    <Panel className="border-l-4 border-l-score">
-      <PanelBody className="grid gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <SectionHeading
-            title="경기 진행"
-            meta={phaseLabel(snapshot.room.phase)}
-          />
-          <span className="font-mono text-xs font-extrabold text-muted-foreground">
-            {approvedCount}명 승인
-          </span>
-        </div>
-        <div className="grid gap-2">
-          {!hasMatches && !snapshot.room.isCompleted ? (
-            <form action={generateScheduleAction}>
-              <input type="hidden" name="roomCode" value={roomCode} />
-              <button
-                className={`${runButtonBase} ${
-                  canGenerateSchedule ? runButtonPrimary : runButtonIdle
-                }`}
-                disabled={!canGenerateSchedule}
-                type="submit"
-              >
-                <span className="flex items-center justify-between gap-3">
-                  <CalendarPlus />
-                  <span className="font-mono text-xs font-black">START</span>
-                </span>
-                <strong>대진 만들기</strong>
-                <span className="text-xs font-bold opacity-75">
-                  {approvedCount >= 2 ? "시작 가능" : "승인 2명 이상 필요"}
-                </span>
-              </button>
-            </form>
-          ) : null}
-          {showBracketAction ? (
-            <form action={createKnockoutBracketAction}>
-              <input type="hidden" name="roomCode" value={roomCode} />
-              <button
-                className={`${runButtonBase} ${
-                  canCreateBracket ? runButtonPrimary : runButtonIdle
-                }`}
-                disabled={!canCreateBracket}
-                type="submit"
-              >
-                <span className="flex items-center justify-between gap-3">
-                  <Trophy />
-                  <span className="font-mono text-xs font-black">FINAL</span>
-                </span>
-                <strong>본선 만들기</strong>
-                <span className="text-xs font-bold opacity-75">
-                  {bracketControlMeta(
-                    leagueMatches.length,
-                    unfinishedLeagueMatches.length,
-                    hasBracket,
-                  )}
-                </span>
-              </button>
-            </form>
-          ) : null}
-          {showCompleteAction ? (
-            <form action={completeRoomAction}>
-              <input type="hidden" name="roomCode" value={roomCode} />
-              <button
-                className={`${runButtonBase} ${runButtonDanger}`}
-                type="submit"
-              >
-                <span className="flex items-center justify-between gap-3">
-                  <Flag />
-                  <span className="font-mono text-xs font-black">LOCK</span>
-                </span>
-                <strong>대회 종료</strong>
-                <span className="text-xs font-bold opacity-75">
-                  결과 입력 잠금
-                </span>
-              </button>
-            </form>
-          ) : null}
-          {snapshot.room.isCompleted ? (
-            <div className={`${runButtonBase} ${runButtonIdle}`}>
-              <span className="flex items-center justify-between gap-3">
-                <Flag />
-                <span className="font-mono text-xs font-black">LOCKED</span>
-              </span>
-              <strong>대회 종료됨</strong>
-              <span className="text-xs font-bold opacity-75">입력 잠김</span>
-            </div>
-          ) : null}
-        </div>
-      </PanelBody>
-    </Panel>
-  );
+  if (!hasMatches && !snapshot.room.isCompleted) {
+    return (
+      <form action={generateScheduleAction} className="shrink-0">
+        <input type="hidden" name="roomCode" value={roomCode} />
+        <Button
+          disabled={!canGenerateSchedule}
+          size="sm"
+          title={approvedCount >= 2 ? "대진 만들기" : "승인 2명 이상 필요"}
+          type="submit"
+        >
+          <CalendarPlus />
+          대진 만들기
+        </Button>
+      </form>
+    );
+  }
+
+  if (showBracketAction) {
+    return (
+      <form action={createKnockoutBracketAction} className="shrink-0">
+        <input type="hidden" name="roomCode" value={roomCode} />
+        <Button
+          disabled={!canCreateBracket}
+          size="sm"
+          title={bracketControlMeta(
+            leagueMatches.length,
+            unfinishedLeagueMatches.length,
+            hasBracket,
+          )}
+          type="submit"
+        >
+          <Trophy />
+          본선 만들기
+        </Button>
+      </form>
+    );
+  }
+
+  if (showCompleteAction) {
+    return (
+      <form action={completeRoomAction} className="shrink-0">
+        <input type="hidden" name="roomCode" value={roomCode} />
+        <Button size="sm" type="submit" variant="destructive">
+          <Flag />
+          대회 종료
+        </Button>
+      </form>
+    );
+  }
+
+  if (snapshot.room.isCompleted) {
+    return (
+      <Button disabled size="sm" type="button" variant="outline">
+        <Flag />
+        대회 종료됨
+      </Button>
+    );
+  }
+
+  return null;
 }
 
 function bracketControlMeta(
@@ -1895,20 +1855,4 @@ function statusLabel(status: string) {
 
 function isFinalMatch(status: string) {
   return status === "completed" || status === "corrected";
-}
-
-function phaseLabel(phase: string) {
-  if (phase === "knockout") {
-    return "본선";
-  }
-
-  if (phase === "league") {
-    return "리그";
-  }
-
-  if (phase === "completed") {
-    return "종료";
-  }
-
-  return "준비";
 }
