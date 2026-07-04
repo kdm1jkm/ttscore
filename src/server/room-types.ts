@@ -3,29 +3,18 @@ import type {
   MatchFormat,
   ScoringRule,
   SetScore,
-  TournamentMode,
 } from "./tournament.ts";
 
 export type RoomRow = {
   id: Uint8Array;
   code: string;
   name: string;
-  max_players: number | null;
-  allow_guests: number;
-  auto_approve: number;
   match_format: MatchFormat;
-  result_policy: "latest";
-  tournament_mode: TournamentMode;
   phase: "setup" | "league" | "knockout" | "completed";
   scoring_rule_json: string;
-  group_count: number;
-  knockout_qualifiers_per_group: number;
-  table_count: number;
-  table_numbers_json: string;
   status: "setup" | "running" | "completed";
   is_completed: number;
   created_at: string;
-  updated_at: string;
 };
 
 export type MemberRow = {
