@@ -12,6 +12,7 @@ import {
   Trash2,
   Trophy,
   UserCheck,
+  X,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -122,6 +123,7 @@ export function RoomClient({ initialSnapshot }: Props) {
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [joinState, joinAction] = useState(joinInitialState);
   const [displayName, setDisplayName] = useState("");
+  const [joinPanelDismissed, setJoinPanelDismissed] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState("");
@@ -358,9 +360,26 @@ export function RoomClient({ initialSnapshot }: Props) {
         <Notice>종료된 경기방입니다. 결과는 보존됩니다.</Notice>
       ) : null}
 
-      {!snapshot.viewer.memberId && !snapshot.room.isCompleted ? (
-        <Panel className="border-l-4 border-l-rubber">
-          <PanelBody>
+      {!snapshot.viewer.memberId &&
+      !snapshot.room.isCompleted &&
+      !joinPanelDismissed ? (
+        <Panel className="relative border-l-4 border-l-rubber">
+          <Button
+            aria-label="입장 없이 현황만 보기"
+            className="absolute right-3 top-3"
+            onClick={() => setJoinPanelDismissed(true)}
+            size="icon-sm"
+            type="button"
+            variant="ghost"
+          >
+            <X />
+          </Button>
+          <PanelBody className="grid gap-3 pr-12">
+            {hasStarted ? (
+              <p className="m-0 text-sm font-bold text-muted-foreground">
+                이미 시작된 경기방입니다. 새 참가자는 받을 수 없습니다.
+              </p>
+            ) : null}
             <form
               action={async (formData) => {
                 rememberLastDisplayName(formData.get("displayName"));
@@ -401,10 +420,6 @@ export function RoomClient({ initialSnapshot }: Props) {
             </form>
           </PanelBody>
         </Panel>
-      ) : null}
-
-      {!snapshot.viewer.memberId && !snapshot.room.isCompleted && hasStarted ? (
-        <Notice>이미 시작된 경기방입니다. 새 참가자는 받을 수 없습니다.</Notice>
       ) : null}
 
       {viewerMember?.status === "pending" ? (
