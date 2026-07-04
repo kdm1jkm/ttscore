@@ -62,7 +62,7 @@ export function RoomControlPanel({
 }) {
   const [draft, setDraft] = useState(() => settingsDraftFromSnapshot(snapshot));
   const [scheduleVariant, setScheduleVariant] = useState(0);
-  const [isSaving, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
 
   useEffect(() => {
     setDraft({
@@ -104,10 +104,7 @@ export function RoomControlPanel({
   return (
     <Panel className="border-l-4 border-l-score" id="settings">
       <PanelBody className="grid gap-3">
-        <SectionHeading
-          title="설정"
-          meta={isSaving ? "저장 중" : "자동 저장"}
-        />
+        <SectionHeading title="설정" />
         <div className="grid gap-4">
           <div className="grid gap-3">
             <Eyebrow>경기 방식</Eyebrow>
