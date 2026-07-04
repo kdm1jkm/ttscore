@@ -40,7 +40,7 @@ export function MatchListSection({
           <div className="grid gap-2 border-b border-border px-4 py-3 max-[620px]:px-3">
             <SectionHeading title="경기" meta={`${matches.length} matches`} />
           </div>
-          <div className="max-w-full overflow-x-auto overscroll-x-contain p-2 [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] max-[620px]:p-0 max-[620px]:touch-pan-x">
+          <div className="max-w-full overflow-x-auto overscroll-x-contain p-2 [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] max-[620px]:p-0">
             <table className="w-full table-auto border-separate border-spacing-0 overflow-hidden rounded-lg border border-border bg-card text-sm">
               <thead className="bg-muted text-muted-foreground">
                 <tr>

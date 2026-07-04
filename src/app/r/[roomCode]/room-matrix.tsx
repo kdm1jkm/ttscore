@@ -39,7 +39,7 @@ export function RoundRobinMatrix({
 
   return (
     <>
-      <div className="overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-border [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] max-[620px]:touch-pan-x">
+      <div className="overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-border [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
         <table className="w-full table-fixed border-separate border-spacing-px text-sm max-[620px]:text-xs">
           <colgroup>
             <col className="w-28 min-[621px]:w-36" />
