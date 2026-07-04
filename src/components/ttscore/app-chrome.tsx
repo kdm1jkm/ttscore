@@ -101,10 +101,7 @@ export function RoomHeader({
 }: React.ComponentProps<typeof Panel>) {
   return (
     <Panel
-      className={cn(
-        "border-t-0 border-b border-border/80 py-4 max-[620px]:py-3",
-        className,
-      )}
+      className={cn("border-t-0 py-4 max-[620px]:py-3", className)}
       {...props}
     />
   );

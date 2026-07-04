@@ -97,7 +97,7 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
       {isSetupPhase ? (
         <RoomControlPanel snapshot={snapshot} roomCode={roomCode} />
       ) : (
-        <Panel className="min-w-0 overflow-visible" id="status">
+        <Panel className="min-w-0 overflow-visible border-t-0" id="status">
           <PanelBody className="min-w-0">
             <div className="mb-3 flex items-center justify-between gap-3">
               <fieldset className="m-0 flex min-w-0 rounded-lg border border-border bg-card p-0.5">
