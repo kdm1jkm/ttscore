@@ -49,7 +49,7 @@ export function MatchListSection({
                     key={match.id}
                   >
                     <span className="font-mono text-xs font-black text-muted-foreground">
-                      R{matchIndex}
+                      M{matchIndex}
                     </span>
                     <span className="min-w-0 max-w-[18rem] truncate font-black text-foreground">
                       <MemberName

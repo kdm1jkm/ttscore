@@ -72,7 +72,7 @@ export function RoundRobinCell({
             <span className="text-muted-foreground/70">
               {display.draft
                 ? `S${display.draft.activeSetIndex + 1}`
-                : `R${matchIndex}`}
+                : `M${matchIndex}`}
             </span>
           </span>
         </div>
