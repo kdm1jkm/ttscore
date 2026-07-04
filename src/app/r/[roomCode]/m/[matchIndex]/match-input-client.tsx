@@ -23,6 +23,17 @@ type MatchDraft = {
   updatedAt?: number;
 };
 
+type WakeLockSentinelLike = {
+  release: () => Promise<void>;
+  addEventListener: (type: "release", listener: () => void) => void;
+};
+
+type NavigatorWithWakeLock = Navigator & {
+  wakeLock?: {
+    request: (type: "screen") => Promise<WakeLockSentinelLike>;
+  };
+};
+
 let setDraftCounter = 0;
 
 export function MatchInputClient({
@@ -55,6 +66,7 @@ export function MatchInputClient({
   );
   const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
   const currentSet = sets[activeSetIndex] ?? sets[0];
   const roomCode = snapshot.room.code;
   const canSubmit = !snapshot.room.isCompleted;
@@ -241,6 +253,73 @@ export function MatchInputClient({
       document.removeEventListener("fullscreenchange", syncFullscreen);
     };
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function releaseWakeLock() {
+      const wakeLock = wakeLockRef.current;
+      wakeLockRef.current = null;
+
+      await wakeLock?.release().catch(() => {});
+    }
+
+    async function requestWakeLock() {
+      if (
+        !isFullscreen ||
+        document.visibilityState !== "visible" ||
+        wakeLockRef.current
+      ) {
+        return;
+      }
+
+      const wakeLock = (navigator as NavigatorWithWakeLock).wakeLock;
+
+      if (!wakeLock) {
+        return;
+      }
+
+      try {
+        const sentinel = await wakeLock.request("screen");
+
+        if (cancelled || !isFullscreen) {
+          await sentinel.release().catch(() => {});
+          return;
+        }
+
+        wakeLockRef.current = sentinel;
+        sentinel.addEventListener("release", () => {
+          if (wakeLockRef.current === sentinel) {
+            wakeLockRef.current = null;
+          }
+        });
+      } catch {
+        wakeLockRef.current = null;
+      }
+    }
+
+    function syncVisibility() {
+      if (document.visibilityState === "visible") {
+        void requestWakeLock();
+        return;
+      }
+
+      void releaseWakeLock();
+    }
+
+    if (isFullscreen) {
+      void requestWakeLock();
+      document.addEventListener("visibilitychange", syncVisibility);
+    } else {
+      void releaseWakeLock();
+    }
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", syncVisibility);
+      void releaseWakeLock();
+    };
+  }, [isFullscreen]);
 
   return (
     <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground sm:p-3">
