@@ -123,7 +123,7 @@ function EmptyMatrixCell() {
   return (
     <td
       aria-label="미실시"
-      className="h-[104px] w-36 min-w-36 bg-card p-2 text-center ring-1 ring-border max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1"
+      className="h-[104px] w-36 min-w-36 bg-card p-2 text-center max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1"
     >
       <div className="grid h-full place-items-center gap-1">
         <span
