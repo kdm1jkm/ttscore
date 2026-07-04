@@ -37,7 +37,7 @@ export function RoundRobinAggregateSummary({
   });
 
   return (
-    <div className="mt-3 overflow-hidden border-y border-border bg-transparent">
+    <div className="mt-3 min-w-0 overflow-hidden border-y border-border bg-transparent">
       <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/70 px-2 py-2 text-foreground min-[621px]:px-3">
         <strong className="text-[13px] font-extrabold text-muted-foreground">
           집계
@@ -56,86 +56,88 @@ export function RoundRobinAggregateSummary({
           />
         </fieldset>
       </div>
-      <table className="w-full table-fixed border-separate border-spacing-0 text-[13px] min-[621px]:text-sm">
-        <colgroup>
-          <col className="w-[34%]" />
-          <col className="w-[12%]" />
-          <col className="w-[18%]" />
-          <col className="w-[18%]" />
-          <col className="w-[18%]" />
-        </colgroup>
-        <thead className="bg-muted text-muted-foreground">
-          <tr>
-            <th className="px-2 py-1.5 text-left font-extrabold min-[621px]:px-3 min-[621px]:py-2">
-              선수
-            </th>
-            <th className="px-1.5 py-1.5 text-center font-extrabold min-[621px]:px-2 min-[621px]:py-2">
-              순위
-            </th>
-            <th
-              className="px-1.5 py-1.5 text-center font-extrabold min-[621px]:px-2 min-[621px]:py-2"
-              title="승패 득실(승 - 패)"
-            >
-              승패
-            </th>
-            <th
-              className="px-1.5 py-1.5 text-center font-extrabold min-[621px]:px-2 min-[621px]:py-2"
-              title="세트 득실(승 세트 - 패 세트)"
-            >
-              세트
-            </th>
-            <th
-              className="px-1.5 py-1.5 text-center font-extrabold min-[621px]:px-2 min-[621px]:py-2"
-              title="점수 득실(득점 - 실점)"
-            >
-              득실
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {sortedMembers.map((member) => {
-            const standing = standingsByMemberId.get(member.id);
-            const totals = setTotals.get(member.id) ?? { won: 0, lost: 0 };
-            const points = pointTotals.get(member.id) ?? { won: 0, lost: 0 };
-            const wins = standing?.wins ?? 0;
-            const losses = standing?.losses ?? 0;
+      <div className="w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
+        <table className="w-full min-w-[520px] table-fixed border-separate border-spacing-0 text-[13px] min-[621px]:text-sm">
+          <colgroup>
+            <col className="w-36 min-[621px]:w-[34%]" />
+            <col className="w-16 min-[621px]:w-[12%]" />
+            <col className="w-24 min-[621px]:w-[18%]" />
+            <col className="w-24 min-[621px]:w-[18%]" />
+            <col className="w-24 min-[621px]:w-[18%]" />
+          </colgroup>
+          <thead className="bg-muted text-muted-foreground">
+            <tr>
+              <th className="px-2 py-1.5 text-left font-extrabold min-[621px]:px-3 min-[621px]:py-2">
+                선수
+              </th>
+              <th className="px-1.5 py-1.5 text-center font-extrabold min-[621px]:px-2 min-[621px]:py-2">
+                순위
+              </th>
+              <th
+                className="px-1.5 py-1.5 text-center font-extrabold min-[621px]:px-2 min-[621px]:py-2"
+                title="승패 득실(승 - 패)"
+              >
+                승패
+              </th>
+              <th
+                className="px-1.5 py-1.5 text-center font-extrabold min-[621px]:px-2 min-[621px]:py-2"
+                title="세트 득실(승 세트 - 패 세트)"
+              >
+                세트
+              </th>
+              <th
+                className="px-1.5 py-1.5 text-center font-extrabold min-[621px]:px-2 min-[621px]:py-2"
+                title="점수 득실(득점 - 실점)"
+              >
+                득실
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {sortedMembers.map((member) => {
+              const standing = standingsByMemberId.get(member.id);
+              const totals = setTotals.get(member.id) ?? { won: 0, lost: 0 };
+              const points = pointTotals.get(member.id) ?? { won: 0, lost: 0 };
+              const wins = standing?.wins ?? 0;
+              const losses = standing?.losses ?? 0;
 
-            return (
-              <tr className="border-t border-border bg-card" key={member.id}>
-                <td className="min-w-0 px-2 py-1.5 font-extrabold min-[621px]:px-3 min-[621px]:py-2">
-                  <span className="inline-flex max-w-32 items-baseline gap-1 whitespace-nowrap min-[621px]:max-w-none">
-                    <span className="font-mono text-[11px] text-primary">
-                      #{memberIndexById.get(member.id)}
+              return (
+                <tr className="border-t border-border bg-card" key={member.id}>
+                  <td className="min-w-0 px-2 py-1.5 font-extrabold min-[621px]:px-3 min-[621px]:py-2">
+                    <span className="inline-flex max-w-32 items-baseline gap-1 whitespace-nowrap min-[621px]:max-w-none">
+                      <span className="font-mono text-[11px] text-primary">
+                        #{memberIndexById.get(member.id)}
+                      </span>
+                      <span className="truncate">{member.displayName}</span>
                     </span>
-                    <span className="truncate">{member.displayName}</span>
-                  </span>
-                </td>
-                <td className="px-1.5 py-1.5 text-center font-mono font-extrabold text-foreground min-[621px]:px-2 min-[621px]:py-2">
-                  {standing ? standing.rank : "-"}
-                </td>
-                <td className="px-1.5 py-1.5 text-center min-[621px]:px-2 min-[621px]:py-2">
-                  <AggregateValue
-                    detail={`${wins} - ${losses}`}
-                    value={wins - losses}
-                  />
-                </td>
-                <td className="px-1.5 py-1.5 text-center min-[621px]:px-2 min-[621px]:py-2">
-                  <AggregateValue
-                    detail={`${totals.won} - ${totals.lost}`}
-                    value={totals.won - totals.lost}
-                  />
-                </td>
-                <td className="px-1.5 py-1.5 text-center min-[621px]:px-2 min-[621px]:py-2">
-                  <AggregateValue
-                    detail={`${points.won} - ${points.lost}`}
-                    value={points.won - points.lost}
-                  />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                  </td>
+                  <td className="px-1.5 py-1.5 text-center font-mono font-extrabold text-foreground min-[621px]:px-2 min-[621px]:py-2">
+                    {standing ? standing.rank : "-"}
+                  </td>
+                  <td className="px-1.5 py-1.5 text-center min-[621px]:px-2 min-[621px]:py-2">
+                    <AggregateValue
+                      detail={`${wins} - ${losses}`}
+                      value={wins - losses}
+                    />
+                  </td>
+                  <td className="px-1.5 py-1.5 text-center min-[621px]:px-2 min-[621px]:py-2">
+                    <AggregateValue
+                      detail={`${totals.won} - ${totals.lost}`}
+                      value={totals.won - totals.lost}
+                    />
+                  </td>
+                  <td className="px-1.5 py-1.5 text-center min-[621px]:px-2 min-[621px]:py-2">
+                    <AggregateValue
+                      detail={`${points.won} - ${points.lost}`}
+                      value={points.won - points.lost}
+                    />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

@@ -63,7 +63,7 @@ export function StatusOnlyView({
             </Button>
           </div>
         </header>
-        <section className="min-h-0 overflow-auto p-2">
+        <section className="min-h-0 min-w-0 overflow-y-auto overflow-x-hidden p-2">
           <RoundRobinMatrix
             matchDrafts={matchDrafts}
             memberIndexById={memberIndexById}

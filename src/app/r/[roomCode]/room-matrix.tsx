@@ -39,7 +39,7 @@ export function RoundRobinMatrix({
 
   return (
     <>
-      <div className="overflow-x-auto overscroll-x-contain border-y border-border bg-border [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
+      <div className="w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain border-y border-border bg-border [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
         <table
           className="w-full table-fixed border-separate border-spacing-px text-sm max-[620px]:text-xs"
           style={{ minWidth: `max(100%, ${tableMinWidth}px)` }}
