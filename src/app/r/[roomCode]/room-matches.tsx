@@ -35,15 +35,15 @@ export function MatchListSection({
   const showInput = !snapshot.room.isCompleted;
 
   return (
-    <section>
-      <Panel className="overflow-hidden border-l-4 border-l-rubber">
-        <PanelBody className="gap-0 p-0">
+    <section className="min-w-0">
+      <Panel className="min-w-0 overflow-hidden border-l-4 border-l-rubber">
+        <PanelBody className="min-w-0 gap-0 p-0">
           <div className="grid gap-2 border-b border-border px-4 py-3 max-[620px]:px-3">
             <SectionHeading title="경기" meta={`${matches.length} matches`} />
           </div>
-          <div className="overflow-x-auto">
+          <div className="max-w-full overflow-x-auto overscroll-x-contain [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] max-[620px]:touch-pan-x">
             <table
-              className={`w-full border-separate border-spacing-0 text-sm ${
+              className={`w-full border-separate border-spacing-0 text-sm max-[620px]:w-max ${
                 showInput ? "min-w-[46rem]" : "min-w-[40rem]"
               }`}
             >
