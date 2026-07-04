@@ -97,24 +97,6 @@ const tournamentModeOptions = [
   },
 ] as const;
 
-const resultPolicyOptions = [
-  {
-    value: "latest",
-    label: "최신 입력",
-    detail: "참가자 입력 즉시 반영",
-  },
-  {
-    value: "confirm",
-    label: "상대 확인",
-    detail: "상대가 확인하면 확정",
-  },
-  {
-    value: "admin",
-    label: "운영자 확정",
-    detail: "운영자만 결과 확정",
-  },
-] as const;
-
 type Props = {
   initialSnapshot: RoomSnapshot;
 };
@@ -501,6 +483,7 @@ export function RoomClient({ initialSnapshot }: Props) {
               matchDrafts={matchDrafts}
               memberIndexById={memberIndexById}
               members={approvedMembers}
+              roomCode={roomCode}
               snapshot={snapshot}
               viewerMemberId={snapshot.viewer.memberId}
             />
@@ -536,12 +519,14 @@ function RoundRobinMatrix({
   members,
   memberIndexById,
   matchDrafts,
+  roomCode,
   viewerMemberId,
 }: {
   snapshot: RoomSnapshot;
   members: RoomSnapshot["members"];
   memberIndexById: Map<string, number>;
   matchDrafts: Record<string, MatchDraft>;
+  roomCode: string;
   viewerMemberId: string | null;
 }) {
   if (members.length === 0) {
@@ -596,21 +581,27 @@ function RoundRobinMatrix({
                     <span className="truncate">{rowMember.displayName}</span>
                   </span>
                 </th>
-                {members.map((columnMember) => (
-                  <RoundRobinCell
-                    columnMember={columnMember}
-                    key={`${rowMember.id}-${columnMember.id}`}
-                    match={findMatrixMatch(
-                      snapshot,
-                      rowMember.id,
-                      columnMember.id,
-                    )}
-                    matchDrafts={matchDrafts}
-                    rowMember={rowMember}
-                    scoringRule={snapshot.room.scoringRule}
-                    viewerMemberId={snapshot.viewer.memberId}
-                  />
-                ))}
+                {members.map((columnMember) => {
+                  const match = findMatrixMatch(
+                    snapshot,
+                    rowMember.id,
+                    columnMember.id,
+                  );
+
+                  return (
+                    <RoundRobinCell
+                      columnMember={columnMember}
+                      key={`${rowMember.id}-${columnMember.id}`}
+                      match={match}
+                      matchDrafts={matchDrafts}
+                      matchIndex={match ? matchOrderIndex(snapshot, match) : 0}
+                      roomCode={roomCode}
+                      rowMember={rowMember}
+                      scoringRule={snapshot.room.scoringRule}
+                      viewerMemberId={snapshot.viewer.memberId}
+                    />
+                  );
+                })}
               </tr>
             ))}
           </tbody>
@@ -761,6 +752,8 @@ function RoundRobinCell({
   columnMember,
   match,
   matchDrafts,
+  matchIndex,
+  roomCode,
   scoringRule,
   viewerMemberId,
 }: {
@@ -768,6 +761,8 @@ function RoundRobinCell({
   columnMember: RoomSnapshot["members"][number];
   match?: RoomSnapshot["matches"][number];
   matchDrafts: Record<string, MatchDraft>;
+  matchIndex: number;
+  roomCode: string;
   scoringRule: RoomSnapshot["room"]["scoringRule"];
   viewerMemberId: string | null;
 }) {
@@ -797,6 +792,7 @@ function RoundRobinCell({
     viewerMemberId !== null &&
     (match.player_a_member_id === viewerMemberId ||
       match.player_b_member_id === viewerMemberId);
+  const canEnterMatch = includesViewer && matchIndex > 0;
   const countedSets = draft
     ? displaySets.filter((set, index) => {
         if (index !== draft.activeSetIndex) {
@@ -875,6 +871,16 @@ function RoundRobinCell({
               );
             })}
           </div>
+        ) : null}
+        {canEnterMatch ? (
+          <Button
+            asChild
+            className="h-7 w-full px-2 text-[11px] font-black max-[620px]:h-6 max-[620px]:text-[9px]"
+            size="sm"
+            variant="outline"
+          >
+            <Link href={`/r/${roomCode}/m/${matchIndex}`}>경기 들어가기</Link>
+          </Button>
         ) : null}
       </div>
     </td>
@@ -1073,11 +1079,12 @@ function ResultEntrySection({
 }) {
   const matches = snapshot.matches.filter(
     (match) =>
-      canSubmit(snapshot, match) ||
-      match.submissions.some((submission) =>
-        canConfirmSubmission(snapshot, match, submission),
-      ) ||
-      (snapshot.viewer.isOwner && isFinalMatch(match.status)),
+      isViewerMatch(snapshot, match) &&
+      (canSubmit(snapshot, match) ||
+        match.submissions.some((submission) =>
+          canConfirmSubmission(snapshot, match, submission),
+        ) ||
+        (snapshot.viewer.isOwner && isFinalMatch(match.status))),
   );
 
   if (matches.length === 0) {
@@ -1429,60 +1436,24 @@ function AdminPanel({
               ) : null}
             </div>
           </div>
-          <div className="grid gap-3 border-t border-border pt-3">
-            <Eyebrow>운영 방식</Eyebrow>
-            <div className="grid grid-cols-3 gap-2 max-[620px]:grid-cols-1">
-              {resultPolicyOptions.map((option) => (
-                <button
-                  className={`${optionBase} ${
-                    draft.resultPolicy === option.value
-                      ? optionActive
-                      : optionIdle
-                  }`}
-                  key={option.value}
-                  onClick={() => saveSettings({ resultPolicy: option.value })}
-                  type="button"
-                >
-                  <strong>{option.label}</strong>
-                  <span
-                    className={
-                      draft.resultPolicy === option.value
-                        ? "text-xs font-bold text-primary-foreground/75"
-                        : "text-xs font-bold text-muted-foreground"
-                    }
-                  >
-                    {option.detail}
-                  </span>
-                </button>
-              ))}
-            </div>
-            <div className="grid grid-cols-2 gap-2 max-[620px]:grid-cols-1">
-              <button
-                className={`${optionBase} ${
-                  draft.autoApprove ? optionActive : optionIdle
-                }`}
-                onClick={() =>
-                  saveSettings({ autoApprove: !draft.autoApprove })
-                }
-                type="button"
-              >
-                <strong>참가 승인</strong>
-                <span
-                  className={
-                    draft.autoApprove
-                      ? "text-xs font-bold text-primary-foreground/75"
-                      : "text-xs font-bold text-muted-foreground"
-                  }
-                >
-                  {draft.autoApprove ? "자동 승인" : "수동 승인"}
-                </span>
-              </button>
-            </div>
-          </div>
         </div>
         <AdminRunControls snapshot={snapshot} roomCode={roomCode} />
         <div className="m-0 grid list-none gap-3 p-0" id="participants">
-          <Eyebrow>참가자 관리</Eyebrow>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Eyebrow>참가자 관리</Eyebrow>
+            <button
+              aria-pressed={draft.autoApprove}
+              className={`rounded-lg border px-2.5 py-1 text-xs font-black transition ${
+                draft.autoApprove
+                  ? "border-table bg-table text-primary-foreground"
+                  : "border-border bg-card text-muted-foreground hover:bg-table/5 hover:text-table"
+              }`}
+              onClick={() => saveSettings({ autoApprove: !draft.autoApprove })}
+              type="button"
+            >
+              {draft.autoApprove ? "참가 자동 승인" : "참가 수동 승인"}
+            </button>
+          </div>
           {snapshot.members.map((member) => (
             <div
               className="grid items-center gap-2 border-t border-border pt-2.5 grid-cols-[minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
@@ -1678,6 +1649,17 @@ function bracketControlMeta(
   }
 
   return "생성 가능";
+}
+
+function isViewerMatch(
+  snapshot: RoomSnapshot,
+  match: RoomSnapshot["matches"][number],
+) {
+  return (
+    snapshot.viewer.memberId !== null &&
+    (match.player_a_member_id === snapshot.viewer.memberId ||
+      match.player_b_member_id === snapshot.viewer.memberId)
+  );
 }
 
 function canSubmit(
