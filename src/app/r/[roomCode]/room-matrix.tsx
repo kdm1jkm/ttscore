@@ -40,18 +40,18 @@ export function RoundRobinMatrix({
   return (
     <>
       <div className="overflow-x-auto overscroll-x-contain rounded-lg border border-border bg-border [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] max-[620px]:touch-pan-x">
-        <table className="w-full min-w-[1080px] border-separate border-spacing-px text-sm max-[620px]:w-max max-[620px]:min-w-0 max-[620px]:text-xs">
+        <table className="w-full table-auto border-separate border-spacing-px text-sm max-[620px]:text-xs">
           <thead>
             <tr>
-              <th className="sticky left-0 z-20 w-40 min-w-40 bg-muted p-2 text-left text-xs font-extrabold text-muted-foreground max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1.5 max-[620px]:text-[11px]">
+              <th className="sticky left-0 z-20 bg-muted px-2 py-1.5 text-left text-xs font-extrabold text-muted-foreground max-[620px]:px-1.5 max-[620px]:py-1 max-[620px]:text-[11px]">
                 선수
               </th>
               {members.map((member) => (
                 <th
-                  className="w-40 min-w-40 bg-muted p-2 text-center text-xs font-extrabold text-muted-foreground max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1.5 max-[620px]:text-[11px]"
+                  className="bg-muted px-2 py-1.5 text-center text-xs font-extrabold text-muted-foreground max-[620px]:px-1.5 max-[620px]:py-1 max-[620px]:text-[11px]"
                   key={member.id}
                 >
-                  <span className="inline-flex max-w-36 items-baseline justify-center gap-1 whitespace-nowrap max-[620px]:max-w-16">
+                  <span className="inline-flex max-w-28 items-baseline justify-center gap-1 whitespace-nowrap max-[620px]:max-w-16">
                     <span className="font-mono text-primary">
                       #{memberIndexById.get(member.id)}
                     </span>
@@ -64,8 +64,8 @@ export function RoundRobinMatrix({
           <tbody>
             {members.map((rowMember) => (
               <tr key={rowMember.id}>
-                <th className="sticky left-0 z-10 w-40 min-w-40 bg-muted p-2 text-left font-black text-foreground max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1.5">
-                  <span className="inline-flex max-w-36 items-baseline gap-1 whitespace-nowrap max-[620px]:max-w-20">
+                <th className="sticky left-0 z-10 bg-muted px-2 py-1.5 text-left font-black text-foreground max-[620px]:px-1.5 max-[620px]:py-1">
+                  <span className="inline-flex max-w-28 items-baseline gap-1 whitespace-nowrap max-[620px]:max-w-20">
                     <span className="font-mono text-[11px] text-primary">
                       #{memberIndexById.get(rowMember.id)}
                     </span>

@@ -56,29 +56,29 @@ export function RoundRobinAggregateSummary({
           />
         </fieldset>
       </div>
-      <table className="w-full border-separate border-spacing-0 text-[13px] min-[621px]:text-sm">
+      <table className="w-full table-auto border-separate border-spacing-0 text-[13px] min-[621px]:text-sm">
         <thead className="bg-muted text-muted-foreground">
           <tr>
-            <th className="p-2 text-left font-extrabold min-[621px]:p-3">
+            <th className="px-2 py-1.5 text-left font-extrabold min-[621px]:px-3 min-[621px]:py-2">
               선수
             </th>
-            <th className="p-2 text-center font-extrabold min-[621px]:p-3">
+            <th className="px-1.5 py-1.5 text-center font-extrabold min-[621px]:px-2 min-[621px]:py-2">
               순위
             </th>
             <th
-              className="p-2 text-center font-extrabold min-[621px]:p-3"
+              className="px-1.5 py-1.5 text-center font-extrabold min-[621px]:px-2 min-[621px]:py-2"
               title="승패 득실(승 - 패)"
             >
               승패
             </th>
             <th
-              className="p-2 text-center font-extrabold min-[621px]:p-3"
+              className="px-1.5 py-1.5 text-center font-extrabold min-[621px]:px-2 min-[621px]:py-2"
               title="세트 득실(승 세트 - 패 세트)"
             >
               세트
             </th>
             <th
-              className="p-2 text-center font-extrabold min-[621px]:p-3"
+              className="px-1.5 py-1.5 text-center font-extrabold min-[621px]:px-2 min-[621px]:py-2"
               title="점수 득실(득점 - 실점)"
             >
               득실
@@ -95,30 +95,30 @@ export function RoundRobinAggregateSummary({
 
             return (
               <tr className="border-t border-border bg-card" key={member.id}>
-                <td className="min-w-0 p-2 font-extrabold min-[621px]:p-3">
-                  <span className="inline-flex max-w-28 items-baseline gap-1 whitespace-nowrap min-[621px]:max-w-none">
+                <td className="min-w-0 px-2 py-1.5 font-extrabold min-[621px]:px-3 min-[621px]:py-2">
+                  <span className="inline-flex max-w-32 items-baseline gap-1 whitespace-nowrap min-[621px]:max-w-none">
                     <span className="font-mono text-[11px] text-primary">
                       #{memberIndexById.get(member.id)}
                     </span>
                     <span className="truncate">{member.displayName}</span>
                   </span>
                 </td>
-                <td className="p-2 text-center font-mono font-extrabold text-foreground min-[621px]:p-3">
+                <td className="px-1.5 py-1.5 text-center font-mono font-extrabold text-foreground min-[621px]:px-2 min-[621px]:py-2">
                   {standing ? standing.rank : "-"}
                 </td>
-                <td className="p-1.5 text-center min-[621px]:p-3">
+                <td className="px-1.5 py-1.5 text-center min-[621px]:px-2 min-[621px]:py-2">
                   <AggregateValue
                     detail={`${wins} - ${losses}`}
                     value={wins - losses}
                   />
                 </td>
-                <td className="p-1.5 text-center min-[621px]:p-3">
+                <td className="px-1.5 py-1.5 text-center min-[621px]:px-2 min-[621px]:py-2">
                   <AggregateValue
                     detail={`${totals.won} - ${totals.lost}`}
                     value={totals.won - totals.lost}
                   />
                 </td>
-                <td className="p-1.5 text-center min-[621px]:p-3">
+                <td className="px-1.5 py-1.5 text-center min-[621px]:px-2 min-[621px]:py-2">
                   <AggregateValue
                     detail={`${points.won} - ${points.lost}`}
                     value={points.won - points.lost}

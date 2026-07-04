@@ -41,7 +41,7 @@ export function RoundRobinCell({
   return (
     <td
       aria-label={matrixCellStatusLabel(display.state)}
-      className={`h-[104px] w-36 min-w-36 p-2 align-middle max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1 ${matchToneClass(
+      className={`h-[96px] px-2 py-1.5 align-middle max-[620px]:h-[68px] max-[620px]:px-1.5 max-[620px]:py-1 ${matchToneClass(
         display.state,
       )}`}
     >
@@ -67,7 +67,7 @@ export function RoundRobinCell({
 
 function DiagonalMatrixCell() {
   return (
-    <td className="h-[104px] w-36 min-w-36 bg-muted p-2 text-center font-mono text-base font-black text-muted-foreground/45 max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1 max-[620px]:text-xs">
+    <td className="h-[96px] bg-muted px-2 py-1.5 text-center font-mono text-base font-black text-muted-foreground/45 max-[620px]:h-[68px] max-[620px]:px-1.5 max-[620px]:py-1 max-[620px]:text-xs">
       X
     </td>
   );
@@ -77,7 +77,7 @@ function EmptyMatrixCell() {
   return (
     <td
       aria-label="미실시"
-      className="h-[104px] w-36 min-w-36 bg-card p-2 text-center max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1"
+      className="h-[96px] bg-card px-2 py-1.5 text-center max-[620px]:h-[68px] max-[620px]:px-1.5 max-[620px]:py-1"
     >
       <div className="grid h-full place-items-center gap-1">
         <span
