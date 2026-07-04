@@ -1101,22 +1101,15 @@ function getMatchSets(matchId: string) {
   }));
 }
 
-function getMatchDraft(roomCode: string, matchId: string) {
-  const draft = getOne<{
+function matchDraftSnapshot(
+  roomCode: string,
+  matchId: string,
+  draft: {
     active_set_index: number;
     sets_json: string;
     updated_at: string;
-  }>(
-    `SELECT active_set_index, sets_json, updated_at
-     FROM match_drafts
-     WHERE match_id = ?`,
-    matchId,
-  );
-
-  if (!draft) {
-    return null;
-  }
-
+  },
+) {
   try {
     const sets = JSON.parse(draft.sets_json) as SetScore[];
 
@@ -1136,6 +1129,72 @@ function getMatchDraft(roomCode: string, matchId: string) {
   }
 }
 
+function loadMatchSnapshots(room: RoomRow) {
+  const setsByMatchId = new Map<string, SetScore[]>();
+  const submissionsByMatchId = new Map<string, SubmissionRow[]>();
+  const draftsByMatchId = new Map<string, MatchDraftSnapshot>();
+
+  for (const set of getAll<{
+    match_id: string;
+    player_a_score: number;
+    player_b_score: number;
+  }>(
+    `SELECT ms.match_id, ms.player_a_score, ms.player_b_score
+     FROM match_sets ms
+     JOIN matches m ON m.id = ms.match_id
+     WHERE m.room_id = ?
+     ORDER BY ms.match_id ASC, ms.set_index ASC`,
+    roomIdParam(room),
+  )) {
+    const sets = setsByMatchId.get(set.match_id) ?? [];
+    sets.push({
+      playerAScore: set.player_a_score,
+      playerBScore: set.player_b_score,
+    });
+    setsByMatchId.set(set.match_id, sets);
+  }
+
+  for (const submission of getAll<SubmissionRow>(
+    `SELECT rs.*, rm.display_name AS submitter_name
+     FROM result_submissions rs
+     JOIN room_members rm ON rm.id = rs.submitted_by_member_id
+     JOIN matches m ON m.id = rs.match_id
+     WHERE m.room_id = ?
+     ORDER BY rs.match_id ASC, rs.created_at DESC`,
+    roomIdParam(room),
+  )) {
+    const submissions = submissionsByMatchId.get(submission.match_id) ?? [];
+    submissions.push(submission);
+    submissionsByMatchId.set(submission.match_id, submissions);
+  }
+
+  for (const draft of getAll<{
+    match_id: string;
+    active_set_index: number;
+    sets_json: string;
+    updated_at: string;
+  }>(
+    `SELECT md.match_id, md.active_set_index, md.sets_json, md.updated_at
+     FROM match_drafts md
+     JOIN matches m ON m.id = md.match_id
+     WHERE m.room_id = ?`,
+    roomIdParam(room),
+  )) {
+    const snapshot = matchDraftSnapshot(room.code, draft.match_id, draft);
+
+    if (snapshot) {
+      draftsByMatchId.set(draft.match_id, snapshot);
+    }
+  }
+
+  return getMatches(room).map((match) => ({
+    ...match,
+    sets: setsByMatchId.get(match.id) ?? [],
+    submissions: submissionsByMatchId.get(match.id) ?? [],
+    draft: draftsByMatchId.get(match.id) ?? null,
+  }));
+}
+
 export async function loadRoomSnapshot(roomCode: string, origin = "") {
   const room = getRoomByCode(roomCode);
 
@@ -1148,24 +1207,7 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
     "SELECT * FROM room_members WHERE room_id = ? ORDER BY sort_order ASC, created_at ASC, id ASC",
     roomIdParam(room),
   );
-  const matches = getMatches(room).map((match) => {
-    const sets = getMatchSets(match.id);
-    const submissions = getAll<SubmissionRow>(
-      `SELECT rs.*, rm.display_name AS submitter_name
-       FROM result_submissions rs
-       JOIN room_members rm ON rm.id = rs.submitted_by_member_id
-       WHERE rs.match_id = ?
-       ORDER BY rs.created_at DESC`,
-      match.id,
-    );
-
-    return {
-      ...match,
-      sets,
-      submissions,
-      draft: getMatchDraft(room.code, match.id),
-    };
-  });
+  const matches = loadMatchSnapshots(room);
   const memberIds = members.map((candidate) => candidate.id);
   const standings = calculateStandings(
     memberIds,
