@@ -5,21 +5,34 @@ export function generateRoundRobin(memberIds: string[], variantIndex = 0) {
     return [];
   }
 
-  const players = rotateMembers(memberIds, variantIndex);
+  const players = [...memberIds];
   const memberOrder = new Map(memberIds.map((id, index) => [id, index]));
   if (players.length % 2 === 1) {
     players.push("__bye__");
   }
 
-  const rounds = players.length - 1;
+  const fixed = players[0] ?? "";
+  const rotating = players.slice(1);
+  const rotatingCount = rotating.length;
   const half = players.length / 2;
+  const steps = roundRobinStepSizes(players.length);
+  const step = steps[Math.max(0, Math.trunc(variantIndex))] ?? steps[0] ?? 1;
   const matches: GeneratedMatch[] = [];
 
-  for (let round = 0; round < rounds; round += 1) {
-    for (let slot = 0; slot < half; slot += 1) {
-      const left = players[slot];
-      const right = players[players.length - 1 - slot];
+  for (let round = 0; round < rotatingCount; round += 1) {
+    const anchor = mod(round * step, rotatingCount);
+    const roundPairs: Array<[string, string]> = [
+      [fixed, rotating[anchor] ?? ""],
+    ];
 
+    for (let offset = 1; offset < half; offset += 1) {
+      roundPairs.push([
+        rotating[mod(anchor + offset * step, rotatingCount)] ?? "",
+        rotating[mod(anchor - offset * step, rotatingCount)] ?? "",
+      ]);
+    }
+
+    for (const [left, right] of roundPairs) {
       if (left !== "__bye__" && right !== "__bye__") {
         const [playerAId, playerBId] = orderedPair(left, right, memberOrder);
 
@@ -31,17 +44,20 @@ export function generateRoundRobin(memberIds: string[], variantIndex = 0) {
         });
       }
     }
-
-    const fixed = players[0];
-    const rotated = [fixed, players.at(-1) ?? "", ...players.slice(1, -1)];
-    players.splice(0, players.length, ...rotated);
   }
 
   return matches;
 }
 
-export function generateRoundRobinVariants(memberIds: string[], limit = 2) {
-  const variantCount = Math.min(Math.max(memberIds.length, 1), limit);
+export function generateRoundRobinVariants(
+  memberIds: string[],
+  limit?: number,
+) {
+  const stepCount = roundRobinStepSizes(effectivePlayerCount(memberIds)).length;
+  const variantCount =
+    typeof limit === "number"
+      ? Math.min(Math.max(limit, 0), stepCount)
+      : stepCount;
   const seen = new Set<string>();
   const variants: Array<{ index: number; matches: GeneratedMatch[] }> = [];
 
@@ -60,6 +76,45 @@ export function generateRoundRobinVariants(memberIds: string[], limit = 2) {
   return variants;
 }
 
+function effectivePlayerCount(memberIds: string[]) {
+  if (memberIds.length < 2) {
+    return memberIds.length;
+  }
+
+  return memberIds.length % 2 === 0 ? memberIds.length : memberIds.length + 1;
+}
+
+function roundRobinStepSizes(playerCount: number) {
+  const rotatingCount = Math.max(playerCount - 1, 1);
+  const maxStep = Math.floor(rotatingCount / 2);
+  const steps: number[] = [];
+
+  for (let step = 1; step <= maxStep; step += 1) {
+    if (greatestCommonDivisor(step, rotatingCount) === 1) {
+      steps.push(step);
+    }
+  }
+
+  return steps.length > 0 ? steps : [1];
+}
+
+function greatestCommonDivisor(left: number, right: number): number {
+  let a = Math.abs(left);
+  let b = Math.abs(right);
+
+  while (b !== 0) {
+    const next = a % b;
+    a = b;
+    b = next;
+  }
+
+  return a;
+}
+
+function mod(value: number, divisor: number) {
+  return ((value % divisor) + divisor) % divisor;
+}
+
 function orderedPair(
   left: string,
   right: string,
@@ -69,16 +124,4 @@ function orderedPair(
   const rightIndex = memberOrder.get(right) ?? Number.MAX_SAFE_INTEGER;
 
   return leftIndex < rightIndex ? [left, right] : [right, left];
-}
-
-function rotateMembers(memberIds: string[], variantIndex: number) {
-  if (memberIds.length === 0) {
-    return [];
-  }
-
-  const start =
-    ((Math.trunc(variantIndex) % memberIds.length) + memberIds.length) %
-    memberIds.length;
-
-  return [...memberIds.slice(start), ...memberIds.slice(0, start)];
 }

@@ -25,14 +25,17 @@ test("round-robin skips byes for odd player counts", () => {
 });
 
 test("round-robin variants keep every pair once", () => {
-  const matches = generateRoundRobin(["a", "b", "c", "d"], 1);
+  const matches = generateRoundRobin(["a", "b", "c", "d", "e", "f"], 1);
   const pairs = new Set(
     matches.map((match) => [match.playerAId, match.playerBId].sort().join(":")),
   );
 
-  assert.equal(matches.length, 6);
-  assert.equal(pairs.size, 6);
-  assert.notDeepEqual(matches, generateRoundRobin(["a", "b", "c", "d"]));
+  assert.equal(matches.length, 15);
+  assert.equal(pairs.size, 15);
+  assert.notDeepEqual(
+    matches,
+    generateRoundRobin(["a", "b", "c", "d", "e", "f"]),
+  );
 });
 
 test("round-robin always keeps the lower member index on the left", () => {
@@ -61,10 +64,25 @@ test("round-robin variants hide equivalent normalized schedules", () => {
   );
 });
 
-test("round-robin variants keep the default choice set small", () => {
+test("round-robin variants use coprime circle-method steps", () => {
   const variants = generateRoundRobinVariants(["a", "b", "c", "d", "e", "f"]);
 
   assert.equal(variants.length, 2);
+});
+
+test("round-robin variants collapse reverse-equivalent steps", () => {
+  const variants = generateRoundRobinVariants([
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g",
+    "h",
+  ]);
+
+  assert.equal(variants.length, 3);
 });
 
 test("FT2 validation accepts complete best-of-three results", () => {

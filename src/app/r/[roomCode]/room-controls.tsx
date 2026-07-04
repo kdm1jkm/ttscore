@@ -176,16 +176,13 @@ function RoundRobinSchedulePicker({
         {options.map((option) => (
           <button
             aria-pressed={selected === option.index}
-            className={`grid gap-1 rounded-md border px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
+            className={`rounded-md border px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
               selected === option.index ? optionActive : optionIdle
             }`}
             key={option.index}
             onClick={() => onSelect(option.index)}
             type="button"
           >
-            <strong className="font-mono text-[13px]">
-              #{option.index + 1}
-            </strong>
             <span className="overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[13px] font-extrabold">
               {scheduleOptionText(option.matches)}
             </span>
