@@ -10,6 +10,7 @@ import {
 } from "@/components/ttscore/app-chrome";
 import type { RoomSnapshot } from "@/server/rooms";
 import { RoomParticipantsControl } from "./room-participants-control";
+import { RunControls } from "./room-run-controls";
 
 const optionBase =
   "rounded-md border px-3 py-2 text-center text-sm font-black transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-45";
@@ -49,6 +50,13 @@ function settingsFormData(roomCode: string, draft: SettingsDraft) {
 
 function optionClass(active: boolean) {
   return `${optionBase} ${active ? optionActive : optionIdle}`;
+}
+
+function matchFormatLabel(matchFormat: RoomSnapshot["room"]["matchFormat"]) {
+  return (
+    matchFormatOptions.find((option) => option.value === matchFormat)?.label ??
+    matchFormat
+  );
 }
 
 export function RoomControlPanel({
@@ -116,6 +124,33 @@ export function RoomControlPanel({
           roomCode={roomCode}
           snapshot={snapshot}
         />
+        <div className="flex justify-end border-t border-border/70 pt-3">
+          <RunControls snapshot={snapshot} roomCode={roomCode} />
+        </div>
+      </PanelBody>
+    </Panel>
+  );
+}
+
+export function RoomSettingsSummary({ snapshot }: { snapshot: RoomSnapshot }) {
+  return (
+    <Panel className="border-l-4 border-l-score" id="settings">
+      <PanelBody className="grid gap-3">
+        <SectionHeading title="설정" meta="읽기 전용" />
+        <dl className="grid gap-2 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <dt className="font-bold text-muted-foreground">경기 방식</dt>
+            <dd className="m-0 font-black text-foreground">
+              {matchFormatLabel(snapshot.room.matchFormat)}
+            </dd>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <dt className="font-bold text-muted-foreground">참가자</dt>
+            <dd className="m-0 font-mono font-black text-foreground">
+              {snapshot.members.length}명
+            </dd>
+          </div>
+        </dl>
       </PanelBody>
     </Panel>
   );

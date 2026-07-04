@@ -14,7 +14,7 @@ import {
 } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
-import { RoomControlPanel } from "./room-controls";
+import { RoomControlPanel, RoomSettingsSummary } from "./room-controls";
 import { useRoomLiveState } from "./room-live-state";
 import { MatchListSection } from "./room-matches";
 import { RoundRobinMatrix } from "./room-matrix";
@@ -32,6 +32,10 @@ type Props = {
 export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
   const { matchDrafts, snapshot } = useRoomLiveState(initialSnapshot);
   const roomCode = snapshot.room.code;
+  const isSetupPhase =
+    !snapshot.room.isCompleted &&
+    snapshot.room.phase === "setup" &&
+    snapshot.room.status === "setup";
 
   const approvedMembers = snapshot.members;
   const memberIndexById = useMemo(
@@ -70,9 +74,11 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
               </Link>
               <Eyebrow>경기방</Eyebrow>
             </div>
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <RunControls snapshot={snapshot} roomCode={roomCode} />
-            </div>
+            {!isSetupPhase ? (
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <RunControls snapshot={snapshot} roomCode={roomCode} />
+              </div>
+            ) : null}
           </div>
           <RoomTitle>{snapshot.room.name}</RoomTitle>
           <RoomShare
@@ -86,49 +92,55 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
         <Notice>종료된 경기방입니다. 결과는 보존됩니다.</Notice>
       ) : null}
 
-      <section className="grid items-start gap-3.5">
-        <Panel
-          className="overflow-hidden border-l-4 border-l-table"
-          id="status"
-        >
-          <PanelBody>
-            <div className="mb-3.5 flex items-center justify-between gap-3 border-b border-border/70 pb-2.5">
-              <div className="min-w-0">
-                <h2 className="m-0 text-base font-black text-foreground">
-                  현황
-                </h2>
-                <p className="m-0 font-mono text-[11px] font-black uppercase text-muted-foreground">
-                  행 기준 세트
-                </p>
-              </div>
-              <Button asChild size="icon-sm" variant="outline">
-                <Link
-                  aria-label="현황 화면만 보기"
-                  href={`/r/${roomCode}?view=status`}
-                >
-                  <Maximize2 />
-                </Link>
-              </Button>
-            </div>
-            <RoundRobinMatrix
-              matchDrafts={matchDrafts}
-              memberIndexById={memberIndexById}
-              members={approvedMembers}
-              roomCode={roomCode}
-              showMatchButtons
-              snapshot={snapshot}
-            />
-          </PanelBody>
-        </Panel>
-      </section>
+      {isSetupPhase ? (
+        <RoomControlPanel snapshot={snapshot} roomCode={roomCode} />
+      ) : (
+        <>
+          <section className="grid items-start gap-3.5">
+            <Panel
+              className="overflow-hidden border-l-4 border-l-table"
+              id="status"
+            >
+              <PanelBody>
+                <div className="mb-3.5 flex items-center justify-between gap-3 border-b border-border/70 pb-2.5">
+                  <div className="min-w-0">
+                    <h2 className="m-0 text-base font-black text-foreground">
+                      현황
+                    </h2>
+                    <p className="m-0 font-mono text-[11px] font-black uppercase text-muted-foreground">
+                      행 기준 세트
+                    </p>
+                  </div>
+                  <Button asChild size="icon-sm" variant="outline">
+                    <Link
+                      aria-label="현황 화면만 보기"
+                      href={`/r/${roomCode}?view=status`}
+                    >
+                      <Maximize2 />
+                    </Link>
+                  </Button>
+                </div>
+                <RoundRobinMatrix
+                  matchDrafts={matchDrafts}
+                  memberIndexById={memberIndexById}
+                  members={approvedMembers}
+                  roomCode={roomCode}
+                  showMatchButtons
+                  snapshot={snapshot}
+                />
+              </PanelBody>
+            </Panel>
+          </section>
 
-      <MatchListSection
-        memberIndexById={memberIndexById}
-        roomCode={roomCode}
-        snapshot={snapshot}
-      />
+          <MatchListSection
+            memberIndexById={memberIndexById}
+            roomCode={roomCode}
+            snapshot={snapshot}
+          />
 
-      <RoomControlPanel snapshot={snapshot} roomCode={roomCode} />
+          <RoomSettingsSummary snapshot={snapshot} />
+        </>
+      )}
     </Shell>
   );
 }
