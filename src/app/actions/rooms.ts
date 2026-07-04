@@ -89,7 +89,7 @@ function sanitizeShortText(value: unknown, maxLength: number) {
     .slice(0, maxLength);
 }
 
-function readMatchFormat(formData: FormData) {
+function readMatchFormat(formData: FormData): MatchFormat {
   const value = String(formData.get("matchFormat") ?? "FT2");
 
   if (value === "FT1") {
@@ -131,6 +131,25 @@ function readScoringRule(
     ),
     winBy: preset.winBy,
     bestOfSets: bestOfSets % 2 === 1 ? bestOfSets : preset.bestOfSets,
+  };
+}
+
+function readRoomSettings(formData: FormData) {
+  const matchFormat = readMatchFormat(formData);
+
+  return {
+    matchFormat,
+    resultPolicy: readResultPolicy(formData),
+    tournamentMode: readTournamentMode(formData),
+    scoringRule: readScoringRule(formData, matchFormat),
+    groupCount: readBoundedInt(formData, "groupCount", 2, 1, maxGroupCount),
+    knockoutQualifiersPerGroup: readBoundedInt(
+      formData,
+      "knockoutQualifiersPerGroup",
+      2,
+      1,
+      maxQualifiersPerGroup,
+    ),
   };
 }
 
@@ -191,25 +210,14 @@ export async function createRoomAction(
   }
 
   const name = sanitizeShortText(formData.get("name"), maxRoomNameLength);
-  const matchFormat = readMatchFormat(formData);
+  const settings = readRoomSettings(formData);
 
   const code = await createRoom({
     name,
     maxPlayers: null,
     allowGuests: true,
     autoApprove: true,
-    matchFormat,
-    resultPolicy: readResultPolicy(formData),
-    tournamentMode: readTournamentMode(formData),
-    scoringRule: readScoringRule(formData, matchFormat),
-    groupCount: readBoundedInt(formData, "groupCount", 2, 1, maxGroupCount),
-    knockoutQualifiersPerGroup: readBoundedInt(
-      formData,
-      "knockoutQualifiersPerGroup",
-      2,
-      1,
-      maxQualifiersPerGroup,
-    ),
+    ...settings,
   });
 
   redirect(`/r/${code}`);
@@ -272,25 +280,12 @@ export async function addMemberAction(
 }
 
 export async function updateSettingsAction(formData: FormData) {
-  const matchFormat = readMatchFormat(formData);
-
   await mutateRoom(formData, (room) =>
     updateRoomSettings(room, {
       maxPlayers: null,
       allowGuests: readBoolean(formData, "allowGuests"),
       autoApprove: readBoolean(formData, "autoApprove"),
-      matchFormat,
-      resultPolicy: readResultPolicy(formData),
-      tournamentMode: readTournamentMode(formData),
-      scoringRule: readScoringRule(formData, matchFormat),
-      groupCount: readBoundedInt(formData, "groupCount", 2, 1, maxGroupCount),
-      knockoutQualifiersPerGroup: readBoundedInt(
-        formData,
-        "knockoutQualifiersPerGroup",
-        2,
-        1,
-        maxQualifiersPerGroup,
-      ),
+      ...readRoomSettings(formData),
     }),
   );
 }
