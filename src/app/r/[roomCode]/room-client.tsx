@@ -1059,11 +1059,11 @@ function matrixCellMarkerClass(state: MatrixCellState) {
   }
 
   if (state === "completed-win") {
-    return "h-2 w-2 rounded-full bg-primary";
+    return "h-1.5 w-5 rounded-full bg-primary";
   }
 
   if (state === "completed-loss") {
-    return "h-2 w-2 rounded-full bg-ui-danger";
+    return "h-1.5 w-5 rounded-full bg-ui-danger";
   }
 
   return "h-2 w-2 rounded-full border border-muted-foreground/45 bg-transparent";
@@ -1075,7 +1075,7 @@ function matrixCellScoreClass(state: MatrixCellState) {
   }
 
   if (state === "completed-loss") {
-    return "text-muted-foreground";
+    return "text-foreground";
   }
 
   if (state === "in-progress") {
@@ -1091,11 +1091,11 @@ function matchToneClass(state: MatrixCellState) {
   }
 
   if (state === "completed-win") {
-    return "bg-accent text-foreground ring-1 ring-primary/30";
+    return "border-t-4 border-t-primary bg-card text-foreground ring-1 ring-primary/30";
   }
 
   if (state === "completed-loss") {
-    return "bg-ui-danger-soft text-foreground ring-1 ring-ui-danger/25";
+    return "border-t-4 border-t-ui-danger bg-card text-foreground ring-1 ring-ui-danger/25";
   }
 
   return "bg-card text-foreground ring-1 ring-border";
