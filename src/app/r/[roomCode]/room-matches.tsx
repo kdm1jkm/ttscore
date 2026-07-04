@@ -40,7 +40,7 @@ export function MatchListSection({
       <table className="w-max min-w-full table-auto border-separate border-spacing-0 border-y border-border bg-transparent text-sm">
         <thead className="bg-muted text-muted-foreground">
           <tr>
-            <th className="sticky left-0 z-20 whitespace-nowrap bg-muted px-2 py-1.5 text-left text-[13px] font-extrabold min-[621px]:py-2">
+            <th className="sticky left-0 z-[3] whitespace-nowrap bg-muted px-2 py-1.5 text-left text-[13px] font-extrabold min-[621px]:py-2">
               매치
             </th>
             <th className="whitespace-nowrap px-2 py-1.5 text-center text-[13px] font-extrabold min-[621px]:py-2">
@@ -74,7 +74,7 @@ export function MatchListSection({
                 key={match.id}
               >
                 <td
-                  className={`sticky left-0 z-10 min-w-[190px] border-b border-border px-2 py-2 transition max-[620px]:min-w-[172px] ${matchStickyCellClass(
+                  className={`sticky left-0 z-[1] min-w-[190px] border-b border-border px-2 py-2 transition max-[620px]:min-w-[172px] ${matchStickyCellClass(
                     match.status,
                   )}`}
                 >
@@ -95,7 +95,7 @@ export function MatchListSection({
                     </span>
                   </span>
                 </td>
-                <td className="border-b border-border px-2 py-2 text-center align-middle">
+                <td className="relative z-[2] border-b border-border px-2 py-2 text-center align-middle">
                   <strong
                     className={`inline-flex min-w-10 justify-center rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-[13px] font-extrabold ${matchScoreClass(
                       match.status,
@@ -104,11 +104,11 @@ export function MatchListSection({
                     {setDisplay.setScore}
                   </strong>
                 </td>
-                <td className="whitespace-nowrap border-b border-border px-2 py-2 align-middle">
+                <td className="relative z-[2] whitespace-nowrap border-b border-border px-2 py-2 align-middle">
                   <MatchSetMiniCards sets={setDisplay.sets} />
                 </td>
                 {showInput ? (
-                  <td className="border-b border-border px-2 py-2 text-right align-middle">
+                  <td className="relative z-[2] border-b border-border px-2 py-2 text-right align-middle">
                     <Button
                       asChild
                       className="h-6 shrink-0 px-1.5 text-[13px]"
