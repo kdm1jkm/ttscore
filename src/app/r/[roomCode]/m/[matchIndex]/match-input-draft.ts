@@ -2,6 +2,8 @@ import type { RoomSnapshot } from "@/server/rooms";
 import type { SetScore } from "@/server/tournament";
 
 type Match = RoomSnapshot["matches"][number];
+export type PlayerKey = "A" | "B";
+export type DisplaySide = "left" | "right";
 
 export type { SetScore };
 
@@ -43,6 +45,43 @@ export function setDraftsToScores(sets: SetDraft[]) {
     playerAScore: set.playerAScore,
     playerBScore: set.playerBScore,
   }));
+}
+
+export function playerForDisplaySide(
+  swapped: boolean,
+  side: DisplaySide,
+): PlayerKey {
+  if (swapped) {
+    return side === "left" ? "B" : "A";
+  }
+
+  return side === "left" ? "A" : "B";
+}
+
+export function displayScore(
+  set: SetScore,
+  swapped: boolean,
+  side: DisplaySide,
+) {
+  const player = playerForDisplaySide(swapped, side);
+
+  return player === "A" ? set.playerAScore : set.playerBScore;
+}
+
+export function displayName(match: Match, swapped: boolean, side: DisplaySide) {
+  const player = playerForDisplaySide(swapped, side);
+
+  return player === "A" ? match.player_a_name : match.player_b_name;
+}
+
+export function setSummary(sets: SetScore[], activeSetIndex: number) {
+  return sets
+    .map((set, index) =>
+      index === activeSetIndex
+        ? `${index + 1}세트 [${set.playerAScore}:${set.playerBScore}]`
+        : `${index + 1}세트 ${set.playerAScore}:${set.playerBScore}`,
+    )
+    .join("  ·  ");
 }
 
 export function setsToText(sets: SetScore[]) {

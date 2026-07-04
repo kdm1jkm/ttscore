@@ -13,12 +13,18 @@ import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
 import {
   createSetDraft,
+  type DisplaySide,
+  displayName,
+  displayScore,
   initialActiveSetIndex,
   initialMatchSets,
   type MatchDraft,
+  type PlayerKey,
+  playerForDisplaySide,
   type SetDraft,
   type SetScore,
   setDraftsToScores,
+  setSummary,
   setsToText,
 } from "./match-input-draft";
 import {
@@ -89,7 +95,7 @@ export function MatchInputClient({
     );
   }
 
-  function stepPoint(player: "A" | "B", delta: number) {
+  function stepPoint(player: PlayerKey, delta: number) {
     const key = player === "A" ? "playerAScore" : "playerBScore";
     updateSet(activeSetIndex, (set) => ({
       ...set,
@@ -97,7 +103,7 @@ export function MatchInputClient({
     }));
   }
 
-  function setPoint(player: "A" | "B", score: number) {
+  function setPoint(player: PlayerKey, score: number) {
     const key = player === "A" ? "playerAScore" : "playerBScore";
     updateSet(activeSetIndex, (set) => ({
       ...set,
@@ -105,28 +111,12 @@ export function MatchInputClient({
     }));
   }
 
-  function stepDisplaySide(side: "left" | "right", delta: number) {
-    const player = swapped
-      ? side === "left"
-        ? "B"
-        : "A"
-      : side === "left"
-        ? "A"
-        : "B";
-
-    stepPoint(player, delta);
+  function stepDisplaySide(side: DisplaySide, delta: number) {
+    stepPoint(playerForDisplaySide(swapped, side), delta);
   }
 
-  function setDisplaySide(side: "left" | "right", score: number) {
-    const player = swapped
-      ? side === "left"
-        ? "B"
-        : "A"
-      : side === "left"
-        ? "A"
-        : "B";
-
-    setPoint(player, score);
+  function setDisplaySide(side: DisplaySide, score: number) {
+    setPoint(playerForDisplaySide(swapped, side), score);
   }
 
   function goPreviousSet() {
@@ -157,12 +147,10 @@ export function MatchInputClient({
     router.push(`/r/${roomCode}`);
   }
 
-  const leftName = swapped ? match.player_b_name : match.player_a_name;
-  const rightName = swapped ? match.player_a_name : match.player_b_name;
-  const leftScore = swapped ? currentSet.playerBScore : currentSet.playerAScore;
-  const rightScore = swapped
-    ? currentSet.playerAScore
-    : currentSet.playerBScore;
+  const leftName = displayName(match, swapped, "left");
+  const rightName = displayName(match, swapped, "right");
+  const leftScore = displayScore(currentSet, swapped, "left");
+  const rightScore = displayScore(currentSet, swapped, "right");
   const canGoNext =
     activeSetIndex < sets.length - 1 ||
     sets.length < snapshot.room.scoringRule.bestOfSets;
@@ -172,13 +160,7 @@ export function MatchInputClient({
     validation.ok || currentSetCompletion.ok
       ? ""
       : currentSetCompletion.message;
-  const setSummary = sets
-    .map((set, index) =>
-      index === activeSetIndex
-        ? `${index + 1}세트 [${set.playerAScore}:${set.playerBScore}]`
-        : `${index + 1}세트 ${set.playerAScore}:${set.playerBScore}`,
-    )
-    .join("  ·  ");
+  const summary = setSummary(sets, activeSetIndex);
 
   useEffect(() => {
     const socket = io({ path: "/socket.io" });
@@ -313,7 +295,7 @@ export function MatchInputClient({
           </div>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 shadow-sm [@media(max-height:520px)]:py-1.5">
             <p className="m-0 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[11px] font-black text-muted-foreground">
-              {setSummary}
+              {summary}
             </p>
             <span className="font-mono text-[11px] font-black text-primary">
               {snapshot.room.scoringRule.targetPoints}점
