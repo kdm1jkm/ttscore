@@ -1357,7 +1357,7 @@ function AddMemberForm({ roomCode }: { roomCode: string }) {
           input.value = "";
         }
 
-        input.focus();
+        input.focus({ preventScroll: true });
       }
     }
 

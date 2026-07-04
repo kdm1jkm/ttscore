@@ -47,12 +47,22 @@ function Button({
   variant = "default",
   size = "default",
   asChild = false,
+  onMouseDown,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
   }) {
   const Comp = asChild ? Slot.Root : "button";
+  const handleMouseDown: React.MouseEventHandler<HTMLButtonElement> = (
+    event,
+  ) => {
+    onMouseDown?.(event);
+
+    if (!event.defaultPrevented && event.button === 0) {
+      event.preventDefault();
+    }
+  };
 
   return (
     <Comp
@@ -60,6 +70,7 @@ function Button({
       data-variant={variant}
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
+      onMouseDown={handleMouseDown}
       {...props}
     />
   );
