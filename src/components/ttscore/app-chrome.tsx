@@ -1,8 +1,6 @@
-import Link from "next/link";
 import type * as React from "react";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 export function Shell({ className, ...props }: React.ComponentProps<"main">) {
@@ -17,67 +15,11 @@ export function Shell({ className, ...props }: React.ComponentProps<"main">) {
   );
 }
 
-export function Brand() {
-  return (
-    <Link
-      href="/"
-      className="inline-flex items-center gap-2 font-mono text-[15px] font-black text-primary before:h-2.5 before:w-2.5 before:rounded-full before:bg-primary before:ring-4 before:ring-primary/10"
-    >
-      TTScore
-    </Link>
-  );
-}
-
-export function Topbar({ className, ...props }: React.ComponentProps<"nav">) {
-  return (
-    <nav
-      className={cn(
-        "flex items-center justify-between gap-4 border-b border-border/70 py-5",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-export function Actions({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn("flex flex-wrap items-center gap-2.5", className)}
-      {...props}
-    />
-  );
-}
-
 export function Eyebrow({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
       className={cn(
         "m-0 font-mono text-[11px] font-black uppercase tracking-normal text-primary",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-export function PageTitle({ className, ...props }: React.ComponentProps<"h1">) {
-  return (
-    <h1
-      className={cn(
-        "m-0 max-w-[760px] text-[clamp(30px,4.4vw,54px)] font-black leading-[0.98] tracking-normal text-foreground [word-break:keep-all]",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-export function HeroTitle({ className, ...props }: React.ComponentProps<"h1">) {
-  return (
-    <h1
-      className={cn(
-        "m-0 max-w-[720px] text-[clamp(42px,7vw,82px)] font-black leading-[0.94] tracking-normal text-foreground [word-break:keep-all] max-[620px]:text-[clamp(34px,12vw,52px)]",
         className,
       )}
       {...props}
@@ -143,22 +85,6 @@ export function SectionHeading({
   );
 }
 
-export function StatusBadge({
-  className,
-  ...props
-}: React.ComponentProps<typeof Badge>) {
-  return (
-    <Badge
-      variant="outline"
-      className={cn(
-        "h-6 bg-card px-2.5 py-1 text-[11px] font-black",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
 export function Notice({
   className,
   ...props
@@ -186,28 +112,6 @@ export function RoomHeader({
   );
 }
 
-export function FocusPanel({
-  className,
-  ...props
-}: React.ComponentProps<typeof Panel>) {
-  return (
-    <Panel
-      className={cn(
-        "relative overflow-hidden border-l-4 border-l-primary bg-card",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-export function SurfaceHeading({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
-  return <div className={cn("grid gap-1", className)} {...props} />;
-}
-
 export function Scoreboard() {
   return (
     <div
@@ -224,5 +128,3 @@ export function Scoreboard() {
     </div>
   );
 }
-
-export { CardHeader, CardTitle };
