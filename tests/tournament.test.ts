@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   calculateStandings,
   generateRoundRobin,
+  generateRoundRobinVariants,
   validateResult,
 } from "../src/server/tournament.ts";
 
@@ -32,6 +33,32 @@ test("round-robin variants keep every pair once", () => {
   assert.equal(matches.length, 6);
   assert.equal(pairs.size, 6);
   assert.notDeepEqual(matches, generateRoundRobin(["a", "b", "c", "d"]));
+});
+
+test("round-robin always keeps the lower member index on the left", () => {
+  const memberIds = ["a", "b", "c", "d", "e"];
+  const order = new Map(memberIds.map((id, index) => [id, index]));
+  const matches = generateRoundRobin(memberIds, 2);
+
+  assert.ok(
+    matches.every(
+      (match) =>
+        (order.get(match.playerAId) ?? Number.MAX_SAFE_INTEGER) <
+        (order.get(match.playerBId) ?? Number.MAX_SAFE_INTEGER),
+    ),
+  );
+});
+
+test("round-robin variants hide equivalent normalized schedules", () => {
+  const variants = generateRoundRobinVariants(["a", "b"]);
+
+  assert.equal(variants.length, 1);
+  assert.deepEqual(
+    variants[0]?.matches.map(
+      (match) => `${match.playerAId}:${match.playerBId}`,
+    ),
+    ["a:b"],
+  );
 });
 
 test("FT2 validation accepts complete best-of-three results", () => {

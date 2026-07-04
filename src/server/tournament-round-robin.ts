@@ -6,6 +6,7 @@ export function generateRoundRobin(memberIds: string[], variantIndex = 0) {
   }
 
   const players = rotateMembers(memberIds, variantIndex);
+  const memberOrder = new Map(memberIds.map((id, index) => [id, index]));
   if (players.length % 2 === 1) {
     players.push("__bye__");
   }
@@ -20,11 +21,13 @@ export function generateRoundRobin(memberIds: string[], variantIndex = 0) {
       const right = players[players.length - 1 - slot];
 
       if (left !== "__bye__" && right !== "__bye__") {
+        const [playerAId, playerBId] = orderedPair(left, right, memberOrder);
+
         matches.push({
           roundIndex: round + 1,
           sequenceIndex: matches.length + 1,
-          playerAId: round % 2 === 0 ? left : right,
-          playerBId: round % 2 === 0 ? right : left,
+          playerAId,
+          playerBId,
         });
       }
     }
@@ -39,11 +42,33 @@ export function generateRoundRobin(memberIds: string[], variantIndex = 0) {
 
 export function generateRoundRobinVariants(memberIds: string[], limit = 6) {
   const variantCount = Math.min(Math.max(memberIds.length, 1), limit);
+  const seen = new Set<string>();
+  const variants: Array<{ index: number; matches: GeneratedMatch[] }> = [];
 
-  return Array.from({ length: variantCount }, (_, index) => ({
-    index,
-    matches: generateRoundRobin(memberIds, index),
-  }));
+  for (let index = 0; index < variantCount; index += 1) {
+    const matches = generateRoundRobin(memberIds, index);
+    const key = matches
+      .map((match) => `${match.playerAId}:${match.playerBId}`)
+      .join("|");
+
+    if (!seen.has(key)) {
+      seen.add(key);
+      variants.push({ index, matches });
+    }
+  }
+
+  return variants;
+}
+
+function orderedPair(
+  left: string,
+  right: string,
+  memberOrder: Map<string, number>,
+) {
+  const leftIndex = memberOrder.get(left) ?? Number.MAX_SAFE_INTEGER;
+  const rightIndex = memberOrder.get(right) ?? Number.MAX_SAFE_INTEGER;
+
+  return leftIndex < rightIndex ? [left, right] : [right, left];
 }
 
 function rotateMembers(memberIds: string[], variantIndex: number) {

@@ -83,10 +83,13 @@ export function RoomControlPanel({
   );
 
   useEffect(() => {
-    if (scheduleVariant >= scheduleOptions.length) {
+    if (
+      scheduleOptions.length > 0 &&
+      !scheduleOptions.some((option) => option.index === scheduleVariant)
+    ) {
       setScheduleVariant(0);
     }
-  }, [scheduleOptions.length, scheduleVariant]);
+  }, [scheduleOptions, scheduleVariant]);
 
   const saveSettings = (next: Partial<SettingsDraft>) => {
     const merged = { ...draft, ...next };
@@ -133,7 +136,7 @@ export function RoomControlPanel({
           roomCode={roomCode}
           snapshot={snapshot}
         />
-        {canChangeMatchSetup && snapshot.members.length >= 2 ? (
+        {canChangeMatchSetup && scheduleOptions.length > 1 ? (
           <RoundRobinSchedulePicker
             onSelect={setScheduleVariant}
             options={scheduleOptions}
