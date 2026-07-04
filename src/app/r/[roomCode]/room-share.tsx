@@ -63,8 +63,11 @@ export function RoomShare({ shareUrl }: { shareUrl: string }) {
     <>
       <section
         aria-label="공유"
-        className="mt-3 flex max-w-full flex-wrap items-center gap-2 rounded-lg border border-border/70 bg-background/60 p-2"
+        className="flex w-fit max-w-full flex-wrap items-center justify-end gap-1.5 rounded-lg border border-border/70 bg-background/60 p-1.5"
       >
+        <span className="px-1.5 font-mono text-[11px] font-extrabold uppercase text-muted-foreground">
+          공유
+        </span>
         <Button
           aria-label="참가 URL 복사"
           onClick={copyShareUrl}

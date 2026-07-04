@@ -80,8 +80,12 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
               </div>
             ) : null}
           </div>
-          <RoomTitle>{snapshot.room.name}</RoomTitle>
-          <RoomShare shareUrl={snapshot.room.shareUrl} />
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <RoomTitle>{snapshot.room.name}</RoomTitle>
+            </div>
+            <RoomShare shareUrl={snapshot.room.shareUrl} />
+          </div>
         </div>
       </RoomHeader>
 
