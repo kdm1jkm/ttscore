@@ -31,30 +31,11 @@ export function RoundRobinCell({
   showMatchButton: boolean;
 }) {
   if (rowMember.id === columnMember.id) {
-    return (
-      <td className="h-[104px] w-36 min-w-36 bg-muted p-2 text-center font-mono text-lg font-black text-muted-foreground/45 max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1 max-[620px]:text-xs">
-        X
-      </td>
-    );
+    return <DiagonalMatrixCell />;
   }
 
   if (!match) {
-    return (
-      <td
-        aria-label="미실시"
-        className="h-[104px] w-36 min-w-36 bg-card p-2 text-center ring-1 ring-border max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1"
-      >
-        <div className="grid h-full place-items-center gap-1">
-          <span
-            aria-hidden="true"
-            className={matrixCellMarkerClass("not-played")}
-          />
-          <span className="font-mono text-lg font-black text-muted-foreground/45 max-[620px]:text-xs">
-            -
-          </span>
-        </div>
-      </td>
-    );
+    return <EmptyMatrixCell />;
   }
 
   const completed = isFinalMatch(match.status);
@@ -158,6 +139,33 @@ export function RoundRobinCell({
             ) : null}
           </div>
         ) : null}
+      </div>
+    </td>
+  );
+}
+
+function DiagonalMatrixCell() {
+  return (
+    <td className="h-[104px] w-36 min-w-36 bg-muted p-2 text-center font-mono text-lg font-black text-muted-foreground/45 max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1 max-[620px]:text-xs">
+      X
+    </td>
+  );
+}
+
+function EmptyMatrixCell() {
+  return (
+    <td
+      aria-label="미실시"
+      className="h-[104px] w-36 min-w-36 bg-card p-2 text-center ring-1 ring-border max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1"
+    >
+      <div className="grid h-full place-items-center gap-1">
+        <span
+          aria-hidden="true"
+          className={matrixCellMarkerClass("not-played")}
+        />
+        <span className="font-mono text-lg font-black text-muted-foreground/45 max-[620px]:text-xs">
+          -
+        </span>
       </div>
     </td>
   );
