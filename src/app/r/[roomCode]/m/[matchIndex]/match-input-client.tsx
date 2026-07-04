@@ -54,12 +54,7 @@ export function MatchInputClient({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const currentSet = sets[activeSetIndex] ?? sets[0];
   const roomCode = snapshot.room.code;
-  const isPlayer =
-    snapshot.viewer.memberId === match.player_a_member_id ||
-    snapshot.viewer.memberId === match.player_b_member_id;
-  const canSubmit =
-    !snapshot.room.isCompleted &&
-    (snapshot.viewer.isOwner || (!isFinal && isPlayer));
+  const canSubmit = !snapshot.room.isCompleted;
   const action = isFinal ? correctResultAction : submitResultAction;
   const validation = useMemo(
     () => validateLocalSets(sets, snapshot.room.scoringRule),

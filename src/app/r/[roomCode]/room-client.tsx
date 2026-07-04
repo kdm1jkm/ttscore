@@ -6,32 +6,31 @@ import {
   Copy,
   Flag,
   House,
-  KeyRound,
-  LogOut,
   QrCode,
   Trash2,
   Trophy,
-  UserCheck,
-  X,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import {
+  useActionState,
+  useEffect,
+  useMemo,
+  useState,
+  useTransition,
+} from "react";
 import { io } from "socket.io-client";
 import {
-  approveMemberAction,
+  addMemberAction,
   assignMemberGroupAction,
   completeRoomAction,
   confirmResultAction,
   createKnockoutBracketAction,
   deleteMemberAction,
   generateScheduleAction,
-  joinRoomAction,
-  logoutRoomAction,
   type RoomFormState,
-  resetMemberPasswordAction,
   updateSettingsAction,
 } from "@/app/actions/rooms";
 import {
@@ -56,10 +55,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  readLastDisplayName,
-  rememberLastDisplayName,
-} from "@/lib/last-display-name";
 import type { RoomSnapshot } from "@/server/rooms";
 
 const joinInitialState: RoomFormState = { message: "" };
@@ -121,9 +116,6 @@ function roomHasStarted(snapshot: RoomSnapshot) {
 export function RoomClient({ initialSnapshot }: Props) {
   const router = useRouter();
   const [snapshot, setSnapshot] = useState(initialSnapshot);
-  const [joinState, joinAction] = useState(joinInitialState);
-  const [displayName, setDisplayName] = useState("");
-  const [joinPanelDismissed, setJoinPanelDismissed] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState("");
@@ -137,10 +129,6 @@ export function RoomClient({ initialSnapshot }: Props) {
     setSnapshot(initialSnapshot);
     setMatchDrafts(matchDraftsFromSnapshot(initialSnapshot));
   }, [initialSnapshot]);
-
-  useEffect(() => {
-    setDisplayName(readLastDisplayName());
-  }, []);
 
   useEffect(() => {
     const socket = io({ path: "/socket.io" });
@@ -208,13 +196,7 @@ export function RoomClient({ initialSnapshot }: Props) {
     };
   }, [qrOpen, snapshot.room.shareUrl]);
 
-  const membersById = useMemo(
-    () => new Map(snapshot.members.map((member) => [member.id, member])),
-    [snapshot.members],
-  );
-  const approvedMembers = snapshot.members.filter(
-    (member) => member.status === "approved",
-  );
+  const approvedMembers = snapshot.members;
   const memberIndexById = useMemo(
     () =>
       new Map(
@@ -222,10 +204,6 @@ export function RoomClient({ initialSnapshot }: Props) {
       ),
     [approvedMembers],
   );
-  const viewerMember = snapshot.viewer.memberId
-    ? membersById.get(snapshot.viewer.memberId)
-    : null;
-  const hasStarted = roomHasStarted(snapshot);
   const copyShareUrl = async () => {
     if (navigator.clipboard) {
       await navigator.clipboard.writeText(snapshot.room.shareUrl);
@@ -262,23 +240,7 @@ export function RoomClient({ initialSnapshot }: Props) {
               <Eyebrow>경기방</Eyebrow>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
-              {snapshot.viewer.isOwner ? (
-                <AdminRunControls snapshot={snapshot} roomCode={roomCode} />
-              ) : null}
-              {viewerMember ? (
-                <form action={logoutRoomAction}>
-                  <input type="hidden" name="roomCode" value={roomCode} />
-                  <Button
-                    aria-label="현재 방에서 로그아웃"
-                    size="sm"
-                    type="submit"
-                    variant="outline"
-                  >
-                    <LogOut />
-                    로그아웃
-                  </Button>
-                </form>
-              ) : null}
+              <RunControls snapshot={snapshot} roomCode={roomCode} />
             </div>
           </div>
           <RoomTitle>{snapshot.room.name}</RoomTitle>
@@ -360,79 +322,6 @@ export function RoomClient({ initialSnapshot }: Props) {
         <Notice>종료된 경기방입니다. 결과는 보존됩니다.</Notice>
       ) : null}
 
-      {!snapshot.viewer.memberId &&
-      !snapshot.room.isCompleted &&
-      !joinPanelDismissed ? (
-        <Panel className="relative border-l-4 border-l-rubber">
-          <Button
-            aria-label="입장 없이 현황만 보기"
-            className="absolute right-3 top-3"
-            onClick={() => setJoinPanelDismissed(true)}
-            size="icon-sm"
-            type="button"
-            variant="ghost"
-          >
-            <X />
-          </Button>
-          <PanelBody className="grid gap-3 pr-12">
-            {hasStarted ? (
-              <p className="m-0 text-sm font-bold text-muted-foreground">
-                이미 시작된 경기방입니다. 새 참가자는 받을 수 없습니다.
-              </p>
-            ) : null}
-            <form
-              action={async (formData) => {
-                rememberLastDisplayName(formData.get("displayName"));
-                const result = await joinRoomAction(joinState, formData);
-                joinAction(result);
-              }}
-              className="grid items-end gap-3.5 grid-cols-[repeat(3,minmax(0,1fr))_auto] max-[860px]:grid-cols-1"
-            >
-              <input type="hidden" name="roomCode" value={roomCode} />
-              <Label>
-                표시 이름
-                <Input
-                  name="displayName"
-                  required
-                  minLength={2}
-                  value={displayName}
-                  onChange={(event) =>
-                    setDisplayName(event.currentTarget.value)
-                  }
-                />
-              </Label>
-              <Label>
-                방 전용 비밀번호 (선택)
-                <Input
-                  name="password"
-                  type="password"
-                  placeholder="같은 이름으로 다시 들어올 때 사용"
-                />
-              </Label>
-              <Button type="submit">
-                {hasStarted ? "입장하기" : "참가하기"}
-              </Button>
-              {joinState.message ? (
-                <p className="m-0 font-extrabold text-destructive">
-                  {joinState.message}
-                </p>
-              ) : null}
-            </form>
-          </PanelBody>
-        </Panel>
-      ) : null}
-
-      {viewerMember?.status === "pending" ? (
-        <Notice>관리자 승인을 기다리고 있습니다.</Notice>
-      ) : null}
-
-      {!snapshot.viewer.isOwner &&
-      viewerMember?.status === "approved" &&
-      !snapshot.room.isCompleted &&
-      !hasStarted ? (
-        <Notice>운영자가 대진을 만들기 전입니다. 잠시 준비 중입니다.</Notice>
-      ) : null}
-
       {snapshot.room.tournamentMode === "groups_knockout" ? (
         <section className="grid items-start gap-3.5 grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)] max-[860px]:grid-cols-1">
           <Panel id="groups">
@@ -452,13 +341,10 @@ export function RoomClient({ initialSnapshot }: Props) {
                       <ul className="m-0 grid list-none gap-3 p-0">
                         {group.members.map((member) => (
                           <li
-                            className="flex items-center justify-between gap-3 border-t border-border pt-2.5"
+                            className="border-t border-border pt-2.5 font-bold"
                             key={member.id}
                           >
                             <span>{member.displayName}</span>
-                            <strong>
-                              {member.status === "approved" ? "승인" : "대기"}
-                            </strong>
                           </li>
                         ))}
                       </ul>
@@ -476,8 +362,9 @@ export function RoomClient({ initialSnapshot }: Props) {
                             <TableRow key={standing.memberId}>
                               <TableCell>
                                 {
-                                  membersById.get(standing.memberId)
-                                    ?.displayName
+                                  snapshot.members.find(
+                                    (member) => member.id === standing.memberId,
+                                  )?.displayName
                                 }
                               </TableCell>
                               <TableCell>{standing.wins}</TableCell>
@@ -538,7 +425,6 @@ export function RoomClient({ initialSnapshot }: Props) {
             <RoundRobinOrder
               matches={snapshot.matches}
               memberIndexById={memberIndexById}
-              viewerMemberId={snapshot.viewer.memberId}
             />
             <RoundRobinMatrix
               matchDrafts={matchDrafts}
@@ -546,7 +432,6 @@ export function RoomClient({ initialSnapshot }: Props) {
               members={approvedMembers}
               roomCode={roomCode}
               snapshot={snapshot}
-              viewerMemberId={snapshot.viewer.memberId}
             />
           </PanelBody>
         </Panel>
@@ -568,9 +453,7 @@ export function RoomClient({ initialSnapshot }: Props) {
         </section>
       ) : null}
 
-      {snapshot.viewer.isOwner ? (
-        <AdminPanel snapshot={snapshot} roomCode={roomCode} />
-      ) : null}
+      <RoomControlPanel snapshot={snapshot} roomCode={roomCode} />
     </Shell>
   );
 }
@@ -581,19 +464,17 @@ function RoundRobinMatrix({
   memberIndexById,
   matchDrafts,
   roomCode,
-  viewerMemberId,
 }: {
   snapshot: RoomSnapshot;
   members: RoomSnapshot["members"];
   memberIndexById: Map<string, number>;
   matchDrafts: Record<string, MatchDraft>;
   roomCode: string;
-  viewerMemberId: string | null;
 }) {
   if (members.length === 0) {
     return (
       <p className="m-0 text-muted-foreground">
-        승인된 참가자가 생기면 현황표가 표시됩니다.
+        참가자가 생기면 현황표가 표시됩니다.
       </p>
     );
   }
@@ -654,7 +535,6 @@ function RoundRobinMatrix({
                       roomCode={roomCode}
                       rowMember={rowMember}
                       scoringRule={snapshot.room.scoringRule}
-                      viewerMemberId={snapshot.viewer.memberId}
                     />
                   );
                 })}
@@ -669,7 +549,6 @@ function RoundRobinMatrix({
         pointTotals={pointTotals}
         setTotals={setTotals}
         standingsByMemberId={standingsByMemberId}
-        viewerMemberId={viewerMemberId}
       />
     </>
   );
@@ -681,7 +560,6 @@ function RoundRobinAggregateSummary({
   pointTotals,
   standingsByMemberId,
   setTotals,
-  viewerMemberId,
 }: {
   members: RoomSnapshot["members"];
   memberIndexById: Map<string, number>;
@@ -691,7 +569,6 @@ function RoundRobinAggregateSummary({
     RoomSnapshot["standings"][number] & { rank: number }
   >;
   setTotals: Map<string, { won: number; lost: number }>;
-  viewerMemberId: string | null;
 }) {
   const [isRankSorted, setIsRankSorted] = useState(true);
   const sortedMembers = [...members].sort((left, right) => {
@@ -759,17 +636,11 @@ function RoundRobinAggregateSummary({
             const standing = standingsByMemberId.get(member.id);
             const totals = setTotals.get(member.id) ?? { won: 0, lost: 0 };
             const points = pointTotals.get(member.id) ?? { won: 0, lost: 0 };
-            const isViewer = member.id === viewerMemberId;
             const wins = standing?.wins ?? 0;
             const losses = standing?.losses ?? 0;
 
             return (
-              <tr
-                className={`border-t border-border bg-card ${
-                  isViewer ? "bg-accent" : ""
-                }`}
-                key={member.id}
-              >
+              <tr className="border-t border-border bg-card" key={member.id}>
                 <td className="min-w-0 p-2 font-black min-[621px]:p-3">
                   <span className="inline-flex max-w-28 items-baseline gap-1 whitespace-nowrap min-[621px]:max-w-none">
                     <span className="font-mono text-[10px] text-primary">
@@ -850,7 +721,6 @@ function RoundRobinCell({
   matchIndex,
   roomCode,
   scoringRule,
-  viewerMemberId,
 }: {
   rowMember: RoomSnapshot["members"][number];
   columnMember: RoomSnapshot["members"][number];
@@ -859,7 +729,6 @@ function RoundRobinCell({
   matchIndex: number;
   roomCode: string;
   scoringRule: RoomSnapshot["room"]["scoringRule"];
-  viewerMemberId: string | null;
 }) {
   if (rowMember.id === columnMember.id) {
     return (
@@ -883,11 +752,7 @@ function RoundRobinCell({
   const currentDraftSet = draft
     ? (displaySets[draft.activeSetIndex] ?? displaySets.at(-1))
     : undefined;
-  const includesViewer =
-    viewerMemberId !== null &&
-    (match.player_a_member_id === viewerMemberId ||
-      match.player_b_member_id === viewerMemberId);
-  const canEnterMatch = viewerMemberId !== null && matchIndex > 0;
+  const canEnterMatch = matchIndex > 0;
   const countedSets = draft
     ? displaySets.filter((set, index) => {
         if (index !== draft.activeSetIndex) {
@@ -911,7 +776,6 @@ function RoundRobinCell({
     <td
       className={`h-[104px] w-36 min-w-36 p-2 align-top max-[620px]:h-[78px] max-[620px]:w-24 max-[620px]:min-w-24 max-[620px]:p-1 ${matchToneClass(
         completed,
-        includesViewer,
       )}`}
     >
       <div className="grid h-full content-between gap-2 max-[620px]:gap-1">
@@ -1157,11 +1021,9 @@ function isCompletedSet(
 function RoundRobinOrder({
   matches,
   memberIndexById,
-  viewerMemberId,
 }: {
   matches: RoomSnapshot["matches"];
   memberIndexById: Map<string, number>;
-  viewerMemberId: string | null;
 }) {
   const leagueMatches = matches
     .filter(
@@ -1184,16 +1046,11 @@ function RoundRobinOrder({
     <div className="mb-4 flex flex-wrap gap-1.5">
       {leagueMatches.map((match) => {
         const completed = isFinalMatch(match.status);
-        const includesViewer =
-          viewerMemberId !== null &&
-          (match.player_a_member_id === viewerMemberId ||
-            match.player_b_member_id === viewerMemberId);
 
         return (
           <span
             className={`rounded-md px-2 py-1 font-mono text-xs font-black ${matchToneClass(
               completed,
-              includesViewer,
             )}`}
             key={match.id}
           >
@@ -1206,17 +1063,9 @@ function RoundRobinOrder({
   );
 }
 
-function matchToneClass(completed: boolean, includesViewer: boolean) {
-  if (completed && includesViewer) {
-    return "bg-accent text-primary ring-1 ring-primary/25";
-  }
-
+function matchToneClass(completed: boolean) {
   if (completed) {
     return "bg-muted text-muted-foreground ring-1 ring-border";
-  }
-
-  if (includesViewer) {
-    return "bg-primary/8 text-primary ring-1 ring-primary/25";
   }
 
   return "bg-card text-foreground ring-1 ring-border";
@@ -1231,12 +1080,11 @@ function ResultEntrySection({
 }) {
   const matches = snapshot.matches.filter(
     (match) =>
-      isViewerMatch(snapshot, match) &&
-      (canSubmit(snapshot, match) ||
-        match.submissions.some((submission) =>
-          canConfirmSubmission(snapshot, match, submission),
-        ) ||
-        (snapshot.viewer.isOwner && isFinalMatch(match.status))),
+      canSubmit(snapshot, match) ||
+      match.submissions.some((submission) =>
+        canConfirmSubmission(snapshot, match, submission),
+      ) ||
+      isFinalMatch(match.status),
   );
 
   if (matches.length === 0) {
@@ -1251,7 +1099,6 @@ function ResultEntrySection({
       />
       <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
         {matches.map((match) => {
-          const entryTitle = resultEntryTitle(snapshot, match);
           const matchIndex = matchOrderIndex(snapshot, match);
 
           return (
@@ -1268,24 +1115,14 @@ function ResultEntrySection({
                   <StatusBadge>{statusLabel(match.status)}</StatusBadge>
                 </div>
                 <h3 className="m-0 text-lg font-black">
-                  {entryTitle.isViewerMatch ? (
-                    <>
-                      <span className="font-mono text-xs text-muted-foreground">
-                        vs{" "}
-                      </span>
-                      <span>{entryTitle.text}</span>
-                    </>
-                  ) : (
-                    entryTitle.text
-                  )}
+                  {match.player_a_name} vs {match.player_b_name}
                 </h3>
                 {match.sets.length > 0 ? (
                   <p className="m-0 font-mono font-black text-primary">
                     {formatSets(match.sets)}
                   </p>
                 ) : null}
-                {canSubmit(snapshot, match) ||
-                (snapshot.viewer.isOwner && isFinalMatch(match.status)) ? (
+                {canSubmit(snapshot, match) || isFinalMatch(match.status) ? (
                   <Button asChild variant="outline" size="sm">
                     <Link href={`/r/${roomCode}/m/${matchIndex}`}>
                       경기 들어가기
@@ -1342,26 +1179,6 @@ function matchOrderIndex(
   return index >= 0 ? index + 1 : 1;
 }
 
-function resultEntryTitle(
-  snapshot: RoomSnapshot,
-  match: RoomSnapshot["matches"][number],
-) {
-  const viewerMemberId = snapshot.viewer.memberId;
-
-  if (viewerMemberId === match.player_a_member_id) {
-    return { isViewerMatch: true, text: match.player_b_name };
-  }
-
-  if (viewerMemberId === match.player_b_member_id) {
-    return { isViewerMatch: true, text: match.player_a_name };
-  }
-
-  return {
-    isViewerMatch: false,
-    text: `${match.player_a_name} vs ${match.player_b_name}`,
-  };
-}
-
 function MatchCard({ match }: { match: RoomSnapshot["matches"][number] }) {
   return (
     <Panel className="border-t-4 border-primary">
@@ -1400,8 +1217,6 @@ function MatchCard({ match }: { match: RoomSnapshot["matches"][number] }) {
 type SettingsDraft = {
   matchFormat: RoomSnapshot["room"]["matchFormat"];
   tournamentMode: RoomSnapshot["room"]["tournamentMode"];
-  resultPolicy: RoomSnapshot["room"]["resultPolicy"];
-  autoApprove: boolean;
   groupCount: string;
   knockoutQualifiersPerGroup: string;
 };
@@ -1410,8 +1225,6 @@ function settingsDraftFromSnapshot(snapshot: RoomSnapshot): SettingsDraft {
   return {
     matchFormat: snapshot.room.matchFormat,
     tournamentMode: snapshot.room.tournamentMode,
-    resultPolicy: snapshot.room.resultPolicy,
-    autoApprove: snapshot.room.autoApprove,
     groupCount: String(snapshot.room.groupCount),
     knockoutQualifiersPerGroup: String(
       snapshot.room.knockoutQualifiersPerGroup,
@@ -1425,20 +1238,17 @@ function settingsFormData(roomCode: string, draft: SettingsDraft) {
   formData.set("roomCode", roomCode);
   formData.set("matchFormat", draft.matchFormat);
   formData.set("tournamentMode", draft.tournamentMode);
-  formData.set("resultPolicy", draft.resultPolicy);
+  formData.set("resultPolicy", "latest");
   formData.set("groupCount", draft.groupCount);
   formData.set("knockoutQualifiersPerGroup", draft.knockoutQualifiersPerGroup);
 
   formData.set("allowGuests", "on");
-
-  if (draft.autoApprove) {
-    formData.set("autoApprove", "on");
-  }
+  formData.set("autoApprove", "on");
 
   return formData;
 }
 
-function AdminPanel({
+function RoomControlPanel({
   snapshot,
   roomCode,
 }: {
@@ -1452,8 +1262,6 @@ function AdminPanel({
     setDraft({
       matchFormat: snapshot.room.matchFormat,
       tournamentMode: snapshot.room.tournamentMode,
-      resultPolicy: snapshot.room.resultPolicy,
-      autoApprove: snapshot.room.autoApprove,
       groupCount: String(snapshot.room.groupCount),
       knockoutQualifiersPerGroup: String(
         snapshot.room.knockoutQualifiersPerGroup,
@@ -1462,8 +1270,6 @@ function AdminPanel({
   }, [
     snapshot.room.matchFormat,
     snapshot.room.tournamentMode,
-    snapshot.room.resultPolicy,
-    snapshot.room.autoApprove,
     snapshot.room.groupCount,
     snapshot.room.knockoutQualifiersPerGroup,
   ]);
@@ -1488,7 +1294,7 @@ function AdminPanel({
     <Panel className="border-l-4 border-l-score" id="settings">
       <PanelBody className="grid gap-3">
         <SectionHeading
-          title="관리"
+          title="설정"
           meta={isSaving ? "저장 중" : "자동 저장"}
         />
         <div className="grid gap-4">
@@ -1598,27 +1404,18 @@ function AdminPanel({
         <div className="m-0 grid list-none gap-3 p-0" id="participants">
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
             <div className="grid gap-1">
-              <Eyebrow>참가자 관리</Eyebrow>
+              <Eyebrow>참가자</Eyebrow>
               {!canManageParticipants ? (
                 <span className="text-xs font-bold text-muted-foreground">
-                  대진 생성 후에는 참가자 관리가 잠깁니다.
+                  대진 생성 후에는 참가자를 추가하거나 삭제할 수 없습니다.
                 </span>
               ) : null}
             </div>
-            <button
-              aria-pressed={draft.autoApprove}
-              className={`rounded-lg border px-2.5 py-1 text-xs font-black transition ${
-                draft.autoApprove
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-primary"
-              }`}
-              disabled={!canManageParticipants}
-              onClick={() => saveSettings({ autoApprove: !draft.autoApprove })}
-              type="button"
-            >
-              {draft.autoApprove ? "참가 자동 승인" : "참가 수동 승인"}
-            </button>
+            <span className="font-mono text-xs font-black text-muted-foreground">
+              {snapshot.members.length}명
+            </span>
           </div>
+          {canManageParticipants ? <AddMemberForm roomCode={roomCode} /> : null}
           {snapshot.members.map((member) => (
             <div
               className="grid items-center gap-2 border-t border-border pt-2.5 grid-cols-[minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
@@ -1626,25 +1423,8 @@ function AdminPanel({
             >
               <div className="min-w-0">
                 <strong className="block truncate">{member.displayName}</strong>
-                <span className="text-xs font-bold text-muted-foreground">
-                  {member.role === "owner"
-                    ? "운영자"
-                    : member.status === "approved"
-                      ? "승인"
-                      : "대기"}
-                </span>
               </div>
               <div className="flex flex-wrap justify-end gap-2 max-[620px]:justify-start">
-                {member.status === "pending" && canManageParticipants ? (
-                  <form action={approveMemberAction}>
-                    <input type="hidden" name="roomCode" value={roomCode} />
-                    <input type="hidden" name="memberId" value={member.id} />
-                    <Button variant="outline" size="sm" type="submit">
-                      <UserCheck />
-                      승인
-                    </Button>
-                  </form>
-                ) : null}
                 {snapshot.room.tournamentMode === "groups_knockout" ? (
                   <form action={assignMemberGroupAction} className="flex gap-2">
                     <input type="hidden" name="roomCode" value={roomCode} />
@@ -1667,17 +1447,7 @@ function AdminPanel({
                     </Button>
                   </form>
                 ) : null}
-                {canManageParticipants && member.role !== "owner" ? (
-                  <form action={resetMemberPasswordAction}>
-                    <input type="hidden" name="roomCode" value={roomCode} />
-                    <input type="hidden" name="memberId" value={member.id} />
-                    <Button variant="outline" size="sm" type="submit">
-                      <KeyRound />
-                      비밀번호 초기화
-                    </Button>
-                  </form>
-                ) : null}
-                {canDeleteMembers && member.role !== "owner" ? (
+                {canDeleteMembers ? (
                   <form action={deleteMemberAction}>
                     <input type="hidden" name="roomCode" value={roomCode} />
                     <input type="hidden" name="memberId" value={member.id} />
@@ -1696,16 +1466,49 @@ function AdminPanel({
   );
 }
 
-function AdminRunControls({
+function AddMemberForm({ roomCode }: { roomCode: string }) {
+  const [state, action, pending] = useActionState(
+    addMemberAction,
+    joinInitialState,
+  );
+
+  return (
+    <form
+      action={action}
+      className="grid gap-2 border-t border-border pt-2.5 grid-cols-[minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
+    >
+      <input type="hidden" name="roomCode" value={roomCode} />
+      <Label>
+        참가자 추가
+        <Input
+          autoComplete="off"
+          disabled={pending}
+          minLength={2}
+          name="displayName"
+          placeholder="이름 입력 후 Enter"
+          required
+        />
+      </Label>
+      <Button className="self-end" disabled={pending} type="submit">
+        추가
+      </Button>
+      {state.message ? (
+        <p className="col-span-2 m-0 text-sm font-extrabold text-destructive max-[620px]:col-span-1">
+          {state.message}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
+function RunControls({
   snapshot,
   roomCode,
 }: {
   snapshot: RoomSnapshot;
   roomCode: string;
 }) {
-  const approvedCount = snapshot.members.filter(
-    (member) => member.status === "approved",
-  ).length;
+  const approvedCount = snapshot.members.length;
   const hasMatches = snapshot.matches.length > 0;
   const leagueMatches = snapshot.matches.filter(
     (match) => match.stage !== "knockout",
@@ -1735,7 +1538,7 @@ function AdminRunControls({
         <Button
           disabled={!canGenerateSchedule}
           size="sm"
-          title={approvedCount >= 2 ? "대진 만들기" : "승인 2명 이상 필요"}
+          title={approvedCount >= 2 ? "대진 만들기" : "참가자 2명 이상 필요"}
           type="submit"
         >
           <CalendarPlus />
@@ -1810,34 +1613,15 @@ function bracketControlMeta(
   return "생성 가능";
 }
 
-function isViewerMatch(
-  snapshot: RoomSnapshot,
-  match: RoomSnapshot["matches"][number],
-) {
-  return (
-    snapshot.viewer.memberId !== null &&
-    (match.player_a_member_id === snapshot.viewer.memberId ||
-      match.player_b_member_id === snapshot.viewer.memberId)
-  );
-}
-
 function canSubmit(
   snapshot: RoomSnapshot,
   match: RoomSnapshot["matches"][number],
 ) {
-  if (
-    snapshot.room.isCompleted ||
-    isFinalMatch(match.status) ||
-    !snapshot.viewer.memberId
-  ) {
+  if (snapshot.room.isCompleted || isFinalMatch(match.status)) {
     return false;
   }
 
-  return (
-    snapshot.viewer.isOwner ||
-    match.player_a_member_id === snapshot.viewer.memberId ||
-    match.player_b_member_id === snapshot.viewer.memberId
-  );
+  return true;
 }
 
 function canConfirmSubmission(
@@ -1845,27 +1629,13 @@ function canConfirmSubmission(
   match: RoomSnapshot["matches"][number],
   submission: RoomSnapshot["matches"][number]["submissions"][number],
 ) {
-  if (
-    snapshot.room.isCompleted ||
-    isFinalMatch(match.status) ||
-    !snapshot.viewer.memberId
-  ) {
+  if (snapshot.room.isCompleted || isFinalMatch(match.status)) {
     return false;
   }
 
-  if (snapshot.room.resultPolicy === "admin") {
-    return snapshot.viewer.isOwner;
-  }
-
-  if (snapshot.viewer.isOwner) {
-    return true;
-  }
-
-  return (
-    submission.submitted_by_member_id !== snapshot.viewer.memberId &&
-    (match.player_a_member_id === snapshot.viewer.memberId ||
-      match.player_b_member_id === snapshot.viewer.memberId)
-  );
+  void match;
+  void submission;
+  return true;
 }
 
 function formatSets(

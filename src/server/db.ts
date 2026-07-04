@@ -1,9 +1,7 @@
-import "server-only";
-
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { resolveDatabasePath } from "./database-path";
+import { resolveDatabasePath } from "./database-path.ts";
 
 let db: DatabaseSync | undefined;
 
@@ -57,15 +55,10 @@ function initializeSchema(database: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS room_members (
       id TEXT PRIMARY KEY,
       room_id BLOB NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
-      guest_token TEXT,
       display_name TEXT NOT NULL,
-      password_hash TEXT,
-      role TEXT NOT NULL DEFAULT 'player',
-      status TEXT NOT NULL DEFAULT 'pending',
       group_label TEXT,
       group_seed INTEGER,
-      created_at TEXT NOT NULL,
-      UNIQUE(room_id, guest_token)
+      created_at TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS matches (
@@ -223,7 +216,7 @@ function runMigrations(database: DatabaseSync) {
     {
       version: 3,
       apply: () => {
-        moveRoomPasswordToOwner(database);
+        dropLegacyRoomPassword(database);
       },
     },
     {
@@ -240,6 +233,12 @@ function runMigrations(database: DatabaseSync) {
 
           CREATE INDEX IF NOT EXISTS idx_match_drafts_updated_at ON match_drafts(updated_at);
         `);
+      },
+    },
+    {
+      version: 5,
+      apply: () => {
+        removeRoomMemberAccessSchema(database);
       },
     },
   ];
@@ -318,24 +317,17 @@ function removeAccountSchema(database: DatabaseSync) {
         CREATE TABLE room_members_accountless (
           id TEXT PRIMARY KEY,
           room_id BLOB NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
-          guest_token TEXT,
           display_name TEXT NOT NULL,
-          password_hash TEXT,
-          role TEXT NOT NULL DEFAULT 'player',
-          status TEXT NOT NULL DEFAULT 'pending',
           group_label TEXT,
           group_seed INTEGER,
-          created_at TEXT NOT NULL,
-          UNIQUE(room_id, guest_token)
+          created_at TEXT NOT NULL
         );
 
         INSERT INTO room_members_accountless (
-          id, room_id, guest_token, display_name, password_hash, role, status, group_label,
-          group_seed, created_at
+          id, room_id, display_name, group_label, group_seed, created_at
         )
         SELECT
-          id, room_id, guest_token, display_name, NULL, role, status, group_label,
-          group_seed, created_at
+          id, room_id, display_name, group_label, group_seed, created_at
         FROM room_members;
 
         DROP TABLE room_members;
@@ -357,29 +349,10 @@ function removeAccountSchema(database: DatabaseSync) {
   `);
 }
 
-function moveRoomPasswordToOwner(database: DatabaseSync) {
-  ensureColumn(database, "room_members", "password_hash", "TEXT");
-
+function dropLegacyRoomPassword(database: DatabaseSync) {
   if (!hasColumn(database, "rooms", "password_hash")) {
     return;
   }
-
-  database.exec(`
-    UPDATE room_members
-    SET password_hash = (
-      SELECT rooms.password_hash
-      FROM rooms
-      WHERE rooms.id = room_members.room_id
-    )
-    WHERE role = 'owner'
-      AND password_hash IS NULL
-      AND EXISTS (
-        SELECT 1
-        FROM rooms
-        WHERE rooms.id = room_members.room_id
-          AND rooms.password_hash IS NOT NULL
-      );
-  `);
 
   database.exec("PRAGMA foreign_keys = OFF;");
   database.exec(`
@@ -426,6 +399,49 @@ function moveRoomPasswordToOwner(database: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS idx_room_members_room_id ON room_members(room_id);
     CREATE INDEX IF NOT EXISTS idx_matches_room_id ON matches(room_id);
     CREATE INDEX IF NOT EXISTS idx_submissions_match_id ON result_submissions(match_id);
+    CREATE INDEX IF NOT EXISTS idx_room_events_room_id ON room_events(room_id);
+    CREATE INDEX IF NOT EXISTS idx_bracket_seeds_room_id ON bracket_seeds(room_id);
+  `);
+}
+
+function removeRoomMemberAccessSchema(database: DatabaseSync) {
+  const legacyColumns = ["guest_token", "password_hash", "role", "status"];
+
+  if (
+    !legacyColumns.some((columnName) =>
+      hasColumn(database, "room_members", columnName),
+    )
+  ) {
+    return;
+  }
+
+  database.exec("PRAGMA foreign_keys = OFF;");
+  database.exec(`
+    CREATE TABLE room_members_accessless (
+      id TEXT PRIMARY KEY,
+      room_id BLOB NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+      display_name TEXT NOT NULL,
+      group_label TEXT,
+      group_seed INTEGER,
+      created_at TEXT NOT NULL
+    );
+
+    INSERT INTO room_members_accessless (
+      id, room_id, display_name, group_label, group_seed, created_at
+    )
+    SELECT
+      id, room_id, display_name, group_label, group_seed, created_at
+    FROM room_members;
+
+    DROP TABLE room_members;
+    ALTER TABLE room_members_accessless RENAME TO room_members;
+  `);
+  database.exec("PRAGMA foreign_keys = ON;");
+  database.exec(`
+    CREATE INDEX IF NOT EXISTS idx_room_members_room_id ON room_members(room_id);
+    CREATE INDEX IF NOT EXISTS idx_matches_room_id ON matches(room_id);
+    CREATE INDEX IF NOT EXISTS idx_submissions_match_id ON result_submissions(match_id);
+    CREATE INDEX IF NOT EXISTS idx_match_drafts_updated_at ON match_drafts(updated_at);
     CREATE INDEX IF NOT EXISTS idx_room_events_room_id ON room_events(room_id);
     CREATE INDEX IF NOT EXISTS idx_bracket_seeds_room_id ON bracket_seeds(room_id);
   `);

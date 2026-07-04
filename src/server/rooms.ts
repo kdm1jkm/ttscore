@@ -1,9 +1,5 @@
-import "server-only";
-
-import { cookies } from "next/headers";
-import { getAll, getDb, getOne, nowIso } from "./db";
-import { base64UrlToUuidBytes, createOpaqueId, createRoomCode } from "./ids";
-import { hashPassword, verifyPassword } from "./passwords";
+import { getAll, getDb, getOne, nowIso } from "./db.ts";
+import { base64UrlToUuidBytes, createOpaqueId, createRoomCode } from "./ids.ts";
 import {
   calculateStandings,
   countSets,
@@ -19,7 +15,7 @@ import {
   selectGroupQualifiers,
   type TournamentMode,
   validateResult,
-} from "./tournament";
+} from "./tournament.ts";
 
 export type RoomRow = {
   id: Uint8Array;
@@ -46,11 +42,7 @@ export type RoomRow = {
 export type MemberRow = {
   id: string;
   room_id: Uint8Array;
-  guest_token: string | null;
   display_name: string;
-  password_hash: string | null;
-  role: "owner" | "player";
-  status: "pending" | "approved";
   group_label: string | null;
   group_seed: number | null;
   created_at: string;
@@ -117,15 +109,9 @@ export type RoomSnapshot = {
     status: "setup" | "running" | "completed";
     isCompleted: boolean;
   };
-  viewer: {
-    memberId: string | null;
-    isOwner: boolean;
-  };
   members: Array<{
     id: string;
     displayName: string;
-    role: "owner" | "player";
-    status: "pending" | "approved";
     groupLabel: string | null;
     groupSeed: number | null;
   }>;
@@ -142,7 +128,6 @@ export type RoomSnapshot = {
     members: Array<{
       id: string;
       displayName: string;
-      status: "pending" | "approved";
     }>;
     standings: ReturnType<typeof calculateStandings>;
   }>;
@@ -180,10 +165,6 @@ function roomIdParam(room: RoomRow) {
   return Buffer.from(room.id);
 }
 
-function guestCookieName(roomCode: string) {
-  return `ttscore_guest_${roomCode}`;
-}
-
 function parseScoringRule(room: RoomRow): ScoringRule {
   try {
     const parsed = JSON.parse(room.scoring_rule_json) as Partial<ScoringRule>;
@@ -214,18 +195,43 @@ function isFinalMatchStatus(status: MatchRow["status"]) {
   return status === "completed" || status === "corrected";
 }
 
+function getCurrentRoomState(room: RoomRow) {
+  return getOne<{
+    phase: RoomRow["phase"];
+    status: RoomRow["status"];
+    is_completed: number;
+  }>("SELECT phase, status, is_completed FROM rooms WHERE code = ?", room.code);
+}
+
 function assertRoomIsOpen(room: RoomRow) {
-  if (room.is_completed || room.phase === "completed") {
+  const current = getCurrentRoomState(room);
+
+  if (
+    room.is_completed ||
+    room.phase === "completed" ||
+    current?.is_completed ||
+    current?.phase === "completed"
+  ) {
     throw new Error("종료된 방은 더 이상 변경할 수 없습니다.");
   }
 }
 
-function isRoomStarted(room: RoomRow) {
+function isRoomStarted(room: Pick<RoomRow, "phase" | "status">) {
   return room.phase !== "setup" || room.status !== "setup";
 }
 
 function assertParticipantSetupOpen(room: RoomRow) {
-  if (isRoomStarted(room)) {
+  const current = getCurrentRoomState(room);
+  const matchCount = getOne<{ count: number }>(
+    "SELECT COUNT(*) AS count FROM matches WHERE room_id = ?",
+    roomIdParam(room),
+  )?.count;
+
+  if (
+    isRoomStarted(room) ||
+    (current ? isRoomStarted(current) : false) ||
+    matchCount
+  ) {
     throw new Error("대진 생성 후에는 참가자 관리를 변경할 수 없습니다.");
   }
 }
@@ -249,33 +255,7 @@ export function getRoomByCode(roomCode: string) {
   return getOne<RoomRow>("SELECT * FROM rooms WHERE code = ?", roomCode);
 }
 
-export async function getViewerMember(room: RoomRow) {
-  const cookieStore = await cookies();
-  const guestToken = cookieStore.get(guestCookieName(room.code))?.value;
-
-  if (!guestToken) {
-    return { user: null, member: null };
-  }
-
-  return {
-    user: null,
-    member:
-      getOne<MemberRow>(
-        "SELECT * FROM room_members WHERE room_id = ? AND guest_token = ?",
-        roomIdParam(room),
-        guestToken,
-      ) ?? null,
-  };
-}
-
-export async function logoutRoom(room: RoomRow) {
-  const cookieStore = await cookies();
-  cookieStore.delete(guestCookieName(room.code));
-}
-
 export async function createRoom(input: {
-  ownerName: string;
-  ownerPassword: string;
   name: string;
   maxPlayers: number | null;
   allowGuests: boolean;
@@ -292,11 +272,6 @@ export async function createRoom(input: {
   const tableNumbers = ["1"];
   const now = nowIso();
   const roomName = input.name.trim() || defaultRoomName(new Date(now));
-  const passwordHash = input.ownerPassword
-    ? await hashPassword(input.ownerPassword)
-    : null;
-  const ownerMemberId = createOpaqueId();
-  const ownerToken = createOpaqueId();
 
   getDb().exec("BEGIN");
   try {
@@ -328,149 +303,45 @@ export async function createRoom(input: {
         now,
         now,
       );
-
-    getDb()
-      .prepare(
-        `INSERT INTO room_members (
-          id, room_id, guest_token, display_name, password_hash, role, status, created_at
-        ) VALUES (?, ?, ?, ?, ?, 'owner', 'approved', ?)`,
-      )
-      .run(
-        ownerMemberId,
-        roomId,
-        ownerToken,
-        input.ownerName,
-        passwordHash,
-        now,
-      );
-
     getDb().exec("COMMIT");
   } catch (error) {
     getDb().exec("ROLLBACK");
     throw error;
   }
 
-  const cookieStore = await cookies();
-  cookieStore.set(guestCookieName(code), ownerToken, {
-    httpOnly: true,
-    path: "/",
-    sameSite: "strict",
-    secure: process.env.NODE_ENV === "production",
-  });
-
   return code;
 }
 
-export async function joinRoom(input: {
-  roomCode: string;
-  displayName: string;
-  password: string;
-}) {
-  const room = getRoomByCode(input.roomCode);
+export async function addMember(room: RoomRow, displayName: string) {
+  assertRoomIsOpen(room);
+  assertParticipantSetupOpen(room);
 
-  if (!room) {
-    return { ok: false, message: "방을 찾을 수 없습니다." };
+  const trimmedName = displayName.trim();
+
+  if (trimmedName.length < 2) {
+    throw new Error("참가자 이름을 2자 이상 입력해 주세요.");
   }
 
-  if (room.is_completed || room.phase === "completed") {
-    return { ok: false, message: "종료된 방은 더 이상 참가할 수 없습니다." };
-  }
-
-  if (!room.allow_guests) {
-    return { ok: false, message: "이 방은 게스트 참가를 허용하지 않습니다." };
-  }
-
-  const cookieStore = await cookies();
-  const cookieName = guestCookieName(room.code);
   const existingByName = getOne<MemberRow>(
     `SELECT * FROM room_members
      WHERE room_id = ? AND display_name = ?
      ORDER BY created_at ASC`,
     roomIdParam(room),
-    input.displayName,
+    trimmedName,
   );
-  const status = room.auto_approve ? "approved" : "pending";
 
   if (existingByName) {
-    if (
-      existingByName.password_hash &&
-      !(await verifyPassword(input.password, existingByName.password_hash))
-    ) {
-      return { ok: false, message: "이름 또는 비밀번호를 확인해 주세요." };
-    }
-
-    const guestToken = existingByName.guest_token ?? createOpaqueId();
-    const nextPasswordHash =
-      !existingByName.password_hash && input.password
-        ? await hashPassword(input.password)
-        : existingByName.password_hash;
-
-    getDb()
-      .prepare(
-        "UPDATE room_members SET guest_token = ?, password_hash = ?, status = ? WHERE id = ?",
-      )
-      .run(
-        guestToken,
-        nextPasswordHash,
-        existingByName.status,
-        existingByName.id,
-      );
-    cookieStore.set(cookieName, guestToken, {
-      httpOnly: true,
-      path: "/",
-      sameSite: "strict",
-      secure: process.env.NODE_ENV === "production",
-    });
-
-    return { ok: true, message: "" };
+    throw new Error("이미 같은 이름의 참가자가 있습니다.");
   }
-
-  if (isRoomStarted(room)) {
-    return {
-      ok: false,
-      message: "이미 시작된 경기방은 새로 참가할 수 없습니다.",
-    };
-  }
-
-  const guestToken = createOpaqueId();
-  const passwordHash = input.password
-    ? await hashPassword(input.password)
-    : null;
 
   getDb()
     .prepare(
       `INSERT INTO room_members (
-        id, room_id, guest_token, display_name, password_hash, role, status, created_at
-      ) VALUES (?, ?, ?, ?, ?, 'player', ?, ?)`,
+        id, room_id, display_name, created_at
+      ) VALUES (?, ?, ?, ?)`,
     )
-    .run(
-      createOpaqueId(),
-      roomIdParam(room),
-      guestToken,
-      input.displayName,
-      passwordHash,
-      status,
-      nowIso(),
-    );
-
-  cookieStore.set(cookieName, guestToken, {
-    httpOnly: true,
-    path: "/",
-    sameSite: "strict",
-    secure: process.env.NODE_ENV === "production",
-  });
-
-  return { ok: true, message: "" };
-}
-
-export async function assertOwner(room: RoomRow) {
-  const { member } = await getViewerMember(room);
-
-  if (!member || member.role !== "owner") {
-    throw new Error("방 관리자만 실행할 수 있습니다.");
-  }
-
-  return member;
+    .run(createOpaqueId(), roomIdParam(room), trimmedName, nowIso());
+  logRoomEvent(room, "member.added", { displayName: trimmedName });
 }
 
 export async function updateRoomSettings(
@@ -487,7 +358,6 @@ export async function updateRoomSettings(
     knockoutQualifiersPerGroup: number;
   },
 ) {
-  await assertOwner(room);
   assertRoomIsOpen(room);
 
   const matchCount = getOne<{ count: number }>(
@@ -532,19 +402,7 @@ export async function updateRoomSettings(
     );
 }
 
-export async function approveMember(room: RoomRow, memberId: string) {
-  await assertOwner(room);
-  assertRoomIsOpen(room);
-  assertParticipantSetupOpen(room);
-  getDb()
-    .prepare(
-      "UPDATE room_members SET status = 'approved' WHERE room_id = ? AND id = ?",
-    )
-    .run(roomIdParam(room), memberId);
-}
-
 export async function deleteMember(room: RoomRow, memberId: string) {
-  await assertOwner(room);
   assertRoomIsOpen(room);
   assertParticipantSetupOpen(room);
 
@@ -567,48 +425,16 @@ export async function deleteMember(room: RoomRow, memberId: string) {
     throw new Error("참가자를 찾을 수 없습니다.");
   }
 
-  if (member.role === "owner") {
-    throw new Error("방 운영자는 삭제할 수 없습니다.");
-  }
-
   getDb()
     .prepare("DELETE FROM room_members WHERE room_id = ? AND id = ?")
     .run(roomIdParam(room), memberId);
   logRoomEvent(room, "member.deleted", { memberId });
 }
 
-export async function resetMemberPassword(room: RoomRow, memberId: string) {
-  await assertOwner(room);
-  assertRoomIsOpen(room);
-  assertParticipantSetupOpen(room);
-
-  const member = getOne<MemberRow>(
-    "SELECT * FROM room_members WHERE room_id = ? AND id = ?",
-    roomIdParam(room),
-    memberId,
-  );
-
-  if (!member) {
-    throw new Error("참가자를 찾을 수 없습니다.");
-  }
-
-  if (member.role === "owner") {
-    throw new Error("운영자 비밀번호는 여기서 초기화할 수 없습니다.");
-  }
-
-  getDb()
-    .prepare(
-      "UPDATE room_members SET password_hash = NULL WHERE room_id = ? AND id = ?",
-    )
-    .run(roomIdParam(room), memberId);
-  logRoomEvent(room, "member.password_reset", { memberId });
-}
-
 export async function assignMemberGroup(
   room: RoomRow,
   input: { memberId: string; groupLabel: string },
 ) {
-  await assertOwner(room);
   assertRoomIsOpen(room);
   assertParticipantSetupOpen(room);
 
@@ -630,7 +456,6 @@ export async function assignMemberGroup(
 }
 
 export async function generateSchedule(room: RoomRow) {
-  await assertOwner(room);
   assertRoomIsOpen(room);
 
   const existingMatchCount = getOne<{ count: number }>(
@@ -644,13 +469,13 @@ export async function generateSchedule(room: RoomRow) {
 
   const members = getAll<MemberRow>(
     `SELECT * FROM room_members
-     WHERE room_id = ? AND status = 'approved'
+     WHERE room_id = ?
      ORDER BY created_at ASC`,
     roomIdParam(room),
   );
 
   if (members.length < 2) {
-    throw new Error("승인된 참가자가 2명 이상 필요합니다.");
+    throw new Error("참가자가 2명 이상 필요합니다.");
   }
 
   if (room.tournament_mode === "single_elimination") {
@@ -831,7 +656,6 @@ function createSingleEliminationSchedule(room: RoomRow, members: MemberRow[]) {
 }
 
 export async function createKnockoutBracket(room: RoomRow) {
-  await assertOwner(room);
   assertRoomIsOpen(room);
 
   if (room.tournament_mode !== "groups_knockout") {
@@ -840,7 +664,7 @@ export async function createKnockoutBracket(room: RoomRow) {
 
   const members = getAll<MemberRow>(
     `SELECT * FROM room_members
-     WHERE room_id = ? AND status = 'approved' AND group_label IS NOT NULL
+     WHERE room_id = ? AND group_label IS NOT NULL
      ORDER BY group_label ASC, group_seed ASC, created_at ASC`,
     roomIdParam(room),
   );
@@ -1008,10 +832,6 @@ function clampDraftIndex(value: unknown, setCount: number) {
   }
 
   return Math.min(Math.max(0, setCount - 1), Math.max(0, numberValue));
-}
-
-function setsEqual(left: SetScore[], right: SetScore[]) {
-  return JSON.stringify(left) === JSON.stringify(right);
 }
 
 function winnerFromSets(match: MatchRow, sets: SetScore[]) {
@@ -1190,12 +1010,7 @@ export async function submitResult(
     sets: SetScore[];
   },
 ) {
-  const { member } = await getViewerMember(room);
   assertRoomIsOpen(room);
-
-  if (!member || member.status !== "approved") {
-    throw new Error("승인된 참가자만 결과를 입력할 수 있습니다.");
-  }
 
   const match = getMatch(room, input.matchId);
 
@@ -1205,17 +1020,6 @@ export async function submitResult(
 
   if (isFinalMatchStatus(match.status)) {
     throw new Error("이미 완료된 경기입니다.");
-  }
-
-  const isPlayer =
-    member.id === match.player_a_member_id ||
-    member.id === match.player_b_member_id;
-  const isOwner = member.role === "owner";
-
-  if (!isPlayer && !isOwner) {
-    throw new Error(
-      "해당 경기 참가자 또는 관리자만 결과를 입력할 수 있습니다.",
-    );
   }
 
   const validation = validateResult(
@@ -1232,13 +1036,13 @@ export async function submitResult(
   const submission: SubmissionRow = {
     id: createOpaqueId(),
     match_id: match.id,
-    submitted_by_member_id: member.id,
+    submitted_by_member_id: match.player_a_member_id,
     player_a_sets: setCounts.playerASets,
     player_b_sets: setCounts.playerBSets,
     sets_json: JSON.stringify(input.sets),
     status: "pending",
     created_at: nowIso(),
-    submitter_name: member.display_name,
+    submitter_name: match.player_a_name,
   };
 
   getDb()
@@ -1258,31 +1062,7 @@ export async function submitResult(
       submission.created_at,
     );
 
-  if (room.result_policy === "latest" || isOwner) {
-    confirmSubmission(room, submission, match);
-    return;
-  }
-
-  if (room.result_policy === "confirm") {
-    const pending = getAll<SubmissionRow & { submitter_name: string }>(
-      `SELECT rs.*, rm.display_name AS submitter_name
-       FROM result_submissions rs
-       JOIN room_members rm ON rm.id = rs.submitted_by_member_id
-       WHERE rs.match_id = ? AND rs.status = 'pending' AND rs.id <> ?
-       ORDER BY rs.created_at DESC`,
-      match.id,
-      submission.id,
-    );
-    const matching = pending.find(
-      (candidate) =>
-        candidate.submitted_by_member_id !== member.id &&
-        setsEqual(JSON.parse(candidate.sets_json) as SetScore[], input.sets),
-    );
-
-    if (matching) {
-      confirmSubmission(room, submission, match);
-    }
-  }
+  confirmSubmission(room, submission, match);
 }
 
 export async function saveMatchDraft(
@@ -1293,12 +1073,7 @@ export async function saveMatchDraft(
     sets: SetScore[];
   },
 ) {
-  const { member } = await getViewerMember(room);
   assertRoomIsOpen(room);
-
-  if (!member || member.status !== "approved") {
-    throw new Error("승인된 참가자만 진행 점수를 입력할 수 있습니다.");
-  }
 
   const match = getMatch(room, input.matchId);
 
@@ -1308,17 +1083,6 @@ export async function saveMatchDraft(
 
   if (isFinalMatchStatus(match.status)) {
     return null;
-  }
-
-  const isPlayer =
-    member.id === match.player_a_member_id ||
-    member.id === match.player_b_member_id;
-  const isOwner = member.role === "owner";
-
-  if (!isPlayer && !isOwner) {
-    throw new Error(
-      "해당 경기 참가자 또는 관리자만 진행 점수를 입력할 수 있습니다.",
-    );
   }
 
   const scoringRule = parseScoringRule(room);
@@ -1348,7 +1112,7 @@ export async function saveMatchDraft(
         match.id,
         activeSetIndex,
         JSON.stringify(sets),
-        member.id,
+        match.player_a_member_id,
         updatedAt,
       );
     getDb()
@@ -1375,12 +1139,7 @@ export async function saveMatchDraft(
 }
 
 export async function confirmResult(room: RoomRow, submissionId: string) {
-  const { member } = await getViewerMember(room);
   assertRoomIsOpen(room);
-
-  if (!member || member.status !== "approved") {
-    throw new Error("승인된 참가자만 결과를 확정할 수 있습니다.");
-  }
 
   const submission = getOne<SubmissionRow>(
     `SELECT rs.*, rm.display_name AS submitter_name
@@ -1402,20 +1161,6 @@ export async function confirmResult(room: RoomRow, submissionId: string) {
     throw new Error("경기를 찾을 수 없습니다.");
   }
 
-  const isOpponent =
-    member.id !== submission.submitted_by_member_id &&
-    (member.id === match.player_a_member_id ||
-      member.id === match.player_b_member_id);
-  const isOwner = member.role === "owner";
-
-  if (room.result_policy === "admin" && !isOwner) {
-    throw new Error("관리자만 결과를 확정할 수 있습니다.");
-  }
-
-  if (!isOwner && !isOpponent) {
-    throw new Error("상대 참가자 또는 관리자만 결과를 확정할 수 있습니다.");
-  }
-
   confirmSubmission(room, submission, match);
 }
 
@@ -1423,7 +1168,6 @@ export async function correctResult(
   room: RoomRow,
   input: { matchId: string; sets: SetScore[] },
 ) {
-  await assertOwner(room);
   assertRoomIsOpen(room);
 
   const match = getMatch(room, input.matchId);
@@ -1471,7 +1215,7 @@ export async function correctResult(
 }
 
 export async function completeRoom(room: RoomRow) {
-  await assertOwner(room);
+  assertRoomIsOpen(room);
 
   getDb().exec("BEGIN");
   try {
@@ -1572,10 +1316,9 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
     return null;
   }
 
-  const { member } = await getViewerMember(room);
   const scoringRule = parseScoringRule(room);
   const members = getAll<MemberRow>(
-    "SELECT * FROM room_members WHERE room_id = ? ORDER BY role ASC, created_at ASC",
+    "SELECT * FROM room_members WHERE room_id = ? ORDER BY created_at ASC",
     roomIdParam(room),
   );
   const matches = getMatches(room).map((match) => {
@@ -1596,11 +1339,9 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
       draft: getMatchDraft(room.code, match.id),
     };
   });
-  const approvedMemberIds = members
-    .filter((candidate) => candidate.status === "approved")
-    .map((candidate) => candidate.id);
+  const memberIds = members.map((candidate) => candidate.id);
   const standings = calculateStandings(
-    approvedMemberIds,
+    memberIds,
     matches
       .filter((match) => isFinalMatchStatus(match.status))
       .map((match) => ({
@@ -1630,12 +1371,9 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
       members: groupMembers.map((candidate) => ({
         id: candidate.id,
         displayName: candidate.display_name,
-        status: candidate.status,
       })),
       standings: calculateStandings(
-        groupMembers
-          .filter((candidate) => candidate.status === "approved")
-          .map((candidate) => candidate.id),
+        groupMembers.map((candidate) => candidate.id),
         groupMatches
           .filter((match) => isFinalMatchStatus(match.status))
           .map((match) => ({
@@ -1678,15 +1416,9 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
       status: room.status,
       isCompleted: Boolean(room.is_completed),
     },
-    viewer: {
-      memberId: member?.id ?? null,
-      isOwner: member?.role === "owner",
-    },
     members: members.map((candidate) => ({
       id: candidate.id,
       displayName: candidate.display_name,
-      role: candidate.role,
-      status: candidate.status,
       groupLabel: candidate.group_label,
       groupSeed: candidate.group_seed,
     })),

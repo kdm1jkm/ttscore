@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { assertRateLimit } from "@/server/rate-limit";
 import { broadcastRoom } from "@/server/realtime";
 import {
-  approveMember,
+  addMember,
   assignMemberGroup,
   completeRoom,
   confirmResult,
@@ -15,10 +15,7 @@ import {
   deleteMember,
   generateSchedule,
   getRoomByCode,
-  joinRoom,
-  logoutRoom,
   parseSetScores,
-  resetMemberPassword,
   saveMatchDraft,
   submitResult,
   updateRoomSettings,
@@ -37,7 +34,6 @@ export type RoomFormState = {
 
 const maxRoomNameLength = 80;
 const maxDisplayNameLength = 40;
-const maxMemberPasswordLength = 128;
 const maxGroupCount = 16;
 const maxQualifiersPerGroup = 16;
 const maxTargetPoints = 99;
@@ -92,10 +88,6 @@ function sanitizeShortText(value: unknown, maxLength: number) {
     .slice(0, maxLength);
 }
 
-function readPassword(formData: FormData, name: string) {
-  return String(formData.get(name) ?? "").slice(0, maxMemberPasswordLength);
-}
-
 function readMatchFormat(formData: FormData) {
   const value = String(formData.get("matchFormat") ?? "FT2");
 
@@ -126,13 +118,7 @@ function readTournamentMode(formData: FormData): TournamentMode {
     : "round_robin";
 }
 
-function readResultPolicy(formData: FormData): ResultPolicy {
-  const value = String(formData.get("resultPolicy") ?? "latest");
-
-  if (value === "confirm" || value === "admin") {
-    return value;
-  }
-
+function readResultPolicy(_formData: FormData): ResultPolicy {
   return "latest";
 }
 
@@ -190,22 +176,9 @@ export async function createRoomAction(
   }
 
   const name = sanitizeShortText(formData.get("name"), maxRoomNameLength);
-  const ownerName = sanitizeShortText(
-    formData.get("ownerName"),
-    maxDisplayNameLength,
-  );
-  const ownerPassword = readPassword(formData, "ownerPassword");
   const matchFormat = readMatchFormat(formData);
   const hasQualifier = formData.get("hasQualifier") === "yes";
   const finalMode = String(formData.get("finalMode") ?? "round_robin");
-
-  if (ownerName.length < 2) {
-    return { message: "내 이름을 2자 이상 입력해 주세요." };
-  }
-
-  if (ownerPassword && ownerPassword.length < 4) {
-    return { message: "운영 비밀번호를 4자 이상 입력해 주세요." };
-  }
 
   if (hasQualifier && finalMode !== "single_elimination") {
     return {
@@ -214,8 +187,6 @@ export async function createRoomAction(
   }
 
   const code = await createRoom({
-    ownerName,
-    ownerPassword,
     name,
     maxPlayers: null,
     allowGuests: true,
@@ -237,7 +208,7 @@ export async function createRoomAction(
   redirect(`/r/${code}`);
 }
 
-export async function joinRoomAction(
+export async function addMemberAction(
   _state: RoomFormState,
   formData: FormData,
 ): Promise<RoomFormState> {
@@ -251,11 +222,11 @@ export async function joinRoomAction(
     return { message: "방을 찾을 수 없습니다." };
   }
 
-  const ipRateLimitMessage = await checkRateLimit("room:join", {
+  const ipRateLimitMessage = await checkRateLimit("member:add", {
     max: 30,
     windowMs: 10 * 60 * 1000,
   });
-  const roomRateLimitMessage = await checkRateLimit("room:join-code", {
+  const roomRateLimitMessage = await checkRateLimit("member:add-room", {
     max: 60,
     windowMs: 10 * 60 * 1000,
     key: roomCode,
@@ -271,39 +242,26 @@ export async function joinRoomAction(
   }
 
   if (displayName.length < 2) {
-    return { message: "표시 이름을 2자 이상 입력해 주세요." };
-  }
-
-  const result = await joinRoom({
-    roomCode,
-    displayName,
-    password: readPassword(formData, "password"),
-  });
-
-  if (!result.ok) {
-    return { message: result.message };
-  }
-
-  await refreshRoom(roomCode);
-  redirect(`/r/${roomCode}`);
-}
-
-export async function logoutRoomAction(formData: FormData) {
-  const roomCode = String(formData.get("roomCode") ?? "");
-
-  if (!roomCodePattern.test(roomCode)) {
-    throw new Error("방을 찾을 수 없습니다.");
+    return { message: "참가자 이름을 2자 이상 입력해 주세요." };
   }
 
   const room = getRoomByCode(roomCode);
 
   if (!room) {
-    throw new Error("방을 찾을 수 없습니다.");
+    return { message: "방을 찾을 수 없습니다." };
   }
 
-  await logoutRoom(room);
-  revalidatePath(`/r/${roomCode}`);
-  redirect(`/r/${roomCode}`);
+  try {
+    await addMember(room, displayName);
+  } catch (error) {
+    return {
+      message:
+        error instanceof Error ? error.message : "참가자를 추가할 수 없습니다.",
+    };
+  }
+
+  await refreshRoom(roomCode);
+  return { message: "" };
 }
 
 export async function updateSettingsAction(formData: FormData) {
@@ -336,18 +294,6 @@ export async function updateSettingsAction(formData: FormData) {
   await refreshRoom(roomCode);
 }
 
-export async function approveMemberAction(formData: FormData) {
-  const roomCode = String(formData.get("roomCode") ?? "");
-  const room = getRoomByCode(roomCode);
-
-  if (!room) {
-    throw new Error("방을 찾을 수 없습니다.");
-  }
-
-  await approveMember(room, String(formData.get("memberId") ?? ""));
-  await refreshRoom(roomCode);
-}
-
 export async function deleteMemberAction(formData: FormData) {
   const roomCode = String(formData.get("roomCode") ?? "");
   const room = getRoomByCode(roomCode);
@@ -357,18 +303,6 @@ export async function deleteMemberAction(formData: FormData) {
   }
 
   await deleteMember(room, String(formData.get("memberId") ?? ""));
-  await refreshRoom(roomCode);
-}
-
-export async function resetMemberPasswordAction(formData: FormData) {
-  const roomCode = String(formData.get("roomCode") ?? "");
-  const room = getRoomByCode(roomCode);
-
-  if (!room) {
-    throw new Error("방을 찾을 수 없습니다.");
-  }
-
-  await resetMemberPassword(room, String(formData.get("memberId") ?? ""));
   await refreshRoom(roomCode);
 }
 

@@ -1,6 +1,6 @@
 export type MatchFormat = "FT1" | "FT2" | "FT3";
 export type MatchStatus = "scheduled" | "in_progress" | "completed";
-export type ResultPolicy = "latest" | "confirm" | "admin";
+export type ResultPolicy = "latest" | "confirm";
 export type TournamentMode =
   | "round_robin"
   | "single_elimination"

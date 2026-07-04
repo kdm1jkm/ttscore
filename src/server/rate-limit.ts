@@ -1,7 +1,5 @@
-import "server-only";
-
 import { headers } from "next/headers";
-import { normalizeRateLimitKey } from "./rate-limit-key";
+import { normalizeRateLimitKey } from "./rate-limit-key.ts";
 
 type Bucket = {
   count: number;
