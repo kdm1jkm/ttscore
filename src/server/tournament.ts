@@ -37,6 +37,7 @@ export type Standing = {
   wins: number;
   losses: number;
   setDiff: number;
+  headToHeadWins?: number;
   pointDiff: number;
 };
 
@@ -231,6 +232,7 @@ export function calculateStandings(
       wins: 0,
       losses: 0,
       setDiff: 0,
+      headToHeadWins: 0,
       pointDiff: 0,
     });
   }
@@ -269,10 +271,41 @@ export function calculateStandings(
     }
   }
 
+  const tiedGroups = Map.groupBy(standings.values(), (standing) =>
+    [standing.wins, standing.setDiff].join(":"),
+  );
+
+  for (const tiedStandings of tiedGroups.values()) {
+    if (tiedStandings.length < 2) {
+      continue;
+    }
+
+    const tiedMemberIds = new Set(
+      tiedStandings.map((standing) => standing.memberId),
+    );
+
+    for (const input of inputs) {
+      if (
+        !input.winnerId ||
+        !tiedMemberIds.has(input.playerAId) ||
+        !tiedMemberIds.has(input.playerBId)
+      ) {
+        continue;
+      }
+
+      const winner = standings.get(input.winnerId);
+
+      if (winner) {
+        winner.headToHeadWins = (winner.headToHeadWins ?? 0) + 1;
+      }
+    }
+  }
+
   return [...standings.values()].sort(
     (a, b) =>
       b.wins - a.wins ||
       b.setDiff - a.setDiff ||
+      (b.headToHeadWins ?? 0) - (a.headToHeadWins ?? 0) ||
       b.pointDiff - a.pointDiff ||
       a.memberId.localeCompare(b.memberId),
   );

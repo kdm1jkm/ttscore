@@ -691,8 +691,8 @@ function isSameStandingRank(
 ) {
   return (
     left.wins === right.wins &&
-    left.losses === right.losses &&
     left.setDiff === right.setDiff &&
+    (left.headToHeadWins ?? 0) === (right.headToHeadWins ?? 0) &&
     left.pointDiff === right.pointDiff
   );
 }

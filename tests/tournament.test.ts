@@ -106,7 +106,7 @@ test("group assignment distributes players across groups", () => {
   );
 });
 
-test("standings sort by wins, set diff, then point diff", () => {
+test("standings sort by wins, set diff, head-to-head, then point diff", () => {
   const standings = calculateStandings(
     ["a", "b", "c"],
     [
@@ -133,6 +133,33 @@ test("standings sort by wins, set diff, then point diff", () => {
 
   assert.equal(standings[0]?.memberId, "a");
   assert.equal(standings[1]?.memberId, "b");
+});
+
+test("standings use head-to-head before point diff", () => {
+  const standings = calculateStandings(
+    ["a", "b", "c"],
+    [
+      {
+        playerAId: "a",
+        playerBId: "b",
+        winnerId: "a",
+        sets: [{ playerAScore: 11, playerBScore: 9 }],
+      },
+      {
+        playerAId: "b",
+        playerBId: "c",
+        winnerId: "b",
+        sets: [
+          { playerAScore: 11, playerBScore: 1 },
+          { playerAScore: 11, playerBScore: 1 },
+        ],
+      },
+    ],
+  );
+
+  assert.equal(standings[0]?.memberId, "a");
+  assert.equal(standings[1]?.memberId, "b");
+  assert.equal(standings[0]?.headToHeadWins, 1);
 });
 
 test("group qualifiers interleave ranks by group", () => {
