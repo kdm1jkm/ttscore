@@ -36,13 +36,12 @@ export function MatchRow({
   const displayStatus = matchDisplayStatus(match, matchDrafts, scoringRule);
   const isDone = isFinalMatch(displayStatus);
   const setDisplay = matchSetDisplay(match, matchDrafts, scoringRule);
+  const tone = matchTone(displayStatus);
 
   return (
-    <tr className={`group ${matchRowClass(displayStatus)}`}>
+    <tr className={`group ${tone.rowClass}`}>
       <td
-        className={`sticky left-0 z-[60] min-w-[176px] overflow-hidden border-r border-border px-1.5 py-2 transition max-[620px]:min-w-[156px] ${matchStickyCellClass(
-          displayStatus,
-        )}`}
+        className={`sticky left-0 z-[60] min-w-[176px] overflow-hidden border-r border-border px-1.5 py-2 transition max-[620px]:min-w-[156px] ${tone.stickyCellClass}`}
       >
         <span className="relative z-10 flex min-w-0 items-baseline gap-2 whitespace-nowrap font-extrabold text-foreground">
           <span className="shrink-0 font-mono text-[13px] text-muted-foreground">
@@ -64,9 +63,7 @@ export function MatchRow({
       <td className="relative z-0 whitespace-nowrap px-1.5 py-2 align-middle">
         <div className="flex min-w-max items-center justify-start gap-1.5">
           <strong
-            className={`inline-flex min-w-10 justify-center rounded-md border border-border bg-background px-1 py-0.5 font-mono text-[13px] font-extrabold ${matchScoreClass(
-              displayStatus,
-            )}`}
+            className={`inline-flex min-w-10 justify-center rounded-md border border-border bg-background px-1 py-0.5 font-mono text-[13px] font-extrabold ${tone.scoreClass}`}
           >
             {setDisplay.setScore}
           </strong>
@@ -93,40 +90,30 @@ export function MatchRow({
   );
 }
 
-function matchRowClass(status: string) {
+function matchTone(status: string) {
   if (status === "in_progress") {
-    return "bg-score/10 text-foreground hover:bg-score/15";
+    return {
+      rowClass: "bg-score/10 text-foreground hover:bg-score/15",
+      scoreClass: "text-score",
+      stickyCellClass:
+        "bg-card shadow-[inset_3px_0_0_var(--score)] group-hover:bg-card",
+    };
   }
 
   if (isFinalMatch(status)) {
-    return "bg-primary/10 text-foreground hover:bg-primary/15";
+    return {
+      rowClass: "bg-primary/10 text-foreground hover:bg-primary/15",
+      scoreClass: "text-primary",
+      stickyCellClass:
+        "bg-card shadow-[inset_3px_0_0_var(--primary)] group-hover:bg-card",
+    };
   }
 
-  return "bg-card text-foreground hover:bg-accent/35";
-}
-
-function matchStickyCellClass(status: string) {
-  if (status === "in_progress") {
-    return "bg-card shadow-[inset_3px_0_0_var(--score)] group-hover:bg-card";
-  }
-
-  if (isFinalMatch(status)) {
-    return "bg-card shadow-[inset_3px_0_0_var(--primary)] group-hover:bg-card";
-  }
-
-  return "bg-card group-hover:bg-card";
-}
-
-function matchScoreClass(status: string) {
-  if (status === "in_progress") {
-    return "text-score";
-  }
-
-  if (isFinalMatch(status)) {
-    return "text-primary";
-  }
-
-  return "text-foreground";
+  return {
+    rowClass: "bg-card text-foreground hover:bg-accent/35",
+    scoreClass: "text-foreground",
+    stickyCellClass: "bg-card group-hover:bg-card",
+  };
 }
 
 function MemberName({ index, name }: { index?: number; name: string }) {
