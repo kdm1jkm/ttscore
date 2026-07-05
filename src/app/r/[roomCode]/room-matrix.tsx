@@ -45,7 +45,9 @@ export function RoundRobinMatrix({
   }
 
   const tableMinWidth = 44 + members.length * 72;
-  const wideTableMinWidth = 48 + members.length * 112;
+  const aggregateMinWidth = showAggregateColumns ? 304 : 0;
+  const wideTableMinWidth = 48 + members.length * 112 + aggregateMinWidth;
+  const tableComfortWidth = 48 + members.length * 136 + aggregateMinWidth + 56;
   const setTotals = memberSetTotals(snapshot, matchDrafts);
   const pointTotals = memberPointTotals(snapshot, matchDrafts);
   const standingsByMemberId = rankedStandingsByMemberId(
@@ -61,13 +63,12 @@ export function RoundRobinMatrix({
   return (
     <div className="w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain border-y border-border bg-transparent [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
       <table
-        className="mx-auto w-max table-auto border-separate border-spacing-px bg-border text-sm [min-width:var(--matrix-min-width)] max-[620px]:text-xs min-[960px]:[min-width:var(--matrix-wide-min-width)]"
+        className="mx-auto w-[min(100%,var(--matrix-comfort-width))] table-auto border-separate border-spacing-px bg-border text-sm [min-width:var(--matrix-min-width)] max-[620px]:text-xs min-[960px]:[min-width:var(--matrix-wide-min-width)]"
         style={
           {
+            "--matrix-comfort-width": `${tableComfortWidth}px`,
             "--matrix-min-width": `${tableMinWidth}px`,
-            "--matrix-wide-min-width": `${
-              wideTableMinWidth + (showAggregateColumns ? 304 : 0)
-            }px`,
+            "--matrix-wide-min-width": `${wideTableMinWidth}px`,
           } as CSSProperties
         }
       >
