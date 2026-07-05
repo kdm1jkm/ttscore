@@ -49,12 +49,8 @@ export function MatchInputClient({
     match,
     scoringRule: snapshot.room.scoringRule,
   });
-  const {
-    exitFullscreen,
-    fullscreenAvailable,
-    isFullscreen,
-    toggleFullscreen,
-  } = useFullscreenWakeLock();
+  const { fullscreenAvailable, isFullscreen, toggleFullscreen } =
+    useFullscreenWakeLock();
   const roomCode = snapshot.room.code;
   const canSave = !isRoomCompleted;
   const validation = useMemo(
@@ -74,8 +70,7 @@ export function MatchInputClient({
     setPoint(playerForDisplaySide(swapped, side), score);
   }
 
-  async function goBackToRoom() {
-    await exitFullscreen();
+  function goBackToRoom() {
     router.push(`/r/${roomCode}`);
   }
 
