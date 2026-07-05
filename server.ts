@@ -8,10 +8,11 @@ import { canJoinRealtimeRoom } from "./src/server/realtime-auth.ts";
 
 const dev =
   process.argv.includes("--dev") || process.env.NODE_ENV === "development";
-const hostname = process.env.HOSTNAME || "localhost";
+const bindHostname = process.env.HOSTNAME;
+const displayHostname = bindHostname || "localhost";
 const port = Number.parseInt(process.env.PORT || "3000", 10);
 
-const app = next({ dev, hostname, port });
+const app = next({ dev });
 const handle = app.getRequestHandler();
 const roomCodePattern = /^[A-Za-z0-9_-]{22}$/;
 const matchIdPattern = uuidV7StringPattern;
@@ -141,6 +142,6 @@ function clampDraftIndex(value: unknown, setCount: number) {
   return Math.min(setCount - 1, Math.max(0, numberValue));
 }
 
-httpServer.listen(port, () => {
-  console.log(`> Ready on http://${hostname}:${port}`);
+httpServer.listen(port, bindHostname, () => {
+  console.log(`> Ready on http://${displayHostname}:${port}`);
 });
