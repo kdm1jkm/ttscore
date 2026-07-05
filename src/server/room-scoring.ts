@@ -1,6 +1,13 @@
 import type { MatchRow } from "./room-types.ts";
 import { countSets, type ScoringRule, type SetScore } from "./tournament.ts";
 
+export type DraftScoreChange = {
+  delta?: number;
+  player: "A" | "B";
+  score?: number;
+  setIndex: number;
+};
+
 export function sanitizeDraftSets(sets: unknown[], scoringRule: ScoringRule) {
   return sets
     .slice(0, scoringRule.bestOfSets)
@@ -37,6 +44,33 @@ export function winnerFromSets(
   return counts.playerASets > counts.playerBSets
     ? match.player_a_member_id
     : match.player_b_member_id;
+}
+
+export function applyDraftScoreChange(
+  currentSets: SetScore[],
+  input: DraftScoreChange,
+  scoringRule: ScoringRule,
+) {
+  const sets = currentSets.map((set) => ({ ...set }));
+  const setIndex = clampDraftIndex(input.setIndex, scoringRule.bestOfSets);
+
+  while (sets.length <= setIndex) {
+    sets.push({ playerAScore: 0, playerBScore: 0 });
+  }
+
+  const scoreKey = input.player === "A" ? "playerAScore" : "playerBScore";
+  const currentScore = sets[setIndex]?.[scoreKey] ?? 0;
+  const nextScore =
+    typeof input.delta === "number"
+      ? currentScore + Math.trunc(input.delta)
+      : (input.score ?? currentScore);
+
+  sets[setIndex] = {
+    ...sets[setIndex],
+    [scoreKey]: nextScore,
+  };
+
+  return sanitizeDraftSets(sets, scoringRule);
 }
 
 function clampDraftScore(value: unknown) {

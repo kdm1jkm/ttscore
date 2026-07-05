@@ -3,7 +3,11 @@ import { assertRoomIsOpen } from "./room-db-helpers.ts";
 import { getMatch, getMatchSets } from "./room-match-queries.ts";
 import { isFinalMatchStatus, parseScoringRule } from "./room-model.ts";
 import { deleteMatchDraft, replaceConfirmedSets } from "./room-result-sets.ts";
-import { clampDraftIndex, sanitizeDraftSets } from "./room-scoring.ts";
+import {
+  applyDraftScoreChange,
+  clampDraftIndex,
+  sanitizeDraftSets,
+} from "./room-scoring.ts";
 import type { MatchDraftSnapshot, MatchRow, RoomRow } from "./room-types.ts";
 import { type SetScore, validateResult, validSetWindow } from "./tournament.ts";
 
@@ -179,27 +183,13 @@ async function changeMatchDraftScoreNow(
   }
 
   const scoringRule = parseScoringRule(room);
-  const sets = currentMatchDraftSets(match.id);
-  const setIndex = clampDraftIndex(input.setIndex, scoringRule.bestOfSets);
-
-  while (sets.length <= setIndex) {
-    sets.push({ playerAScore: 0, playerBScore: 0 });
-  }
-
-  const scoreKey = input.player === "A" ? "playerAScore" : "playerBScore";
-  const currentScore = sets[setIndex]?.[scoreKey] ?? 0;
-  const nextScore =
-    typeof input.delta === "number"
-      ? currentScore + Math.trunc(input.delta)
-      : (input.score ?? currentScore);
-
-  sets[setIndex] = {
-    ...sets[setIndex],
-    [scoreKey]: nextScore,
-  };
-  const sanitizedSets = sanitizeDraftSets(sets, scoringRule);
+  const sets = applyDraftScoreChange(
+    currentMatchDraftSets(match.id),
+    input,
+    scoringRule,
+  );
   const activeSetIndex = Math.min(
-    validSetWindow(sanitizedSets, scoringRule).progressSetIndex,
+    validSetWindow(sets, scoringRule).progressSetIndex,
     scoringRule.bestOfSets - 1,
   );
 
