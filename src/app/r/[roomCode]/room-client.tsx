@@ -2,7 +2,6 @@
 
 import { House, Maximize2 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
   Notice,
@@ -13,6 +12,7 @@ import {
   Shell,
 } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
+import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
 import { RoomControlPanel } from "./room-controls";
 import { useRoomLiveState } from "./room-live-state";
@@ -26,21 +26,22 @@ import { type RoomTab, roomTabHref, roomTabLabel } from "./room-tabs";
 
 type Props = {
   activeTab?: RoomTab;
-  fullscreen?: boolean;
   initialSnapshot: RoomSnapshot;
 };
 
-export function RoomClient({
-  activeTab = "status",
-  fullscreen = false,
-  initialSnapshot,
-}: Props) {
-  const router = useRouter();
+export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
   const { matchDrafts, snapshot } = useRoomLiveState(initialSnapshot);
   const roomCode = snapshot.room.code;
   const [statusSortMode, setStatusSortMode] =
     useState<AggregateSortMode>("index");
   const [matchSortMode, setMatchSortMode] = useState<MatchSortMode>("index");
+  const [fullscreenTab, setFullscreenTab] = useState<RoomTab>(activeTab);
+  const {
+    exitFullscreen,
+    fullscreenAvailable,
+    isFullscreen,
+    toggleFullscreen,
+  } = useFullscreenWakeLock();
   const isSetupPhase =
     !snapshot.room.isCompleted &&
     snapshot.room.phase === "setup" &&
@@ -52,26 +53,23 @@ export function RoomClient({
       new Map(members.map((member, index) => [member.id, index + 1] as const)),
     [members],
   );
-  if (fullscreen) {
+  if (isFullscreen) {
     return (
       <StatusOnlyView
+        exitFullscreen={exitFullscreen}
         matchDrafts={matchDrafts}
         memberIndexById={memberIndexById}
         members={members}
+        onViewModeChange={setFullscreenTab}
         snapshot={snapshot}
-        viewMode={activeTab}
+        viewMode={fullscreenTab}
       />
     );
   }
 
   async function openFullscreenView(tab: RoomTab) {
-    try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
-      }
-    } catch {}
-
-    router.push(roomTabHref({ fullscreen: true, roomCode, tab }));
+    setFullscreenTab(tab);
+    await toggleFullscreen();
   }
 
   return (
@@ -148,6 +146,7 @@ export function RoomClient({
               {!isSetupPhase ? (
                 <Button
                   aria-label={`${roomTabLabel(activeTab)} 전체화면`}
+                  disabled={!fullscreenAvailable}
                   onClick={() => {
                     void openFullscreenView(activeTab);
                   }}

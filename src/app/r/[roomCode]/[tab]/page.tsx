@@ -3,14 +3,12 @@ import { redirect } from "next/navigation";
 import { requestOriginFromHeaders } from "@/server/request-origin";
 import { loadRoomSnapshot } from "@/server/rooms";
 import { RoomClient } from "../room-client";
-import { fullscreenFromSearchParam, roomTabFromSegment } from "../room-tabs";
+import { roomTabFromSegment } from "../room-tabs";
 
 export default async function RoomTabPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ roomCode: string; tab: string }>;
-  searchParams: Promise<{ fullscreen?: string | string[] }>;
 }) {
   const { roomCode, tab } = await params;
   const activeTab = roomTabFromSegment(tab);
@@ -28,11 +26,5 @@ export default async function RoomTabPage({
     redirect("/");
   }
 
-  return (
-    <RoomClient
-      activeTab={activeTab}
-      fullscreen={fullscreenFromSearchParam((await searchParams).fullscreen)}
-      initialSnapshot={snapshot}
-    />
-  );
+  return <RoomClient activeTab={activeTab} initialSnapshot={snapshot} />;
 }

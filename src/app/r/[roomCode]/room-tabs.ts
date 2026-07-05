@@ -31,24 +31,12 @@ export function roomTabFromSegment(
   return null;
 }
 
-export function fullscreenFromSearchParam(
-  value: string | string[] | undefined,
-) {
-  const first = Array.isArray(value) ? value[0] : value;
-
-  return first === "true" || first === "1";
-}
-
 export function roomTabHref({
-  fullscreen = false,
   roomCode,
   tab,
 }: {
-  fullscreen?: boolean;
   roomCode: string;
   tab: RoomTab;
 }) {
-  const path = `/r/${roomCode}/${roomTabSegment(tab)}`;
-
-  return fullscreen ? `${path}?fullscreen=true` : path;
+  return `/r/${roomCode}/${roomTabSegment(tab)}`;
 }

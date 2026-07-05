@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { requestOriginFromHeaders } from "@/server/request-origin";
 import { loadRoomSnapshot } from "@/server/rooms";
 import { RoomClient } from "./room-client";
-import { fullscreenFromSearchParam } from "./room-tabs";
 
 export async function generateMetadata({
   params,
@@ -49,13 +48,10 @@ export async function generateMetadata({
 
 export default async function RoomPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ roomCode: string }>;
-  searchParams: Promise<{ fullscreen?: string | string[] }>;
 }) {
   const { roomCode } = await params;
-  const search = await searchParams;
   const snapshot = await loadRoomSnapshot(
     roomCode,
     requestOriginFromHeaders(await headers()),
@@ -65,11 +61,5 @@ export default async function RoomPage({
     redirect("/");
   }
 
-  return (
-    <RoomClient
-      activeTab="status"
-      fullscreen={fullscreenFromSearchParam(search.fullscreen)}
-      initialSnapshot={snapshot}
-    />
-  );
+  return <RoomClient activeTab="status" initialSnapshot={snapshot} />;
 }

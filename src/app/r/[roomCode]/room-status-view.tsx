@@ -1,11 +1,7 @@
 "use client";
 
 import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
 import { MatchListSection } from "./room-matches";
 import {
@@ -13,35 +9,29 @@ import {
   RoundRobinMatrix,
   RoundRobinSummary,
 } from "./room-matrix";
-import { type RoomTab, roomTabHref } from "./room-tabs";
+import type { RoomTab } from "./room-tabs";
 
 export function StatusOnlyView({
   snapshot,
   members,
   memberIndexById,
   matchDrafts,
+  exitFullscreen,
+  onViewModeChange,
   viewMode,
 }: {
   snapshot: RoomSnapshot;
   members: RoomSnapshot["members"];
   memberIndexById: Map<string, number>;
   matchDrafts: Record<string, MatchDraft>;
+  exitFullscreen: () => Promise<void>;
+  onViewModeChange: (tab: RoomTab) => void;
   viewMode: RoomTab;
 }) {
-  const router = useRouter();
-  const { exitFullscreen, fullscreenReady, isFullscreen } =
-    useFullscreenWakeLock();
   const roomCode = snapshot.room.code;
-
-  useEffect(() => {
-    if (fullscreenReady && !isFullscreen) {
-      router.replace(roomTabHref({ roomCode, tab: viewMode }));
-    }
-  }, [fullscreenReady, isFullscreen, roomCode, router, viewMode]);
 
   async function goBackToRoom() {
     await exitFullscreen();
-    router.push(roomTabHref({ roomCode, tab: viewMode }));
   }
 
   return (
@@ -52,21 +42,13 @@ export function StatusOnlyView({
             <legend className="sr-only">전체화면 보기</legend>
             <FullscreenTabButton
               active={viewMode === "status"}
-              href={roomTabHref({
-                fullscreen: true,
-                roomCode,
-                tab: "status",
-              })}
               label="현황"
+              onClick={() => onViewModeChange("status")}
             />
             <FullscreenTabButton
               active={viewMode === "matches"}
-              href={roomTabHref({
-                fullscreen: true,
-                roomCode,
-                tab: "matches",
-              })}
               label="경기"
+              onClick={() => onViewModeChange("matches")}
             />
           </fieldset>
           <div className="flex items-center justify-end gap-1.5">
@@ -122,26 +104,27 @@ export function StatusOnlyView({
 
 function FullscreenTabButton({
   active,
-  href,
   label,
+  onClick,
 }: {
   active: boolean;
-  href: string;
   label: string;
+  onClick: () => void;
 }) {
   return (
     <Button
-      asChild
       aria-pressed={active}
       className={`h-7 px-3 text-[13px] ${
         active
           ? "bg-primary text-primary-foreground hover:bg-primary/90"
           : "bg-transparent text-muted-foreground shadow-none hover:bg-accent hover:text-primary"
       }`}
+      onClick={onClick}
       size="sm"
+      type="button"
       variant={active ? "default" : "ghost"}
     >
-      <Link href={href}>{label}</Link>
+      {label}
     </Button>
   );
 }
