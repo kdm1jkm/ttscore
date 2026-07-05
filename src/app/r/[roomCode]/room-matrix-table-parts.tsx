@@ -1,4 +1,5 @@
 import type { RoomSnapshot } from "@/server/rooms";
+import { RoomMemberLabel } from "./room-member-label";
 
 export function RoundRobinMatrixColGroup({
   showAggregateColumns,
@@ -45,12 +46,13 @@ export function RoundRobinMatrixHeader({
             className="px-1 py-1 text-center text-[10px] font-extrabold min-[621px]:px-2 min-[621px]:py-2 min-[621px]:text-xs"
             key={member.id}
           >
-            <span className="inline-flex max-w-full items-baseline justify-center gap-1 whitespace-nowrap">
-              <span className="font-mono text-primary">
-                #{memberIndexById.get(member.id)}
-              </span>
-              <span className="truncate">{member.displayName}</span>
-            </span>
+            <RoomMemberLabel
+              className="inline-flex max-w-full items-baseline justify-center gap-1 whitespace-nowrap"
+              index={memberIndexById.get(member.id)}
+              indexClassName="font-mono text-primary"
+              name={member.displayName}
+              nameClassName="truncate"
+            />
           </th>
         ))}
         {showAggregateColumns ? (

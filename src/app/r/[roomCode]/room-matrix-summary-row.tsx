@@ -9,6 +9,7 @@ import {
   type AggregateTotals,
   aggregateValuesForMember,
 } from "./room-matrix-aggregates";
+import { RoomMemberLabel } from "./room-member-label";
 
 export function RoundRobinAggregateRow({
   member,
@@ -33,12 +34,10 @@ export function RoundRobinAggregateRow({
   return (
     <tr className="bg-card">
       <td className="whitespace-nowrap px-2 py-1.5 font-extrabold min-[621px]:py-2">
-        <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
-          <span className="font-mono text-[11px] text-primary">
-            #{memberIndexById.get(member.id)}
-          </span>
-          <span>{member.displayName}</span>
-        </span>
+        <RoomMemberLabel
+          index={memberIndexById.get(member.id)}
+          name={member.displayName}
+        />
       </td>
       <AggregateRankCell standing={aggregate.standing} />
       <AggregateWinLossCell losses={aggregate.losses} wins={aggregate.wins} />

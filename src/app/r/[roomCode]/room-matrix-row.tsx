@@ -12,6 +12,7 @@ import {
   findMatrixMatch,
 } from "./room-matrix-aggregates";
 import { RoundRobinCell } from "./room-matrix-cell";
+import { RoomMemberLabel } from "./room-member-label";
 
 type Member = RoomSnapshot["members"][number];
 
@@ -39,12 +40,11 @@ export function RoundRobinMatrixRow({
   return (
     <tr>
       <th className="sticky left-0 z-10 whitespace-nowrap bg-muted px-1 py-1 text-left text-[11px] font-black text-foreground min-[621px]:px-1.5 min-[621px]:py-1.5 min-[621px]:text-sm">
-        <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
-          <span className="font-mono text-[10px] text-primary min-[621px]:text-[11px]">
-            #{memberIndexById.get(rowMember.id)}
-          </span>
-          <span>{rowMember.displayName}</span>
-        </span>
+        <RoomMemberLabel
+          index={memberIndexById.get(rowMember.id)}
+          indexClassName="font-mono text-[10px] text-primary min-[621px]:text-[11px]"
+          name={rowMember.displayName}
+        />
       </th>
       {sortedMembers.map((columnMember) => {
         const match = findMatrixMatch(snapshot, rowMember.id, columnMember.id);

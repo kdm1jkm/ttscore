@@ -11,6 +11,7 @@ import {
   type MatchDraft,
   matchOrderIndex,
 } from "./room-match-utils";
+import { RoomMemberLabel } from "./room-member-label";
 
 type Match = RoomSnapshot["matches"][number];
 
@@ -49,14 +50,18 @@ export function MatchRow({
             M{matchIndex}
           </span>
           <span className="flex min-w-0 items-baseline gap-1.5 truncate">
-            <MemberName
+            <RoomMemberLabel
+              className="inline-flex min-w-0 max-w-[8rem] items-baseline gap-1 whitespace-nowrap align-bottom"
               index={memberIndexById.get(match.player_a_member_id)}
               name={match.player_a_name}
+              nameClassName="truncate"
             />
             <span className="text-muted-foreground">vs</span>
-            <MemberName
+            <RoomMemberLabel
+              className="inline-flex min-w-0 max-w-[8rem] items-baseline gap-1 whitespace-nowrap align-bottom"
               index={memberIndexById.get(match.player_b_member_id)}
               name={match.player_b_name}
+              nameClassName="truncate"
             />
           </span>
         </span>
@@ -115,15 +120,4 @@ function matchTone(status: MatchStatus) {
     scoreClass: "text-foreground",
     stickyCellClass: "bg-card group-hover:bg-card",
   };
-}
-
-function MemberName({ index, name }: { index?: number; name: string }) {
-  return (
-    <span className="inline-flex min-w-0 max-w-[8rem] items-baseline gap-1 whitespace-nowrap align-bottom">
-      <span className="font-mono text-[11px] text-primary">
-        #{index ?? "?"}
-      </span>
-      <span className="truncate">{name}</span>
-    </span>
-  );
 }
