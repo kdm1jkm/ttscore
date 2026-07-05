@@ -37,7 +37,7 @@ export function MatchListSection({
   const showInput = !snapshot.room.isCompleted;
   const content = (
     <div className="isolate w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
-      <table className="w-max table-auto border-separate border-spacing-0 border-y border-border bg-transparent text-sm">
+      <table className="mx-auto w-max table-auto border-separate border-spacing-0 border-y border-border bg-transparent text-sm">
         <thead className="bg-muted text-muted-foreground">
           <tr>
             <th className="sticky left-0 z-30 whitespace-nowrap border-r border-border bg-muted px-2 py-1.5 text-left text-[13px] font-extrabold min-[621px]:py-2">
