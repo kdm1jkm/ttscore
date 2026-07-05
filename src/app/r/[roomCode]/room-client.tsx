@@ -25,17 +25,19 @@ import {
 import { RunControls } from "./room-run-controls";
 import { RoomShare } from "./room-share";
 import { StatusOnlyView } from "./room-status-view";
-
-type RoomTab = "matrix" | "summary" | "matches";
-export type RoomViewMode = "default" | RoomTab;
+import { type RoomTab, roomTabHref, roomTabLabel } from "./room-tabs";
 
 type Props = {
+  activeTab?: RoomTab;
+  fullscreen?: boolean;
   initialSnapshot: RoomSnapshot;
-  viewMode?: RoomViewMode;
 };
 
-export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
-  const [activeTab, setActiveTab] = useState<RoomTab>("matrix");
+export function RoomClient({
+  activeTab = "status",
+  fullscreen = false,
+  initialSnapshot,
+}: Props) {
   const [sortMode, setSortMode] = useState<AggregateSortMode>("rank");
   const router = useRouter();
   const { matchDrafts, snapshot } = useRoomLiveState(initialSnapshot);
@@ -53,14 +55,14 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
       ),
     [approvedMembers],
   );
-  if (viewMode !== "default") {
+  if (fullscreen) {
     return (
       <StatusOnlyView
         matchDrafts={matchDrafts}
         memberIndexById={memberIndexById}
         members={approvedMembers}
         snapshot={snapshot}
-        viewMode={viewMode}
+        viewMode={activeTab}
       />
     );
   }
@@ -72,7 +74,7 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
       }
     } catch {}
 
-    router.push(`/r/${roomCode}?view=${tab}`);
+    router.push(roomTabHref({ fullscreen: true, roomCode, tab }));
   }
 
   return (
@@ -113,19 +115,19 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
               <fieldset className="m-0 flex min-w-0 rounded-lg border border-border bg-card p-0.5">
                 <legend className="sr-only">경기방 보기</legend>
                 <RoomTabButton
-                  active={activeTab === "matrix"}
+                  active={activeTab === "status"}
+                  href={roomTabHref({ roomCode, tab: "status" })}
                   label="현황"
-                  onClick={() => setActiveTab("matrix")}
                 />
                 <RoomTabButton
                   active={activeTab === "summary"}
+                  href={roomTabHref({ roomCode, tab: "summary" })}
                   label="집계"
-                  onClick={() => setActiveTab("summary")}
                 />
                 <RoomTabButton
                   active={activeTab === "matches"}
+                  href={roomTabHref({ roomCode, tab: "matches" })}
                   label="경기"
-                  onClick={() => setActiveTab("matches")}
                 />
               </fieldset>
               <div className="ml-auto flex shrink-0 items-center gap-1.5">
@@ -148,7 +150,7 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
                 </Button>
               </div>
             </div>
-            {activeTab === "matrix" ? (
+            {activeTab === "status" ? (
               <RoundRobinMatrix
                 matchDrafts={matchDrafts}
                 memberIndexById={memberIndexById}
@@ -182,41 +184,28 @@ export function RoomClient({ initialSnapshot, viewMode = "default" }: Props) {
   );
 }
 
-function roomTabLabel(tab: RoomTab) {
-  if (tab === "summary") {
-    return "집계";
-  }
-
-  if (tab === "matches") {
-    return "경기";
-  }
-
-  return "현황";
-}
-
 function RoomTabButton({
   active,
+  href,
   label,
-  onClick,
 }: {
   active: boolean;
+  href: string;
   label: string;
-  onClick: () => void;
 }) {
   return (
     <Button
+      asChild
       aria-pressed={active}
       className={`h-7 px-3 text-[13px] ${
         active
           ? "bg-primary text-primary-foreground hover:bg-primary/90"
           : "bg-transparent text-muted-foreground shadow-none hover:bg-accent hover:text-primary"
       }`}
-      onClick={onClick}
       size="sm"
-      type="button"
       variant={active ? "default" : "ghost"}
     >
-      {label}
+      <Link href={href}>{label}</Link>
     </Button>
   );
 }

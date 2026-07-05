@@ -5,7 +5,6 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
-import type { RoomViewMode } from "./room-client";
 import { MatchListSection } from "./room-matches";
 import {
   type MatchDraft,
@@ -16,6 +15,7 @@ import {
   AggregateSortControl,
   type AggregateSortMode,
 } from "./room-matrix-summary";
+import { type RoomTab, roomTabHref, roomTabLabel } from "./room-tabs";
 
 export function StatusOnlyView({
   snapshot,
@@ -28,7 +28,7 @@ export function StatusOnlyView({
   members: RoomSnapshot["members"];
   memberIndexById: Map<string, number>;
   matchDrafts: Record<string, MatchDraft>;
-  viewMode: Exclude<RoomViewMode, "default">;
+  viewMode: RoomTab;
 }) {
   const [sortMode, setSortMode] = useState<AggregateSortMode>("rank");
   const router = useRouter();
@@ -37,7 +37,7 @@ export function StatusOnlyView({
 
   async function goBackToRoom() {
     await exitFullscreen();
-    router.push(`/r/${roomCode}`);
+    router.push(roomTabHref({ roomCode, tab: viewMode }));
   }
 
   return (
@@ -46,7 +46,7 @@ export function StatusOnlyView({
         <header className="grid min-h-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-2 py-2 text-foreground">
           <div className="min-w-0">
             <p className="m-0 font-mono text-[11px] font-extrabold uppercase text-primary">
-              {roomViewLabel(viewMode)} 화면
+              {roomTabLabel(viewMode)} 화면
             </p>
             <h1 className="m-0 truncate text-[17px] font-extrabold leading-tight text-foreground sm:text-[22px]">
               {snapshot.room.name}
@@ -70,7 +70,7 @@ export function StatusOnlyView({
           </div>
         </header>
         <section className="min-h-0 min-w-0 overflow-y-auto overflow-x-hidden p-2">
-          {viewMode === "matrix" ? (
+          {viewMode === "status" ? (
             <RoundRobinMatrix
               matchDrafts={matchDrafts}
               memberIndexById={memberIndexById}
@@ -101,16 +101,4 @@ export function StatusOnlyView({
       </div>
     </main>
   );
-}
-
-function roomViewLabel(viewMode: Exclude<RoomViewMode, "default">) {
-  if (viewMode === "summary") {
-    return "집계";
-  }
-
-  if (viewMode === "matches") {
-    return "경기";
-  }
-
-  return "현황";
 }

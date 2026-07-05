@@ -3,7 +3,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requestOriginFromHeaders } from "@/server/request-origin";
 import { loadRoomSnapshot } from "@/server/rooms";
-import { RoomClient, type RoomViewMode } from "./room-client";
+import { RoomClient } from "./room-client";
+import { fullscreenFromSearchParam } from "./room-tabs";
 
 export async function generateMetadata({
   params,
@@ -51,10 +52,10 @@ export default async function RoomPage({
   searchParams,
 }: {
   params: Promise<{ roomCode: string }>;
-  searchParams: Promise<{ view?: string | string[] }>;
+  searchParams: Promise<{ fullscreen?: string | string[] }>;
 }) {
   const { roomCode } = await params;
-  const view = (await searchParams).view;
+  const search = await searchParams;
   const snapshot = await loadRoomSnapshot(
     roomCode,
     requestOriginFromHeaders(await headers()),
@@ -64,21 +65,11 @@ export default async function RoomPage({
     redirect("/");
   }
 
-  const viewMode = readRoomViewMode(view);
-
-  return <RoomClient initialSnapshot={snapshot} viewMode={viewMode} />;
-}
-
-function readRoomViewMode(view: string | string[] | undefined): RoomViewMode {
-  const value = Array.isArray(view) ? view[0] : view;
-
-  if (value === "status" || value === "matrix") {
-    return "matrix";
-  }
-
-  if (value === "summary" || value === "matches") {
-    return value;
-  }
-
-  return "default";
+  return (
+    <RoomClient
+      activeTab="status"
+      fullscreen={fullscreenFromSearchParam(search.fullscreen)}
+      initialSnapshot={snapshot}
+    />
+  );
 }
