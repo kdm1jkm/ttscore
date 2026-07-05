@@ -1,6 +1,4 @@
-import type { MatchRow } from "./room-types.ts";
 import {
-  countSets,
   emptySetScore,
   type ScoringRule,
   type SetScore,
@@ -60,16 +58,6 @@ export function activeDraftSetIndex(
     validSetWindow(sets, scoringRule).progressSetIndex,
     scoringRule.bestOfSets - 1,
   );
-}
-
-export function winnerFromSets(
-  match: Pick<MatchRow, "player_a_member_id" | "player_b_member_id">,
-  sets: SetScore[],
-) {
-  const counts = countSets(sets);
-  return counts.playerASets > counts.playerBSets
-    ? match.player_a_member_id
-    : match.player_b_member_id;
 }
 
 export function applyDraftScoreChange(

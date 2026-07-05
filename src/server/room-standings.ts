@@ -1,7 +1,6 @@
 import { isFinalMatchStatus } from "./room-model.ts";
-import { winnerFromSets } from "./room-scoring.ts";
 import type { MatchRow } from "./room-types.ts";
-import type { SetScore } from "./tournament.ts";
+import { countSets, type SetScore } from "./tournament.ts";
 
 export function standingInputFromMatch(
   match: Pick<MatchRow, "player_a_member_id" | "player_b_member_id">,
@@ -24,4 +23,15 @@ export function standingInputsFromMatches<
   return matches
     .filter((match) => isFinalMatchStatus(match.status))
     .map((match) => standingInputFromMatch(match, match.sets));
+}
+
+function winnerFromSets(
+  match: Pick<MatchRow, "player_a_member_id" | "player_b_member_id">,
+  sets: SetScore[],
+) {
+  const counts = countSets(sets);
+
+  return counts.playerASets > counts.playerBSets
+    ? match.player_a_member_id
+    : match.player_b_member_id;
 }
