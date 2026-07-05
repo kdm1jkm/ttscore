@@ -50,15 +50,15 @@ export function matrixCellScoreClass(state: MatrixCellState) {
 
 export function matchToneClass(state: MatrixCellState) {
   if (state === "in-progress") {
-    return "bg-score/10 text-foreground";
+    return "bg-score/[0.06] text-foreground";
   }
 
   if (state === "completed-win") {
-    return "bg-primary/10 text-foreground";
+    return "bg-primary/[0.055] text-foreground";
   }
 
   if (state === "completed-loss") {
-    return "bg-ui-danger/10 text-foreground";
+    return "bg-ui-danger/[0.045] text-foreground";
   }
 
   return "bg-card text-foreground";
