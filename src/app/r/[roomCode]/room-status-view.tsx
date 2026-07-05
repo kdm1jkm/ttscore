@@ -3,12 +3,13 @@
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
-import { MatchListSection } from "./room-matches";
+import { MatchListSection, type MatchSortMode } from "./room-matches";
 import {
   type MatchDraft,
   RoundRobinMatrix,
   RoundRobinSummary,
 } from "./room-matrix";
+import type { AggregateSortMode } from "./room-matrix-summary";
 import type { RoomTab } from "./room-tabs";
 
 export function StatusOnlyView({
@@ -16,17 +17,25 @@ export function StatusOnlyView({
   members,
   memberIndexById,
   matchDrafts,
+  matchSortMode,
   exitFullscreen,
+  onMatchSortModeChange,
+  onStatusSortModeChange,
   onViewModeChange,
   viewMode,
+  statusSortMode,
 }: {
   snapshot: RoomSnapshot;
   members: RoomSnapshot["members"];
   memberIndexById: Map<string, number>;
   matchDrafts: Record<string, MatchDraft>;
+  matchSortMode: MatchSortMode;
   exitFullscreen: () => Promise<void>;
+  onMatchSortModeChange: (mode: MatchSortMode) => void;
+  onStatusSortModeChange: (mode: AggregateSortMode) => void;
   onViewModeChange: (tab: RoomTab) => void;
   viewMode: RoomTab;
+  statusSortMode: AggregateSortMode;
 }) {
   const roomCode = snapshot.room.code;
 
@@ -38,19 +47,51 @@ export function StatusOnlyView({
     <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground sm:p-3">
       <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)]">
         <header className="flex min-h-0 flex-wrap items-center justify-between gap-2 px-2 py-2 text-foreground">
-          <fieldset className="m-0 flex min-w-0 rounded-lg border border-border bg-card p-0.5">
-            <legend className="sr-only">전체화면 보기</legend>
-            <FullscreenTabButton
-              active={viewMode === "status"}
-              label="현황"
-              onClick={() => onViewModeChange("status")}
-            />
-            <FullscreenTabButton
-              active={viewMode === "matches"}
-              label="경기"
-              onClick={() => onViewModeChange("matches")}
-            />
-          </fieldset>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <fieldset className="m-0 flex min-w-0 rounded-lg border border-border bg-card p-0.5">
+              <legend className="sr-only">전체화면 보기</legend>
+              <FullscreenControlButton
+                active={viewMode === "status"}
+                label="현황"
+                onClick={() => onViewModeChange("status")}
+              />
+              <FullscreenControlButton
+                active={viewMode === "matches"}
+                label="경기"
+                onClick={() => onViewModeChange("matches")}
+              />
+            </fieldset>
+            {viewMode === "status" ? (
+              <fieldset className="m-0 flex min-w-0 rounded-lg border border-border bg-card p-0.5">
+                <legend className="sr-only">현황 정렬</legend>
+                <FullscreenControlButton
+                  active={statusSortMode === "index"}
+                  label="선수순"
+                  onClick={() => onStatusSortModeChange("index")}
+                />
+                <FullscreenControlButton
+                  active={statusSortMode === "rank"}
+                  label="순위순"
+                  onClick={() => onStatusSortModeChange("rank")}
+                />
+              </fieldset>
+            ) : null}
+            {viewMode === "matches" ? (
+              <fieldset className="m-0 flex min-w-0 rounded-lg border border-border bg-card p-0.5">
+                <legend className="sr-only">경기 정렬</legend>
+                <FullscreenControlButton
+                  active={matchSortMode === "index"}
+                  label="순서순"
+                  onClick={() => onMatchSortModeChange("index")}
+                />
+                <FullscreenControlButton
+                  active={matchSortMode === "status"}
+                  label="현황순"
+                  onClick={() => onMatchSortModeChange("status")}
+                />
+              </fieldset>
+            ) : null}
+          </div>
           <div className="flex items-center justify-end gap-1.5">
             <Button
               aria-label="돌아가기"
@@ -72,7 +113,7 @@ export function StatusOnlyView({
                   matchDrafts={matchDrafts}
                   memberIndexById={memberIndexById}
                   members={members}
-                  sortMode="index"
+                  sortMode={statusSortMode}
                   snapshot={snapshot}
                 />
                 <div className="min-[960px]:hidden">
@@ -80,7 +121,7 @@ export function StatusOnlyView({
                     matchDrafts={matchDrafts}
                     memberIndexById={memberIndexById}
                     members={members}
-                    sortMode="rank"
+                    sortMode={statusSortMode}
                     snapshot={snapshot}
                   />
                 </div>
@@ -92,6 +133,7 @@ export function StatusOnlyView({
                 matchDrafts={matchDrafts}
                 memberIndexById={memberIndexById}
                 roomCode={roomCode}
+                sortMode={matchSortMode}
                 snapshot={snapshot}
               />
             ) : null}
@@ -102,7 +144,7 @@ export function StatusOnlyView({
   );
 }
 
-function FullscreenTabButton({
+function FullscreenControlButton({
   active,
   label,
   onClick,
