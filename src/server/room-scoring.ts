@@ -98,7 +98,7 @@ export function applyDraftScoreChange(
   return sanitizeDraftSets(sets, scoringRule);
 }
 
-function clampDraftScore(value: unknown) {
+export function clampDraftScore(value: unknown) {
   const numberValue = Number.parseInt(String(value ?? 0), 10);
 
   if (!Number.isFinite(numberValue)) {

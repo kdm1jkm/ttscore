@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { saveMatchDraftAction } from "@/app/actions/rooms";
-import { activeDraftSetIndex } from "@/server/room-scoring";
+import { activeDraftSetIndex, clampDraftScore } from "@/server/room-scoring";
 import type { RoomSnapshot } from "@/server/rooms";
 import type { SetScore } from "@/server/tournament";
 import { editableSetsForMatch } from "./room-match-display";
@@ -109,13 +109,13 @@ export function useMatchSetEditor({
           if (player === "A") {
             return {
               ...set,
-              playerAScore: clampScore(nextValue(set.playerAScore)),
+              playerAScore: clampDraftScore(nextValue(set.playerAScore)),
             };
           }
 
           return {
             ...set,
-            playerBScore: clampScore(nextValue(set.playerBScore)),
+            playerBScore: clampDraftScore(nextValue(set.playerBScore)),
           };
         }),
       };
@@ -162,8 +162,4 @@ export function useMatchSetEditor({
     saveError,
     saving,
   };
-}
-
-function clampScore(score: number) {
-  return Number.isFinite(score) ? Math.max(0, Math.min(99, score)) : 0;
 }
