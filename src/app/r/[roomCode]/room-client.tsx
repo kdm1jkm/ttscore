@@ -157,14 +157,14 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
               <fieldset className="m-0 flex min-w-0 shrink-0 rounded-lg border border-border bg-card p-0.5">
                 <legend className="sr-only">현황 정렬</legend>
                 <SortModeButton
-                  active={statusSortMode === "rank"}
-                  label="순위순"
-                  onClick={() => setStatusSortMode("rank")}
-                />
-                <SortModeButton
                   active={statusSortMode === "index"}
                   label="선수순"
                   onClick={() => setStatusSortMode("index")}
+                />
+                <SortModeButton
+                  active={statusSortMode === "rank"}
+                  label="순위순"
+                  onClick={() => setStatusSortMode("rank")}
                 />
               </fieldset>
             ) : null}
