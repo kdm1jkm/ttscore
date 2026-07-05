@@ -1,5 +1,5 @@
 import type { RoomSnapshot } from "@/server/rooms";
-import type { SetScore } from "@/server/tournament";
+import type { MatchStatus, SetScore } from "@/server/tournament";
 
 export type MatchDraft = {
   roomCode: string;
@@ -20,7 +20,7 @@ export function matchOrderIndex(
   return index >= 0 ? index + 1 : 1;
 }
 
-export function isFinalMatch(status: string) {
+export function isFinalMatch(status: MatchStatus) {
   return status === "completed" || status === "corrected";
 }
 

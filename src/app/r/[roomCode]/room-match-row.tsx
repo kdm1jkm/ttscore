@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
+import type { MatchStatus } from "@/server/tournament";
 import { matchDisplayStatus, matchSetDisplay } from "./room-match-display";
 import { MatchSetMiniCards } from "./room-match-set-mini-cards";
 import {
@@ -90,7 +91,7 @@ export function MatchRow({
   );
 }
 
-function matchTone(status: string) {
+function matchTone(status: MatchStatus) {
   if (status === "in_progress") {
     return {
       rowClass: "bg-score/10 text-foreground hover:bg-score/15",
