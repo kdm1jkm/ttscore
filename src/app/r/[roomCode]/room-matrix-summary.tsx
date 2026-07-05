@@ -4,6 +4,7 @@ import {
   AggregateRankCell,
   type AggregateTotals,
   AggregateWinLossCell,
+  aggregateValuesForMember,
   type RankedStanding,
 } from "./room-aggregate-cells";
 import {
@@ -118,11 +119,12 @@ export function RoundRobinAggregateSummary({
           </thead>
           <tbody>
             {sortedMembers.map((member) => {
-              const standing = standingsByMemberId.get(member.id);
-              const totals = setTotals.get(member.id) ?? { won: 0, lost: 0 };
-              const points = pointTotals.get(member.id) ?? { won: 0, lost: 0 };
-              const wins = standing?.wins ?? 0;
-              const losses = standing?.losses ?? 0;
+              const aggregate = aggregateValuesForMember({
+                memberId: member.id,
+                pointTotals,
+                standingsByMemberId,
+                setTotals,
+              });
 
               return (
                 <tr className="bg-card" key={member.id}>
@@ -134,10 +136,13 @@ export function RoundRobinAggregateSummary({
                       <span>{member.displayName}</span>
                     </span>
                   </td>
-                  <AggregateRankCell standing={standing} />
-                  <AggregateWinLossCell losses={losses} wins={wins} />
-                  <AggregateDiffCell totals={totals} />
-                  <AggregateDiffCell totals={points} />
+                  <AggregateRankCell standing={aggregate.standing} />
+                  <AggregateWinLossCell
+                    losses={aggregate.losses}
+                    wins={aggregate.wins}
+                  />
+                  <AggregateDiffCell totals={aggregate.setTotals} />
+                  <AggregateDiffCell totals={aggregate.pointTotals} />
                 </tr>
               );
             })}

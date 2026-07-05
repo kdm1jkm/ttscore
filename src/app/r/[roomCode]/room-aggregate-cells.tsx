@@ -7,6 +7,28 @@ export type RankedStanding = RoomSnapshot["standings"][number] & {
 
 export type AggregateTotals = Map<string, { won: number; lost: number }>;
 
+export function aggregateValuesForMember({
+  memberId,
+  pointTotals,
+  standingsByMemberId,
+  setTotals,
+}: {
+  memberId: string;
+  pointTotals: AggregateTotals;
+  standingsByMemberId: Map<string, RankedStanding>;
+  setTotals: AggregateTotals;
+}) {
+  const standing = standingsByMemberId.get(memberId);
+
+  return {
+    losses: standing?.losses ?? 0,
+    pointTotals: pointTotals.get(memberId) ?? { won: 0, lost: 0 },
+    setTotals: setTotals.get(memberId) ?? { won: 0, lost: 0 },
+    standing,
+    wins: standing?.wins ?? 0,
+  };
+}
+
 export function AggregateRankCell({
   standing,
   className,
