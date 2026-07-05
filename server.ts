@@ -8,8 +8,6 @@ import { canJoinRealtimeRoom } from "./src/server/realtime-auth.ts";
 
 const dev =
   process.argv.includes("--dev") || process.env.NODE_ENV === "development";
-const bindHostname = process.env.HOSTNAME;
-const displayHostname = bindHostname || "localhost";
 const port = Number.parseInt(process.env.PORT || "3000", 10);
 
 const app = next({ dev });
@@ -104,14 +102,17 @@ function sanitizeMatchDraft(payload: unknown) {
     return null;
   }
 
-  const sets = source.sets.slice(0, 9).map((set) => ({
-    playerAScore: clampDraftScore(
-      (set as { playerAScore?: unknown }).playerAScore,
-    ),
-    playerBScore: clampDraftScore(
-      (set as { playerBScore?: unknown }).playerBScore,
-    ),
-  }));
+  const sets = source.sets.slice(0, 9).map((set) => {
+    const value =
+      set && typeof set === "object"
+        ? (set as { playerAScore?: unknown; playerBScore?: unknown })
+        : {};
+
+    return {
+      playerAScore: clampDraftScore(value.playerAScore),
+      playerBScore: clampDraftScore(value.playerBScore),
+    };
+  });
 
   return {
     roomCode,
@@ -142,6 +143,6 @@ function clampDraftIndex(value: unknown, setCount: number) {
   return Math.min(setCount - 1, Math.max(0, numberValue));
 }
 
-httpServer.listen(port, bindHostname, () => {
-  console.log(`> Ready on http://${displayHostname}:${port}`);
+httpServer.listen(port, () => {
+  console.log(`> Ready on port ${port}`);
 });
