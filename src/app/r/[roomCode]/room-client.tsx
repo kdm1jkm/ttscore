@@ -72,7 +72,9 @@ export function RoomClient({
 
   return (
     <Shell className="grid w-[min(1440px,calc(100%_-_32px))] gap-4 py-5 pb-14 max-[620px]:w-[min(calc(100%_-_20px),1240px)] max-[620px]:gap-3 max-[620px]:py-3">
-      <RoomHeader>
+      <RoomHeader
+        className={isSetupPhase ? undefined : "pb-1 max-[620px]:pb-1"}
+      >
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2">
           <Link
             aria-label="메인 화면으로 이동"
@@ -103,7 +105,7 @@ export function RoomClient({
         <RoomControlPanel snapshot={snapshot} roomCode={roomCode} />
       ) : (
         <Panel className="min-w-0 overflow-visible" id="status">
-          <PanelBody className="min-w-0">
+          <PanelBody className="min-w-0 pt-0 max-[620px]:pt-0">
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <fieldset className="m-0 flex min-w-0 rounded-lg border border-border bg-card p-0.5">
                 <legend className="sr-only">경기방 보기</legend>
