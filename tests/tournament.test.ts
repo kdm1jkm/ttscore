@@ -127,6 +127,18 @@ test("FT1 validation accepts a single set result", () => {
   assert.equal(result.ok, true);
 });
 
+test("FT4 validation accepts complete best-of-seven results", () => {
+  const result = validateResult("FT4", [
+    { playerAScore: 11, playerBScore: 7 },
+    { playerAScore: 9, playerBScore: 11 },
+    { playerAScore: 11, playerBScore: 8 },
+    { playerAScore: 11, playerBScore: 9 },
+    { playerAScore: 11, playerBScore: 6 },
+  ]);
+
+  assert.equal(result.ok, true);
+});
+
 test("result validation rejects tied set scores", () => {
   const result = validateResult("FT2", [
     { playerAScore: 11, playerBScore: 7 },

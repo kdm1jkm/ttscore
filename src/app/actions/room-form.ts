@@ -46,9 +46,9 @@ function sanitizeShortText(value: unknown, maxLength: number) {
 function readMatchFormat(formData: FormData): MatchFormat {
   const value = String(formData.get("matchFormat") ?? "FT2");
 
-  if (value === "FT1") {
-    return "FT1";
+  if (value === "FT1" || value === "FT3" || value === "FT4") {
+    return value;
   }
 
-  return value === "FT3" ? "FT3" : "FT2";
+  return "FT2";
 }

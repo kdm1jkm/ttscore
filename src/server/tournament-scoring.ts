@@ -5,6 +5,10 @@ export function winsRequired(format: MatchFormat) {
     return 1;
   }
 
+  if (format === "FT4") {
+    return 4;
+  }
+
   return format === "FT3" ? 3 : 2;
 }
 
@@ -12,7 +16,8 @@ export function scoringRuleForFormat(format: MatchFormat): ScoringRule {
   return {
     targetPoints: 11,
     winBy: 2,
-    bestOfSets: format === "FT1" ? 1 : format === "FT3" ? 5 : 3,
+    bestOfSets:
+      format === "FT1" ? 1 : format === "FT4" ? 7 : format === "FT3" ? 5 : 3,
   };
 }
 
