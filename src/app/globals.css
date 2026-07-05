@@ -18,6 +18,7 @@
   --ui-danger: #d94d4d;
   --ui-danger-soft: #fbeeee;
   --ui-warning: #e9ad3f;
+  --ui-warning-soft: #fff5dc;
   --surface: var(--ui-page);
   --surface-strong: var(--ui-panel-muted);
   --ink-soft: var(--ui-muted);
@@ -70,6 +71,7 @@
   --ui-accent-strong: #1d4ed8;
   --ui-accent-soft: #eff6ff;
   --ui-warning: #f59e0b;
+  --ui-warning-soft: #fff7e6;
 }
 
 [data-theme="mono"] {
@@ -77,6 +79,7 @@
   --ui-accent-strong: #0f172a;
   --ui-accent-soft: #f1f5f9;
   --ui-warning: #a16207;
+  --ui-warning-soft: #f8f3e8;
 }
 
 @theme inline {
@@ -93,6 +96,7 @@
   --color-ui-danger: var(--ui-danger);
   --color-ui-danger-soft: var(--ui-danger-soft);
   --color-ui-warning: var(--ui-warning);
+  --color-ui-warning-soft: var(--ui-warning-soft);
   --color-surface: var(--surface);
   --color-surface-strong: var(--surface-strong);
   --color-ink-soft: var(--ink-soft);
@@ -196,6 +200,7 @@
   --ui-danger: #fb7185;
   --ui-danger-soft: #3f1720;
   --ui-warning: #fbbf24;
+  --ui-warning-soft: #352712;
   --background: var(--ui-page);
   --foreground: var(--ui-text);
   --card: var(--ui-panel);
