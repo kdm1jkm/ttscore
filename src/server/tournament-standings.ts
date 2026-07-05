@@ -89,14 +89,14 @@ export function calculateStandings(
 
 export function compareStandings(left: Standing, right: Standing) {
   return (
-    compareWinLossColumns(left, right) ||
+    compareWinsThenLosses(left, right) ||
     right.setDiff - left.setDiff ||
     (right.headToHeadWins ?? 0) - (left.headToHeadWins ?? 0) ||
     right.pointDiff - left.pointDiff
   );
 }
 
-function compareWinLossColumns(left: Standing, right: Standing) {
+function compareWinsThenLosses(left: Standing, right: Standing) {
   return right.wins - left.wins || left.losses - right.losses;
 }
 

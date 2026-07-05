@@ -496,6 +496,55 @@ test("standings sort win-loss records by wins then fewer losses, not difference"
   assert.equal(standings[1]?.memberId, "b");
 });
 
+test("standings prefer higher wins when win-loss difference is tied", () => {
+  const standings = calculateStandings(
+    ["a", "b", "c", "d", "e", "f"],
+    [
+      {
+        playerAId: "a",
+        playerBId: "c",
+        winnerId: "a",
+        sets: [{ playerAScore: 11, playerBScore: 7 }],
+      },
+      {
+        playerAId: "a",
+        playerBId: "d",
+        winnerId: "d",
+        sets: [{ playerAScore: 7, playerBScore: 11 }],
+      },
+      {
+        playerAId: "b",
+        playerBId: "e",
+        winnerId: "b",
+        sets: [{ playerAScore: 11, playerBScore: 0 }],
+      },
+      {
+        playerAId: "b",
+        playerBId: "f",
+        winnerId: "b",
+        sets: [{ playerAScore: 11, playerBScore: 0 }],
+      },
+      {
+        playerAId: "b",
+        playerBId: "c",
+        winnerId: "c",
+        sets: [{ playerAScore: 0, playerBScore: 11 }],
+      },
+      {
+        playerAId: "b",
+        playerBId: "d",
+        winnerId: "d",
+        sets: [{ playerAScore: 0, playerBScore: 11 }],
+      },
+    ],
+  );
+
+  assert.ok(
+    standings.findIndex((standing) => standing.memberId === "b") <
+      standings.findIndex((standing) => standing.memberId === "a"),
+  );
+});
+
 test("standings sort by fewer losses before set diff", () => {
   const standings = calculateStandings(
     ["a", "b", "c", "d", "e", "f"],
