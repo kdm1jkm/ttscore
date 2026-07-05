@@ -59,9 +59,9 @@ export function RoundRobinMatrix({
   });
 
   return (
-    <div className="w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain border-y border-border bg-border [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
+    <div className="w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain border-y border-border bg-transparent [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
       <table
-        className="w-full table-auto border-separate border-spacing-px text-sm [min-width:var(--matrix-min-width)] max-[620px]:text-xs min-[960px]:[min-width:var(--matrix-wide-min-width)]"
+        className="w-max table-auto border-separate border-spacing-px bg-border text-sm [min-width:var(--matrix-min-width)] max-[620px]:text-xs min-[960px]:[min-width:var(--matrix-wide-min-width)]"
         style={
           {
             "--matrix-min-width": `${tableMinWidth}px`,

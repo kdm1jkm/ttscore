@@ -35,7 +35,7 @@ export function RoundRobinAggregateSummary({
         </strong>
       </div>
       <div className="w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
-        <table className="w-full min-w-[380px] table-auto border-separate border-spacing-0 text-[13px] min-[621px]:text-sm">
+        <table className="w-max min-w-[380px] table-auto border-separate border-spacing-0 text-[13px] min-[621px]:text-sm">
           <colgroup>
             <col className="w-px" />
             <col className="w-14 min-[621px]:w-[11%]" />
