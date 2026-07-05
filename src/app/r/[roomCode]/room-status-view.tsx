@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -70,12 +71,14 @@ export function StatusOnlyView({
           </fieldset>
           <div className="flex items-center justify-end gap-1.5">
             <Button
+              aria-label="돌아가기"
               onClick={goBackToRoom}
-              size="sm"
+              size="icon-sm"
+              title="돌아가기"
               type="button"
               variant="outline"
             >
-              돌아가기
+              <ArrowLeft />
             </Button>
           </div>
         </header>
