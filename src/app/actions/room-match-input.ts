@@ -1,19 +1,17 @@
+import type { DraftScoreChange } from "@/server/room-scoring";
+import type { SetScore } from "@/server/tournament";
 import { matchIdPattern, roomCodePattern } from "./room-form";
 
 export type SaveMatchDraftInput = {
   roomCode: string;
   matchId: string;
   activeSetIndex: number;
-  sets: Array<{ playerAScore: number; playerBScore: number }>;
+  sets: SetScore[];
 };
 
-export type ChangeMatchDraftScoreInput = {
-  delta?: number;
+export type ChangeMatchDraftScoreInput = DraftScoreChange & {
   matchId: string;
-  player: "A" | "B";
   roomCode: string;
-  score?: number;
-  setIndex: number;
 };
 
 export function readSaveMatchDraftInput(input: SaveMatchDraftInput) {

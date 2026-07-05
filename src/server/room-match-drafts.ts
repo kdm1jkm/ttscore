@@ -15,11 +15,6 @@ import {
 import type { MatchDraftSnapshot, RoomRow } from "./room-types.ts";
 import { type SetScore, validateResult, validSetWindow } from "./tournament.ts";
 
-export type MatchStateSaveResult =
-  | { kind: "draft"; draft: MatchDraftSnapshot; refreshRoom: boolean }
-  | { kind: "final"; draft: MatchDraftSnapshot; matchId: string }
-  | { kind: "clear"; matchId: string; refreshRoom: boolean };
-
 // ponytail: single-process SQLite app; replace with per-match locks if this becomes multi-process.
 let draftChangeQueue = Promise.resolve();
 
