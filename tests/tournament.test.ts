@@ -5,10 +5,13 @@ import {
   completedSetPrefix,
   generateRoundRobin,
   generateRoundRobinVariants,
+  type MatchFormat,
   paddedSetSlots,
+  scoringRuleForFormat,
   validateResult,
   validSetSlots,
   validSetWindow,
+  winsRequired,
 } from "../src/server/tournament.ts";
 
 test("round-robin creates each pair once for even player counts", () => {
@@ -19,6 +22,23 @@ test("round-robin creates each pair once for even player counts", () => {
 
   assert.equal(matches.length, 6);
   assert.equal(pairs.size, 6);
+});
+
+test("match format presets share best-of and required win counts", () => {
+  const formats: MatchFormat[] = ["FT1", "FT2", "FT3", "FT4"];
+
+  assert.deepEqual(
+    formats.map((format) => ({
+      bestOfSets: scoringRuleForFormat(format).bestOfSets,
+      wins: winsRequired(format),
+    })),
+    [
+      { bestOfSets: 1, wins: 1 },
+      { bestOfSets: 3, wins: 2 },
+      { bestOfSets: 5, wins: 3 },
+      { bestOfSets: 7, wins: 4 },
+    ],
+  );
 });
 
 test("round-robin skips byes for odd player counts", () => {
