@@ -4,12 +4,11 @@ import { Shrink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
 import { MatchListSection, type MatchSortMode } from "./room-matches";
+import { type MatchDraft, RoundRobinMatrix } from "./room-matrix";
 import {
-  type MatchDraft,
-  RoundRobinMatrix,
+  type AggregateSortMode,
   RoundRobinSummary,
-} from "./room-matrix";
-import type { AggregateSortMode } from "./room-matrix-summary";
+} from "./room-matrix-summary";
 import { SegmentedButton } from "./room-segmented-controls";
 import { RoomShare } from "./room-share";
 import type { RoomTab } from "./room-tabs";

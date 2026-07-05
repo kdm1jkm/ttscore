@@ -21,7 +21,6 @@ import {
 import { RoundRobinCell } from "./room-matrix-cell";
 import {
   type AggregateSortMode,
-  RoundRobinAggregateSummary,
   sortMembersForAggregate,
 } from "./room-matrix-summary";
 
@@ -222,44 +221,5 @@ function RoundRobinAggregateCells({
         totals={points}
       />
     </>
-  );
-}
-
-export function RoundRobinSummary({
-  snapshot,
-  members,
-  memberIndexById,
-  matchDrafts,
-  sortMode,
-}: {
-  snapshot: RoomSnapshot;
-  members: RoomSnapshot["members"];
-  memberIndexById: Map<string, number>;
-  matchDrafts: Record<string, MatchDraft>;
-  sortMode: AggregateSortMode;
-}) {
-  if (members.length === 0) {
-    return (
-      <p className="m-0 text-muted-foreground">
-        참가자가 생기면 집계표가 표시됩니다.
-      </p>
-    );
-  }
-
-  const setTotals = memberSetTotals(snapshot, matchDrafts);
-  const pointTotals = memberPointTotals(snapshot, matchDrafts);
-  const standingsByMemberId = rankedStandingsByMemberId(
-    effectiveStandings(snapshot, matchDrafts),
-  );
-
-  return (
-    <RoundRobinAggregateSummary
-      members={members}
-      memberIndexById={memberIndexById}
-      pointTotals={pointTotals}
-      setTotals={setTotals}
-      sortMode={sortMode}
-      standingsByMemberId={standingsByMemberId}
-    />
   );
 }
