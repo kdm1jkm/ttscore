@@ -93,7 +93,7 @@ export function RunControls({
                   대회를 종료할까요?
                 </h2>
                 <p className="m-0 text-sm font-semibold leading-6 text-muted-foreground">
-                  종료 후에는 참가자와 점수를 수정할 수 없고 결과만 볼 수
+                  종료 후에는 점수를 입력하거나 정정할 수 없고 결과만 볼 수
                   있습니다.
                 </p>
               </div>
