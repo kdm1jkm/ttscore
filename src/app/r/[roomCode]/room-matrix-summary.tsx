@@ -1,14 +1,15 @@
 import type { RoomSnapshot } from "@/server/rooms";
-import type { AggregateTotals, RankedStanding } from "./room-aggregate-cells";
+import type { AggregateTotals } from "./room-aggregate-cells";
 import {
+  type AggregateSortMode,
   effectiveStandings,
   type MatchDraft,
   memberAggregateTotals,
+  type RankedStanding,
   rankedStandingsByMemberId,
+  sortMembersForAggregate,
 } from "./room-matrix-aggregates";
 import { RoundRobinAggregateRow } from "./room-matrix-summary-row";
-
-export type AggregateSortMode = "rank" | "index";
 
 export function RoundRobinSummary({
   snapshot,
@@ -128,39 +129,4 @@ export function RoundRobinAggregateSummary({
       </div>
     </div>
   );
-}
-
-export function sortMembersForAggregate({
-  members,
-  memberIndexById,
-  standingsByMemberId,
-  sortMode,
-}: {
-  members: RoomSnapshot["members"];
-  memberIndexById: Map<string, number>;
-  standingsByMemberId: Map<string, RankedStanding>;
-  sortMode: AggregateSortMode;
-}) {
-  return [...members].sort((left, right) => {
-    if (sortMode === "index") {
-      return (
-        memberSortIndex(left, memberIndexById) -
-        memberSortIndex(right, memberIndexById)
-      );
-    }
-
-    return (
-      (standingsByMemberId.get(left.id)?.rank ?? Number.MAX_SAFE_INTEGER) -
-        (standingsByMemberId.get(right.id)?.rank ?? Number.MAX_SAFE_INTEGER) ||
-      memberSortIndex(left, memberIndexById) -
-        memberSortIndex(right, memberIndexById)
-    );
-  });
-}
-
-function memberSortIndex(
-  member: RoomSnapshot["members"][number],
-  memberIndexById: Map<string, number>,
-) {
-  return memberIndexById.get(member.id) ?? Number.MAX_SAFE_INTEGER;
 }

@@ -15,6 +15,12 @@ export type MatchDraft = {
   updatedAt: number;
 };
 
+export type RankedStanding = RoomSnapshot["standings"][number] & {
+  rank: number;
+};
+
+export type AggregateSortMode = "rank" | "index";
+
 export function rankedStandingsByMemberId(
   standings: RoomSnapshot["standings"],
 ) {
@@ -37,6 +43,34 @@ export function rankedStandingsByMemberId(
   });
 
   return ranked;
+}
+
+export function sortMembersForAggregate({
+  members,
+  memberIndexById,
+  standingsByMemberId,
+  sortMode,
+}: {
+  members: RoomSnapshot["members"];
+  memberIndexById: Map<string, number>;
+  standingsByMemberId: Map<string, RankedStanding>;
+  sortMode: AggregateSortMode;
+}) {
+  return [...members].sort((left, right) => {
+    if (sortMode === "index") {
+      return (
+        memberSortIndex(left, memberIndexById) -
+        memberSortIndex(right, memberIndexById)
+      );
+    }
+
+    return (
+      (standingsByMemberId.get(left.id)?.rank ?? Number.MAX_SAFE_INTEGER) -
+        (standingsByMemberId.get(right.id)?.rank ?? Number.MAX_SAFE_INTEGER) ||
+      memberSortIndex(left, memberIndexById) -
+        memberSortIndex(right, memberIndexById)
+    );
+  });
 }
 
 export function effectiveStandings(
@@ -158,6 +192,13 @@ function addWonLost(
 ) {
   total.won += won;
   total.lost += lost;
+}
+
+function memberSortIndex(
+  member: RoomSnapshot["members"][number],
+  memberIndexById: Map<string, number>,
+) {
+  return memberIndexById.get(member.id) ?? Number.MAX_SAFE_INTEGER;
 }
 
 function winnerFromEffectiveSets(

@@ -3,10 +3,8 @@
 import type { RoomSnapshot } from "@/server/rooms";
 import { MatchListSection, type MatchSortMode } from "./room-matches";
 import { type MatchDraft, RoundRobinMatrix } from "./room-matrix";
-import {
-  type AggregateSortMode,
-  RoundRobinSummary,
-} from "./room-matrix-summary";
+import type { AggregateSortMode } from "./room-matrix-aggregates";
+import { RoundRobinSummary } from "./room-matrix-summary";
 import { SegmentedButton, SegmentedLink } from "./room-segmented-controls";
 import { type RoomTab, roomTabHref } from "./room-tabs";
 

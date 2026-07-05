@@ -3,16 +3,14 @@
 import type { CSSProperties } from "react";
 import type { RoomSnapshot } from "@/server/rooms";
 import {
+  type AggregateSortMode,
   effectiveStandings,
   type MatchDraft,
   memberAggregateTotals,
   rankedStandingsByMemberId,
+  sortMembersForAggregate,
 } from "./room-matrix-aggregates";
 import { RoundRobinMatrixRow } from "./room-matrix-row";
-import {
-  type AggregateSortMode,
-  sortMembersForAggregate,
-} from "./room-matrix-summary";
 
 export type { MatchDraft } from "./room-matrix-aggregates";
 

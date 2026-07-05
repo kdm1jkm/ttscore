@@ -1,9 +1,5 @@
-import type { RoomSnapshot } from "@/server/rooms";
 import { AggregateValue, WinLossValue } from "./room-aggregate-value";
-
-export type RankedStanding = RoomSnapshot["standings"][number] & {
-  rank: number;
-};
+import type { RankedStanding } from "./room-matrix-aggregates";
 
 export type AggregateTotals = Map<string, { won: number; lost: number }>;
 
