@@ -10,6 +10,7 @@ import {
   RoundRobinSummary,
 } from "./room-matrix";
 import type { AggregateSortMode } from "./room-matrix-summary";
+import { RoomShare } from "./room-share";
 import type { RoomTab } from "./room-tabs";
 
 export function StatusOnlyView({
@@ -22,6 +23,7 @@ export function StatusOnlyView({
   onMatchSortModeChange,
   onStatusSortModeChange,
   onViewModeChange,
+  shareUrl,
   viewMode,
   statusSortMode,
 }: {
@@ -34,6 +36,7 @@ export function StatusOnlyView({
   onMatchSortModeChange: (mode: MatchSortMode) => void;
   onStatusSortModeChange: (mode: AggregateSortMode) => void;
   onViewModeChange: (tab: RoomTab) => void;
+  shareUrl: string;
   viewMode: RoomTab;
   statusSortMode: AggregateSortMode;
 }) {
@@ -93,6 +96,7 @@ export function StatusOnlyView({
             ) : null}
           </div>
           <div className="flex items-center justify-end gap-1.5">
+            <RoomShare shareUrl={shareUrl} />
             <Button
               aria-label="돌아가기"
               onClick={goBackToRoom}

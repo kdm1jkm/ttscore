@@ -43,12 +43,18 @@ export function MatchInputClient({
   const isFinal = match.status === "completed" || match.status === "corrected";
   const [swapped, setSwapped] = useState(false);
   const [preferencesKey, setPreferencesKey] = useState("");
-  const { activeSetIndex, currentSet, goToSet, replaceWithRemote, sets } =
-    useMatchInputSets({
-      isFinal,
-      match,
-      scoringRule: snapshot.room.scoringRule,
-    });
+  const {
+    activeSetIndex,
+    clearRemoteDraft,
+    currentSet,
+    goToSet,
+    replaceWithRemote,
+    sets,
+  } = useMatchInputSets({
+    isFinal,
+    match,
+    scoringRule: snapshot.room.scoringRule,
+  });
   const {
     exitFullscreen,
     fullscreenAvailable,
@@ -83,6 +89,17 @@ export function MatchInputClient({
     });
   }, [match.id, matchPreferenceKey, preferencesKey, roomCode, swapped]);
 
+  function applySavedMatchState(
+    saved: Awaited<ReturnType<typeof changeMatchDraftScoreAction>>,
+  ) {
+    if ("draft" in saved && saved.draft) {
+      replaceWithRemote(saved.draft);
+      return;
+    }
+
+    clearRemoteDraft();
+  }
+
   function stepDisplaySide(side: DisplaySide, delta: number) {
     void changeMatchDraftScoreAction({
       delta,
@@ -90,7 +107,7 @@ export function MatchInputClient({
       player: playerForDisplaySide(swapped, side),
       roomCode,
       setIndex: activeSetIndex,
-    });
+    }).then(applySavedMatchState);
   }
 
   function setDisplaySide(side: DisplaySide, score: number) {
@@ -100,7 +117,7 @@ export function MatchInputClient({
       roomCode,
       score,
       setIndex: activeSetIndex,
-    });
+    }).then(applySavedMatchState);
   }
 
   async function goBackToPreviousView() {
@@ -137,6 +154,7 @@ export function MatchInputClient({
   );
   useMatchDraftSync({
     matchId: match.id,
+    onRemoteClear: clearRemoteDraft,
     onRemoteDraft: replaceWithRemote,
     roomCode,
   });

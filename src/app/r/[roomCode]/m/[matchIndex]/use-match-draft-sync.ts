@@ -7,10 +7,12 @@ import type { MatchDraft } from "./match-input-draft";
 export function useMatchDraftSync({
   roomCode,
   matchId,
+  onRemoteClear,
   onRemoteDraft,
 }: {
   roomCode: string;
   matchId: string;
+  onRemoteClear: () => void;
   onRemoteDraft: (draft: MatchDraft) => void;
 }) {
   useEffect(() => {
@@ -23,9 +25,19 @@ export function useMatchDraftSync({
 
       onRemoteDraft(draft);
     });
+    socket.on(
+      "room:match-draft-clear",
+      (payload: { roomCode?: string; matchId?: string }) => {
+        if (payload.roomCode !== roomCode || payload.matchId !== matchId) {
+          return;
+        }
+
+        onRemoteClear();
+      },
+    );
 
     return () => {
       socket.disconnect();
     };
-  }, [matchId, onRemoteDraft, roomCode]);
+  }, [matchId, onRemoteClear, onRemoteDraft, roomCode]);
 }

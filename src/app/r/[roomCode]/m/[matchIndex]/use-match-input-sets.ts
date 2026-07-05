@@ -50,8 +50,14 @@ export function useMatchInputSets({
     [scoringRule],
   );
 
+  const clearRemoteDraft = useCallback(() => {
+    setSets([{ key: "pending-set", playerAScore: 0, playerBScore: 0 }]);
+    setActiveSetIndex(0);
+  }, []);
+
   return {
     activeSetIndex,
+    clearRemoteDraft,
     currentSet,
     goToSet,
     replaceWithRemote,

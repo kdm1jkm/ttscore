@@ -95,6 +95,7 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
         onMatchSortModeChange={setMatchSortMode}
         onStatusSortModeChange={setStatusSortMode}
         onViewModeChange={setFullscreenTab}
+        shareUrl={snapshot.room.shareUrl}
         snapshot={snapshot}
         statusSortMode={statusSortMode}
         viewMode={fullscreenTab}
