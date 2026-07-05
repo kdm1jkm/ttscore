@@ -37,10 +37,10 @@ export function MatchListSection({
   const showInput = !snapshot.room.isCompleted;
   const content = (
     <div className="isolate w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
-      <table className="mx-auto w-[min(100%,48rem)] table-auto border-separate border-spacing-0 bg-transparent text-sm">
+      <table className="isolate mx-auto w-[min(100%,48rem)] table-auto border-separate border-spacing-0 bg-transparent text-sm">
         <thead className="bg-muted text-muted-foreground">
           <tr>
-            <th className="sticky left-0 z-50 whitespace-nowrap border-r border-border bg-muted px-2 py-1.5 text-left text-[13px] font-extrabold min-[621px]:py-2">
+            <th className="sticky left-0 z-[70] whitespace-nowrap border-r border-border bg-muted px-2 py-1.5 text-left text-[13px] font-extrabold min-[621px]:py-2">
               매치
             </th>
             <th className="relative z-0 whitespace-nowrap px-2 py-1.5 text-center text-[13px] font-extrabold min-[621px]:py-2">
@@ -72,11 +72,11 @@ export function MatchListSection({
                 key={match.id}
               >
                 <td
-                  className={`sticky left-0 z-40 min-w-[190px] border-r border-border px-2 py-2 transition max-[620px]:min-w-[172px] ${matchStickyCellClass(
+                  className={`sticky left-0 z-[60] min-w-[190px] overflow-hidden border-r border-border px-2 py-2 transition max-[620px]:min-w-[172px] ${matchStickyCellClass(
                     match.status,
                   )}`}
                 >
-                  <span className="flex min-w-0 items-baseline gap-2 whitespace-nowrap font-extrabold text-foreground">
+                  <span className="relative z-10 flex min-w-0 items-baseline gap-2 whitespace-nowrap font-extrabold text-foreground">
                     <span className="shrink-0 font-mono text-[13px] text-muted-foreground">
                       M{matchIndex}
                     </span>
@@ -157,14 +157,14 @@ function matchRowClass(status: string) {
 
 function matchStickyCellClass(status: string) {
   if (status === "in_progress") {
-    return "bg-score/10 group-hover:bg-score/15";
+    return "bg-card shadow-[inset_3px_0_0_var(--score)] group-hover:bg-card";
   }
 
   if (isFinalStatus(status)) {
-    return "bg-primary/10 group-hover:bg-primary/15";
+    return "bg-card shadow-[inset_3px_0_0_var(--primary)] group-hover:bg-card";
   }
 
-  return "bg-card group-hover:bg-accent/35";
+  return "bg-card group-hover:bg-card";
 }
 
 function matchScoreClass(status: string) {
