@@ -14,7 +14,7 @@ import {
   validateLocalSets,
   validateSetCompletion,
 } from "./match-input-validation";
-import { ReadOnlyMatchResult } from "./match-read-only-result";
+import { MatchReadOnlyScreen } from "./match-read-only-screen";
 import { ScoreSide } from "./match-score-controls";
 import { useMatchInputSets } from "./use-match-input-sets";
 import { useMatchInputSwapPreference } from "./use-match-input-swap-preference";
@@ -90,25 +90,18 @@ export function MatchInputClient({
       : currentSetCompletion.message;
   if (isRoomCompleted) {
     return (
-      <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground sm:p-3">
-        <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)]">
-          <MatchSetStrip
-            activeSetIndex={activeSetIndex}
-            fullscreenAvailable={fullscreenAvailable}
-            isFullscreen={isFullscreen}
-            onBack={goBackToPreviousView}
-            onToggleFullscreen={toggleFullscreen}
-            sets={display.setCards}
-          />
-
-          <ReadOnlyMatchResult
-            leftName={display.leftName}
-            rightName={display.rightName}
-            sets={sets}
-            swapped={swapped}
-          />
-        </div>
-      </main>
+      <MatchReadOnlyScreen
+        activeSetIndex={activeSetIndex}
+        fullscreenAvailable={fullscreenAvailable}
+        isFullscreen={isFullscreen}
+        leftName={display.leftName}
+        onBack={goBackToPreviousView}
+        onToggleFullscreen={toggleFullscreen}
+        rightName={display.rightName}
+        setCards={display.setCards}
+        sets={sets}
+        swapped={swapped}
+      />
     );
   }
 
