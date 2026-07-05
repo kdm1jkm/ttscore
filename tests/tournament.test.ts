@@ -336,6 +336,49 @@ test("valid set slots ignore invalid tails", () => {
     ).validSets,
     [{ playerAScore: 1, playerBScore: 0 }],
   );
+  assert.deepEqual(
+    validSetSlots(
+      [
+        { playerAScore: 11, playerBScore: 7 },
+        { playerAScore: 0, playerBScore: 0 },
+        { playerAScore: 0, playerBScore: 11 },
+      ],
+      ft2,
+    ),
+    [{ playerAScore: 11, playerBScore: 7 }, zero],
+  );
+  assert.deepEqual(
+    validSetSlots(
+      [
+        { playerAScore: 11, playerBScore: 7 },
+        { playerAScore: 11, playerBScore: 8 },
+        { playerAScore: 0, playerBScore: 0 },
+        { playerAScore: 0, playerBScore: 11 },
+      ],
+      ft2,
+    ),
+    [
+      { playerAScore: 11, playerBScore: 7 },
+      { playerAScore: 11, playerBScore: 8 },
+    ],
+  );
+  assert.deepEqual(
+    validSetSlots(
+      [
+        { playerAScore: 0, playerBScore: 11 },
+        { playerAScore: 0, playerBScore: 11 },
+        { playerAScore: 1, playerBScore: 11 },
+        { playerAScore: 0, playerBScore: 0 },
+        { playerAScore: 11, playerBScore: 0 },
+      ],
+      ft3,
+    ),
+    [
+      { playerAScore: 0, playerBScore: 11 },
+      { playerAScore: 0, playerBScore: 11 },
+      { playerAScore: 1, playerBScore: 11 },
+    ],
+  );
   assert.deepEqual(paddedSetSlots([], ft2), [zero, zero, zero]);
   assert.deepEqual(
     paddedSetSlots(
@@ -349,6 +392,25 @@ test("valid set slots ignore invalid tails", () => {
     [
       { playerAScore: 11, playerBScore: 7 },
       { playerAScore: 11, playerBScore: 8 },
+      zero,
+    ],
+  );
+  assert.deepEqual(
+    paddedSetSlots(
+      [
+        { playerAScore: 0, playerBScore: 11 },
+        { playerAScore: 0, playerBScore: 11 },
+        { playerAScore: 1, playerBScore: 11 },
+        { playerAScore: 0, playerBScore: 0 },
+        { playerAScore: 11, playerBScore: 0 },
+      ],
+      ft3,
+    ),
+    [
+      { playerAScore: 0, playerBScore: 11 },
+      { playerAScore: 0, playerBScore: 11 },
+      { playerAScore: 1, playerBScore: 11 },
+      zero,
       zero,
     ],
   );
