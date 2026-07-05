@@ -24,7 +24,6 @@ type Match = RoomSnapshot["matches"][number];
 type EditPlayer = "A" | "B";
 type SetEditTarget = {
   match: Match;
-  matchIndex: number;
   setIndex: number;
   sets: SetScore[];
 };
@@ -66,10 +65,9 @@ export function MatchListSection({
     return null;
   }
 
-  function openSetEditor(match: Match, matchIndex: number, setIndex: number) {
+  function openSetEditor(match: Match, setIndex: number) {
     setEditTarget({
       match,
-      matchIndex,
       setIndex,
       sets: editableSetsForMatch(match, matchDrafts, setIndex),
     });
@@ -217,9 +215,7 @@ export function MatchListSection({
                     </strong>
                     <MatchSetMiniCards
                       canEdit={showInput}
-                      onEdit={(setIndex) =>
-                        openSetEditor(match, matchIndex, setIndex)
-                      }
+                      onEdit={(setIndex) => openSetEditor(match, setIndex)}
                       sets={setDisplay.sets}
                     />
                   </div>
@@ -509,29 +505,15 @@ function MatchSetEditModal({
         onClick={onClose}
         type="button"
       />
-      <section className="relative z-10 grid w-full max-w-sm gap-3 rounded-xl border border-border bg-card p-4 text-foreground shadow-xl">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="m-0 font-mono text-sm font-extrabold text-foreground">
-              M{target.matchIndex} · S{target.setIndex + 1}
-            </h2>
-            <p className="m-0 truncate text-sm font-bold text-muted-foreground">
-              {target.match.player_a_name} vs {target.match.player_b_name}
-            </p>
-          </div>
-          <span className="text-xs font-extrabold text-muted-foreground">
-            {saving ? "저장 중" : ""}
-          </span>
-        </div>
-
-        <p
-          className={`m-0 min-h-4 text-xs font-extrabold ${
-            saveError ? "text-destructive" : "text-transparent"
-          }`}
+      <section className="relative z-10 grid w-full max-w-[20rem] gap-2 rounded-xl border border-border bg-card p-3 text-foreground shadow-xl">
+        <button
+          aria-label="닫기"
+          className="-right-2 -top-2 absolute grid size-7 place-items-center rounded-md border border-border bg-card text-lg font-black leading-none text-muted-foreground shadow-sm transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25"
+          onClick={onClose}
+          type="button"
         >
-          {saveError || " "}
-        </p>
-
+          ×
+        </button>
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-2">
           <ScoreEditButton
             name={target.match.player_a_name}
@@ -548,18 +530,21 @@ function MatchSetEditModal({
           />
         </div>
 
+        {saveError || saving ? (
+          <p
+            className={`m-0 text-center text-xs font-extrabold ${
+              saveError ? "text-destructive" : "text-muted-foreground"
+            }`}
+          >
+            {saveError || "저장 중"}
+          </p>
+        ) : null}
+
         {keypadTarget ? (
-          <div className="grid gap-2 rounded-lg border border-border bg-background p-2">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-              <span className="truncate text-sm font-extrabold text-muted-foreground">
-                {keypadTarget.player === "A"
-                  ? target.match.player_a_name
-                  : target.match.player_b_name}
-              </span>
-              <strong className="font-mono text-3xl font-black leading-none text-foreground">
-                {keypadTarget.draft}
-              </strong>
-            </div>
+          <div className="grid gap-2 rounded-lg bg-background p-2">
+            <strong className="text-center font-mono text-3xl font-black leading-none text-foreground">
+              {keypadTarget.draft}
+            </strong>
             <div className="grid grid-cols-3 gap-1.5">
               {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((digit) => (
                 <KeypadButton
@@ -585,12 +570,6 @@ function MatchSetEditModal({
             </div>
           </div>
         ) : null}
-
-        <div className="flex justify-end">
-          <Button onClick={onClose} type="button" variant="outline">
-            닫기
-          </Button>
-        </div>
       </section>
     </div>
   );
