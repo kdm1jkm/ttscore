@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
+import { isFinalMatch } from "../../room-match-utils";
 import { matchInputDisplay } from "./match-input-draft";
 import {
   MatchInputFooter,
@@ -31,7 +32,7 @@ export function MatchInputClient({
 }) {
   const router = useRouter();
   const isRoomCompleted = snapshot.room.isCompleted;
-  const isFinal = match.status === "completed" || match.status === "corrected";
+  const isFinal = isFinalMatch(match.status);
   const {
     activeSetIndex,
     clearRemoteDraft,
