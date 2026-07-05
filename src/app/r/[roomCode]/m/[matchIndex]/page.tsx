@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { requestOriginFromHeaders } from "@/server/request-origin";
 import { loadRoomSnapshot } from "@/server/rooms";
 import { MatchInputClient } from "./match-input-client";
@@ -28,7 +28,7 @@ export default async function MatchInputPage({
       : undefined;
 
   if (!match) {
-    notFound();
+    redirect(`/r/${roomCode}`);
   }
 
   return <MatchInputClient match={match} snapshot={snapshot} />;
