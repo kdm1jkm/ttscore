@@ -42,13 +42,13 @@ export function ScoreSide({
   }
 
   return (
-    <div className="grid min-h-0 min-w-0 gap-2 rounded-lg border border-border bg-card p-2 text-foreground shadow-sm [grid-template-rows:auto_minmax(0,1fr)] sm:p-3 [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:p-1.5">
+    <div className="grid min-h-0 min-w-0 self-center gap-2 rounded-lg border border-border bg-card p-2 text-foreground shadow-sm [grid-template-rows:auto_auto] sm:p-3 [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:p-1.5">
       <strong className="min-w-0 truncate text-center text-lg font-extrabold sm:text-xl [@media(max-height:520px)]:text-sm">
         {label}
       </strong>
       <button
         aria-label={`${label} 점수`}
-        className="min-h-0 w-full cursor-pointer rounded-lg border border-border bg-background/80 text-center font-mono text-[clamp(48px,18vmin,124px)] font-black leading-none text-foreground shadow-inner outline-none transition hover:border-primary/45 hover:bg-accent/55 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-ring/25"
+        className="grid aspect-[4/3] max-h-[42vh] min-h-0 w-full cursor-pointer place-items-center rounded-lg border border-border bg-background/80 text-center font-mono text-[clamp(48px,18vmin,124px)] font-black leading-none text-foreground shadow-inner outline-none transition hover:border-primary/45 hover:bg-accent/55 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-ring/25"
         onClick={openKeypad}
         type="button"
       >

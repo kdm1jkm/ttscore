@@ -199,7 +199,7 @@ export function MatchInputClient({
 
         <MatchInputGuidance guidance={guidance} />
 
-        <section className="grid min-h-0 items-stretch gap-2 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <section className="grid min-h-0 items-center gap-2 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)]">
           <ScoreSide
             label={leftName}
             score={leftScore}
