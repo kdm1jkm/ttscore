@@ -24,6 +24,7 @@ import { MatchListSection, type MatchSortMode } from "./room-matches";
 import { RoundRobinMatrix, RoundRobinSummary } from "./room-matrix";
 import type { AggregateSortMode } from "./room-matrix-summary";
 import { RunControls } from "./room-run-controls";
+import { SegmentedButton, SegmentedLink } from "./room-segmented-controls";
 import { RoomShare } from "./room-share";
 import { StatusOnlyView } from "./room-status-view";
 import { type RoomTab, roomTabHref, roomTabLabel } from "./room-tabs";
@@ -135,12 +136,12 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
             {!isSetupPhase ? (
               <fieldset className="m-0 flex min-w-0 rounded-lg border border-border bg-card p-0.5">
                 <legend className="sr-only">경기방 보기</legend>
-                <RoomTabButton
+                <SegmentedLink
                   active={activeTab === "status"}
                   href={roomTabHref({ roomCode, tab: "status" })}
                   label="현황"
                 />
-                <RoomTabButton
+                <SegmentedLink
                   active={activeTab === "matches"}
                   href={roomTabHref({ roomCode, tab: "matches" })}
                   label="경기"
@@ -150,12 +151,12 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
             {!isSetupPhase && activeTab === "status" ? (
               <fieldset className="m-0 flex min-w-0 shrink-0 rounded-lg border border-border bg-card p-0.5">
                 <legend className="sr-only">현황 정렬</legend>
-                <SortModeButton
+                <SegmentedButton
                   active={statusSortMode === "index"}
                   label="선수순"
                   onClick={() => setStatusSortMode("index")}
                 />
-                <SortModeButton
+                <SegmentedButton
                   active={statusSortMode === "rank"}
                   label="순위순"
                   onClick={() => setStatusSortMode("rank")}
@@ -165,12 +166,12 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
             {!isSetupPhase && activeTab === "matches" ? (
               <fieldset className="m-0 flex min-w-0 shrink-0 rounded-lg border border-border bg-card p-0.5">
                 <legend className="sr-only">경기 정렬</legend>
-                <SortModeButton
+                <SegmentedButton
                   active={matchSortMode === "index"}
                   label="순서순"
                   onClick={() => setMatchSortMode("index")}
                 />
-                <SortModeButton
+                <SegmentedButton
                   active={matchSortMode === "status"}
                   label="현황순"
                   onClick={() => setMatchSortMode("status")}
@@ -241,58 +242,5 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
         </Panel>
       )}
     </Shell>
-  );
-}
-
-function SortModeButton({
-  active,
-  label,
-  onClick,
-}: {
-  active: boolean;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <Button
-      aria-pressed={active}
-      className={`h-7 px-3 text-[13px] ${
-        active
-          ? "bg-primary text-primary-foreground hover:bg-primary/90"
-          : "bg-transparent text-muted-foreground shadow-none hover:bg-accent hover:text-primary"
-      }`}
-      onClick={onClick}
-      size="sm"
-      type="button"
-      variant={active ? "default" : "ghost"}
-    >
-      {label}
-    </Button>
-  );
-}
-
-function RoomTabButton({
-  active,
-  href,
-  label,
-}: {
-  active: boolean;
-  href: string;
-  label: string;
-}) {
-  return (
-    <Button
-      asChild
-      aria-pressed={active}
-      className={`h-7 px-3 text-[13px] ${
-        active
-          ? "bg-primary text-primary-foreground hover:bg-primary/90"
-          : "bg-transparent text-muted-foreground shadow-none hover:bg-accent hover:text-primary"
-      }`}
-      size="sm"
-      variant={active ? "default" : "ghost"}
-    >
-      <Link href={href}>{label}</Link>
-    </Button>
   );
 }

@@ -10,6 +10,7 @@ import {
   RoundRobinSummary,
 } from "./room-matrix";
 import type { AggregateSortMode } from "./room-matrix-summary";
+import { SegmentedButton } from "./room-segmented-controls";
 import { RoomShare } from "./room-share";
 import type { RoomTab } from "./room-tabs";
 
@@ -53,12 +54,12 @@ export function StatusOnlyView({
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <fieldset className="m-0 flex min-w-0 rounded-lg border border-border bg-card p-0.5">
               <legend className="sr-only">전체화면 보기</legend>
-              <FullscreenControlButton
+              <SegmentedButton
                 active={viewMode === "status"}
                 label="현황"
                 onClick={() => onViewModeChange("status")}
               />
-              <FullscreenControlButton
+              <SegmentedButton
                 active={viewMode === "matches"}
                 label="경기"
                 onClick={() => onViewModeChange("matches")}
@@ -67,12 +68,12 @@ export function StatusOnlyView({
             {viewMode === "status" ? (
               <fieldset className="m-0 flex min-w-0 rounded-lg border border-border bg-card p-0.5">
                 <legend className="sr-only">현황 정렬</legend>
-                <FullscreenControlButton
+                <SegmentedButton
                   active={statusSortMode === "index"}
                   label="선수순"
                   onClick={() => onStatusSortModeChange("index")}
                 />
-                <FullscreenControlButton
+                <SegmentedButton
                   active={statusSortMode === "rank"}
                   label="순위순"
                   onClick={() => onStatusSortModeChange("rank")}
@@ -82,12 +83,12 @@ export function StatusOnlyView({
             {viewMode === "matches" ? (
               <fieldset className="m-0 flex min-w-0 rounded-lg border border-border bg-card p-0.5">
                 <legend className="sr-only">경기 정렬</legend>
-                <FullscreenControlButton
+                <SegmentedButton
                   active={matchSortMode === "index"}
                   label="순서순"
                   onClick={() => onMatchSortModeChange("index")}
                 />
-                <FullscreenControlButton
+                <SegmentedButton
                   active={matchSortMode === "status"}
                   label="현황순"
                   onClick={() => onMatchSortModeChange("status")}
@@ -145,32 +146,5 @@ export function StatusOnlyView({
         </section>
       </div>
     </main>
-  );
-}
-
-function FullscreenControlButton({
-  active,
-  label,
-  onClick,
-}: {
-  active: boolean;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <Button
-      aria-pressed={active}
-      className={`h-7 px-3 text-[13px] ${
-        active
-          ? "bg-primary text-primary-foreground hover:bg-primary/90"
-          : "bg-transparent text-muted-foreground shadow-none hover:bg-accent hover:text-primary"
-      }`}
-      onClick={onClick}
-      size="sm"
-      type="button"
-      variant={active ? "default" : "ghost"}
-    >
-      {label}
-    </Button>
   );
 }
