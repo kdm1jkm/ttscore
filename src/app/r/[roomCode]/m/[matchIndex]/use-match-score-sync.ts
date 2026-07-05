@@ -3,8 +3,7 @@
 import { useCallback } from "react";
 import { changeMatchDraftScoreAction } from "@/app/actions/rooms";
 import type { MatchDraft } from "../../room-match-utils";
-import type { DisplaySide } from "./match-input-draft";
-import { playerForDisplaySide } from "./match-input-draft";
+import { type DisplaySide, playerForDisplaySide } from "./match-display-side";
 import { useMatchDraftSync } from "./use-match-draft-sync";
 
 export function useMatchScoreSync({

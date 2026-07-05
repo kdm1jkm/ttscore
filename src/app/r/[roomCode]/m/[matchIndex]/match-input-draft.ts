@@ -9,10 +9,9 @@ import {
   type ScoringRule,
   type SetScore,
 } from "../../../../../server/tournament.ts";
+import { displayName, displayScore } from "./match-display-side.ts";
 
 type Match = RoomSnapshot["matches"][number];
-type PlayerKey = "A" | "B";
-export type DisplaySide = "left" | "right";
 
 export type SetDraft = SetScore & { key: string };
 
@@ -52,33 +51,6 @@ export function clampActiveSetIndex(
   scoringRule: RoomSnapshot["room"]["scoringRule"],
 ) {
   return clampDraftIndex(value, scoringRule.bestOfSets);
-}
-
-export function playerForDisplaySide(
-  swapped: boolean,
-  side: DisplaySide,
-): PlayerKey {
-  if (swapped) {
-    return side === "left" ? "B" : "A";
-  }
-
-  return side === "left" ? "A" : "B";
-}
-
-export function displayScore(
-  set: SetScore,
-  swapped: boolean,
-  side: DisplaySide,
-) {
-  const player = playerForDisplaySide(swapped, side);
-
-  return player === "A" ? set.playerAScore : set.playerBScore;
-}
-
-export function displayName(match: Match, swapped: boolean, side: DisplaySide) {
-  const player = playerForDisplaySide(swapped, side);
-
-  return player === "A" ? match.player_a_name : match.player_b_name;
 }
 
 export function matchInputDisplay({
