@@ -1,12 +1,10 @@
 import type { RoomSnapshot } from "@/server/rooms";
 import {
-  effectiveCompletedSets,
-  effectiveProgressSet,
-  effectiveWinnerId,
-  hasEffectiveProgress,
-  isFinalMatch,
-  type MatchDraft,
-} from "./room-match-utils";
+  countSets,
+  validSetWindow,
+  winsRequiredForRule,
+} from "@/server/tournament";
+import { isFinalMatch, type MatchDraft } from "./room-match-utils";
 import { countSetsForMember } from "./room-matrix-aggregates";
 
 export type MatrixCellState =
@@ -40,15 +38,19 @@ export function matrixCellDisplay({
     ? undefined
     : (matchDrafts[match.id] ?? match.draft);
   const sourceSets = rawDraft?.sets ?? match.sets;
-  const displaySets = effectiveCompletedSets(sourceSets, scoringRule);
-  const winnerId = effectiveWinnerId(match, sourceSets, scoringRule);
+  const setWindow = validSetWindow(sourceSets, scoringRule);
+  const displaySets = setWindow.completedSets;
+  const setCounts = countSets(displaySets);
+  const winsRequired = winsRequiredForRule(scoringRule);
+  const winnerId =
+    setCounts.playerASets >= winsRequired
+      ? match.player_a_member_id
+      : setCounts.playerBSets >= winsRequired
+        ? match.player_b_member_id
+        : null;
   const effectivelyCompleted = completed || Boolean(winnerId);
-  const activeSet = rawDraft
-    ? effectiveProgressSet(rawDraft.sets, scoringRule)
-    : undefined;
-  const hasProgress =
-    displaySets.length > 0 ||
-    (rawDraft ? hasEffectiveProgress(rawDraft.sets, scoringRule) : false);
+  const activeSet = rawDraft ? setWindow.progressSet : undefined;
+  const hasProgress = rawDraft ? setWindow.hasProgress : displaySets.length > 0;
   const draft = rawDraft && hasProgress ? rawDraft : undefined;
   const rowSets = countSetsForMember(match, rowMemberId, displaySets);
   const columnSets = countSetsForMember(
