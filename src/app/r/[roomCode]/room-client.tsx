@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
 import { RoomControlPanel } from "./room-controls";
 import { useRoomLiveState } from "./room-live-state";
-import { MatchListSection } from "./room-matches";
+import { MatchListSection, type MatchSortMode } from "./room-matches";
 import { RoundRobinMatrix, RoundRobinSummary } from "./room-matrix";
 import type { AggregateSortMode } from "./room-matrix-summary";
 import { RunControls } from "./room-run-controls";
@@ -40,6 +40,7 @@ export function RoomClient({
   const roomCode = snapshot.room.code;
   const [statusSortMode, setStatusSortMode] =
     useState<AggregateSortMode>("index");
+  const [matchSortMode, setMatchSortMode] = useState<MatchSortMode>("index");
   const isSetupPhase =
     !snapshot.room.isCompleted &&
     snapshot.room.phase === "setup" &&
@@ -115,15 +116,30 @@ export function RoomClient({
             {!isSetupPhase && activeTab === "status" ? (
               <fieldset className="m-0 flex min-w-0 shrink-0 rounded-lg border border-border bg-card p-0.5">
                 <legend className="sr-only">현황 정렬</legend>
-                <StatusSortButton
+                <SortModeButton
                   active={statusSortMode === "rank"}
                   label="순위순"
                   onClick={() => setStatusSortMode("rank")}
                 />
-                <StatusSortButton
+                <SortModeButton
                   active={statusSortMode === "index"}
                   label="선수순"
                   onClick={() => setStatusSortMode("index")}
+                />
+              </fieldset>
+            ) : null}
+            {!isSetupPhase && activeTab === "matches" ? (
+              <fieldset className="m-0 flex min-w-0 shrink-0 rounded-lg border border-border bg-card p-0.5">
+                <legend className="sr-only">경기 정렬</legend>
+                <SortModeButton
+                  active={matchSortMode === "index"}
+                  label="순서순"
+                  onClick={() => setMatchSortMode("index")}
+                />
+                <SortModeButton
+                  active={matchSortMode === "status"}
+                  label="현황순"
+                  onClick={() => setMatchSortMode("status")}
                 />
               </fieldset>
             ) : null}
@@ -182,6 +198,7 @@ export function RoomClient({
                 matchDrafts={matchDrafts}
                 memberIndexById={memberIndexById}
                 roomCode={roomCode}
+                sortMode={matchSortMode}
                 snapshot={snapshot}
               />
             ) : null}
@@ -192,7 +209,7 @@ export function RoomClient({
   );
 }
 
-function StatusSortButton({
+function SortModeButton({
   active,
   label,
   onClick,

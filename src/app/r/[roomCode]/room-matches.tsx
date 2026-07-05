@@ -10,23 +10,28 @@ import { completedSetPrefix, countSets } from "@/server/tournament";
 import { isFinalMatch, matchOrderIndex } from "./room-match-utils";
 import type { MatchDraft } from "./room-matrix-aggregates";
 
+export type MatchSortMode = "index" | "status";
+
 export function MatchListSection({
   snapshot,
   roomCode,
   memberIndexById,
   matchDrafts,
   embedded = false,
+  sortMode = "index",
 }: {
   snapshot: RoomSnapshot;
   roomCode: string;
   memberIndexById: Map<string, number>;
   matchDrafts: Record<string, MatchDraft>;
   embedded?: boolean;
+  sortMode?: MatchSortMode;
 }) {
   const matches = snapshot.matches
     .filter((match) => !snapshot.room.isCompleted || isFinalMatch(match.status))
     .sort(
       (left, right) =>
+        matchSortValue(sortMode, left) - matchSortValue(sortMode, right) ||
         matchOrderIndex(snapshot, left) - matchOrderIndex(snapshot, right),
     );
 
@@ -141,6 +146,25 @@ export function MatchListSection({
       </Panel>
     </section>
   );
+}
+
+function matchSortValue(
+  sortMode: MatchSortMode,
+  match: RoomSnapshot["matches"][number],
+) {
+  if (sortMode === "index") {
+    return 0;
+  }
+
+  if (match.status === "in_progress") {
+    return 0;
+  }
+
+  if (isFinalMatch(match.status)) {
+    return 2;
+  }
+
+  return 1;
 }
 
 function matchRowClass(status: string) {
