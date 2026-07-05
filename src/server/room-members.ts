@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { getAll, getDb, getOne } from "./db.ts";
+import { getAll, getDb, getOne, withTransaction } from "./db.ts";
 import { createUuidV7String, isUuidV7String } from "./ids.ts";
 import {
   assertParticipantSetupOpen,
@@ -109,8 +109,7 @@ export async function moveMember(
     return;
   }
 
-  getDb().exec("BEGIN");
-  try {
+  withTransaction(() => {
     getDb()
       .prepare(
         "UPDATE room_members SET sort_order = ? WHERE room_id = ? AND id = ?",
@@ -121,11 +120,7 @@ export async function moveMember(
         "UPDATE room_members SET sort_order = ? WHERE room_id = ? AND id = ?",
       )
       .run(current.sort_order, roomIdParam(room), target.id);
-    getDb().exec("COMMIT");
-  } catch (error) {
-    getDb().exec("ROLLBACK");
-    throw error;
-  }
+  });
 }
 
 export async function shuffleMembers(room: RoomRow) {
@@ -157,8 +152,7 @@ export async function shuffleMembers(room: RoomRow) {
     shuffled.push(shuffled.shift() as MemberRow);
   }
 
-  getDb().exec("BEGIN");
-  try {
+  withTransaction(() => {
     const statement = getDb().prepare(
       "UPDATE room_members SET sort_order = ? WHERE room_id = ? AND id = ?",
     );
@@ -166,9 +160,5 @@ export async function shuffleMembers(room: RoomRow) {
     shuffled.forEach((member, index) => {
       statement.run(index + 1, roomIdParam(room), member.id);
     });
-    getDb().exec("COMMIT");
-  } catch (error) {
-    getDb().exec("ROLLBACK");
-    throw error;
-  }
+  });
 }
