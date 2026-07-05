@@ -2,14 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
-import { changeMatchDraftScoreAction } from "@/app/actions/rooms";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
-import {
-  type DisplaySide,
-  matchInputDisplay,
-  playerForDisplaySide,
-} from "./match-input-draft";
+import { matchInputDisplay } from "./match-input-draft";
 import {
   MatchInputFooter,
   MatchInputGuidance,
@@ -21,9 +16,9 @@ import {
 } from "./match-input-validation";
 import { ReadOnlyMatchResult } from "./match-read-only-result";
 import { ScoreSide } from "./match-score-controls";
-import { useMatchDraftSync } from "./use-match-draft-sync";
 import { useMatchInputSets } from "./use-match-input-sets";
 import { useMatchInputSwapPreference } from "./use-match-input-swap-preference";
+import { useMatchScoreSync } from "./use-match-score-sync";
 
 type Match = RoomSnapshot["matches"][number];
 
@@ -64,37 +59,14 @@ export function MatchInputClient({
     currentSet,
     snapshot.room.scoringRule,
   );
-
-  function applySavedMatchState(
-    saved: Awaited<ReturnType<typeof changeMatchDraftScoreAction>>,
-  ) {
-    if ("draft" in saved && saved.draft) {
-      replaceWithRemote(saved.draft);
-      return;
-    }
-
-    clearRemoteDraft();
-  }
-
-  function stepDisplaySide(side: DisplaySide, delta: number) {
-    void changeMatchDraftScoreAction({
-      delta,
-      matchId: match.id,
-      player: playerForDisplaySide(swapped, side),
-      roomCode,
-      setIndex: activeSetIndex,
-    }).then(applySavedMatchState);
-  }
-
-  function setDisplaySide(side: DisplaySide, score: number) {
-    void changeMatchDraftScoreAction({
-      matchId: match.id,
-      player: playerForDisplaySide(swapped, side),
-      roomCode,
-      score,
-      setIndex: activeSetIndex,
-    }).then(applySavedMatchState);
-  }
+  const { setDisplaySide, stepDisplaySide } = useMatchScoreSync({
+    activeSetIndex,
+    clearRemoteDraft,
+    matchId: match.id,
+    replaceWithRemote,
+    roomCode,
+    swapped,
+  });
 
   function goBackToPreviousView() {
     if (window.history.length > 1) {
@@ -116,13 +88,6 @@ export function MatchInputClient({
     validation.ok || currentSetCompletion.ok
       ? ""
       : currentSetCompletion.message;
-  useMatchDraftSync({
-    matchId: match.id,
-    onRemoteClear: clearRemoteDraft,
-    onRemoteDraft: replaceWithRemote,
-    roomCode,
-  });
-
   if (isRoomCompleted) {
     return (
       <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground sm:p-3">
