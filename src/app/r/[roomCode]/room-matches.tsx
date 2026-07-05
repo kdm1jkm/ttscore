@@ -51,11 +51,8 @@ export function MatchListSection({
             <th className="relative z-0 whitespace-nowrap px-1.5 py-1.5 text-center text-[13px] font-extrabold min-[621px]:py-2">
               스코어
             </th>
-            <th className="relative z-0 whitespace-nowrap px-1.5 py-1.5 text-left text-[13px] font-extrabold min-[621px]:py-2">
-              세부 스코어
-            </th>
             {showInput ? (
-              <th className="sticky right-0 z-[70] whitespace-nowrap border-l border-border bg-muted px-1.5 py-1.5 text-right text-[13px] font-extrabold min-[621px]:py-2">
+              <th className="sticky right-0 z-[70] whitespace-nowrap border-l border-border bg-muted px-1.5 py-1.5 text-center text-[13px] font-extrabold min-[621px]:py-2">
                 입력
               </th>
             ) : null}
@@ -98,20 +95,20 @@ export function MatchListSection({
                     </span>
                   </span>
                 </td>
-                <td className="relative z-0 px-1.5 py-2 text-center align-middle">
-                  <strong
-                    className={`inline-flex min-w-10 justify-center rounded-md border border-border bg-background px-1 py-0.5 font-mono text-[13px] font-extrabold ${matchScoreClass(
-                      match.status,
-                    )}`}
-                  >
-                    {setDisplay.setScore}
-                  </strong>
-                </td>
                 <td className="relative z-0 whitespace-nowrap px-1.5 py-2 align-middle">
-                  <MatchSetMiniCards sets={setDisplay.sets} />
+                  <div className="flex min-w-max items-center justify-center gap-1.5">
+                    <strong
+                      className={`inline-flex min-w-10 justify-center rounded-md border border-border bg-background px-1 py-0.5 font-mono text-[13px] font-extrabold ${matchScoreClass(
+                        match.status,
+                      )}`}
+                    >
+                      {setDisplay.setScore}
+                    </strong>
+                    <MatchSetMiniCards sets={setDisplay.sets} />
+                  </div>
                 </td>
                 {showInput ? (
-                  <td className="sticky right-0 z-[60] border-l border-border bg-card px-1.5 py-2 text-right align-middle group-hover:bg-card">
+                  <td className="sticky right-0 z-[60] border-l border-border bg-card px-1.5 py-2 text-center align-middle group-hover:bg-card">
                     <Button
                       asChild
                       className="h-6 shrink-0 px-1.5 text-[13px]"
