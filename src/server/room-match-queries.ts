@@ -4,12 +4,14 @@ import { clampDraftIndex, parseDraftSetsJson } from "./room-scoring.ts";
 import type { MatchDraftSnapshot, MatchRow, RoomRow } from "./room-types.ts";
 import type { SetScore } from "./tournament.ts";
 
+const matchSelect = `SELECT m.*, a.display_name AS player_a_name, b.display_name AS player_b_name
+ FROM matches m
+ JOIN room_members a ON a.id = m.player_a_member_id
+ JOIN room_members b ON b.id = m.player_b_member_id`;
+
 export function getMatch(room: RoomRow, matchId: string) {
   return getOne<MatchRow>(
-    `SELECT m.*, a.display_name AS player_a_name, b.display_name AS player_b_name
-     FROM matches m
-     JOIN room_members a ON a.id = m.player_a_member_id
-     JOIN room_members b ON b.id = m.player_b_member_id
+    `${matchSelect}
      WHERE m.room_id = ? AND m.id = ?`,
     roomIdParam(room),
     matchId,
@@ -18,10 +20,7 @@ export function getMatch(room: RoomRow, matchId: string) {
 
 export function getMatches(room: RoomRow) {
   return getAll<MatchRow>(
-    `SELECT m.*, a.display_name AS player_a_name, b.display_name AS player_b_name
-     FROM matches m
-     JOIN room_members a ON a.id = m.player_a_member_id
-     JOIN room_members b ON b.id = m.player_b_member_id
+    `${matchSelect}
      WHERE m.room_id = ?
      ORDER BY m.round_index ASC, m.sequence_index ASC`,
     roomIdParam(room),
@@ -38,10 +37,7 @@ export function getMatchSets(matchId: string) {
      WHERE match_id = ?
      ORDER BY set_index ASC`,
     matchId,
-  ).map((set) => ({
-    playerAScore: set.player_a_score,
-    playerBScore: set.player_b_score,
-  }));
+  ).map(setScoreFromRow);
 }
 
 export function currentMatchDraftSets(matchId: string) {
@@ -78,10 +74,7 @@ export function loadMatchSnapshots(room: RoomRow) {
     roomIdParam(room),
   )) {
     const sets = setsByMatchId.get(set.match_id) ?? [];
-    sets.push({
-      playerAScore: set.player_a_score,
-      playerBScore: set.player_b_score,
-    });
+    sets.push(setScoreFromRow(set));
     setsByMatchId.set(set.match_id, sets);
   }
 
@@ -133,4 +126,14 @@ function matchDraftSnapshot(
     sets,
     updatedAt: Date.parse(draft.updated_at),
   } satisfies MatchDraftSnapshot;
+}
+
+function setScoreFromRow(row: {
+  player_a_score: number;
+  player_b_score: number;
+}) {
+  return {
+    playerAScore: row.player_a_score,
+    playerBScore: row.player_b_score,
+  };
 }
