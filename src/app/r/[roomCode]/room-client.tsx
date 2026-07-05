@@ -16,14 +16,15 @@ import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
 import { RoomControlPanel } from "./room-controls";
 import { useRoomLiveState } from "./room-live-state";
-import { MatchListSection } from "./room-matches";
-import { RoundRobinMatrix } from "./room-matrix";
-import { RoundRobinSummary } from "./room-matrix-summary";
 import { RunControls } from "./room-run-controls";
-import { SegmentedButton, SegmentedLink } from "./room-segmented-controls";
 import { RoomShare } from "./room-share";
 import { StatusOnlyView } from "./room-status-view";
-import { type RoomTab, roomTabHref, roomTabLabel } from "./room-tabs";
+import { type RoomTab, roomTabLabel } from "./room-tabs";
+import {
+  RoomSortSwitcher,
+  RoomTabContent,
+  RoomTabSwitcher,
+} from "./room-view-sections";
 import { useRoomSortPreferences } from "./use-room-sort-preferences";
 
 type Props = {
@@ -104,49 +105,20 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
           </div>
           <div className="flex min-w-0 items-center gap-2">
             {!isSetupPhase ? (
-              <fieldset className="m-0 flex min-w-0 rounded-lg border border-border bg-card p-0.5">
-                <legend className="sr-only">경기방 보기</legend>
-                <SegmentedLink
-                  active={activeTab === "status"}
-                  href={roomTabHref({ roomCode, tab: "status" })}
-                  label="현황"
+              <>
+                <RoomTabSwitcher
+                  activeTab={activeTab}
+                  roomCode={roomCode}
+                  useLinks
                 />
-                <SegmentedLink
-                  active={activeTab === "matches"}
-                  href={roomTabHref({ roomCode, tab: "matches" })}
-                  label="경기"
+                <RoomSortSwitcher
+                  matchSortMode={matchSortMode}
+                  onMatchSortModeChange={setMatchSortMode}
+                  onStatusSortModeChange={setStatusSortMode}
+                  statusSortMode={statusSortMode}
+                  tab={activeTab}
                 />
-              </fieldset>
-            ) : null}
-            {!isSetupPhase && activeTab === "status" ? (
-              <fieldset className="m-0 flex min-w-0 shrink-0 rounded-lg border border-border bg-card p-0.5">
-                <legend className="sr-only">현황 정렬</legend>
-                <SegmentedButton
-                  active={statusSortMode === "index"}
-                  label="선수순"
-                  onClick={() => setStatusSortMode("index")}
-                />
-                <SegmentedButton
-                  active={statusSortMode === "rank"}
-                  label="순위순"
-                  onClick={() => setStatusSortMode("rank")}
-                />
-              </fieldset>
-            ) : null}
-            {!isSetupPhase && activeTab === "matches" ? (
-              <fieldset className="m-0 flex min-w-0 shrink-0 rounded-lg border border-border bg-card p-0.5">
-                <legend className="sr-only">경기 정렬</legend>
-                <SegmentedButton
-                  active={matchSortMode === "index"}
-                  label="순서순"
-                  onClick={() => setMatchSortMode("index")}
-                />
-                <SegmentedButton
-                  active={matchSortMode === "status"}
-                  label="현황순"
-                  onClick={() => setMatchSortMode("status")}
-                />
-              </fieldset>
+              </>
             ) : null}
             <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
               <RoomShare shareUrl={snapshot.room.shareUrl} />
@@ -178,36 +150,16 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
       ) : (
         <Panel className="min-w-0 overflow-visible" id="status">
           <PanelBody className="min-w-0 pt-0 max-[620px]:pt-0">
-            {activeTab === "status" ? (
-              <div className="grid gap-3">
-                <RoundRobinMatrix
-                  matchDrafts={matchDrafts}
-                  memberIndexById={memberIndexById}
-                  members={members}
-                  sortMode={statusSortMode}
-                  snapshot={snapshot}
-                />
-                <div className="min-[960px]:hidden">
-                  <RoundRobinSummary
-                    matchDrafts={matchDrafts}
-                    memberIndexById={memberIndexById}
-                    members={members}
-                    sortMode={statusSortMode}
-                    snapshot={snapshot}
-                  />
-                </div>
-              </div>
-            ) : null}
-            {activeTab === "matches" ? (
-              <MatchListSection
-                embedded
-                matchDrafts={matchDrafts}
-                memberIndexById={memberIndexById}
-                roomCode={roomCode}
-                sortMode={matchSortMode}
-                snapshot={snapshot}
-              />
-            ) : null}
+            <RoomTabContent
+              matchDrafts={matchDrafts}
+              matchSortMode={matchSortMode}
+              memberIndexById={memberIndexById}
+              members={members}
+              roomCode={roomCode}
+              snapshot={snapshot}
+              statusSortMode={statusSortMode}
+              tab={activeTab}
+            />
           </PanelBody>
         </Panel>
       )}

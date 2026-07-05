@@ -3,15 +3,16 @@
 import { Shrink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
-import { MatchListSection, type MatchSortMode } from "./room-matches";
-import { type MatchDraft, RoundRobinMatrix } from "./room-matrix";
-import {
-  type AggregateSortMode,
-  RoundRobinSummary,
-} from "./room-matrix-summary";
-import { SegmentedButton } from "./room-segmented-controls";
+import type { MatchSortMode } from "./room-matches";
+import type { MatchDraft } from "./room-matrix";
+import type { AggregateSortMode } from "./room-matrix-summary";
 import { RoomShare } from "./room-share";
 import type { RoomTab } from "./room-tabs";
+import {
+  RoomSortSwitcher,
+  RoomTabContent,
+  RoomTabSwitcher,
+} from "./room-view-sections";
 
 export function StatusOnlyView({
   snapshot,
@@ -51,49 +52,19 @@ export function StatusOnlyView({
       <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)]">
         <header className="flex min-h-0 flex-wrap items-center justify-between gap-2 px-2 py-2 text-foreground">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <fieldset className="m-0 flex min-w-0 rounded-lg border border-border bg-card p-0.5">
-              <legend className="sr-only">전체화면 보기</legend>
-              <SegmentedButton
-                active={viewMode === "status"}
-                label="현황"
-                onClick={() => onViewModeChange("status")}
-              />
-              <SegmentedButton
-                active={viewMode === "matches"}
-                label="경기"
-                onClick={() => onViewModeChange("matches")}
-              />
-            </fieldset>
-            {viewMode === "status" ? (
-              <fieldset className="m-0 flex min-w-0 rounded-lg border border-border bg-card p-0.5">
-                <legend className="sr-only">현황 정렬</legend>
-                <SegmentedButton
-                  active={statusSortMode === "index"}
-                  label="선수순"
-                  onClick={() => onStatusSortModeChange("index")}
-                />
-                <SegmentedButton
-                  active={statusSortMode === "rank"}
-                  label="순위순"
-                  onClick={() => onStatusSortModeChange("rank")}
-                />
-              </fieldset>
-            ) : null}
-            {viewMode === "matches" ? (
-              <fieldset className="m-0 flex min-w-0 rounded-lg border border-border bg-card p-0.5">
-                <legend className="sr-only">경기 정렬</legend>
-                <SegmentedButton
-                  active={matchSortMode === "index"}
-                  label="순서순"
-                  onClick={() => onMatchSortModeChange("index")}
-                />
-                <SegmentedButton
-                  active={matchSortMode === "status"}
-                  label="현황순"
-                  onClick={() => onMatchSortModeChange("status")}
-                />
-              </fieldset>
-            ) : null}
+            <RoomTabSwitcher
+              activeTab={viewMode}
+              onTabChange={onViewModeChange}
+              roomCode={roomCode}
+              useLinks={false}
+            />
+            <RoomSortSwitcher
+              matchSortMode={matchSortMode}
+              onMatchSortModeChange={onMatchSortModeChange}
+              onStatusSortModeChange={onStatusSortModeChange}
+              statusSortMode={statusSortMode}
+              tab={viewMode}
+            />
           </div>
           <div className="flex items-center justify-end gap-1.5">
             <RoomShare shareUrl={shareUrl} />
@@ -111,36 +82,16 @@ export function StatusOnlyView({
         </header>
         <section className="flex min-h-0 min-w-0 flex-col overflow-y-auto overflow-x-hidden p-2">
           <div className="my-auto w-full min-w-0">
-            {viewMode === "status" ? (
-              <div className="grid w-full min-w-0 gap-3">
-                <RoundRobinMatrix
-                  matchDrafts={matchDrafts}
-                  memberIndexById={memberIndexById}
-                  members={members}
-                  sortMode={statusSortMode}
-                  snapshot={snapshot}
-                />
-                <div className="min-[960px]:hidden">
-                  <RoundRobinSummary
-                    matchDrafts={matchDrafts}
-                    memberIndexById={memberIndexById}
-                    members={members}
-                    sortMode={statusSortMode}
-                    snapshot={snapshot}
-                  />
-                </div>
-              </div>
-            ) : null}
-            {viewMode === "matches" ? (
-              <MatchListSection
-                embedded
-                matchDrafts={matchDrafts}
-                memberIndexById={memberIndexById}
-                roomCode={roomCode}
-                sortMode={matchSortMode}
-                snapshot={snapshot}
-              />
-            ) : null}
+            <RoomTabContent
+              matchDrafts={matchDrafts}
+              matchSortMode={matchSortMode}
+              memberIndexById={memberIndexById}
+              members={members}
+              roomCode={roomCode}
+              snapshot={snapshot}
+              statusSortMode={statusSortMode}
+              tab={viewMode}
+            />
           </div>
         </section>
       </div>
