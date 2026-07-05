@@ -11,21 +11,28 @@ import {
   activeDraftSetIndex,
   applyDraftScoreChange,
   clampDraftIndex,
+  type DraftScoreChange,
   sanitizeDraftSets,
 } from "./room-scoring.ts";
 import type { MatchDraftSnapshot, RoomRow } from "./room-types.ts";
 import { type SetScore, validateResult, validSetWindow } from "./tournament.ts";
+
+type SaveMatchDraftInput = {
+  activeSetIndex: number;
+  matchId: string;
+  sets: SetScore[];
+};
+
+type ChangeMatchDraftScoreInput = DraftScoreChange & {
+  matchId: string;
+};
 
 // ponytail: single-process SQLite app; replace with per-match locks if this becomes multi-process.
 let draftChangeQueue = Promise.resolve();
 
 export async function saveMatchDraft(
   room: RoomRow,
-  input: {
-    matchId: string;
-    activeSetIndex: number;
-    sets: SetScore[];
-  },
+  input: SaveMatchDraftInput,
 ) {
   assertRoomIsOpen(room);
 
@@ -88,13 +95,7 @@ function hasEffectiveDraftProgress(
 
 export async function changeMatchDraftScore(
   room: RoomRow,
-  input: {
-    delta?: number;
-    matchId: string;
-    player: "A" | "B";
-    score?: number;
-    setIndex: number;
-  },
+  input: ChangeMatchDraftScoreInput,
 ) {
   const nextChange = draftChangeQueue.then(
     () => changeMatchDraftScoreNow(room, input),
@@ -111,13 +112,7 @@ export async function changeMatchDraftScore(
 
 async function changeMatchDraftScoreNow(
   room: RoomRow,
-  input: {
-    delta?: number;
-    matchId: string;
-    player: "A" | "B";
-    score?: number;
-    setIndex: number;
-  },
+  input: ChangeMatchDraftScoreInput,
 ) {
   const match = getMatch(room, input.matchId);
 
