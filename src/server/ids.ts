@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 
 export const uuidV7StringPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const uuidBase64UrlPattern = /^[A-Za-z0-9_-]{22}$/;
 
 export function createUuidV7Bytes(date = new Date()) {
   const bytes = randomBytes(16);
@@ -28,6 +29,10 @@ export function uuidBytesToBase64Url(bytes: Uint8Array) {
 }
 
 export function base64UrlToUuidBytes(value: string) {
+  if (!uuidBase64UrlPattern.test(value)) {
+    throw new Error("Room code must be 22 base64url UUID characters.");
+  }
+
   const normalized = value.replaceAll("-", "+").replaceAll("_", "/");
   const padded = normalized.padEnd(
     normalized.length + ((4 - (normalized.length % 4)) % 4),
@@ -35,8 +40,8 @@ export function base64UrlToUuidBytes(value: string) {
   );
   const bytes = Buffer.from(padded, "base64");
 
-  if (bytes.length !== 16) {
-    throw new Error("Room code must decode to 16 UUID bytes.");
+  if (!isUuidV7Bytes(bytes)) {
+    throw new Error("Room code must decode to UUIDv7 bytes.");
   }
 
   return bytes;
@@ -60,4 +65,12 @@ export function createUuidV7String() {
 
 export function isUuidV7String(value: string) {
   return uuidV7StringPattern.test(value);
+}
+
+export function isUuidV7Bytes(bytes: Uint8Array) {
+  return (
+    bytes.length === 16 &&
+    (bytes[6] & 0xf0) === 0x70 &&
+    (bytes[8] & 0xc0) === 0x80
+  );
 }

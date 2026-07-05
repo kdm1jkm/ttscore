@@ -4,6 +4,7 @@ import {
   base64UrlToUuidBytes,
   createUuidV7Bytes,
   createUuidV7String,
+  isUuidV7Bytes,
   isUuidV7String,
   uuidBytesToBase64Url,
 } from "../src/server/ids.ts";
@@ -22,6 +23,16 @@ test("uuidv7 sets version and variant bits", () => {
 
   assert.equal(bytes[6] >> 4, 0x7);
   assert.equal(bytes[8] >> 6, 0x2);
+  assert.equal(isUuidV7Bytes(bytes), true);
+});
+
+test("room code decoding rejects invalid base64url or non-v7 bytes", () => {
+  assert.throws(() => base64UrlToUuidBytes("!!!!!!!!!!!!!!!!!!!!!!"));
+
+  const bytes = createUuidV7Bytes();
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+
+  assert.throws(() => base64UrlToUuidBytes(uuidBytesToBase64Url(bytes)));
 });
 
 test("uuid string validation only accepts v7 UUIDs", () => {

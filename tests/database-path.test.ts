@@ -17,6 +17,20 @@ test("relative database path resolves from current working directory", () => {
   );
 });
 
+test("relative database path can use subdirectories under .data", () => {
+  assert.equal(
+    resolveDatabasePath("rooms/custom.sqlite"),
+    resolve(process.cwd(), ".data/rooms/custom.sqlite"),
+  );
+});
+
+test("relative database path cannot escape .data", () => {
+  assert.throws(
+    () => resolveDatabasePath("../custom.sqlite"),
+    /must stay inside \.data/,
+  );
+});
+
 test("absolute database path stays absolute", () => {
   const databasePath = resolve(process.cwd(), "custom.sqlite");
 

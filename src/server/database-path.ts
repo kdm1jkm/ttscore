@@ -1,4 +1,4 @@
-import { isAbsolute, join } from "node:path";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 
 const defaultDatabasePath = ".data/ttscore.sqlite";
 
@@ -13,9 +13,17 @@ export function resolveDatabasePath(value = process.env.TTSCORE_DB_PATH) {
     .replace(/\\/g, "/")
     .replace(/^\.?\/?\.data\/?/, "");
 
-  return join(
-    /*turbopackIgnore: true*/ process.cwd(),
-    ".data",
-    dataPath || "ttscore.sqlite",
-  );
+  const dataRoot = resolve(/*turbopackIgnore: true*/ process.cwd(), ".data");
+  const resolvedPath = resolve(dataRoot, dataPath || "ttscore.sqlite");
+  const relativePath = relative(dataRoot, resolvedPath);
+
+  if (
+    relativePath === ".." ||
+    relativePath.startsWith(`..${sep}`) ||
+    isAbsolute(relativePath)
+  ) {
+    throw new Error("TTSCORE_DB_PATH relative paths must stay inside .data.");
+  }
+
+  return resolvedPath;
 }

@@ -1,6 +1,11 @@
 export const initialSchemaSql = `
   CREATE TABLE IF NOT EXISTS rooms (
-    id BLOB PRIMARY KEY CHECK(length(id) = 16),
+    id BLOB PRIMARY KEY
+      CHECK(
+        length(id) = 16
+        AND substr(hex(id), 13, 1) = '7'
+        AND substr(hex(id), 17, 1) IN ('8', '9', 'A', 'B')
+      ),
     name TEXT NOT NULL DEFAULT '',
     match_format TEXT NOT NULL DEFAULT 'FT2'
       CHECK(match_format IN ('FT1', 'FT2', 'FT3', 'FT4')),

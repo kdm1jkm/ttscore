@@ -1,13 +1,18 @@
 import type { MatchRow } from "./room-types.ts";
 import { countSets, type ScoringRule, type SetScore } from "./tournament.ts";
 
-export function sanitizeDraftSets(sets: SetScore[], scoringRule: ScoringRule) {
+export function sanitizeDraftSets(sets: unknown[], scoringRule: ScoringRule) {
   return sets
     .slice(0, scoringRule.bestOfSets)
-    .map((set) => ({
-      playerAScore: clampDraftScore(set.playerAScore),
-      playerBScore: clampDraftScore(set.playerBScore),
-    }))
+    .map((set) => {
+      const value =
+        set && typeof set === "object" ? (set as Partial<SetScore>) : {};
+
+      return {
+        playerAScore: clampDraftScore(value.playerAScore),
+        playerBScore: clampDraftScore(value.playerBScore),
+      };
+    })
     .filter(
       (set) =>
         Number.isFinite(set.playerAScore) && Number.isFinite(set.playerBScore),
