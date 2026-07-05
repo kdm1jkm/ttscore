@@ -72,9 +72,15 @@ export function validSetWindow(
   scoringRule: ScoringRule,
 ) {
   const normalizedSets = normalizeSets(sets);
-  const completedSets = completedSetPrefix(normalizedSets, scoringRule);
+  const completedSets = completedMatchPrefix(
+    completedSetPrefix(normalizedSets, scoringRule),
+    scoringRule,
+  );
   const progressSetIndex = completedSets.length;
-  const progressSet = normalizedSets[progressSetIndex];
+  const matchComplete = matchHasEnoughSets(completedSets, scoringRule);
+  const progressSet = matchComplete
+    ? undefined
+    : normalizedSets[progressSetIndex];
   const hasProgress =
     completedSets.length > 0 ||
     Boolean(
@@ -144,6 +150,39 @@ function normalizeSets(sets: Array<Partial<SetScore> | null | undefined>) {
     playerAScore: normalizeScore(set?.playerAScore),
     playerBScore: normalizeScore(set?.playerBScore),
   }));
+}
+
+function completedMatchPrefix(sets: SetScore[], scoringRule: ScoringRule) {
+  const target = winsRequiredForRule(scoringRule);
+  let playerASets = 0;
+  let playerBSets = 0;
+
+  for (let index = 0; index < sets.length; index += 1) {
+    const set = sets[index];
+
+    if (!set) {
+      continue;
+    }
+
+    if (set.playerAScore > set.playerBScore) {
+      playerASets += 1;
+    } else {
+      playerBSets += 1;
+    }
+
+    if (playerASets >= target || playerBSets >= target) {
+      return sets.slice(0, index + 1);
+    }
+  }
+
+  return sets;
+}
+
+function matchHasEnoughSets(sets: SetScore[], scoringRule: ScoringRule) {
+  const target = winsRequiredForRule(scoringRule);
+  const counts = countSets(sets);
+
+  return counts.playerASets >= target || counts.playerBSets >= target;
 }
 
 function normalizeScore(score: unknown) {

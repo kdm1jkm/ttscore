@@ -244,6 +244,27 @@ test("valid set window ignores later scores when the first set is empty", () => 
   assert.deepEqual(window.validSets, []);
 });
 
+test("valid set window ignores sets after match is complete", () => {
+  const window = validSetWindow(
+    [
+      { playerAScore: 11, playerBScore: 7 },
+      { playerAScore: 11, playerBScore: 8 },
+      { playerAScore: 0, playerBScore: 11 },
+    ],
+    { targetPoints: 11, winBy: 2, bestOfSets: 3 },
+  );
+
+  assert.deepEqual(window.completedSets, [
+    { playerAScore: 11, playerBScore: 7 },
+    { playerAScore: 11, playerBScore: 8 },
+  ]);
+  assert.deepEqual(window.validSets, [
+    { playerAScore: 11, playerBScore: 7 },
+    { playerAScore: 11, playerBScore: 8 },
+  ]);
+  assert.equal(window.progressSet, undefined);
+});
+
 test("current progress set is the first set that is not validly complete", () => {
   const scoringRule = { targetPoints: 11, winBy: 2, bestOfSets: 5 };
   const sets = [
