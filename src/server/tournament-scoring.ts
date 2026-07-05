@@ -71,10 +71,7 @@ export function validSetWindow(
     scoringRule,
   );
   const progressSetIndex = completedSets.length;
-  const counts = countSets(completedSets);
-  const target = winsRequiredForRule(scoringRule);
-  const matchComplete =
-    counts.playerASets >= target || counts.playerBSets >= target;
+  const matchComplete = Boolean(winnerSideFromSets(completedSets, scoringRule));
   const progressSet = matchComplete
     ? undefined
     : normalizedSets[progressSetIndex];
