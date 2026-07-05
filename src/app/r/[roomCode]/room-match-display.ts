@@ -1,8 +1,11 @@
 import type { RoomSnapshot } from "@/server/rooms";
-import { countSets, paddedSetSlots, type SetScore } from "@/server/tournament";
 import {
-  effectiveCompletedSets,
-  effectiveDisplaySets,
+  countSets,
+  paddedSetSlots,
+  type SetScore,
+  validSetWindow,
+} from "@/server/tournament";
+import {
   effectiveWinnerId,
   hasEffectiveProgress,
   isFinalMatch,
@@ -75,11 +78,10 @@ export function matchSetDisplay(
   scoringRule: ScoringRule,
 ) {
   const sourceSets = sourceSetsForMatch(match, matchDrafts);
-  const completedSets = effectiveCompletedSets(sourceSets, scoringRule);
-  const displaySets = effectiveDisplaySets(sourceSets, scoringRule);
-  const hasProgress = hasEffectiveProgress(sourceSets, scoringRule);
+  const setWindow = validSetWindow(sourceSets, scoringRule);
+  const completedSets = setWindow.completedSets;
   const setCounts = countSets(completedSets);
-  const setCards = displaySets.map((set: SetScore, index: number) => ({
+  const setCards = setWindow.validSets.map((set: SetScore, index: number) => ({
     index,
     playerAScore: set.playerAScore,
     playerBScore: set.playerBScore,
@@ -89,7 +91,7 @@ export function matchSetDisplay(
     setScore:
       completedSets.length > 0
         ? `${setCounts.playerASets}:${setCounts.playerBSets}`
-        : hasProgress
+        : setWindow.hasProgress
           ? "0:0"
           : "-",
     sets: setCards,
