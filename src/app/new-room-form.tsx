@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { createRoomAction, type RoomFormState } from "@/app/actions/rooms";
-import { Eyebrow, Panel, PanelBody } from "@/components/ttscore/app-chrome";
+import { Panel, PanelBody } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,7 +20,6 @@ export function NewRoomForm() {
       <PanelBody className="max-[620px]:p-3">
         <form action={action} className="grid gap-5 max-[620px]:gap-3.5">
           <div className="grid gap-1 pb-4 max-[620px]:pb-3">
-            <Eyebrow>새 경기방</Eyebrow>
             <h2 className="m-0 text-[clamp(22px,3vw,32px)] font-black leading-tight text-foreground max-[620px]:text-xl">
               탁구 경기방 만들기
             </h2>

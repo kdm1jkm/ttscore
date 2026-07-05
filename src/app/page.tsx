@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Scoreboard, Shell } from "@/components/ttscore/app-chrome";
+import { Shell } from "@/components/ttscore/app-chrome";
 import { NewRoomForm } from "./new-room-form";
 
 const homeTitle = "TTScore";
 const homeDescription =
-  "탁구 경기방을 만들고 링크로 현황표, 순위, 점수 입력을 함께 공유하세요.";
+  "방을 만들고 링크로 공유하세요. 모든 결과는 실시간 집계됩니다.";
 
 export const metadata: Metadata = {
   title: homeTitle,
@@ -33,12 +33,8 @@ export default function Home() {
               TTScore
             </h1>
             <p className="m-0 max-w-[520px] text-base font-bold leading-7 text-ink-soft [word-break:keep-all] max-[620px]:text-[15px] max-[620px]:leading-6">
-              방을 만들고 링크만 보내세요. 참가자가 결과를 입력하면 현황표와
-              순위가 같이 갱신됩니다.
+              방을 만들고 링크로 공유하세요. 모든 결과는 실시간 집계됩니다.
             </p>
-          </div>
-          <div className="max-[620px]:order-3">
-            <Scoreboard />
           </div>
         </div>
         <div className="grid self-center max-[620px]:order-2" id="create-room">
