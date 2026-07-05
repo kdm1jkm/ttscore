@@ -2,6 +2,7 @@ import type { RoomSnapshot } from "@/server/rooms";
 import {
   effectiveCompletedSets,
   effectiveProgressSet,
+  effectiveWinnerId,
   hasEffectiveProgress,
   isFinalMatch,
 } from "./room-match-utils";
@@ -39,6 +40,8 @@ export function matrixCellDisplay({
     : (matchDrafts[match.id] ?? match.draft);
   const sourceSets = rawDraft?.sets ?? match.sets;
   const displaySets = effectiveCompletedSets(sourceSets, scoringRule);
+  const winnerId = effectiveWinnerId(match, sourceSets, scoringRule);
+  const effectivelyCompleted = completed || Boolean(winnerId);
   const activeSet = rawDraft
     ? effectiveProgressSet(rawDraft.sets, scoringRule)
     : undefined;
@@ -54,8 +57,8 @@ export function matrixCellDisplay({
       : match.player_a_member_id,
     displaySets,
   );
-  const state: MatrixCellState = completed
-    ? rowSets > columnSets
+  const state: MatrixCellState = effectivelyCompleted
+    ? winnerId === rowMemberId || (!winnerId && rowSets > columnSets)
       ? "completed-win"
       : "completed-loss"
     : hasProgress

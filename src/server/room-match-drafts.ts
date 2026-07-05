@@ -5,12 +5,7 @@ import { isFinalMatchStatus, parseScoringRule } from "./room-model.ts";
 import { deleteMatchDraft, replaceConfirmedSets } from "./room-result-sets.ts";
 import { clampDraftIndex, sanitizeDraftSets } from "./room-scoring.ts";
 import type { MatchDraftSnapshot, RoomRow } from "./room-types.ts";
-import {
-  completedSetPrefix,
-  type SetScore,
-  validateResult,
-  validSetWindow,
-} from "./tournament.ts";
+import { type SetScore, validateResult, validSetWindow } from "./tournament.ts";
 
 export type MatchStateSaveResult =
   | { kind: "draft"; draft: MatchDraftSnapshot; refreshRoom: boolean }
@@ -52,12 +47,14 @@ export async function saveMatchDraft(
     sets,
     updatedAt: Date.parse(updatedAt),
   } satisfies MatchDraftSnapshot;
-  const validation = validateResult(room.match_format, sets, scoringRule);
+  const setWindow = validSetWindow(sets, scoringRule);
+  const finalSets = setWindow.completedSets;
+  const validation = validateResult(room.match_format, finalSets, scoringRule);
 
   getDb().exec("BEGIN");
   try {
     if (validation.ok) {
-      replaceConfirmedSets(match.id, sets);
+      replaceConfirmedSets(match.id, finalSets);
       deleteMatchDraft(match.id);
       getDb()
         .prepare("UPDATE matches SET status = ? WHERE id = ?")
@@ -181,7 +178,7 @@ async function changeMatchDraftScoreNow(
   };
   const sanitizedSets = sanitizeDraftSets(sets, scoringRule);
   const activeSetIndex = Math.min(
-    completedSetPrefix(sanitizedSets, scoringRule).length,
+    validSetWindow(sanitizedSets, scoringRule).progressSetIndex,
     scoringRule.bestOfSets - 1,
   );
 

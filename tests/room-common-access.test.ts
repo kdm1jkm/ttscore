@@ -167,4 +167,42 @@ test("room access is shared and participant changes stop after schedule creation
   assert.equal(reopenedMatch?.sets.length, 0);
   assert.equal(reopenedMatch?.draft?.sets[0]?.playerAScore, 5);
   assert.equal(reopenedSnapshot.standings[0]?.wins, 0);
+
+  const ft2RoomCode = await createRoom({
+    name: "",
+    matchFormat: "FT2",
+    scoringRule: scoringRuleForFormat("FT2"),
+  });
+  const ft2Room = getRoomByCode(ft2RoomCode);
+
+  assert.ok(ft2Room);
+
+  await addMember(ft2Room, "AA");
+  await addMember(ft2Room, "BB");
+  await generateSchedule(ft2Room, { scheduleVariant: 0 });
+
+  const ft2Snapshot = await loadRoomSnapshot(ft2RoomCode, "http://test.local");
+  const ft2Match = ft2Snapshot?.matches[0];
+
+  assert.ok(ft2Match);
+
+  await saveMatchDraft(ft2Room, {
+    matchId: ft2Match.id,
+    activeSetIndex: 2,
+    sets: [
+      { playerAScore: 11, playerBScore: 7 },
+      { playerAScore: 11, playerBScore: 8 },
+      { playerAScore: 0, playerBScore: 0 },
+    ],
+  });
+
+  const ft2CompletedSnapshot = await loadRoomSnapshot(
+    ft2RoomCode,
+    "http://test.local",
+  );
+  const ft2CompletedMatch = ft2CompletedSnapshot?.matches[0];
+
+  assert.equal(ft2CompletedMatch?.status, "completed");
+  assert.equal(ft2CompletedMatch?.sets.length, 2);
+  assert.equal(ft2CompletedMatch?.draft, null);
 });

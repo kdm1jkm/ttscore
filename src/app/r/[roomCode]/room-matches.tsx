@@ -15,6 +15,7 @@ import { countSets, type SetScore } from "@/server/tournament";
 import {
   effectiveCompletedSets,
   effectiveDisplaySets,
+  effectiveWinnerId,
   hasEffectiveProgress,
   isFinalMatch,
   matchOrderIndex,
@@ -377,6 +378,10 @@ function matchDisplayStatus(
   }
 
   const draft = matchDrafts[match.id] ?? match.draft;
+
+  if (draft && effectiveWinnerId(match, draft.sets, scoringRule)) {
+    return "completed";
+  }
 
   return draft && hasEffectiveProgress(draft.sets, scoringRule)
     ? "in_progress"
