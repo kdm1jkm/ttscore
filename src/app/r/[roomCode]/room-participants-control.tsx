@@ -6,7 +6,6 @@ import {
   moveMemberAction,
   shuffleMembersAction,
 } from "@/app/actions/rooms";
-import { Eyebrow } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
 import { AddMemberForm } from "./room-add-member-form";
@@ -27,7 +26,6 @@ export function RoomParticipantsControl({
     <div className="m-0 grid list-none gap-3 p-0" id="participants">
       <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
         <div className="grid gap-1">
-          <Eyebrow>참가자</Eyebrow>
           {!canManageParticipants ? (
             <span className="text-[13px] font-bold text-muted-foreground">
               대진 생성 후에는 참가자를 추가하거나 삭제할 수 없습니다.

@@ -10,6 +10,7 @@ import {
   generateRoundRobin,
   generateRoundRobinVariants,
   validateResult,
+  validSetWindow,
 } from "../src/server/tournament.ts";
 
 test("round-robin creates each pair once for even player counts", () => {
@@ -201,6 +202,29 @@ test("completed set prefix returns an empty list when the first set is incomplet
   );
 
   assert.deepEqual(sets, []);
+});
+
+test("valid set window keeps complete sets and one progress set", () => {
+  const window = validSetWindow(
+    [
+      { playerAScore: 11, playerBScore: 7 },
+      { playerAScore: 0, playerBScore: 0 },
+      { playerAScore: 11, playerBScore: 4 },
+    ],
+    { targetPoints: 11, winBy: 2, bestOfSets: 3 },
+  );
+
+  assert.deepEqual(window.completedSets, [
+    { playerAScore: 11, playerBScore: 7 },
+  ]);
+  assert.deepEqual(window.progressSet, {
+    playerAScore: 0,
+    playerBScore: 0,
+  });
+  assert.deepEqual(window.validSets, [
+    { playerAScore: 11, playerBScore: 7 },
+    { playerAScore: 0, playerBScore: 0 },
+  ]);
 });
 
 test("current progress set is the first set that is not validly complete", () => {

@@ -14,6 +14,7 @@ import type { RoomSnapshot } from "@/server/rooms";
 import { countSets, type SetScore } from "@/server/tournament";
 import {
   effectiveCompletedSets,
+  effectiveDisplaySets,
   hasEffectiveProgress,
   isFinalMatch,
   matchOrderIndex,
@@ -441,12 +442,23 @@ function matchSetDisplay(
   const draft = isFinalMatch(match.status)
     ? undefined
     : (matchDrafts[match.id] ?? match.draft ?? undefined);
-  const sets = effectiveCompletedSets(draft?.sets ?? match.sets, scoringRule);
-  const setCounts = countSets(sets);
+  const completedSets = effectiveCompletedSets(
+    draft?.sets ?? match.sets,
+    scoringRule,
+  );
+  const displaySets = effectiveDisplaySets(
+    draft?.sets ?? match.sets,
+    scoringRule,
+  );
+  const showOpeningZeroSet =
+    matchDisplayStatus(match, matchDrafts, scoringRule) === "in_progress";
+  const setCounts = countSets(completedSets);
   const setCards = Array.from(
     { length: scoringRule.bestOfSets },
     (_, index) => {
-      const set = sets[index];
+      const set =
+        displaySets[index] ??
+        (showOpeningZeroSet && index === 0 ? emptySet() : undefined);
 
       return {
         index,
@@ -458,9 +470,11 @@ function matchSetDisplay(
 
   return {
     setScore:
-      sets.length > 0
+      completedSets.length > 0
         ? `${setCounts.playerASets}:${setCounts.playerBSets}`
-        : "-",
+        : showOpeningZeroSet
+          ? "0:0"
+          : "-",
     sets: setCards,
   };
 }

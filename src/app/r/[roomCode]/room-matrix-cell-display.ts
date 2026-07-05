@@ -1,4 +1,3 @@
-import { currentProgressSetIndex } from "@/lib/match-progress";
 import type { RoomSnapshot } from "@/server/rooms";
 import {
   effectiveCompletedSets,
@@ -18,7 +17,6 @@ export type MatrixCellDisplay = {
   state: MatrixCellState;
   draft?: MatchDraft;
   displaySets: Array<{ playerAScore: number; playerBScore: number }>;
-  progressSetIndex?: number;
   activeSet?: { playerAScore: number; playerBScore: number };
   rowSets: number;
   columnSets: number;
@@ -48,9 +46,6 @@ export function matrixCellDisplay({
     displaySets.length > 0 ||
     (rawDraft ? hasEffectiveProgress(rawDraft.sets, scoringRule) : false);
   const draft = rawDraft && hasProgress ? rawDraft : undefined;
-  const progressSetIndex = draft
-    ? currentProgressSetIndex(draft.sets, scoringRule)
-    : undefined;
   const rowSets = countSetsForMember(match, rowMemberId, displaySets);
   const columnSets = countSetsForMember(
     match,
@@ -71,7 +66,6 @@ export function matrixCellDisplay({
     state,
     draft,
     displaySets,
-    progressSetIndex,
     activeSet,
     rowSets,
     columnSets,

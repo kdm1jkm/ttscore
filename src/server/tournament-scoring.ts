@@ -67,6 +67,33 @@ export function completedSetPrefix(sets: SetScore[], scoringRule: ScoringRule) {
     : sets.slice(0, firstIncompleteIndex);
 }
 
+export function validSetWindow(
+  sets: Array<Partial<SetScore> | null | undefined>,
+  scoringRule: ScoringRule,
+) {
+  const normalizedSets = normalizeSets(sets);
+  const completedSets = completedSetPrefix(normalizedSets, scoringRule);
+  const progressSetIndex = completedSets.length;
+  const progressSet = normalizedSets[progressSetIndex];
+  const validSets = progressSet
+    ? [...completedSets, progressSet]
+    : completedSets;
+  const hasProgress =
+    completedSets.length > 0 ||
+    Boolean(
+      progressSet &&
+        (progressSet.playerAScore !== 0 || progressSet.playerBScore !== 0),
+    );
+
+  return {
+    completedSets,
+    hasProgress,
+    progressSet,
+    progressSetIndex,
+    validSets,
+  };
+}
+
 export function validateResult(
   format: MatchFormat,
   sets: SetScore[],
@@ -109,4 +136,19 @@ export function validateResult(
   }
 
   return { ok: true, message: "" };
+}
+
+function normalizeSets(sets: Array<Partial<SetScore> | null | undefined>) {
+  return sets.map((set) => ({
+    playerAScore: normalizeScore(set?.playerAScore),
+    playerBScore: normalizeScore(set?.playerBScore),
+  }));
+}
+
+function normalizeScore(score: unknown) {
+  const numberValue = Number(score ?? 0);
+
+  return Number.isFinite(numberValue)
+    ? Math.max(0, Math.trunc(numberValue))
+    : 0;
 }

@@ -9,6 +9,7 @@ import {
   completedSetPrefix,
   type SetScore,
   validateResult,
+  validSetWindow,
 } from "./tournament.ts";
 
 export type MatchStateSaveResult =
@@ -117,16 +118,7 @@ function hasEffectiveDraftProgress(
   sets: SetScore[],
   scoringRule: ReturnType<typeof parseScoringRule>,
 ) {
-  const completedSets = completedSetPrefix(sets, scoringRule);
-  const progressSet = sets[completedSets.length];
-
-  return (
-    completedSets.length > 0 ||
-    Boolean(
-      progressSet &&
-        (progressSet.playerAScore !== 0 || progressSet.playerBScore !== 0),
-    )
-  );
+  return validSetWindow(sets, scoringRule).hasProgress;
 }
 
 export async function changeMatchDraftScore(

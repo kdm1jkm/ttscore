@@ -8,6 +8,7 @@ export {
   isValidSetScore,
   scoringRuleForFormat,
   validateResult,
+  validSetWindow,
   winsRequired,
   winsRequiredForRule,
 } from "./tournament-scoring.ts";

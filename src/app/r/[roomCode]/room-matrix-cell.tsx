@@ -52,9 +52,7 @@ export function RoundRobinCell({
     >
       <div className="relative grid h-full place-items-center">
         <span className="absolute right-0 top-0 font-mono text-[11px] font-extrabold leading-none text-muted-foreground/65 max-[620px]:text-[8px]">
-          {display.draft
-            ? `S${(display.progressSetIndex ?? 0) + 1}`
-            : `M${matchIndex}`}
+          M{matchIndex}
         </span>
         <strong
           className={`font-mono text-3xl font-black leading-none max-[620px]:text-xl ${matrixCellScoreClass(
