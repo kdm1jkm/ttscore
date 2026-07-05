@@ -2,13 +2,13 @@
 
 import { useCallback, useState } from "react";
 import type { RoomSnapshot } from "@/server/rooms";
+import type { MatchDraft } from "../../room-match-utils";
 import {
   clampActiveSetIndex,
   createEmptySetDraft,
   createSetDraft,
   initialActiveSetIndex,
   initialMatchSets,
-  type MatchDraft,
   type SetDraft,
 } from "./match-input-draft";
 

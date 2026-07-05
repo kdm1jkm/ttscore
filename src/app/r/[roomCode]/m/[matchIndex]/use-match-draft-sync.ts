@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { io } from "socket.io-client";
-import type { MatchDraft } from "./match-input-draft";
+import type { MatchDraft } from "../../room-match-utils";
 
 export function useMatchDraftSync({
   roomCode,

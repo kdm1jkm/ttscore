@@ -1,4 +1,5 @@
-import { displayScore, type SetScore } from "./match-input-draft";
+import type { SetScore } from "@/server/tournament";
+import { displayScore } from "./match-input-draft";
 
 export function ReadOnlyMatchResult({
   leftName,

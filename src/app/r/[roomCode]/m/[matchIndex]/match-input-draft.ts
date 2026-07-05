@@ -11,11 +11,8 @@ import {
 } from "../../../../../server/tournament.ts";
 
 type Match = RoomSnapshot["matches"][number];
-export type PlayerKey = "A" | "B";
+type PlayerKey = "A" | "B";
 export type DisplaySide = "left" | "right";
-
-export type { SetScore };
-export type { MatchDraft } from "../../room-match-utils";
 
 export type SetDraft = SetScore & { key: string };
 
