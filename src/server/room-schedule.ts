@@ -1,10 +1,11 @@
-import { getAll, getDb, getOne, withTransaction } from "./db.ts";
+import { getDb, getOne, withTransaction } from "./db.ts";
 import {
   assertRoomIsOpen,
   insertScheduledMatch,
   roomIdParam,
 } from "./room-db-helpers.ts";
-import type { MemberRow, RoomRow } from "./room-types.ts";
+import { loadRoomMembers } from "./room-members.ts";
+import type { RoomRow } from "./room-types.ts";
 import { generateRoundRobin } from "./tournament.ts";
 
 export async function generateSchedule(
@@ -22,12 +23,7 @@ export async function generateSchedule(
     throw new Error("이미 대진이 생성되었습니다.");
   }
 
-  const members = getAll<MemberRow>(
-    `SELECT * FROM room_members
-     WHERE room_id = ?
-     ORDER BY sort_order ASC, id ASC`,
-    roomIdParam(room),
-  );
+  const members = loadRoomMembers(room);
 
   if (members.length < 2) {
     throw new Error("참가자가 2명 이상 필요합니다.");

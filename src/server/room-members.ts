@@ -8,6 +8,15 @@ import {
 } from "./room-db-helpers.ts";
 import type { MemberRow, RoomRow } from "./room-types.ts";
 
+export function loadRoomMembers(room: RoomRow) {
+  return getAll<MemberRow>(
+    `SELECT * FROM room_members
+     WHERE room_id = ?
+     ORDER BY sort_order ASC, id ASC`,
+    roomIdParam(room),
+  );
+}
+
 export async function addMember(room: RoomRow, displayName: string) {
   assertRoomIsOpen(room);
   assertParticipantSetupOpen(room);
@@ -89,12 +98,7 @@ export async function moveMember(
     throw new Error("참가자를 찾을 수 없습니다.");
   }
 
-  const members = getAll<MemberRow>(
-    `SELECT * FROM room_members
-     WHERE room_id = ?
-     ORDER BY sort_order ASC, id ASC`,
-    roomIdParam(room),
-  );
+  const members = loadRoomMembers(room);
   const currentIndex = members.findIndex((member) => member.id === memberId);
 
   if (currentIndex < 0) {
@@ -110,16 +114,8 @@ export async function moveMember(
   }
 
   withTransaction(() => {
-    getDb()
-      .prepare(
-        "UPDATE room_members SET sort_order = ? WHERE room_id = ? AND id = ?",
-      )
-      .run(target.sort_order, roomIdParam(room), current.id);
-    getDb()
-      .prepare(
-        "UPDATE room_members SET sort_order = ? WHERE room_id = ? AND id = ?",
-      )
-      .run(current.sort_order, roomIdParam(room), target.id);
+    updateMemberSortOrder(room, current.id, target.sort_order);
+    updateMemberSortOrder(room, target.id, current.sort_order);
   });
 }
 
@@ -127,12 +123,7 @@ export async function shuffleMembers(room: RoomRow) {
   assertRoomIsOpen(room);
   assertParticipantSetupOpen(room);
 
-  const members = getAll<MemberRow>(
-    `SELECT * FROM room_members
-     WHERE room_id = ?
-     ORDER BY sort_order ASC, id ASC`,
-    roomIdParam(room),
-  );
+  const members = loadRoomMembers(room);
 
   if (members.length < 2) {
     return;
@@ -153,12 +144,20 @@ export async function shuffleMembers(room: RoomRow) {
   }
 
   withTransaction(() => {
-    const statement = getDb().prepare(
-      "UPDATE room_members SET sort_order = ? WHERE room_id = ? AND id = ?",
-    );
-
     shuffled.forEach((member, index) => {
-      statement.run(index + 1, roomIdParam(room), member.id);
+      updateMemberSortOrder(room, member.id, index + 1);
     });
   });
+}
+
+function updateMemberSortOrder(
+  room: RoomRow,
+  memberId: string,
+  sortOrder: number,
+) {
+  getDb()
+    .prepare(
+      "UPDATE room_members SET sort_order = ? WHERE room_id = ? AND id = ?",
+    )
+    .run(sortOrder, roomIdParam(room), memberId);
 }
