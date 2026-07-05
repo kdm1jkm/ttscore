@@ -11,16 +11,9 @@ export type PlayerKey = "A" | "B";
 export type DisplaySide = "left" | "right";
 
 export type { SetScore };
+export type { MatchDraft } from "../../room-match-utils";
 
 export type SetDraft = SetScore & { key: string };
-
-export type MatchDraft = {
-  roomCode: string;
-  matchId: string;
-  activeSetIndex: number;
-  sets: SetScore[];
-  updatedAt?: number;
-};
 
 let setDraftCounter = 0;
 
