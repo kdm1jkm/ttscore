@@ -1,5 +1,6 @@
 import { getDb, getOne } from "./db.ts";
 import { createUuidV7String } from "./ids.ts";
+import { isRoomCompleted, isRoomStarted } from "./room-model.ts";
 import type { RoomRow } from "./room-types.ts";
 
 export function roomIdParam(room: RoomRow) {
@@ -9,7 +10,7 @@ export function roomIdParam(room: RoomRow) {
 export function assertRoomIsOpen(room: RoomRow) {
   const current = getCurrentRoomState(room);
 
-  if (room.phase === "completed" || current?.phase === "completed") {
+  if (isRoomCompleted(room) || (current ? isRoomCompleted(current) : false)) {
     throw new Error("종료된 방은 더 이상 변경할 수 없습니다.");
   }
 }
@@ -60,8 +61,4 @@ function getCurrentRoomState(room: RoomRow) {
   return getOne<{
     phase: RoomRow["phase"];
   }>("SELECT phase FROM rooms WHERE id = ?", roomIdParam(room));
-}
-
-function isRoomStarted(room: Pick<RoomRow, "phase">) {
-  return room.phase !== "setup";
 }

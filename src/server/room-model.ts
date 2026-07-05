@@ -36,6 +36,26 @@ export function parseScoringRule(room: RoomRow): ScoringRule {
   return scoringRuleForFormat(room.match_format);
 }
 
+export function roomStatus(room: Pick<RoomRow, "phase">) {
+  if (room.phase === "setup") {
+    return "setup";
+  }
+
+  if (isRoomCompleted(room)) {
+    return "completed";
+  }
+
+  return "running";
+}
+
+export function isRoomCompleted(room: Pick<RoomRow, "phase">) {
+  return room.phase === "completed";
+}
+
+export function isRoomStarted(room: Pick<RoomRow, "phase">) {
+  return room.phase !== "setup";
+}
+
 export function isFinalMatchStatus(status: MatchRow["status"]) {
   return status === "completed" || status === "corrected";
 }

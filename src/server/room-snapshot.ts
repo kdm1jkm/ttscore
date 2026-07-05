@@ -1,7 +1,7 @@
 import { getRoomByCode } from "./room-lookup.ts";
 import { loadMatchSnapshots } from "./room-match-queries.ts";
 import { loadRoomMembers } from "./room-members.ts";
-import { parseScoringRule } from "./room-model.ts";
+import { isRoomCompleted, parseScoringRule, roomStatus } from "./room-model.ts";
 import { standingInputsFromMatches } from "./room-standings.ts";
 import type { RoomSnapshot } from "./room-types.ts";
 import { calculateStandings } from "./tournament.ts";
@@ -28,13 +28,8 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
       matchFormat: room.match_format,
       phase: room.phase,
       scoringRule,
-      status:
-        room.phase === "setup"
-          ? "setup"
-          : room.phase === "completed"
-            ? "completed"
-            : "running",
-      isCompleted: room.phase === "completed",
+      status: roomStatus(room),
+      isCompleted: isRoomCompleted(room),
     },
     members: members.map((candidate) => ({
       id: candidate.id,
