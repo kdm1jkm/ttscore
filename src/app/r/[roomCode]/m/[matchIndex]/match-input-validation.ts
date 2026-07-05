@@ -2,10 +2,9 @@ import type { RoomSnapshot } from "@/server/rooms";
 import {
   countSets,
   isValidSetScore,
+  type SetScore,
   winsRequiredForRule,
 } from "@/server/tournament";
-
-type SetScore = { playerAScore: number; playerBScore: number };
 
 export function validateSetCompletion(
   set: SetScore,
