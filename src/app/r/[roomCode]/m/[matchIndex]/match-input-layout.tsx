@@ -75,7 +75,7 @@ export function MatchSetStrip({
 }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1.5">
-      <div className="grid min-w-0 grid-cols-3 gap-1 min-[560px]:grid-cols-5">
+      <div className="flex min-w-0 flex-wrap content-start gap-1">
         {sets.map((set) => {
           const active = set.index === activeSetIndex;
           const hasScore =
@@ -85,7 +85,7 @@ export function MatchSetStrip({
           return (
             <button
               aria-pressed={active}
-              className={`rounded-md border px-1.5 py-1 text-left shadow-sm transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 ${
+              className={`w-[4.35rem] rounded-md border px-1.5 py-1 text-left shadow-sm transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 [@media(max-height:520px)]:w-16 ${
                 active
                   ? "border-primary bg-primary text-primary-foreground"
                   : hasScore
