@@ -1,10 +1,10 @@
 import type { RoomSnapshot } from "@/server/rooms";
+import { calculateStandings } from "@/server/tournament";
 import {
-  calculateStandings,
-  countSets,
-  winsRequiredForRule,
-} from "@/server/tournament";
-import { effectiveCompletedSets, isFinalMatch } from "./room-match-utils";
+  effectiveCompletedSets,
+  effectiveWinnerId,
+  isFinalMatch,
+} from "./room-match-utils";
 
 export type MatchDraft = {
   roomCode: string;
@@ -28,7 +28,7 @@ export function effectiveStandings(
           playerAId: match.player_a_member_id,
           playerBId: match.player_b_member_id,
           sets,
-          winnerId: winnerFromEffectiveSets(match, sets, snapshot),
+          winnerId: effectiveWinnerId(match, sets, snapshot.room.scoringRule),
         };
       })
       .filter((input) => input.sets.length > 0 || input.winnerId),
@@ -133,23 +133,4 @@ function addWonLost(
 ) {
   total.won += won;
   total.lost += lost;
-}
-
-function winnerFromEffectiveSets(
-  match: RoomSnapshot["matches"][number],
-  sets: Array<{ playerAScore: number; playerBScore: number }>,
-  snapshot: RoomSnapshot,
-) {
-  const target = winsRequiredForRule(snapshot.room.scoringRule);
-  const counts = countSets(sets);
-
-  if (counts.playerASets >= target) {
-    return match.player_a_member_id;
-  }
-
-  if (counts.playerBSets >= target) {
-    return match.player_b_member_id;
-  }
-
-  return null;
 }
