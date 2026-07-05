@@ -10,6 +10,7 @@ import {
 import type { RoomSnapshot } from "@/server/rooms";
 import { RoomMatchFormatControl } from "./room-match-format-control";
 import { RoomParticipantsControl } from "./room-participants-control";
+import { roomHasStarted } from "./room-phase";
 import { RunControls } from "./room-run-controls";
 import { RoundRobinSchedulePicker } from "./room-schedule-picker";
 import { useRoomScheduleVariant } from "./use-room-schedule-variant";
@@ -17,10 +18,6 @@ import { useRoomScheduleVariant } from "./use-room-schedule-variant";
 type SettingsDraft = {
   matchFormat: RoomSnapshot["room"]["matchFormat"];
 };
-
-function roomHasStarted(snapshot: RoomSnapshot) {
-  return snapshot.room.phase !== "setup" || snapshot.room.status !== "setup";
-}
 
 function settingsDraftFromSnapshot(snapshot: RoomSnapshot): SettingsDraft {
   return {

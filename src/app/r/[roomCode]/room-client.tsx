@@ -12,6 +12,7 @@ import type { RoomSnapshot } from "@/server/rooms";
 import { RoomControlPanel } from "./room-controls";
 import { useRoomLiveState } from "./room-live-state";
 import { RoomPageHeader } from "./room-page-header";
+import { roomIsSetup } from "./room-phase";
 import { StatusOnlyView } from "./room-status-view";
 import type { RoomTab } from "./room-tabs";
 import { RoomTabContent } from "./room-view-sections";
@@ -34,10 +35,7 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
     isFullscreen,
     toggleFullscreen,
   } = useFullscreenWakeLock();
-  const isSetupPhase =
-    !snapshot.room.isCompleted &&
-    snapshot.room.phase === "setup" &&
-    snapshot.room.status === "setup";
+  const isSetupPhase = roomIsSetup(snapshot);
 
   const members = snapshot.members;
   const memberIndexById = useMemo(
