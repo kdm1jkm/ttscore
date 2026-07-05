@@ -7,6 +7,15 @@ export function roomIdParam(room: RoomRow) {
   return Buffer.from(room.id);
 }
 
+export function roomMatchCount(room: RoomRow) {
+  return (
+    getOne<{ count: number }>(
+      "SELECT COUNT(*) AS count FROM matches WHERE room_id = ?",
+      roomIdParam(room),
+    )?.count ?? 0
+  );
+}
+
 export function assertRoomIsOpen(room: RoomRow) {
   const current = getCurrentRoomState(room);
 
@@ -17,15 +26,11 @@ export function assertRoomIsOpen(room: RoomRow) {
 
 export function assertParticipantSetupOpen(room: RoomRow) {
   const current = getCurrentRoomState(room);
-  const matchCount = getOne<{ count: number }>(
-    "SELECT COUNT(*) AS count FROM matches WHERE room_id = ?",
-    roomIdParam(room),
-  )?.count;
 
   if (
     isRoomStarted(room) ||
     (current ? isRoomStarted(current) : false) ||
-    matchCount
+    roomMatchCount(room)
   ) {
     throw new Error("대진 생성 후에는 참가자 관리를 변경할 수 없습니다.");
   }

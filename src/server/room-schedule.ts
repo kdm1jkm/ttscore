@@ -1,8 +1,9 @@
-import { getDb, getOne, withTransaction } from "./db.ts";
+import { getDb, withTransaction } from "./db.ts";
 import {
   assertRoomIsOpen,
   insertScheduledMatch,
   roomIdParam,
+  roomMatchCount,
 } from "./room-db-helpers.ts";
 import { loadRoomMembers } from "./room-members.ts";
 import type { RoomRow } from "./room-types.ts";
@@ -14,12 +15,7 @@ export async function generateSchedule(
 ) {
   assertRoomIsOpen(room);
 
-  const existingMatchCount = getOne<{ count: number }>(
-    "SELECT COUNT(*) AS count FROM matches WHERE room_id = ?",
-    roomIdParam(room),
-  )?.count;
-
-  if (existingMatchCount) {
+  if (roomMatchCount(room)) {
     throw new Error("이미 대진이 생성되었습니다.");
   }
 
