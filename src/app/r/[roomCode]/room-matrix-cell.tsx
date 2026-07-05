@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { RoomSnapshot } from "@/server/rooms";
+import type { SetScore } from "@/server/tournament";
 import type { MatchDraft } from "./room-match-utils";
 import { setScoresForMember } from "./room-matrix-aggregates";
 import { matrixCellDisplay } from "./room-matrix-cell-display";
@@ -98,7 +99,7 @@ function MatrixSetDetails({
 }: {
   match: RoomSnapshot["matches"][number];
   rowMemberId: string;
-  set?: { playerAScore: number; playerBScore: number };
+  set?: SetScore;
 }) {
   if (!set) {
     return null;

@@ -1,5 +1,7 @@
 "use client";
 
+import type { SetScore } from "@/server/tournament";
+
 export function MatchSetMiniCards({
   canEdit,
   onEdit,
@@ -7,11 +9,7 @@ export function MatchSetMiniCards({
 }: {
   canEdit: boolean;
   onEdit: (setIndex: number) => void;
-  sets: Array<{
-    index: number;
-    playerAScore?: number;
-    playerBScore?: number;
-  }>;
+  sets: Array<Partial<SetScore> & { index: number }>;
 }) {
   return (
     <div className="flex min-w-max flex-nowrap gap-0.5">

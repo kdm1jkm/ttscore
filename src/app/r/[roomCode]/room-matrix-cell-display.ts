@@ -1,5 +1,9 @@
 import type { RoomSnapshot } from "@/server/rooms";
-import { validSetWindow, winnerSideFromSets } from "@/server/tournament";
+import {
+  type SetScore,
+  validSetWindow,
+  winnerSideFromSets,
+} from "@/server/tournament";
 import { isFinalMatch, type MatchDraft } from "./room-match-utils";
 import { countSetsForMember } from "./room-matrix-aggregates";
 
@@ -12,8 +16,8 @@ export type MatrixCellState =
 export type MatrixCellDisplay = {
   state: MatrixCellState;
   draft?: MatchDraft;
-  displaySets: Array<{ playerAScore: number; playerBScore: number }>;
-  activeSet?: { playerAScore: number; playerBScore: number };
+  displaySets: SetScore[];
+  activeSet?: SetScore;
   rowSets: number;
   columnSets: number;
 };
