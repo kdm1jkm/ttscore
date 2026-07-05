@@ -1,5 +1,5 @@
 import type { RoomSnapshot } from "@/server/rooms";
-import { calculateStandings } from "@/server/tournament";
+import { calculateStandings, type SetScore } from "@/server/tournament";
 import {
   effectiveCompletedSets,
   effectiveWinnerId,
@@ -89,17 +89,33 @@ export function countSetsForMember(
   sets = match.sets,
 ) {
   return sets.filter((set) => {
-    const memberScore =
-      match.player_a_member_id === memberId
-        ? set.playerAScore
-        : set.playerBScore;
-    const opponentScore =
-      match.player_a_member_id === memberId
-        ? set.playerBScore
-        : set.playerAScore;
+    const { memberScore, opponentScore } = setScoresForMember(
+      match,
+      memberId,
+      set,
+    );
 
     return memberScore > opponentScore;
   }).length;
+}
+
+export function setScoresForMember(
+  match: Pick<
+    RoomSnapshot["matches"][number],
+    "player_a_member_id" | "player_b_member_id"
+  >,
+  memberId: string,
+  set: SetScore,
+) {
+  return match.player_a_member_id === memberId
+    ? {
+        memberScore: set.playerAScore,
+        opponentScore: set.playerBScore,
+      }
+    : {
+        memberScore: set.playerBScore,
+        opponentScore: set.playerAScore,
+      };
 }
 
 function aggregateSets(

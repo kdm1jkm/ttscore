@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { RoomSnapshot } from "@/server/rooms";
-import type { MatchDraft } from "./room-matrix-aggregates";
+import { type MatchDraft, setScoresForMember } from "./room-matrix-aggregates";
 import { matrixCellDisplay } from "./room-matrix-cell-display";
 import {
   matchToneClass,
@@ -103,18 +103,15 @@ function MatrixSetDetails({
     return null;
   }
 
-  const rowScore =
-    match.player_a_member_id === rowMemberId
-      ? set.playerAScore
-      : set.playerBScore;
-  const columnScore =
-    match.player_a_member_id === rowMemberId
-      ? set.playerBScore
-      : set.playerAScore;
+  const { memberScore, opponentScore } = setScoresForMember(
+    match,
+    rowMemberId,
+    set,
+  );
 
   return (
     <span className="absolute bottom-0 left-0 font-mono text-[10px] font-extrabold leading-4 text-score max-[620px]:text-[8px] max-[620px]:leading-3.5">
-      {rowScore}-{columnScore}
+      {memberScore}-{opponentScore}
     </span>
   );
 }
