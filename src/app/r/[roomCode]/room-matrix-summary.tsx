@@ -118,38 +118,58 @@ export function RoundRobinAggregateSummary({
             </tr>
           </thead>
           <tbody>
-            {sortedMembers.map((member) => {
-              const aggregate = aggregateValuesForMember({
-                memberId: member.id,
-                pointTotals,
-                standingsByMemberId,
-                setTotals,
-              });
-
-              return (
-                <tr className="bg-card" key={member.id}>
-                  <td className="whitespace-nowrap px-2 py-1.5 font-extrabold min-[621px]:py-2">
-                    <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
-                      <span className="font-mono text-[11px] text-primary">
-                        #{memberIndexById.get(member.id)}
-                      </span>
-                      <span>{member.displayName}</span>
-                    </span>
-                  </td>
-                  <AggregateRankCell standing={aggregate.standing} />
-                  <AggregateWinLossCell
-                    losses={aggregate.losses}
-                    wins={aggregate.wins}
-                  />
-                  <AggregateDiffCell totals={aggregate.setTotals} />
-                  <AggregateDiffCell totals={aggregate.pointTotals} />
-                </tr>
-              );
-            })}
+            {sortedMembers.map((member) => (
+              <RoundRobinAggregateRow
+                key={member.id}
+                member={member}
+                memberIndexById={memberIndexById}
+                pointTotals={pointTotals}
+                standingsByMemberId={standingsByMemberId}
+                setTotals={setTotals}
+              />
+            ))}
           </tbody>
         </table>
       </div>
     </div>
+  );
+}
+
+function RoundRobinAggregateRow({
+  member,
+  memberIndexById,
+  pointTotals,
+  standingsByMemberId,
+  setTotals,
+}: {
+  member: RoomSnapshot["members"][number];
+  memberIndexById: Map<string, number>;
+  pointTotals: AggregateTotals;
+  standingsByMemberId: Map<string, RankedStanding>;
+  setTotals: AggregateTotals;
+}) {
+  const aggregate = aggregateValuesForMember({
+    memberId: member.id,
+    pointTotals,
+    standingsByMemberId,
+    setTotals,
+  });
+
+  return (
+    <tr className="bg-card">
+      <td className="whitespace-nowrap px-2 py-1.5 font-extrabold min-[621px]:py-2">
+        <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
+          <span className="font-mono text-[11px] text-primary">
+            #{memberIndexById.get(member.id)}
+          </span>
+          <span>{member.displayName}</span>
+        </span>
+      </td>
+      <AggregateRankCell standing={aggregate.standing} />
+      <AggregateWinLossCell losses={aggregate.losses} wins={aggregate.wins} />
+      <AggregateDiffCell totals={aggregate.setTotals} />
+      <AggregateDiffCell totals={aggregate.pointTotals} />
+    </tr>
   );
 }
 
