@@ -29,11 +29,6 @@ export function RoundRobinAggregateSummary({
 
   return (
     <div className="mt-3 min-w-0 overflow-hidden border-y border-border bg-transparent">
-      <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/70 px-2 py-2 text-foreground min-[621px]:px-3">
-        <strong className="text-[13px] font-extrabold text-muted-foreground">
-          집계
-        </strong>
-      </div>
       <div className="w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
         <table className="w-max min-w-[380px] table-auto border-separate border-spacing-0 text-[13px] min-[621px]:text-sm">
           <colgroup>
