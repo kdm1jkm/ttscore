@@ -58,6 +58,20 @@ async function mutateRoom(
   await refreshRoom(roomCode);
 }
 
+async function mutateMatchDraft(
+  input: { matchId: string; roomCode: string },
+  mutation: (
+    room: RoomRow,
+  ) => Promise<Awaited<ReturnType<typeof saveMatchDraft>>>,
+) {
+  await assertMatchWriteRateLimit(input.roomCode, input.matchId);
+
+  const saved = await mutation(requireRoom(input.roomCode));
+
+  publishMatchDraftSave(input.roomCode, saved);
+  return saved;
+}
+
 function readScheduleVariant(formData: FormData) {
   const value = Number.parseInt(
     String(formData.get("scheduleVariant") ?? 0),
@@ -165,22 +179,13 @@ export async function generateScheduleAction(formData: FormData) {
 export async function saveMatchDraftAction(input: SaveMatchDraftInput) {
   const draftInput = readSaveMatchDraftInput(input);
 
-  await assertMatchWriteRateLimit(draftInput.roomCode, draftInput.matchId);
-
-  const room = getRoomByCode(draftInput.roomCode);
-
-  if (!room) {
-    throw new Error("방을 찾을 수 없습니다.");
-  }
-
-  const saved = await saveMatchDraft(room, {
-    matchId: draftInput.matchId,
-    activeSetIndex: draftInput.activeSetIndex,
-    sets: draftInput.sets,
-  });
-
-  publishMatchDraftSave(draftInput.roomCode, saved);
-  return saved;
+  return mutateMatchDraft(draftInput, (room) =>
+    saveMatchDraft(room, {
+      activeSetIndex: draftInput.activeSetIndex,
+      matchId: draftInput.matchId,
+      sets: draftInput.sets,
+    }),
+  );
 }
 
 export async function changeMatchDraftScoreAction(
@@ -188,24 +193,15 @@ export async function changeMatchDraftScoreAction(
 ) {
   const draftInput = readChangeMatchDraftScoreInput(input);
 
-  await assertMatchWriteRateLimit(draftInput.roomCode, draftInput.matchId);
-
-  const room = getRoomByCode(draftInput.roomCode);
-
-  if (!room) {
-    throw new Error("방을 찾을 수 없습니다.");
-  }
-
-  const saved = await changeMatchDraftScore(room, {
-    delta: draftInput.delta,
-    matchId: draftInput.matchId,
-    player: draftInput.player,
-    score: draftInput.score,
-    setIndex: draftInput.setIndex,
-  });
-
-  publishMatchDraftSave(draftInput.roomCode, saved);
-  return saved;
+  return mutateMatchDraft(draftInput, (room) =>
+    changeMatchDraftScore(room, {
+      delta: draftInput.delta,
+      matchId: draftInput.matchId,
+      player: draftInput.player,
+      score: draftInput.score,
+      setIndex: draftInput.setIndex,
+    }),
+  );
 }
 
 export async function completeRoomAction(formData: FormData) {
