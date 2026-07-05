@@ -6,6 +6,7 @@ export {
   completedSetPrefix,
   countSets,
   isValidSetScore,
+  paddedSetSlots,
   scoringRuleForFormat,
   validateResult,
   validSetSlots,

@@ -69,12 +69,12 @@ export function RunControls({
           variant="destructive"
         >
           <Flag />
-          대회 종료
+          경기 종료
         </Button>
         {confirmCompleteOpen ? (
           <div className="fixed inset-0 z-50 grid place-items-center bg-foreground/40 p-4">
             <button
-              aria-label="대회 종료 확인 닫기"
+              aria-label="경기 종료 확인 닫기"
               className="absolute inset-0"
               onClick={() => setConfirmCompleteOpen(false)}
               type="button"

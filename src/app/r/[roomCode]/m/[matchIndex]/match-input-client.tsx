@@ -9,7 +9,7 @@ import {
 } from "@/lib/room-view-preferences";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
-import { validSetSlots } from "@/server/tournament";
+import { paddedSetSlots } from "@/server/tournament";
 import {
   type DisplaySide,
   displayName,
@@ -122,7 +122,7 @@ export function MatchInputClient({
     validation.ok || currentSetCompletion.ok
       ? ""
       : currentSetCompletion.message;
-  const displaySets = validSetSlots(sets, snapshot.room.scoringRule);
+  const displaySets = paddedSetSlots(sets, snapshot.room.scoringRule);
   const setCards = Array.from(
     { length: snapshot.room.scoringRule.bestOfSets },
     (_, index) => {

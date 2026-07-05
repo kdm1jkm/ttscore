@@ -95,6 +95,7 @@ export function validSetWindow(
   return {
     completedSets,
     hasProgress,
+    matchComplete,
     progressSet,
     progressSetIndex,
     validSets,
@@ -105,7 +106,14 @@ export function validSetSlots(
   sets: Array<Partial<SetScore> | null | undefined>,
   scoringRule: ScoringRule,
 ) {
-  const slots = validSetWindow(sets, scoringRule).validSets.slice(
+  return validSetWindow(sets, scoringRule).validSets;
+}
+
+export function paddedSetSlots(
+  sets: Array<Partial<SetScore> | null | undefined>,
+  scoringRule: ScoringRule,
+) {
+  const slots = validSetSlots(sets, scoringRule).slice(
     0,
     scoringRule.bestOfSets,
   );

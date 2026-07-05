@@ -9,6 +9,7 @@ import {
   completedSetPrefix,
   generateRoundRobin,
   generateRoundRobinVariants,
+  paddedSetSlots,
   validateResult,
   validSetSlots,
   validSetWindow,
@@ -266,15 +267,15 @@ test("valid set window ignores sets after match is complete", () => {
   assert.equal(window.progressSet, undefined);
 });
 
-test("valid set slots pad display scores and ignore invalid tails", () => {
+test("valid set slots ignore invalid tails", () => {
   const ft2 = { targetPoints: 11, winBy: 2, bestOfSets: 3 };
   const ft3 = { targetPoints: 11, winBy: 2, bestOfSets: 5 };
   const zero = { playerAScore: 0, playerBScore: 0 };
 
-  assert.deepEqual(validSetSlots([], ft2), [zero, zero, zero]);
+  assert.deepEqual(validSetSlots([], ft2), []);
   assert.deepEqual(
     validSetSlots([null, { playerAScore: 11, playerBScore: 0 }], ft2),
-    [zero, zero, zero],
+    [],
   );
   assert.deepEqual(
     validSetSlots(
@@ -287,7 +288,7 @@ test("valid set slots pad display scores and ignore invalid tails", () => {
       ],
       ft3,
     ),
-    [zero, zero, zero, zero, zero],
+    [],
   );
   assert.deepEqual(
     validSetSlots(
@@ -297,7 +298,7 @@ test("valid set slots pad display scores and ignore invalid tails", () => {
       ],
       ft2,
     ),
-    [{ playerAScore: 5, playerBScore: 0 }, zero, zero],
+    [{ playerAScore: 5, playerBScore: 0 }],
   );
   assert.deepEqual(
     validSetSlots(
@@ -311,7 +312,6 @@ test("valid set slots pad display scores and ignore invalid tails", () => {
     [
       { playerAScore: 11, playerBScore: 7 },
       { playerAScore: 11, playerBScore: 8 },
-      zero,
     ],
   );
   assert.deepEqual(
@@ -322,7 +322,7 @@ test("valid set slots pad display scores and ignore invalid tails", () => {
       ],
       ft2,
     ),
-    [zero, zero, zero],
+    [],
   );
   assert.deepEqual(
     validSetWindow(
@@ -335,6 +335,22 @@ test("valid set slots pad display scores and ignore invalid tails", () => {
       ft2,
     ).validSets,
     [{ playerAScore: 1, playerBScore: 0 }],
+  );
+  assert.deepEqual(paddedSetSlots([], ft2), [zero, zero, zero]);
+  assert.deepEqual(
+    paddedSetSlots(
+      [
+        { playerAScore: 11, playerBScore: 7 },
+        { playerAScore: 11, playerBScore: 8 },
+        { playerAScore: 0, playerBScore: 11 },
+      ],
+      ft2,
+    ),
+    [
+      { playerAScore: 11, playerBScore: 7 },
+      { playerAScore: 11, playerBScore: 8 },
+      zero,
+    ],
   );
 });
 

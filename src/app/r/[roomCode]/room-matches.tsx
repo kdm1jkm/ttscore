@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { currentProgressSetIndex } from "@/lib/match-progress";
 import type { RoomSnapshot } from "@/server/rooms";
-import { countSets, type SetScore } from "@/server/tournament";
+import { countSets, paddedSetSlots, type SetScore } from "@/server/tournament";
 import {
   effectiveCompletedSets,
   effectiveDisplaySets,
@@ -337,7 +337,7 @@ function editableSetsForMatch(
     : (matchDrafts[match.id] ?? match.draft ?? undefined);
   const source = draft?.sets.length ? draft.sets : match.sets;
 
-  return effectiveDisplaySets(source, scoringRule);
+  return paddedSetSlots(source, scoringRule);
 }
 
 function matchSortValue(
@@ -442,33 +442,24 @@ function matchSetDisplay(
   const draft = isFinalMatch(match.status)
     ? undefined
     : (matchDrafts[match.id] ?? match.draft ?? undefined);
-  const completedSets = effectiveCompletedSets(
-    draft?.sets ?? match.sets,
-    scoringRule,
-  );
-  const displaySets = effectiveDisplaySets(
-    draft?.sets ?? match.sets,
-    scoringRule,
-  );
+  const sourceSets = draft?.sets ?? match.sets;
+  const completedSets = effectiveCompletedSets(sourceSets, scoringRule);
+  const displaySets = effectiveDisplaySets(sourceSets, scoringRule);
+  const hasProgress = hasEffectiveProgress(sourceSets, scoringRule);
   const setCounts = countSets(completedSets);
-  const setCards = Array.from(
-    { length: scoringRule.bestOfSets },
-    (_, index) => {
-      const set = displaySets[index] ?? emptySet();
-
-      return {
-        index,
-        playerAScore: set?.playerAScore,
-        playerBScore: set?.playerBScore,
-      };
-    },
-  );
+  const setCards = displaySets.map((set, index) => ({
+    index,
+    playerAScore: set.playerAScore,
+    playerBScore: set.playerBScore,
+  }));
 
   return {
     setScore:
       completedSets.length > 0
         ? `${setCounts.playerASets}:${setCounts.playerBSets}`
-        : "0:0",
+        : hasProgress
+          ? "0:0"
+          : "-",
     sets: setCards,
   };
 }
