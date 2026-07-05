@@ -2,11 +2,11 @@ import type { RoomSnapshot } from "@/server/rooms";
 import {
   AggregateDiffCell,
   AggregateRankCell,
-  type AggregateTotals,
   AggregateWinLossCell,
   aggregateValuesForMember,
 } from "./room-aggregate-cells";
 import type { RankedStanding } from "./room-aggregate-ranking";
+import type { AggregateTotals } from "./room-matrix-aggregates";
 
 export function RoundRobinAggregateRow({
   member,

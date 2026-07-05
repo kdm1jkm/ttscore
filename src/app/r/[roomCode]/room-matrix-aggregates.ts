@@ -7,6 +7,8 @@ import {
 } from "@/server/tournament";
 import { type MatchDraft, sourceSetsForMatch } from "./room-match-utils";
 
+export type AggregateTotals = Map<string, { won: number; lost: number }>;
+
 export function effectiveStandings(
   snapshot: RoomSnapshot,
   matchDrafts: Record<string, MatchDraft>,
@@ -136,7 +138,7 @@ function aggregateMatchResult(
 }
 
 function emptyMemberTotals(members: RoomSnapshot["members"]) {
-  const totals = new Map<string, { won: number; lost: number }>();
+  const totals: AggregateTotals = new Map();
 
   for (const member of members) {
     totals.set(member.id, { won: 0, lost: 0 });

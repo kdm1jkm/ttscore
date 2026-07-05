@@ -1,5 +1,4 @@
 import type { RoomSnapshot } from "@/server/rooms";
-import type { AggregateTotals } from "./room-aggregate-cells";
 import {
   type AggregateSortMode,
   type RankedStanding,
@@ -8,6 +7,7 @@ import {
 } from "./room-aggregate-ranking";
 import type { MatchDraft } from "./room-match-utils";
 import {
+  type AggregateTotals,
   effectiveStandings,
   memberAggregateTotals,
 } from "./room-matrix-aggregates";

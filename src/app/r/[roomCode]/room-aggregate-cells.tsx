@@ -1,7 +1,6 @@
 import type { RankedStanding } from "./room-aggregate-ranking";
 import { AggregateValue, WinLossValue } from "./room-aggregate-value";
-
-export type AggregateTotals = Map<string, { won: number; lost: number }>;
+import type { AggregateTotals } from "./room-matrix-aggregates";
 
 export function aggregateValuesForMember({
   memberId,
