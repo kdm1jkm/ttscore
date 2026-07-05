@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import { Shrink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
 import { MatchListSection, type MatchSortMode } from "./room-matches";
@@ -98,14 +98,14 @@ export function StatusOnlyView({
           <div className="flex items-center justify-end gap-1.5">
             <RoomShare shareUrl={shareUrl} />
             <Button
-              aria-label="돌아가기"
+              aria-label="전체화면 해제"
               onClick={goBackToRoom}
               size="icon-sm"
-              title="돌아가기"
+              title="전체화면 해제"
               type="button"
               variant="outline"
             >
-              <ArrowLeft />
+              <Shrink />
             </Button>
           </div>
         </header>
