@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  ArrowLeftRight,
-  CornerUpLeft,
-  Maximize2,
-  Minimize2,
-} from "lucide-react";
+import { ArrowLeftRight, CornerUpLeft, Maximize2, Shrink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScoreStepButtons } from "./match-score-controls";
 
@@ -148,7 +143,7 @@ export function MatchSetStrip({
           type="button"
           variant="ghost"
         >
-          {isFullscreen ? <Minimize2 /> : <Maximize2 />}
+          {isFullscreen ? <Shrink /> : <Maximize2 />}
         </Button>
       </div>
     </div>
