@@ -19,6 +19,21 @@ export function countSets(sets: SetScore[]) {
   );
 }
 
+export function winnerSideFromSets(sets: SetScore[], scoringRule: ScoringRule) {
+  const counts = countSets(sets);
+  const target = winsRequiredForRule(scoringRule);
+
+  if (counts.playerASets >= target) {
+    return "A";
+  }
+
+  if (counts.playerBSets >= target) {
+    return "B";
+  }
+
+  return null;
+}
+
 export function isValidSetScore(set: SetScore, scoringRule: ScoringRule) {
   if (set.playerAScore === set.playerBScore) {
     return false;

@@ -1,9 +1,5 @@
 import type { RoomSnapshot } from "@/server/rooms";
-import {
-  countSets,
-  validSetWindow,
-  winsRequiredForRule,
-} from "@/server/tournament";
+import { validSetWindow, winnerSideFromSets } from "@/server/tournament";
 import { isFinalMatch, type MatchDraft } from "./room-match-utils";
 import { countSetsForMember } from "./room-matrix-aggregates";
 
@@ -40,12 +36,11 @@ export function matrixCellDisplay({
   const sourceSets = rawDraft?.sets ?? match.sets;
   const setWindow = validSetWindow(sourceSets, scoringRule);
   const displaySets = setWindow.completedSets;
-  const setCounts = countSets(displaySets);
-  const winsRequired = winsRequiredForRule(scoringRule);
+  const winnerSide = winnerSideFromSets(displaySets, scoringRule);
   const winnerId =
-    setCounts.playerASets >= winsRequired
+    winnerSide === "A"
       ? match.player_a_member_id
-      : setCounts.playerBSets >= winsRequired
+      : winnerSide === "B"
         ? match.player_b_member_id
         : null;
   const effectivelyCompleted = completed || Boolean(winnerId);

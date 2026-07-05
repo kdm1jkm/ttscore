@@ -16,6 +16,7 @@ export {
   validateResult,
   validSetSlots,
   validSetWindow,
+  winnerSideFromSets,
 } from "./tournament-scoring.ts";
 export {
   calculateStandings,

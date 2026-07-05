@@ -11,6 +11,7 @@ import {
   validateResult,
   validSetSlots,
   validSetWindow,
+  winnerSideFromSets,
   winsRequired,
 } from "../src/server/tournament.ts";
 
@@ -38,6 +39,31 @@ test("match format presets share best-of and required win counts", () => {
       { bestOfSets: 5, wins: 3 },
       { bestOfSets: 7, wins: 4 },
     ],
+  );
+});
+
+test("winner side follows the scoring rule set target", () => {
+  const rule = scoringRuleForFormat("FT2");
+
+  assert.equal(
+    winnerSideFromSets(
+      [
+        { playerAScore: 11, playerBScore: 7 },
+        { playerAScore: 8, playerBScore: 11 },
+      ],
+      rule,
+    ),
+    null,
+  );
+  assert.equal(
+    winnerSideFromSets(
+      [
+        { playerAScore: 11, playerBScore: 7 },
+        { playerAScore: 11, playerBScore: 8 },
+      ],
+      rule,
+    ),
+    "A",
   );
 });
 

@@ -4,7 +4,7 @@ import {
   paddedSetSlots,
   type SetScore,
   validSetWindow,
-  winsRequiredForRule,
+  winnerSideFromSets,
 } from "@/server/tournament";
 import {
   isFinalMatch,
@@ -67,13 +67,8 @@ export function matchDisplayStatus(
   }
 
   const setWindow = validSetWindow(draft.sets, scoringRule);
-  const setCounts = countSets(setWindow.completedSets);
-  const winsRequired = winsRequiredForRule(scoringRule);
 
-  if (
-    setCounts.playerASets >= winsRequired ||
-    setCounts.playerBSets >= winsRequired
-  ) {
+  if (winnerSideFromSets(setWindow.completedSets, scoringRule)) {
     return "completed";
   }
 

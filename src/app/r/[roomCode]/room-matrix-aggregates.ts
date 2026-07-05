@@ -1,10 +1,9 @@
 import type { RoomSnapshot } from "@/server/rooms";
 import {
   calculateStandings,
-  countSets,
   type SetScore,
   validSetWindow,
-  winsRequiredForRule,
+  winnerSideFromSets,
 } from "@/server/tournament";
 import { type MatchDraft, sourceSetsForMatch } from "./room-match-utils";
 
@@ -125,12 +124,11 @@ function aggregateMatchResult(
     sourceSetsForMatch(match, matchDrafts, { fallbackToMatchSets: false }),
     snapshot.room.scoringRule,
   ).completedSets;
-  const setCounts = countSets(sets);
-  const winsRequired = winsRequiredForRule(snapshot.room.scoringRule);
+  const winnerSide = winnerSideFromSets(sets, snapshot.room.scoringRule);
   const winnerId =
-    setCounts.playerASets >= winsRequired
+    winnerSide === "A"
       ? match.player_a_member_id
-      : setCounts.playerBSets >= winsRequired
+      : winnerSide === "B"
         ? match.player_b_member_id
         : null;
 
