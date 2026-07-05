@@ -1,5 +1,10 @@
 import type { RoomSnapshot } from "@/server/rooms";
-import { completedSetPrefix } from "@/server/tournament";
+import {
+  calculateStandings,
+  completedSetPrefix,
+  countSets,
+  winsRequiredForRule,
+} from "@/server/tournament";
 import { isFinalMatch } from "./room-match-utils";
 
 export type MatchDraft = {
@@ -32,6 +37,27 @@ export function rankedStandingsByMemberId(
   });
 
   return ranked;
+}
+
+export function effectiveStandings(
+  snapshot: RoomSnapshot,
+  matchDrafts: Record<string, MatchDraft>,
+) {
+  return calculateStandings(
+    snapshot.members.map((member) => member.id),
+    snapshot.matches
+      .map((match) => {
+        const sets = aggregateSets(match, matchDrafts, snapshot);
+
+        return {
+          playerAId: match.player_a_member_id,
+          playerBId: match.player_b_member_id,
+          sets,
+          winnerId: winnerFromEffectiveSets(match, sets, snapshot),
+        };
+      })
+      .filter((input) => input.sets.length > 0 || input.winnerId),
+  );
 }
 
 export function memberSetTotals(
@@ -152,4 +178,23 @@ function aggregateSets(
   const sets = matchDrafts[match.id]?.sets ?? match.draft?.sets ?? [];
 
   return completedSetPrefix(sets, snapshot.room.scoringRule);
+}
+
+function winnerFromEffectiveSets(
+  match: RoomSnapshot["matches"][number],
+  sets: Array<{ playerAScore: number; playerBScore: number }>,
+  snapshot: RoomSnapshot,
+) {
+  const target = winsRequiredForRule(snapshot.room.scoringRule);
+  const counts = countSets(sets);
+
+  if (counts.playerASets >= target) {
+    return match.player_a_member_id;
+  }
+
+  if (counts.playerBSets >= target) {
+    return match.player_b_member_id;
+  }
+
+  return null;
 }

@@ -284,3 +284,25 @@ test("standings use head-to-head before point diff", () => {
   assert.equal(standings[1]?.memberId, "b");
   assert.equal(standings[0]?.headToHeadWins, 1);
 });
+
+test("standings include valid partial sets before a match winner exists", () => {
+  const standings = calculateStandings(
+    ["a", "b"],
+    [
+      {
+        playerAId: "a",
+        playerBId: "b",
+        winnerId: null,
+        sets: [{ playerAScore: 11, playerBScore: 7 }],
+      },
+    ],
+  );
+
+  assert.equal(standings[0]?.memberId, "a");
+  assert.equal(standings[0]?.wins, 0);
+  assert.equal(standings[0]?.played, 0);
+  assert.equal(standings[0]?.setDiff, 1);
+  assert.equal(standings[0]?.pointDiff, 4);
+  assert.equal(standings[1]?.setDiff, -1);
+  assert.equal(standings[1]?.pointDiff, -4);
+});

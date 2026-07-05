@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import type { RoomSnapshot } from "@/server/rooms";
 import { matchOrderIndex } from "./room-match-utils";
 import {
+  effectiveStandings,
   findMatrixMatch,
   type MatchDraft,
   memberPointTotals,
@@ -47,7 +48,9 @@ export function RoundRobinMatrix({
   const wideTableMinWidth = 48 + members.length * 112;
   const setTotals = memberSetTotals(snapshot, matchDrafts);
   const pointTotals = memberPointTotals(snapshot, matchDrafts);
-  const standingsByMemberId = rankedStandingsByMemberId(snapshot.standings);
+  const standingsByMemberId = rankedStandingsByMemberId(
+    effectiveStandings(snapshot, matchDrafts),
+  );
   const sortedMembers = sortMembersForAggregate({
     memberIndexById,
     members,
@@ -242,7 +245,9 @@ export function RoundRobinSummary({
 
   const setTotals = memberSetTotals(snapshot, matchDrafts);
   const pointTotals = memberPointTotals(snapshot, matchDrafts);
-  const standingsByMemberId = rankedStandingsByMemberId(snapshot.standings);
+  const standingsByMemberId = rankedStandingsByMemberId(
+    effectiveStandings(snapshot, matchDrafts),
+  );
 
   return (
     <RoundRobinAggregateSummary

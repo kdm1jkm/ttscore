@@ -20,10 +20,6 @@ export function calculateStandings(
   }
 
   for (const input of inputs) {
-    if (!input.winnerId) {
-      continue;
-    }
-
     const playerA = standings.get(input.playerAId);
     const playerB = standings.get(input.playerBId);
 
@@ -37,12 +33,17 @@ export function calculateStandings(
       0,
     );
 
-    playerA.played += 1;
-    playerB.played += 1;
     playerA.setDiff += setCounts.playerASets - setCounts.playerBSets;
     playerB.setDiff += setCounts.playerBSets - setCounts.playerASets;
     playerA.pointDiff += pointDiff;
     playerB.pointDiff -= pointDiff;
+
+    if (!input.winnerId) {
+      continue;
+    }
+
+    playerA.played += 1;
+    playerB.played += 1;
 
     if (input.winnerId === input.playerAId) {
       playerA.wins += 1;
