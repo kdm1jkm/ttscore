@@ -2,7 +2,13 @@
 
 import type { CSSProperties } from "react";
 import type { RoomSnapshot } from "@/server/rooms";
-import { AggregateValue, WinLossValue } from "./room-aggregate-value";
+import {
+  AggregateDiffCell,
+  AggregateRankCell,
+  type AggregateTotals,
+  AggregateWinLossCell,
+  type RankedStanding,
+} from "./room-aggregate-cells";
 import { matchOrderIndex } from "./room-match-utils";
 import {
   effectiveStandings,
@@ -186,12 +192,9 @@ function RoundRobinAggregateCells({
   setTotals,
 }: {
   member: RoomSnapshot["members"][number];
-  pointTotals: Map<string, { won: number; lost: number }>;
-  standingsByMemberId: Map<
-    string,
-    RoomSnapshot["standings"][number] & { rank: number }
-  >;
-  setTotals: Map<string, { won: number; lost: number }>;
+  pointTotals: AggregateTotals;
+  standingsByMemberId: Map<string, RankedStanding>;
+  setTotals: AggregateTotals;
 }) {
   const standing = standingsByMemberId.get(member.id);
   const totals = setTotals.get(member.id) ?? { won: 0, lost: 0 };
@@ -201,24 +204,23 @@ function RoundRobinAggregateCells({
 
   return (
     <>
-      <td className="hidden bg-card px-2 text-center font-mono font-extrabold text-foreground min-[960px]:table-cell">
-        {standing ? standing.rank : "-"}
-      </td>
-      <td className="hidden bg-card px-2 text-center min-[960px]:table-cell">
-        <WinLossValue losses={losses} wins={wins} />
-      </td>
-      <td className="hidden bg-card px-2 text-center min-[960px]:table-cell">
-        <AggregateValue
-          detail={`${totals.won} - ${totals.lost}`}
-          value={totals.won - totals.lost}
-        />
-      </td>
-      <td className="hidden bg-card px-2 text-center min-[960px]:table-cell">
-        <AggregateValue
-          detail={`${points.won} - ${points.lost}`}
-          value={points.won - points.lost}
-        />
-      </td>
+      <AggregateRankCell
+        className="hidden bg-card px-2 text-center font-mono font-extrabold text-foreground min-[960px]:table-cell"
+        standing={standing}
+      />
+      <AggregateWinLossCell
+        className="hidden bg-card px-2 text-center min-[960px]:table-cell"
+        losses={losses}
+        wins={wins}
+      />
+      <AggregateDiffCell
+        className="hidden bg-card px-2 text-center min-[960px]:table-cell"
+        totals={totals}
+      />
+      <AggregateDiffCell
+        className="hidden bg-card px-2 text-center min-[960px]:table-cell"
+        totals={points}
+      />
     </>
   );
 }

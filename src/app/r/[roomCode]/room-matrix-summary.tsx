@@ -1,5 +1,11 @@
 import type { RoomSnapshot } from "@/server/rooms";
-import { AggregateValue, WinLossValue } from "./room-aggregate-value";
+import {
+  AggregateDiffCell,
+  AggregateRankCell,
+  type AggregateTotals,
+  AggregateWinLossCell,
+  type RankedStanding,
+} from "./room-aggregate-cells";
 
 export type AggregateSortMode = "rank" | "index";
 
@@ -13,13 +19,10 @@ export function RoundRobinAggregateSummary({
 }: {
   members: RoomSnapshot["members"];
   memberIndexById: Map<string, number>;
-  pointTotals: Map<string, { won: number; lost: number }>;
+  pointTotals: AggregateTotals;
   sortMode: AggregateSortMode;
-  standingsByMemberId: Map<
-    string,
-    RoomSnapshot["standings"][number] & { rank: number }
-  >;
-  setTotals: Map<string, { won: number; lost: number }>;
+  standingsByMemberId: Map<string, RankedStanding>;
+  setTotals: AggregateTotals;
 }) {
   const sortedMembers = sortMembersForAggregate({
     memberIndexById,
@@ -85,24 +88,10 @@ export function RoundRobinAggregateSummary({
                       <span>{member.displayName}</span>
                     </span>
                   </td>
-                  <td className="px-1 py-1.5 text-center font-mono font-extrabold text-foreground min-[621px]:px-1.5 min-[621px]:py-2">
-                    {standing ? standing.rank : "-"}
-                  </td>
-                  <td className="px-1 py-1.5 text-center min-[621px]:px-1.5 min-[621px]:py-2">
-                    <WinLossValue losses={losses} wins={wins} />
-                  </td>
-                  <td className="px-1 py-1.5 text-center min-[621px]:px-1.5 min-[621px]:py-2">
-                    <AggregateValue
-                      detail={`${totals.won} - ${totals.lost}`}
-                      value={totals.won - totals.lost}
-                    />
-                  </td>
-                  <td className="px-1 py-1.5 text-center min-[621px]:px-1.5 min-[621px]:py-2">
-                    <AggregateValue
-                      detail={`${points.won} - ${points.lost}`}
-                      value={points.won - points.lost}
-                    />
-                  </td>
+                  <AggregateRankCell standing={standing} />
+                  <AggregateWinLossCell losses={losses} wins={wins} />
+                  <AggregateDiffCell totals={totals} />
+                  <AggregateDiffCell totals={points} />
                 </tr>
               );
             })}
@@ -121,10 +110,7 @@ export function sortMembersForAggregate({
 }: {
   members: RoomSnapshot["members"];
   memberIndexById: Map<string, number>;
-  standingsByMemberId: Map<
-    string,
-    RoomSnapshot["standings"][number] & { rank: number }
-  >;
+  standingsByMemberId: Map<string, RankedStanding>;
   sortMode: AggregateSortMode;
 }) {
   return [...members].sort((left, right) => {
