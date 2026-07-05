@@ -19,12 +19,10 @@ export function editableSetsForMatch(
   matchDrafts: Record<string, MatchDraft>,
   scoringRule: ScoringRule,
 ) {
-  const draft = isFinalMatch(match.status)
-    ? undefined
-    : (matchDrafts[match.id] ?? match.draft ?? undefined);
-  const source = draft?.sets.length ? draft.sets : match.sets;
-
-  return paddedSetSlots(source, scoringRule);
+  return paddedSetSlots(
+    sourceSetsForMatch(match, matchDrafts, { preferEmptyDraft: false }),
+    scoringRule,
+  );
 }
 
 export function matchSortValue(
@@ -75,10 +73,7 @@ export function matchSetDisplay(
   matchDrafts: Record<string, MatchDraft>,
   scoringRule: ScoringRule,
 ) {
-  const draft = isFinalMatch(match.status)
-    ? undefined
-    : (matchDrafts[match.id] ?? match.draft ?? undefined);
-  const sourceSets = draft?.sets ?? match.sets;
+  const sourceSets = sourceSetsForMatch(match, matchDrafts);
   const completedSets = effectiveCompletedSets(sourceSets, scoringRule);
   const displaySets = effectiveDisplaySets(sourceSets, scoringRule);
   const hasProgress = hasEffectiveProgress(sourceSets, scoringRule);
@@ -98,4 +93,20 @@ export function matchSetDisplay(
           : "-",
     sets: setCards,
   };
+}
+
+function sourceSetsForMatch(
+  match: Match,
+  matchDrafts: Record<string, MatchDraft>,
+  { preferEmptyDraft = true } = {},
+) {
+  if (isFinalMatch(match.status)) {
+    return match.sets;
+  }
+
+  const draftSets = (matchDrafts[match.id] ?? match.draft)?.sets;
+
+  return draftSets && (preferEmptyDraft || draftSets.length > 0)
+    ? draftSets
+    : match.sets;
 }
