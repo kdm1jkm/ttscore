@@ -57,13 +57,6 @@ export function clampActiveSetIndex(
   return clampDraftIndex(value, scoringRule.bestOfSets);
 }
 
-export function setDraftsToScores(sets: SetDraft[]) {
-  return sets.map((set) => ({
-    playerAScore: set.playerAScore,
-    playerBScore: set.playerBScore,
-  }));
-}
-
 export function playerForDisplaySide(
   swapped: boolean,
   side: DisplaySide,
