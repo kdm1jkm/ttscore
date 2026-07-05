@@ -70,10 +70,6 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
       setMatchSortMode(preferences.matchSortMode);
     }
 
-    if (preferences.fullscreenTab) {
-      setFullscreenTab(preferences.fullscreenTab);
-    }
-
     setPreferencesRoomCode(roomCode);
   }, [roomCode]);
 
@@ -83,17 +79,10 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
     }
 
     updateRoomViewPreferences(roomCode, {
-      fullscreenTab,
       matchSortMode,
       statusSortMode,
     });
-  }, [
-    fullscreenTab,
-    matchSortMode,
-    preferencesRoomCode,
-    roomCode,
-    statusSortMode,
-  ]);
+  }, [matchSortMode, preferencesRoomCode, roomCode, statusSortMode]);
 
   if (isFullscreen) {
     return (

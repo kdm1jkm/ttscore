@@ -1,5 +1,4 @@
 export type RoomViewPreferences = {
-  fullscreenTab?: "matches" | "status";
   matchInputSwaps?: Record<string, boolean>;
   matchSortMode?: "index" | "status";
   statusSortMode?: "index" | "rank";
@@ -65,10 +64,6 @@ function normalizeRoomViewPreferences(value: unknown): RoomViewPreferences {
 
   if (record.matchSortMode === "index" || record.matchSortMode === "status") {
     preferences.matchSortMode = record.matchSortMode;
-  }
-
-  if (record.fullscreenTab === "status" || record.fullscreenTab === "matches") {
-    preferences.fullscreenTab = record.fullscreenTab;
   }
 
   if (record.matchInputSwaps && typeof record.matchInputSwaps === "object") {
