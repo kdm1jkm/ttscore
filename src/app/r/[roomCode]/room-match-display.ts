@@ -4,10 +4,9 @@ import {
   paddedSetSlots,
   type SetScore,
   validSetWindow,
+  winsRequiredForRule,
 } from "@/server/tournament";
 import {
-  effectiveWinnerId,
-  hasEffectiveProgress,
   isFinalMatch,
   type MatchDraft,
   sourceSetsForMatch,
@@ -63,13 +62,22 @@ export function matchDisplayStatus(
 
   const draft = matchDrafts[match.id] ?? match.draft;
 
-  if (draft && effectiveWinnerId(match, draft.sets, scoringRule)) {
+  if (!draft) {
+    return "scheduled";
+  }
+
+  const setWindow = validSetWindow(draft.sets, scoringRule);
+  const setCounts = countSets(setWindow.completedSets);
+  const winsRequired = winsRequiredForRule(scoringRule);
+
+  if (
+    setCounts.playerASets >= winsRequired ||
+    setCounts.playerBSets >= winsRequired
+  ) {
     return "completed";
   }
 
-  return draft && hasEffectiveProgress(draft.sets, scoringRule)
-    ? "in_progress"
-    : "scheduled";
+  return setWindow.hasProgress ? "in_progress" : "scheduled";
 }
 
 export function matchSetDisplay(
