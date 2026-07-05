@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
 import type { RoomSnapshot } from "@/server/rooms";
-import type { MatchDraft } from "./room-matrix";
+import type { MatchDraft } from "./room-match-utils";
 
 function matchDraftsFromSnapshot(snapshot: RoomSnapshot) {
   return Object.fromEntries(

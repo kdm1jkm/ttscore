@@ -18,8 +18,6 @@ import {
   RoundRobinMatrixHeader,
 } from "./room-matrix-table-parts";
 
-export type { MatchDraft } from "./room-match-utils";
-
 export function RoundRobinMatrix({
   snapshot,
   members,
