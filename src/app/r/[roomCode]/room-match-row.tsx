@@ -95,7 +95,7 @@ function matchRowClass(status: string) {
     return "bg-score/10 text-foreground hover:bg-score/15";
   }
 
-  if (isFinalStatus(status)) {
+  if (isFinalMatch(status)) {
     return "bg-primary/10 text-foreground hover:bg-primary/15";
   }
 
@@ -107,7 +107,7 @@ function matchStickyCellClass(status: string) {
     return "bg-card shadow-[inset_3px_0_0_var(--score)] group-hover:bg-card";
   }
 
-  if (isFinalStatus(status)) {
+  if (isFinalMatch(status)) {
     return "bg-card shadow-[inset_3px_0_0_var(--primary)] group-hover:bg-card";
   }
 
@@ -119,15 +119,11 @@ function matchScoreClass(status: string) {
     return "text-score";
   }
 
-  if (isFinalStatus(status)) {
+  if (isFinalMatch(status)) {
     return "text-primary";
   }
 
   return "text-foreground";
-}
-
-function isFinalStatus(status: string) {
-  return status === "completed" || status === "corrected";
 }
 
 function MemberName({ index, name }: { index?: number; name: string }) {
