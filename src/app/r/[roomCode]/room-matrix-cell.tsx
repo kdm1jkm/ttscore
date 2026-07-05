@@ -4,12 +4,7 @@ import type { SetScore } from "@/server/tournament";
 import type { MatchDraft } from "./room-match-utils";
 import { setScoresForMember } from "./room-matrix-aggregates";
 import { matrixCellDisplay } from "./room-matrix-cell-display";
-import {
-  matchToneClass,
-  matrixCellMarkerClass,
-  matrixCellScoreClass,
-  matrixCellStatusLabel,
-} from "./room-matrix-cell-styles";
+import { matrixCellTone } from "./room-matrix-cell-styles";
 
 export function RoundRobinCell({
   rowMember,
@@ -44,22 +39,19 @@ export function RoundRobinCell({
     rowMemberId: rowMember.id,
     scoringRule,
   });
+  const tone = matrixCellTone(display.state);
 
   return (
     <td
-      aria-label={matrixCellStatusLabel(display.state)}
-      className={`h-[96px] px-2 py-1.5 align-middle max-[620px]:h-[56px] max-[620px]:px-1 max-[620px]:py-0.5 ${matchToneClass(
-        display.state,
-      )}`}
+      aria-label={tone.label}
+      className={`h-[96px] px-2 py-1.5 align-middle max-[620px]:h-[56px] max-[620px]:px-1 max-[620px]:py-0.5 ${tone.toneClass}`}
     >
       <div className="relative grid h-full place-items-center">
         <span className="absolute right-0 top-0 font-mono text-[11px] font-extrabold leading-none text-muted-foreground/65 max-[620px]:text-[8px]">
           M{matchIndex}
         </span>
         <strong
-          className={`font-mono text-3xl font-black leading-none max-[620px]:text-xl ${matrixCellScoreClass(
-            display.state,
-          )}`}
+          className={`font-mono text-3xl font-black leading-none max-[620px]:text-xl ${tone.scoreClass}`}
         >
           {display.displaySets.length > 0 || display.draft
             ? `${display.rowSets}:${display.columnSets}`
@@ -127,7 +119,7 @@ function EmptyMatrixCell() {
       <div className="grid h-full place-items-center gap-1">
         <span
           aria-hidden="true"
-          className={matrixCellMarkerClass("not-played")}
+          className={matrixCellTone("not-played").markerClass}
         />
         <span className="font-mono text-base font-black text-muted-foreground/45 max-[620px]:text-[11px]">
           -

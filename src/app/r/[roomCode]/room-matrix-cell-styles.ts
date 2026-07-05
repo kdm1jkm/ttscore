@@ -36,18 +36,6 @@ const matrixCellTones: Record<
   },
 };
 
-export function matrixCellStatusLabel(state: MatrixCellState) {
-  return matrixCellTones[state].label;
-}
-
-export function matrixCellMarkerClass(state: MatrixCellState) {
-  return matrixCellTones[state].markerClass;
-}
-
-export function matrixCellScoreClass(state: MatrixCellState) {
-  return matrixCellTones[state].scoreClass;
-}
-
-export function matchToneClass(state: MatrixCellState) {
-  return matrixCellTones[state].toneClass;
+export function matrixCellTone(state: MatrixCellState) {
+  return matrixCellTones[state];
 }
