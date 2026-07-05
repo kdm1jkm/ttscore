@@ -79,9 +79,9 @@ export function StatusOnlyView({
             </Button>
           </div>
         </header>
-        <section className="min-h-0 min-w-0 overflow-y-auto overflow-x-hidden p-2">
+        <section className="grid min-h-0 min-w-0 overflow-y-auto overflow-x-hidden p-2 [align-items:safe_center] [justify-items:safe_center]">
           {viewMode === "status" ? (
-            <div className="grid gap-3">
+            <div className="grid w-fit max-w-full min-w-0 gap-3">
               <RoundRobinMatrix
                 matchDrafts={matchDrafts}
                 memberIndexById={memberIndexById}
@@ -101,13 +101,15 @@ export function StatusOnlyView({
             </div>
           ) : null}
           {viewMode === "matches" ? (
-            <MatchListSection
-              embedded
-              matchDrafts={matchDrafts}
-              memberIndexById={memberIndexById}
-              roomCode={roomCode}
-              snapshot={snapshot}
-            />
+            <div className="w-fit max-w-full min-w-0">
+              <MatchListSection
+                embedded
+                matchDrafts={matchDrafts}
+                memberIndexById={memberIndexById}
+                roomCode={roomCode}
+                snapshot={snapshot}
+              />
+            </div>
           ) : null}
         </section>
       </div>
