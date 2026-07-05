@@ -16,8 +16,6 @@ import {
 } from "./room-match-utils";
 import { useMatchSetEditor } from "./use-match-set-editor";
 
-export type { MatchSortMode } from "./room-match-display";
-
 export function MatchListSection({
   snapshot,
   roomCode,

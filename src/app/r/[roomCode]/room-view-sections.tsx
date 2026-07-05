@@ -2,8 +2,9 @@
 
 import type { RoomSnapshot } from "@/server/rooms";
 import type { AggregateSortMode } from "./room-aggregate-ranking";
+import type { MatchSortMode } from "./room-match-display";
 import type { MatchDraft } from "./room-match-utils";
-import { MatchListSection, type MatchSortMode } from "./room-matches";
+import { MatchListSection } from "./room-matches";
 import { RoundRobinMatrix } from "./room-matrix";
 import { RoundRobinSummary } from "./room-matrix-summary";
 import type { RoomTab } from "./room-tabs";

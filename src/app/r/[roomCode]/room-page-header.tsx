@@ -6,7 +6,7 @@ import { RoomHeader, RoomTitle } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
 import type { AggregateSortMode } from "./room-aggregate-ranking";
-import type { MatchSortMode } from "./room-matches";
+import type { MatchSortMode } from "./room-match-display";
 import { RunControls } from "./room-run-controls";
 import { RoomShare } from "./room-share";
 import { type RoomTab, roomTabLabel } from "./room-tabs";

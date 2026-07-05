@@ -1,7 +1,7 @@
 "use client";
 
 import type { AggregateSortMode } from "./room-aggregate-ranking";
-import type { MatchSortMode } from "./room-matches";
+import type { MatchSortMode } from "./room-match-display";
 import { SegmentedButton, SegmentedLink } from "./room-segmented-controls";
 import { type RoomTab, roomTabHref } from "./room-tabs";
 
