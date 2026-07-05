@@ -78,7 +78,7 @@ export function RoomClient({
   }
 
   return (
-    <Shell className="grid w-[min(1680px,calc(100%_-_32px))] gap-4 py-5 pb-14 max-[620px]:w-[min(calc(100%_-_20px),1240px)] max-[620px]:gap-3 max-[620px]:py-3">
+    <Shell className="grid w-[min(1440px,calc(100%_-_32px))] gap-4 py-5 pb-14 max-[620px]:w-[min(calc(100%_-_20px),1240px)] max-[620px]:gap-3 max-[620px]:py-3">
       <RoomHeader>
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 min-[621px]:flex min-[621px]:justify-between min-[621px]:gap-3">
           <Link
@@ -111,7 +111,7 @@ export function RoomClient({
       ) : (
         <Panel className="min-w-0 overflow-visible border-t-0" id="status">
           <PanelBody className="min-w-0">
-            <div className="mb-3 flex items-center justify-between gap-3">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
               <fieldset className="m-0 flex min-w-0 rounded-lg border border-border bg-card p-0.5">
                 <legend className="sr-only">경기방 보기</legend>
                 <RoomTabButton
@@ -130,7 +130,7 @@ export function RoomClient({
                   label="경기"
                 />
               </fieldset>
-              <div className="ml-auto flex shrink-0 items-center gap-1.5">
+              <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
                 {activeTab === "summary" ? (
                   <AggregateSortControl
                     onSortModeChange={setSortMode}

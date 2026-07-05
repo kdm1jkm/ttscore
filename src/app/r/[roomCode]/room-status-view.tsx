@@ -1,7 +1,7 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
@@ -11,11 +11,7 @@ import {
   RoundRobinMatrix,
   RoundRobinSummary,
 } from "./room-matrix";
-import {
-  AggregateSortControl,
-  type AggregateSortMode,
-} from "./room-matrix-summary";
-import { type RoomTab, roomTabHref, roomTabLabel } from "./room-tabs";
+import { type RoomTab, roomTabHref } from "./room-tabs";
 
 export function StatusOnlyView({
   snapshot,
@@ -30,7 +26,6 @@ export function StatusOnlyView({
   matchDrafts: Record<string, MatchDraft>;
   viewMode: RoomTab;
 }) {
-  const [sortMode, setSortMode] = useState<AggregateSortMode>("rank");
   const router = useRouter();
   const { exitFullscreen } = useFullscreenWakeLock();
   const roomCode = snapshot.room.code;
@@ -43,22 +38,38 @@ export function StatusOnlyView({
   return (
     <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground sm:p-3">
       <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)]">
-        <header className="grid min-h-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-2 py-2 text-foreground">
-          <div className="min-w-0">
-            <p className="m-0 font-mono text-[11px] font-extrabold uppercase text-primary">
-              {roomTabLabel(viewMode)} 화면
-            </p>
-            <h1 className="m-0 truncate text-[17px] font-extrabold leading-tight text-foreground sm:text-[22px]">
-              {snapshot.room.name}
-            </h1>
-          </div>
-          <div className="flex items-center gap-1.5">
-            {viewMode === "summary" ? (
-              <AggregateSortControl
-                onSortModeChange={setSortMode}
-                sortMode={sortMode}
-              />
-            ) : null}
+        <header className="flex min-h-0 flex-wrap items-center justify-between gap-2 border-b border-border px-2 py-2 text-foreground">
+          <fieldset className="m-0 flex min-w-0 rounded-lg border border-border bg-card p-0.5">
+            <legend className="sr-only">전체화면 보기</legend>
+            <FullscreenTabButton
+              active={viewMode === "status"}
+              href={roomTabHref({
+                fullscreen: true,
+                roomCode,
+                tab: "status",
+              })}
+              label="현황"
+            />
+            <FullscreenTabButton
+              active={viewMode === "summary"}
+              href={roomTabHref({
+                fullscreen: true,
+                roomCode,
+                tab: "summary",
+              })}
+              label="집계"
+            />
+            <FullscreenTabButton
+              active={viewMode === "matches"}
+              href={roomTabHref({
+                fullscreen: true,
+                roomCode,
+                tab: "matches",
+              })}
+              label="경기"
+            />
+          </fieldset>
+          <div className="flex items-center justify-end gap-1.5">
             <Button
               onClick={goBackToRoom}
               size="sm"
@@ -84,7 +95,7 @@ export function StatusOnlyView({
               matchDrafts={matchDrafts}
               memberIndexById={memberIndexById}
               members={members}
-              sortMode={sortMode}
+              sortMode="rank"
               snapshot={snapshot}
             />
           ) : null}
@@ -100,5 +111,31 @@ export function StatusOnlyView({
         </section>
       </div>
     </main>
+  );
+}
+
+function FullscreenTabButton({
+  active,
+  href,
+  label,
+}: {
+  active: boolean;
+  href: string;
+  label: string;
+}) {
+  return (
+    <Button
+      asChild
+      aria-pressed={active}
+      className={`h-7 px-3 text-[13px] ${
+        active
+          ? "bg-primary text-primary-foreground hover:bg-primary/90"
+          : "bg-transparent text-muted-foreground shadow-none hover:bg-accent hover:text-primary"
+      }`}
+      size="sm"
+      variant={active ? "default" : "ghost"}
+    >
+      <Link href={href}>{label}</Link>
+    </Button>
   );
 }
