@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import type { RoomSnapshot } from "@/server/rooms";
 import {
   clampActiveSetIndex,
+  createEmptySetDraft,
   createSetDraft,
   initialActiveSetIndex,
   initialMatchSets,
@@ -29,11 +30,7 @@ export function useMatchInputSets({
   const [activeSetIndex, setActiveSetIndex] = useState(() =>
     initialActiveSetIndex(initialDraftSets, isFinal, scoringRule),
   );
-  const currentSet = sets[activeSetIndex] ?? {
-    key: "pending-set",
-    playerAScore: 0,
-    playerBScore: 0,
-  };
+  const currentSet = sets[activeSetIndex] ?? createEmptySetDraft();
 
   function goToSet(index: number) {
     setActiveSetIndex(clampActiveSetIndex(index, scoringRule));
@@ -48,7 +45,7 @@ export function useMatchInputSets({
   );
 
   const clearRemoteDraft = useCallback(() => {
-    setSets([{ key: "pending-set", playerAScore: 0, playerBScore: 0 }]);
+    setSets([createEmptySetDraft()]);
     setActiveSetIndex(0);
   }, []);
 

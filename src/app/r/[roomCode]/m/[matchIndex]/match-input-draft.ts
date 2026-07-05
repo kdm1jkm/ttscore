@@ -25,6 +25,10 @@ export function createSetDraft(set: SetScore): SetDraft {
   return { ...set, key: `set-${setDraftCounter}` };
 }
 
+export function createEmptySetDraft(): SetDraft {
+  return { key: "pending-set", playerAScore: 0, playerBScore: 0 };
+}
+
 export function initialMatchSets(match: Match, isFinal: boolean) {
   if (!isFinal && match.draft?.sets.length) {
     return match.draft.sets;
