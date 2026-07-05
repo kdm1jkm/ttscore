@@ -15,6 +15,7 @@ type NavigatorWithWakeLock = Navigator & {
 
 export function useFullscreenWakeLock() {
   const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
+  const [fullscreenReady, setFullscreenReady] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
 
@@ -51,6 +52,7 @@ export function useFullscreenWakeLock() {
     };
 
     syncFullscreen();
+    setFullscreenReady(true);
     document.addEventListener("fullscreenchange", syncFullscreen);
 
     return () => {
@@ -128,6 +130,7 @@ export function useFullscreenWakeLock() {
   return {
     exitFullscreen,
     fullscreenAvailable,
+    fullscreenReady,
     isFullscreen,
     toggleFullscreen,
   };

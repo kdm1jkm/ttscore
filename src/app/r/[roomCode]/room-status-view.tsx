@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
@@ -27,8 +28,15 @@ export function StatusOnlyView({
   viewMode: RoomTab;
 }) {
   const router = useRouter();
-  const { exitFullscreen } = useFullscreenWakeLock();
+  const { exitFullscreen, fullscreenReady, isFullscreen } =
+    useFullscreenWakeLock();
   const roomCode = snapshot.room.code;
+
+  useEffect(() => {
+    if (fullscreenReady && !isFullscreen) {
+      router.replace(roomTabHref({ roomCode, tab: viewMode }));
+    }
+  }, [fullscreenReady, isFullscreen, roomCode, router, viewMode]);
 
   async function goBackToRoom() {
     await exitFullscreen();
