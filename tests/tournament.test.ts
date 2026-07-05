@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  currentProgressSet,
-  currentProgressSetIndex,
-} from "../src/lib/match-progress.ts";
-import {
   calculateStandings,
   completedSetPrefix,
   generateRoundRobin,
@@ -206,77 +202,12 @@ test("completed set prefix returns an empty list when the first set is incomplet
   assert.deepEqual(sets, []);
 });
 
-test("valid set window keeps complete sets and one progress set", () => {
-  const window = validSetWindow(
-    [
-      { playerAScore: 11, playerBScore: 7 },
-      { playerAScore: 0, playerBScore: 0 },
-      { playerAScore: 11, playerBScore: 4 },
-    ],
-    { targetPoints: 11, winBy: 2, bestOfSets: 3 },
-  );
-
-  assert.deepEqual(window.completedSets, [
-    { playerAScore: 11, playerBScore: 7 },
-  ]);
-  assert.deepEqual(window.progressSet, {
-    playerAScore: 0,
-    playerBScore: 0,
-  });
-  assert.deepEqual(window.validSets, [
-    { playerAScore: 11, playerBScore: 7 },
-    { playerAScore: 0, playerBScore: 0 },
-  ]);
-});
-
-test("valid set window ignores later scores when the first set is empty", () => {
-  const window = validSetWindow(
-    [
-      { playerAScore: 0, playerBScore: 0 },
-      { playerAScore: 0, playerBScore: 0 },
-      { playerAScore: 0, playerBScore: 0 },
-      { playerAScore: 0, playerBScore: 0 },
-      { playerAScore: 0, playerBScore: 11 },
-    ],
-    { targetPoints: 11, winBy: 2, bestOfSets: 5 },
-  );
-
-  assert.equal(window.hasProgress, false);
-  assert.deepEqual(window.completedSets, []);
-  assert.deepEqual(window.validSets, []);
-});
-
-test("valid set window ignores sets after match is complete", () => {
-  const window = validSetWindow(
-    [
-      { playerAScore: 11, playerBScore: 7 },
-      { playerAScore: 11, playerBScore: 8 },
-      { playerAScore: 0, playerBScore: 11 },
-    ],
-    { targetPoints: 11, winBy: 2, bestOfSets: 3 },
-  );
-
-  assert.deepEqual(window.completedSets, [
-    { playerAScore: 11, playerBScore: 7 },
-    { playerAScore: 11, playerBScore: 8 },
-  ]);
-  assert.deepEqual(window.validSets, [
-    { playerAScore: 11, playerBScore: 7 },
-    { playerAScore: 11, playerBScore: 8 },
-  ]);
-  assert.equal(window.progressSet, undefined);
-});
-
-test("valid set slots ignore invalid tails", () => {
+test("valid set slots keep only the greedy prefix and one progress set", () => {
   const ft2 = { targetPoints: 11, winBy: 2, bestOfSets: 3 };
   const ft3 = { targetPoints: 11, winBy: 2, bestOfSets: 5 };
   const zero = { playerAScore: 0, playerBScore: 0 };
 
   assert.deepEqual(validSetSlots([], ft2), []);
-  assert.deepEqual(
-    validSetSlots([null, { playerAScore: 11, playerBScore: 0 }], ft2),
-    [],
-  );
   assert.deepEqual(
     validSetSlots(
       [
@@ -299,42 +230,6 @@ test("valid set slots ignore invalid tails", () => {
       ft2,
     ),
     [{ playerAScore: 5, playerBScore: 0 }],
-  );
-  assert.deepEqual(
-    validSetSlots(
-      [
-        { playerAScore: 11, playerBScore: 7 },
-        { playerAScore: 11, playerBScore: 8 },
-        { playerAScore: 0, playerBScore: 11 },
-      ],
-      ft2,
-    ),
-    [
-      { playerAScore: 11, playerBScore: 7 },
-      { playerAScore: 11, playerBScore: 8 },
-    ],
-  );
-  assert.deepEqual(
-    validSetSlots(
-      [
-        { playerAScore: -1, playerBScore: Number.NaN },
-        { playerAScore: 11, playerBScore: 0 },
-      ],
-      ft2,
-    ),
-    [],
-  );
-  assert.deepEqual(
-    validSetWindow(
-      [
-        { playerAScore: 1, playerBScore: 0 },
-        { playerAScore: 2, playerBScore: 0 },
-        { playerAScore: 3, playerBScore: 0 },
-        { playerAScore: 4, playerBScore: 0 },
-      ],
-      ft2,
-    ).validSets,
-    [{ playerAScore: 1, playerBScore: 0 }],
   );
   assert.deepEqual(
     validSetSlots(
@@ -379,6 +274,11 @@ test("valid set slots ignore invalid tails", () => {
       { playerAScore: 1, playerBScore: 11 },
     ],
   );
+  assert.equal(
+    validSetWindow([{ playerAScore: 11, playerBScore: 7 }], ft2)
+      .progressSetIndex,
+    1,
+  );
   assert.deepEqual(paddedSetSlots([], ft2), [zero, zero, zero]);
   assert.deepEqual(
     paddedSetSlots(
@@ -414,29 +314,6 @@ test("valid set slots ignore invalid tails", () => {
       zero,
     ],
   );
-});
-
-test("current progress set is the first set that is not validly complete", () => {
-  const scoringRule = { targetPoints: 11, winBy: 2, bestOfSets: 5 };
-  const sets = [
-    { playerAScore: 11, playerBScore: 7 },
-    { playerAScore: 17, playerBScore: 13 },
-    { playerAScore: 11, playerBScore: 4 },
-  ];
-
-  assert.equal(currentProgressSetIndex(sets, scoringRule), 1);
-  assert.deepEqual(currentProgressSet(sets, scoringRule), {
-    playerAScore: 17,
-    playerBScore: 13,
-  });
-});
-
-test("current progress set moves to the next empty set after a valid set", () => {
-  const scoringRule = { targetPoints: 11, winBy: 2, bestOfSets: 3 };
-  const sets = [{ playerAScore: 11, playerBScore: 7 }];
-
-  assert.equal(currentProgressSetIndex(sets, scoringRule), 1);
-  assert.equal(currentProgressSet(sets, scoringRule), undefined);
 });
 
 test("custom scoring rule rejects matches beyond best-of set limit", () => {

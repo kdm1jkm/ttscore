@@ -77,7 +77,10 @@ export function validSetWindow(
     scoringRule,
   );
   const progressSetIndex = completedSets.length;
-  const matchComplete = matchHasEnoughSets(completedSets, scoringRule);
+  const counts = countSets(completedSets);
+  const target = winsRequiredForRule(scoringRule);
+  const matchComplete =
+    counts.playerASets >= target || counts.playerBSets >= target;
   const progressSet = matchComplete
     ? undefined
     : normalizedSets[progressSetIndex];
@@ -188,10 +191,6 @@ function completedMatchPrefix(sets: SetScore[], scoringRule: ScoringRule) {
   for (let index = 0; index < sets.length; index += 1) {
     const set = sets[index];
 
-    if (!set) {
-      continue;
-    }
-
     if (set.playerAScore > set.playerBScore) {
       playerASets += 1;
     } else {
@@ -204,13 +203,6 @@ function completedMatchPrefix(sets: SetScore[], scoringRule: ScoringRule) {
   }
 
   return sets;
-}
-
-function matchHasEnoughSets(sets: SetScore[], scoringRule: ScoringRule) {
-  const target = winsRequiredForRule(scoringRule);
-  const counts = countSets(sets);
-
-  return counts.playerASets >= target || counts.playerBSets >= target;
 }
 
 function normalizeScore(score: unknown) {

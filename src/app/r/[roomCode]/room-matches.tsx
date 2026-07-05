@@ -9,9 +9,13 @@ import {
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
-import { currentProgressSetIndex } from "@/lib/match-progress";
 import type { RoomSnapshot } from "@/server/rooms";
-import { countSets, paddedSetSlots, type SetScore } from "@/server/tournament";
+import {
+  countSets,
+  paddedSetSlots,
+  type SetScore,
+  validSetWindow,
+} from "@/server/tournament";
 import {
   effectiveCompletedSets,
   effectiveDisplaySets,
@@ -158,7 +162,10 @@ export function MatchListSection({
       await saveMatchDraftAction({
         roomCode,
         matchId: target.match.id,
-        activeSetIndex: currentProgressSetIndex(sets, scoringRule),
+        activeSetIndex: Math.min(
+          validSetWindow(sets, scoringRule).progressSetIndex,
+          scoringRule.bestOfSets - 1,
+        ),
         sets,
       });
       setEditTarget((current) =>

@@ -1,6 +1,5 @@
-import { currentProgressSetIndex } from "@/lib/match-progress";
 import type { RoomSnapshot } from "@/server/rooms";
-import type { SetScore } from "@/server/tournament";
+import { type SetScore, validSetWindow } from "@/server/tournament";
 
 type Match = RoomSnapshot["matches"][number];
 export type PlayerKey = "A" | "B";
@@ -44,7 +43,10 @@ export function initialActiveSetIndex(
     return Math.max(0, Math.min(sets.length - 1, scoringRule.bestOfSets - 1));
   }
 
-  return currentProgressSetIndex(sets, scoringRule);
+  return Math.min(
+    validSetWindow(sets, scoringRule).progressSetIndex,
+    scoringRule.bestOfSets - 1,
+  );
 }
 
 export function setDraftsToScores(sets: SetDraft[]) {
