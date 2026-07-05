@@ -2,7 +2,7 @@
 
 import { House, Maximize2 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Notice,
   Panel,
@@ -12,22 +12,18 @@ import {
   Shell,
 } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
-import {
-  readRoomViewPreferences,
-  updateRoomViewPreferences,
-} from "@/lib/room-view-preferences";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
 import { RoomControlPanel } from "./room-controls";
 import { useRoomLiveState } from "./room-live-state";
-import { MatchListSection, type MatchSortMode } from "./room-matches";
+import { MatchListSection } from "./room-matches";
 import { RoundRobinMatrix, RoundRobinSummary } from "./room-matrix";
-import type { AggregateSortMode } from "./room-matrix-summary";
 import { RunControls } from "./room-run-controls";
 import { SegmentedButton, SegmentedLink } from "./room-segmented-controls";
 import { RoomShare } from "./room-share";
 import { StatusOnlyView } from "./room-status-view";
 import { type RoomTab, roomTabHref, roomTabLabel } from "./room-tabs";
+import { useRoomSortPreferences } from "./use-room-sort-preferences";
 
 type Props = {
   activeTab?: RoomTab;
@@ -37,11 +33,9 @@ type Props = {
 export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
   const { matchDrafts, snapshot } = useRoomLiveState(initialSnapshot);
   const roomCode = snapshot.room.code;
-  const [statusSortMode, setStatusSortMode] =
-    useState<AggregateSortMode>("index");
-  const [matchSortMode, setMatchSortMode] = useState<MatchSortMode>("index");
+  const { matchSortMode, setMatchSortMode, setStatusSortMode, statusSortMode } =
+    useRoomSortPreferences(roomCode);
   const [fullscreenTab, setFullscreenTab] = useState<RoomTab>(activeTab);
-  const [preferencesRoomCode, setPreferencesRoomCode] = useState("");
   const {
     exitFullscreen,
     fullscreenAvailable,
@@ -59,31 +53,6 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
       new Map(members.map((member, index) => [member.id, index + 1] as const)),
     [members],
   );
-
-  useEffect(() => {
-    const preferences = readRoomViewPreferences(roomCode);
-
-    if (preferences.statusSortMode) {
-      setStatusSortMode(preferences.statusSortMode);
-    }
-
-    if (preferences.matchSortMode) {
-      setMatchSortMode(preferences.matchSortMode);
-    }
-
-    setPreferencesRoomCode(roomCode);
-  }, [roomCode]);
-
-  useEffect(() => {
-    if (preferencesRoomCode !== roomCode) {
-      return;
-    }
-
-    updateRoomViewPreferences(roomCode, {
-      matchSortMode,
-      statusSortMode,
-    });
-  }, [matchSortMode, preferencesRoomCode, roomCode, statusSortMode]);
 
   if (isFullscreen) {
     return (
