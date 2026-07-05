@@ -6,9 +6,9 @@ import {
   rankedStandingsByMemberId,
   sortMembersForAggregate,
 } from "./room-aggregate-ranking";
+import type { MatchDraft } from "./room-match-utils";
 import {
   effectiveStandings,
-  type MatchDraft,
   memberAggregateTotals,
 } from "./room-matrix-aggregates";
 import { RoundRobinAggregateRow } from "./room-matrix-summary-row";

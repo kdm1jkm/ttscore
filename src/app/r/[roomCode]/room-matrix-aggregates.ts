@@ -3,16 +3,9 @@ import { calculateStandings, type SetScore } from "@/server/tournament";
 import {
   effectiveCompletedSets,
   effectiveWinnerId,
-  isFinalMatch,
+  type MatchDraft,
+  sourceSetsForMatch,
 } from "./room-match-utils";
-
-export type MatchDraft = {
-  roomCode: string;
-  matchId: string;
-  activeSetIndex: number;
-  sets: Array<{ playerAScore: number; playerBScore: number }>;
-  updatedAt: number;
-};
 
 export function effectiveStandings(
   snapshot: RoomSnapshot,
@@ -123,13 +116,10 @@ function aggregateSets(
   matchDrafts: Record<string, MatchDraft>,
   snapshot: RoomSnapshot,
 ) {
-  if (isFinalMatch(match.status)) {
-    return effectiveCompletedSets(match.sets, snapshot.room.scoringRule);
-  }
-
-  const sets = matchDrafts[match.id]?.sets ?? match.draft?.sets ?? [];
-
-  return effectiveCompletedSets(sets, snapshot.room.scoringRule);
+  return effectiveCompletedSets(
+    sourceSetsForMatch(match, matchDrafts, { fallbackToMatchSets: false }),
+    snapshot.room.scoringRule,
+  );
 }
 
 function emptyMemberTotals(members: RoomSnapshot["members"]) {

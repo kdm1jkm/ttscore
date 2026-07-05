@@ -7,8 +7,8 @@ import {
   aggregateValuesForMember,
 } from "./room-aggregate-cells";
 import type { RankedStanding } from "./room-aggregate-ranking";
-import { matchOrderIndex } from "./room-match-utils";
-import { findMatrixMatch, type MatchDraft } from "./room-matrix-aggregates";
+import { type MatchDraft, matchOrderIndex } from "./room-match-utils";
+import { findMatrixMatch } from "./room-matrix-aggregates";
 import { RoundRobinCell } from "./room-matrix-cell";
 
 type Member = RoomSnapshot["members"][number];

@@ -2,7 +2,7 @@
 
 import type { RoomSnapshot } from "@/server/rooms";
 import { MatchRow } from "./room-match-row";
-import type { MatchDraft } from "./room-matrix-aggregates";
+import type { MatchDraft } from "./room-match-utils";
 
 type Match = RoomSnapshot["matches"][number];
 

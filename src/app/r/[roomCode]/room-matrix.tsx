@@ -7,9 +7,9 @@ import {
   rankedStandingsByMemberId,
   sortMembersForAggregate,
 } from "./room-aggregate-ranking";
+import type { MatchDraft } from "./room-match-utils";
 import {
   effectiveStandings,
-  type MatchDraft,
   memberAggregateTotals,
 } from "./room-matrix-aggregates";
 import { RoundRobinMatrixRow } from "./room-matrix-row";
@@ -18,7 +18,7 @@ import {
   RoundRobinMatrixHeader,
 } from "./room-matrix-table-parts";
 
-export type { MatchDraft } from "./room-matrix-aggregates";
+export type { MatchDraft } from "./room-match-utils";
 
 export function RoundRobinMatrix({
   snapshot,

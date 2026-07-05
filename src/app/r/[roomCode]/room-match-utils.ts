@@ -8,6 +8,14 @@ import {
   winsRequiredForRule,
 } from "@/server/tournament";
 
+export type MatchDraft = {
+  roomCode: string;
+  matchId: string;
+  activeSetIndex: number;
+  sets: SetScore[];
+  updatedAt?: number;
+};
+
 export function matchOrderIndex(
   snapshot: RoomSnapshot,
   match: RoomSnapshot["matches"][number],
@@ -21,6 +29,24 @@ export function matchOrderIndex(
 
 export function isFinalMatch(status: string) {
   return status === "completed" || status === "corrected";
+}
+
+export function sourceSetsForMatch(
+  match: RoomSnapshot["matches"][number],
+  matchDrafts: Record<string, MatchDraft>,
+  { fallbackToMatchSets = true, preferEmptyDraft = true } = {},
+) {
+  if (isFinalMatch(match.status)) {
+    return match.sets;
+  }
+
+  const draftSets = (matchDrafts[match.id] ?? match.draft)?.sets;
+
+  if (draftSets && (preferEmptyDraft || draftSets.length > 0)) {
+    return draftSets;
+  }
+
+  return fallbackToMatchSets ? match.sets : [];
 }
 
 export function effectiveCompletedSets(

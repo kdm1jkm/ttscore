@@ -5,8 +5,11 @@ import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
 import { matchDisplayStatus, matchSetDisplay } from "./room-match-display";
 import { MatchSetMiniCards } from "./room-match-set-mini-cards";
-import { isFinalMatch, matchOrderIndex } from "./room-match-utils";
-import type { MatchDraft } from "./room-matrix-aggregates";
+import {
+  isFinalMatch,
+  type MatchDraft,
+  matchOrderIndex,
+} from "./room-match-utils";
 
 type Match = RoomSnapshot["matches"][number];
 

@@ -6,8 +6,9 @@ import {
   effectiveWinnerId,
   hasEffectiveProgress,
   isFinalMatch,
+  type MatchDraft,
+  sourceSetsForMatch,
 } from "./room-match-utils";
-import type { MatchDraft } from "./room-matrix-aggregates";
 
 export type MatchSortMode = "index" | "status";
 
@@ -93,20 +94,4 @@ export function matchSetDisplay(
           : "-",
     sets: setCards,
   };
-}
-
-function sourceSetsForMatch(
-  match: Match,
-  matchDrafts: Record<string, MatchDraft>,
-  { preferEmptyDraft = true } = {},
-) {
-  if (isFinalMatch(match.status)) {
-    return match.sets;
-  }
-
-  const draftSets = (matchDrafts[match.id] ?? match.draft)?.sets;
-
-  return draftSets && (preferEmptyDraft || draftSets.length > 0)
-    ? draftSets
-    : match.sets;
 }

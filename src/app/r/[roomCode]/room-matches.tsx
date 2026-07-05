@@ -9,8 +9,11 @@ import type { RoomSnapshot } from "@/server/rooms";
 import { type MatchSortMode, matchSortValue } from "./room-match-display";
 import { MatchSetEditModal } from "./room-match-set-editor";
 import { MatchTable } from "./room-match-table";
-import { isFinalMatch, matchOrderIndex } from "./room-match-utils";
-import type { MatchDraft } from "./room-matrix-aggregates";
+import {
+  isFinalMatch,
+  type MatchDraft,
+  matchOrderIndex,
+} from "./room-match-utils";
 import { useMatchSetEditor } from "./use-match-set-editor";
 
 export type { MatchSortMode } from "./room-match-display";

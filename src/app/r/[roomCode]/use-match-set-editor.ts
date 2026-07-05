@@ -11,7 +11,7 @@ import type {
   KeypadTarget,
   SetEditTarget,
 } from "./room-match-set-editor-types";
-import type { MatchDraft } from "./room-matrix-aggregates";
+import type { MatchDraft } from "./room-match-utils";
 
 type Match = RoomSnapshot["matches"][number];
 

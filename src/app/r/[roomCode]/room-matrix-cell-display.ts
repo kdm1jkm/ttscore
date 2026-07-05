@@ -5,8 +5,9 @@ import {
   effectiveWinnerId,
   hasEffectiveProgress,
   isFinalMatch,
+  type MatchDraft,
 } from "./room-match-utils";
-import { countSetsForMember, type MatchDraft } from "./room-matrix-aggregates";
+import { countSetsForMember } from "./room-matrix-aggregates";
 
 export type MatrixCellState =
   | "not-played"

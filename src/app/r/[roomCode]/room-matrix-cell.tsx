@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { RoomSnapshot } from "@/server/rooms";
-import { type MatchDraft, setScoresForMember } from "./room-matrix-aggregates";
+import type { MatchDraft } from "./room-match-utils";
+import { setScoresForMember } from "./room-matrix-aggregates";
 import { matrixCellDisplay } from "./room-matrix-cell-display";
 import {
   matchToneClass,
