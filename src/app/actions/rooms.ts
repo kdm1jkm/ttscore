@@ -1,7 +1,6 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { assertRateLimit } from "@/server/rate-limit";
 import {
   addMember,
   changeMatchDraftScore,
@@ -30,40 +29,14 @@ import {
   readSaveMatchDraftInput,
   type SaveMatchDraftInput,
 } from "./room-match-input";
+import {
+  assertMatchWriteRateLimit,
+  checkAddMemberRateLimit,
+  checkRoomCreateRateLimit,
+} from "./room-rate-limits";
 import { publishMatchDraftSave, refreshRoom } from "./room-realtime";
 
 export type { RoomFormState } from "./room-form";
-
-async function checkRateLimit(
-  scope: string,
-  options: { max: number; windowMs: number; key?: string },
-) {
-  try {
-    await assertRateLimit(scope, options);
-    return null;
-  } catch (error) {
-    return error instanceof Error
-      ? error.message
-      : "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.";
-  }
-}
-
-async function assertMatchWriteRateLimit(roomCode: string, matchId: string) {
-  const message =
-    (await checkRateLimit("match:write", {
-      max: 600,
-      windowMs: 60_000,
-    })) ??
-    (await checkRateLimit("match:write-room", {
-      max: 1800,
-      windowMs: 60_000,
-      key: `${roomCode}:${matchId}`,
-    }));
-
-  if (message) {
-    throw new Error(message);
-  }
-}
 
 function requireRoom(roomCode: string) {
   const room = getRoomByCode(roomCode);
@@ -98,10 +71,7 @@ export async function createRoomAction(
   _state: RoomFormState,
   formData: FormData,
 ): Promise<RoomFormState> {
-  const rateLimitMessage = await checkRateLimit("room:create", {
-    max: 20,
-    windowMs: 60 * 60 * 1000,
-  });
+  const rateLimitMessage = await checkRoomCreateRateLimit();
 
   if (rateLimitMessage) {
     return { message: rateLimitMessage };
@@ -129,23 +99,10 @@ export async function addMemberAction(
     return { message: "방을 찾을 수 없습니다." };
   }
 
-  const ipRateLimitMessage = await checkRateLimit("member:add", {
-    max: 30,
-    windowMs: 10 * 60 * 1000,
-  });
-  const roomRateLimitMessage = await checkRateLimit("member:add-room", {
-    max: 60,
-    windowMs: 10 * 60 * 1000,
-    key: roomCode,
-  });
+  const rateLimitMessage = await checkAddMemberRateLimit(roomCode);
 
-  if (ipRateLimitMessage || roomRateLimitMessage) {
-    return {
-      message:
-        ipRateLimitMessage ??
-        roomRateLimitMessage ??
-        "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
-    };
+  if (rateLimitMessage) {
+    return { message: rateLimitMessage };
   }
 
   if (displayName.length < 2) {
