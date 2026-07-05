@@ -43,7 +43,7 @@ export function ScoreSide({
 
   return (
     <div className="grid min-h-0 min-w-0 gap-2 rounded-lg border border-border bg-card p-2 text-foreground shadow-sm [grid-template-rows:auto_minmax(0,1fr)] sm:p-3 [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:p-1.5">
-      <strong className="min-w-0 truncate text-center text-[15px] font-extrabold sm:text-base [@media(max-height:520px)]:text-xs">
+      <strong className="min-w-0 truncate text-center text-lg font-extrabold sm:text-xl [@media(max-height:520px)]:text-sm">
         {label}
       </strong>
       <button

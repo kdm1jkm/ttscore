@@ -13,7 +13,6 @@ import {
 import {
   MatchInputFooter,
   MatchInputGuidance,
-  MatchInputHeader,
   MatchSetStrip,
 } from "./match-input-layout";
 import {
@@ -112,19 +111,14 @@ export function MatchInputClient({
   if (isRoomCompleted) {
     return (
       <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground sm:p-3">
-        <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_auto_minmax(0,1fr)]">
-          <MatchInputHeader
-            activeSetNumber={activeSetIndex + 1}
+        <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)]">
+          <MatchSetStrip
+            activeSetIndex={activeSetIndex}
             fullscreenAvailable={fullscreenAvailable}
             isFullscreen={isFullscreen}
-            matchFormat={snapshot.room.matchFormat}
-            modeLabel="결과 보기"
             onToggleFullscreen={toggleFullscreen}
-            setCount={snapshot.room.scoringRule.bestOfSets}
-            title={`${match.player_a_name} vs ${match.player_b_name}`}
+            sets={setCards}
           />
-
-          <MatchSetStrip activeSetIndex={activeSetIndex} sets={setCards} />
 
           <ReadOnlyMatchResult
             leftName={leftName}
@@ -139,25 +133,17 @@ export function MatchInputClient({
 
   return (
     <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground sm:p-3">
-      <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_auto_auto_minmax(0,1fr)_auto]">
-        <MatchInputHeader
-          activeSetNumber={activeSetIndex + 1}
+      <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_auto_minmax(0,1fr)_auto]">
+        <MatchSetStrip
+          activeSetIndex={activeSetIndex}
           fullscreenAvailable={fullscreenAvailable}
           isFullscreen={isFullscreen}
-          matchFormat={snapshot.room.matchFormat}
-          modeLabel={isFinal ? "정정" : "경기 입력"}
+          onSelectSet={goToSet}
           onToggleFullscreen={toggleFullscreen}
-          setCount={snapshot.room.scoringRule.bestOfSets}
-          title={`${match.player_a_name} vs ${match.player_b_name}`}
+          sets={setCards}
         />
 
         <MatchInputGuidance guidance={guidance} />
-
-        <MatchSetStrip
-          activeSetIndex={activeSetIndex}
-          onSelectSet={goToSet}
-          sets={setCards}
-        />
 
         <section className="grid min-h-0 items-stretch gap-2 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)]">
           <ScoreSide
@@ -228,7 +214,7 @@ function ReadOnlyMatchResult({
 function ReadOnlyScoreSide({ name, sets }: { name: string; sets: number }) {
   return (
     <div className="grid min-w-0 gap-2 rounded-lg border border-border bg-background p-3 text-center shadow-inner">
-      <strong className="truncate text-[15px] font-extrabold text-foreground sm:text-base">
+      <strong className="truncate text-lg font-extrabold text-foreground sm:text-xl">
         {name}
       </strong>
       <span className="font-mono text-[clamp(48px,18vmin,124px)] font-black leading-none text-foreground">

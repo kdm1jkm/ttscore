@@ -4,52 +4,6 @@ import { Maximize2, Minimize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScoreStepButtons } from "./match-score-controls";
 
-export function MatchInputHeader({
-  modeLabel,
-  matchFormat,
-  activeSetNumber,
-  setCount,
-  title,
-  fullscreenAvailable,
-  isFullscreen,
-  onToggleFullscreen,
-}: {
-  modeLabel: string;
-  matchFormat: string;
-  activeSetNumber: number;
-  setCount: number;
-  title: string;
-  fullscreenAvailable: boolean;
-  isFullscreen: boolean;
-  onToggleFullscreen: () => void;
-}) {
-  return (
-    <header className="grid min-h-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-foreground shadow-sm [@media(max-height:520px)]:py-1.5">
-      <div className="min-w-0">
-        <p className="m-0 font-mono text-[11px] font-extrabold uppercase text-primary">
-          {modeLabel} · {matchFormat} · {activeSetNumber}/{setCount}
-        </p>
-        <h1 className="m-0 truncate text-[17px] font-extrabold leading-tight text-foreground sm:text-[22px] [@media(max-height:520px)]:text-sm">
-          {title}
-        </h1>
-      </div>
-      <div className="flex items-center gap-1.5">
-        <Button
-          aria-label={isFullscreen ? "전체화면 해제" : "전체화면"}
-          disabled={!fullscreenAvailable}
-          onClick={onToggleFullscreen}
-          size="icon-sm"
-          title={isFullscreen ? "전체화면 해제" : "전체화면"}
-          type="button"
-          variant="outline"
-        >
-          {isFullscreen ? <Minimize2 /> : <Maximize2 />}
-        </Button>
-      </div>
-    </header>
-  );
-}
-
 export function MatchInputGuidance({ guidance }: { guidance: string }) {
   return (
     <p
@@ -121,10 +75,16 @@ export function MatchInputFooter({
 
 export function MatchSetStrip({
   activeSetIndex,
+  fullscreenAvailable,
+  isFullscreen,
+  onToggleFullscreen,
   onSelectSet,
   sets,
 }: {
   activeSetIndex: number;
+  fullscreenAvailable: boolean;
+  isFullscreen: boolean;
+  onToggleFullscreen: () => void;
   onSelectSet?: (index: number) => void;
   sets: Array<{
     index: number;
@@ -133,39 +93,53 @@ export function MatchSetStrip({
   }>;
 }) {
   return (
-    <div className="grid grid-cols-3 gap-1.5 sm:gap-2 min-[560px]:grid-cols-5">
-      {sets.map((set) => {
-        const active = set.index === activeSetIndex;
-        const hasScore =
-          typeof set.leftScore === "number" &&
-          typeof set.rightScore === "number";
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1.5">
+      <div className="grid min-w-0 grid-cols-3 gap-1 min-[560px]:grid-cols-5">
+        {sets.map((set) => {
+          const active = set.index === activeSetIndex;
+          const hasScore =
+            typeof set.leftScore === "number" &&
+            typeof set.rightScore === "number";
 
-        return (
-          <button
-            aria-pressed={active}
-            className={`rounded-md border px-2 py-1.5 text-left shadow-sm transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 [@media(max-height:520px)]:py-1 ${
-              active
-                ? "border-primary bg-primary text-primary-foreground"
-                : hasScore
-                  ? "border-border bg-card text-foreground enabled:hover:border-primary/35 enabled:hover:bg-accent"
-                  : "border-border bg-muted/55 text-muted-foreground enabled:hover:border-primary/30 enabled:hover:bg-accent"
-            }`}
-            disabled={!onSelectSet}
-            key={set.index}
-            onClick={() => onSelectSet?.(set.index)}
-            type="button"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] font-extrabold uppercase opacity-75">
-                S{set.index + 1}
-              </span>
-              <strong className="font-mono text-[15px] font-extrabold leading-none sm:text-base [@media(max-height:520px)]:text-xs">
-                {hasScore ? `${set.leftScore}:${set.rightScore}` : "-:-"}
-              </strong>
-            </div>
-          </button>
-        );
-      })}
+          return (
+            <button
+              aria-pressed={active}
+              className={`rounded-md border px-1.5 py-1 text-left shadow-sm transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 ${
+                active
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : hasScore
+                    ? "border-border bg-card text-foreground enabled:hover:border-primary/35 enabled:hover:bg-accent"
+                    : "border-border bg-muted/55 text-muted-foreground enabled:hover:border-primary/30 enabled:hover:bg-accent"
+              }`}
+              disabled={!onSelectSet}
+              key={set.index}
+              onClick={() => onSelectSet?.(set.index)}
+              type="button"
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className="font-mono text-[10px] font-extrabold uppercase opacity-75">
+                  S{set.index + 1}
+                </span>
+                <strong className="font-mono text-[13px] font-extrabold leading-none [@media(max-height:520px)]:text-xs">
+                  {hasScore ? `${set.leftScore}:${set.rightScore}` : "-:-"}
+                </strong>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+      <Button
+        aria-label={isFullscreen ? "전체화면 해제" : "전체화면"}
+        className="shrink-0"
+        disabled={!fullscreenAvailable}
+        onClick={onToggleFullscreen}
+        size="icon-sm"
+        title={isFullscreen ? "전체화면 해제" : "전체화면"}
+        type="button"
+        variant="outline"
+      >
+        {isFullscreen ? <Minimize2 /> : <Maximize2 />}
+      </Button>
     </div>
   );
 }
