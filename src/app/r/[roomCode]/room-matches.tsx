@@ -163,7 +163,7 @@ export function MatchListSection({
             <th className="sticky left-0 z-[70] whitespace-nowrap border-r border-border bg-muted px-1.5 py-1.5 text-left text-[13px] font-extrabold min-[621px]:py-2">
               매치
             </th>
-            <th className="relative z-0 whitespace-nowrap px-1.5 py-1.5 text-center text-[13px] font-extrabold min-[621px]:py-2">
+            <th className="relative z-0 whitespace-nowrap px-1.5 py-1.5 text-left text-[13px] font-extrabold min-[621px]:py-2">
               스코어
             </th>
             {showInput ? (
@@ -207,7 +207,7 @@ export function MatchListSection({
                   </span>
                 </td>
                 <td className="relative z-0 whitespace-nowrap px-1.5 py-2 align-middle">
-                  <div className="flex min-w-max items-center justify-center gap-1.5">
+                  <div className="flex min-w-max items-center justify-start gap-1.5">
                     <strong
                       className={`inline-flex min-w-10 justify-center rounded-md border border-border bg-background px-1 py-0.5 font-mono text-[13px] font-extrabold ${matchScoreClass(
                         match.status,
