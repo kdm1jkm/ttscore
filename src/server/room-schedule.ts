@@ -1,4 +1,4 @@
-import { getAll, getDb, getOne } from "./db.ts";
+import { getAll, getDb, getOne, withTransaction } from "./db.ts";
 import {
   assertRoomIsOpen,
   insertScheduledMatch,
@@ -38,8 +38,7 @@ export async function generateSchedule(
     input.scheduleVariant,
   );
 
-  getDb().exec("BEGIN");
-  try {
+  withTransaction(() => {
     getDb()
       .prepare("DELETE FROM matches WHERE room_id = ?")
       .run(roomIdParam(room));
@@ -56,9 +55,5 @@ export async function generateSchedule(
     getDb()
       .prepare("UPDATE rooms SET phase = 'league' WHERE id = ?")
       .run(roomIdParam(room));
-    getDb().exec("COMMIT");
-  } catch (error) {
-    getDb().exec("ROLLBACK");
-    throw error;
-  }
+  });
 }

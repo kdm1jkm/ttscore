@@ -1,4 +1,4 @@
-import { getDb } from "./db.ts";
+import { getDb, withTransaction } from "./db.ts";
 import { assertRoomIsOpen, roomIdParam } from "./room-db-helpers.ts";
 import type { RoomRow } from "./room-types.ts";
 
@@ -25,8 +25,7 @@ export type {
 export async function completeRoom(room: RoomRow) {
   assertRoomIsOpen(room);
 
-  getDb().exec("BEGIN");
-  try {
+  withTransaction(() => {
     getDb()
       .prepare(
         `UPDATE rooms
@@ -34,9 +33,5 @@ export async function completeRoom(room: RoomRow) {
          WHERE id = ?`,
       )
       .run(roomIdParam(room));
-    getDb().exec("COMMIT");
-  } catch (error) {
-    getDb().exec("ROLLBACK");
-    throw error;
-  }
+  });
 }

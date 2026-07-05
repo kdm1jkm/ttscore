@@ -1,4 +1,4 @@
-import { getDb } from "./db.ts";
+import { getDb, withTransaction } from "./db.ts";
 import { createUuidV7Bytes, uuidBytesToBase64Url } from "./ids.ts";
 import { defaultRoomName } from "./room-model.ts";
 import type { MatchFormat, ScoringRule } from "./tournament.ts";
@@ -12,8 +12,7 @@ export async function createRoom(input: {
   const code = uuidBytesToBase64Url(roomId);
   const roomName = input.name.trim() || defaultRoomName(new Date());
 
-  getDb().exec("BEGIN");
-  try {
+  withTransaction(() => {
     getDb()
       .prepare(
         `INSERT INTO rooms (
@@ -26,11 +25,7 @@ export async function createRoom(input: {
         input.matchFormat,
         JSON.stringify(input.scoringRule),
       );
-    getDb().exec("COMMIT");
-  } catch (error) {
-    getDb().exec("ROLLBACK");
-    throw error;
-  }
+  });
 
   return code;
 }
