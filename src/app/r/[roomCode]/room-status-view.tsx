@@ -79,29 +79,29 @@ export function StatusOnlyView({
             </Button>
           </div>
         </header>
-        <section className="grid min-h-0 min-w-0 overflow-y-auto overflow-x-hidden p-2 [align-items:safe_center] [justify-items:safe_center]">
-          {viewMode === "status" ? (
-            <div className="grid w-fit max-w-full min-w-0 gap-3">
-              <RoundRobinMatrix
-                matchDrafts={matchDrafts}
-                memberIndexById={memberIndexById}
-                members={members}
-                sortMode="index"
-                snapshot={snapshot}
-              />
-              <div className="min-[960px]:hidden">
-                <RoundRobinSummary
+        <section className="flex min-h-0 min-w-0 flex-col overflow-y-auto overflow-x-hidden p-2">
+          <div className="my-auto w-full min-w-0">
+            {viewMode === "status" ? (
+              <div className="grid w-full min-w-0 gap-3">
+                <RoundRobinMatrix
                   matchDrafts={matchDrafts}
                   memberIndexById={memberIndexById}
                   members={members}
-                  sortMode="rank"
+                  sortMode="index"
                   snapshot={snapshot}
                 />
+                <div className="min-[960px]:hidden">
+                  <RoundRobinSummary
+                    matchDrafts={matchDrafts}
+                    memberIndexById={memberIndexById}
+                    members={members}
+                    sortMode="rank"
+                    snapshot={snapshot}
+                  />
+                </div>
               </div>
-            </div>
-          ) : null}
-          {viewMode === "matches" ? (
-            <div className="w-fit max-w-full min-w-0">
+            ) : null}
+            {viewMode === "matches" ? (
               <MatchListSection
                 embedded
                 matchDrafts={matchDrafts}
@@ -109,8 +109,8 @@ export function StatusOnlyView({
                 roomCode={roomCode}
                 snapshot={snapshot}
               />
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </section>
       </div>
     </main>
