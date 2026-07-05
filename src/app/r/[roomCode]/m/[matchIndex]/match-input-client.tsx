@@ -1,7 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  readRoomViewPreferences,
+  updateRoomViewPreferences,
+} from "@/lib/room-view-preferences";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
 import {
@@ -36,6 +40,7 @@ export function MatchInputClient({
   const isRoomCompleted = snapshot.room.isCompleted;
   const isFinal = match.status === "completed" || match.status === "corrected";
   const [swapped, setSwapped] = useState(false);
+  const [preferencesKey, setPreferencesKey] = useState("");
   const {
     activeSetIndex,
     currentSet,
@@ -56,6 +61,7 @@ export function MatchInputClient({
     toggleFullscreen,
   } = useFullscreenWakeLock();
   const roomCode = snapshot.room.code;
+  const matchPreferenceKey = `${roomCode}:${match.id}`;
   const canSave = !isRoomCompleted;
   const validation = useMemo(
     () => validateLocalSets(sets, snapshot.room.scoringRule),
@@ -65,6 +71,23 @@ export function MatchInputClient({
     currentSet,
     snapshot.room.scoringRule,
   );
+
+  useEffect(() => {
+    const preferences = readRoomViewPreferences(roomCode);
+
+    setSwapped(preferences.matchInputSwaps?.[match.id] ?? false);
+    setPreferencesKey(matchPreferenceKey);
+  }, [match.id, matchPreferenceKey, roomCode]);
+
+  useEffect(() => {
+    if (preferencesKey !== matchPreferenceKey) {
+      return;
+    }
+
+    updateRoomViewPreferences(roomCode, {
+      matchInputSwaps: { [match.id]: swapped },
+    });
+  }, [match.id, matchPreferenceKey, preferencesKey, roomCode, swapped]);
 
   function stepDisplaySide(side: DisplaySide, delta: number) {
     stepPoint(playerForDisplaySide(swapped, side), delta);

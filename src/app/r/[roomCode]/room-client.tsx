@@ -2,7 +2,7 @@
 
 import { House, Maximize2 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Notice,
   Panel,
@@ -12,6 +12,10 @@ import {
   Shell,
 } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
+import {
+  readRoomViewPreferences,
+  updateRoomViewPreferences,
+} from "@/lib/room-view-preferences";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
 import { RoomControlPanel } from "./room-controls";
@@ -36,6 +40,7 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
     useState<AggregateSortMode>("index");
   const [matchSortMode, setMatchSortMode] = useState<MatchSortMode>("index");
   const [fullscreenTab, setFullscreenTab] = useState<RoomTab>(activeTab);
+  const [preferencesRoomCode, setPreferencesRoomCode] = useState("");
   const {
     exitFullscreen,
     fullscreenAvailable,
@@ -53,6 +58,43 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
       new Map(members.map((member, index) => [member.id, index + 1] as const)),
     [members],
   );
+
+  useEffect(() => {
+    const preferences = readRoomViewPreferences(roomCode);
+
+    if (preferences.statusSortMode) {
+      setStatusSortMode(preferences.statusSortMode);
+    }
+
+    if (preferences.matchSortMode) {
+      setMatchSortMode(preferences.matchSortMode);
+    }
+
+    if (preferences.fullscreenTab) {
+      setFullscreenTab(preferences.fullscreenTab);
+    }
+
+    setPreferencesRoomCode(roomCode);
+  }, [roomCode]);
+
+  useEffect(() => {
+    if (preferencesRoomCode !== roomCode) {
+      return;
+    }
+
+    updateRoomViewPreferences(roomCode, {
+      fullscreenTab,
+      matchSortMode,
+      statusSortMode,
+    });
+  }, [
+    fullscreenTab,
+    matchSortMode,
+    preferencesRoomCode,
+    roomCode,
+    statusSortMode,
+  ]);
+
   if (isFullscreen) {
     return (
       <StatusOnlyView
