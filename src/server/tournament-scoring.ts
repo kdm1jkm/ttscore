@@ -75,15 +75,16 @@ export function validSetWindow(
   const completedSets = completedSetPrefix(normalizedSets, scoringRule);
   const progressSetIndex = completedSets.length;
   const progressSet = normalizedSets[progressSetIndex];
-  const validSets = progressSet
-    ? [...completedSets, progressSet]
-    : completedSets;
   const hasProgress =
     completedSets.length > 0 ||
     Boolean(
       progressSet &&
         (progressSet.playerAScore !== 0 || progressSet.playerBScore !== 0),
     );
+  const validSets =
+    hasProgress && progressSet
+      ? [...completedSets, progressSet]
+      : completedSets;
 
   return {
     completedSets,

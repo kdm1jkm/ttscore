@@ -227,6 +227,23 @@ test("valid set window keeps complete sets and one progress set", () => {
   ]);
 });
 
+test("valid set window ignores later scores when the first set is empty", () => {
+  const window = validSetWindow(
+    [
+      { playerAScore: 0, playerBScore: 0 },
+      { playerAScore: 0, playerBScore: 0 },
+      { playerAScore: 0, playerBScore: 0 },
+      { playerAScore: 0, playerBScore: 0 },
+      { playerAScore: 0, playerBScore: 11 },
+    ],
+    { targetPoints: 11, winBy: 2, bestOfSets: 5 },
+  );
+
+  assert.equal(window.hasProgress, false);
+  assert.deepEqual(window.completedSets, []);
+  assert.deepEqual(window.validSets, []);
+});
+
 test("current progress set is the first set that is not validly complete", () => {
   const scoringRule = { targetPoints: 11, winBy: 2, bestOfSets: 5 };
   const sets = [
