@@ -14,7 +14,11 @@ export {
   winsRequired,
   winsRequiredForRule,
 } from "./tournament-scoring.ts";
-export { calculateStandings } from "./tournament-standings.ts";
+export {
+  calculateStandings,
+  compareStandings,
+  isSameStandingRank,
+} from "./tournament-standings.ts";
 export type {
   GeneratedMatch,
   MatchFormat,

@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import type { RoomSnapshot } from "@/server/rooms";
+import { AggregateValue, WinLossValue } from "./room-aggregate-value";
 import { matchOrderIndex } from "./room-match-utils";
 import {
   effectiveStandings,
@@ -14,7 +15,6 @@ import {
 import { RoundRobinCell } from "./room-matrix-cell";
 import {
   type AggregateSortMode,
-  AggregateValue,
   RoundRobinAggregateSummary,
   sortMembersForAggregate,
 } from "./room-matrix-summary";
@@ -220,14 +220,6 @@ function RoundRobinAggregateCells({
         />
       </td>
     </>
-  );
-}
-
-function WinLossValue({ losses, wins }: { losses: number; wins: number }) {
-  return (
-    <span className="whitespace-nowrap font-mono text-sm font-extrabold text-foreground min-[621px]:text-base">
-      {wins} - {losses}
-    </span>
   );
 }
 

@@ -84,12 +84,19 @@ export function calculateStandings(
     }
   }
 
-  return [...standings.values()].sort(
-    (a, b) =>
-      b.wins - a.wins ||
-      a.losses - b.losses ||
-      b.setDiff - a.setDiff ||
-      (b.headToHeadWins ?? 0) - (a.headToHeadWins ?? 0) ||
-      b.pointDiff - a.pointDiff,
+  return [...standings.values()].sort(compareStandings);
+}
+
+export function compareStandings(left: Standing, right: Standing) {
+  return (
+    right.wins - left.wins ||
+    left.losses - right.losses ||
+    right.setDiff - left.setDiff ||
+    (right.headToHeadWins ?? 0) - (left.headToHeadWins ?? 0) ||
+    right.pointDiff - left.pointDiff
   );
+}
+
+export function isSameStandingRank(left: Standing, right: Standing) {
+  return compareStandings(left, right) === 0;
 }

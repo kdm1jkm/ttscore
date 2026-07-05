@@ -2,6 +2,7 @@ import type { RoomSnapshot } from "@/server/rooms";
 import {
   calculateStandings,
   countSets,
+  isSameStandingRank,
   winsRequiredForRule,
 } from "@/server/tournament";
 import { effectiveCompletedSets, isFinalMatch } from "./room-match-utils";
@@ -151,19 +152,6 @@ export function countSetsForMember(
 
     return memberScore > opponentScore;
   }).length;
-}
-
-function isSameStandingRank(
-  left: RoomSnapshot["standings"][number],
-  right: RoomSnapshot["standings"][number],
-) {
-  return (
-    left.wins === right.wins &&
-    left.losses === right.losses &&
-    left.setDiff === right.setDiff &&
-    (left.headToHeadWins ?? 0) === (right.headToHeadWins ?? 0) &&
-    left.pointDiff === right.pointDiff
-  );
 }
 
 function aggregateSets(

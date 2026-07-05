@@ -1,4 +1,5 @@
 import type { RoomSnapshot } from "@/server/rooms";
+import { AggregateValue, WinLossValue } from "./room-aggregate-value";
 
 export type AggregateSortMode = "rank" | "index";
 
@@ -148,35 +149,4 @@ function memberSortIndex(
   memberIndexById: Map<string, number>,
 ) {
   return memberIndexById.get(member.id) ?? Number.MAX_SAFE_INTEGER;
-}
-
-function signedNumber(value: number) {
-  return value > 0 ? `+${value}` : String(value);
-}
-
-export function AggregateValue({
-  detail,
-  value,
-}: {
-  detail: string;
-  value: number;
-}) {
-  return (
-    <span className="inline-grid justify-items-center gap-0.5 whitespace-nowrap font-mono leading-none">
-      <strong className="text-sm font-extrabold text-foreground min-[621px]:text-base">
-        {signedNumber(value)}
-      </strong>
-      <span className="text-[11px] font-bold text-muted-foreground/70 min-[621px]:text-xs">
-        {detail}
-      </span>
-    </span>
-  );
-}
-
-function WinLossValue({ losses, wins }: { losses: number; wins: number }) {
-  return (
-    <span className="whitespace-nowrap font-mono text-sm font-extrabold text-foreground min-[621px]:text-base">
-      {wins} - {losses}
-    </span>
-  );
 }
