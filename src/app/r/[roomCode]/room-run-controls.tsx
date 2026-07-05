@@ -17,10 +17,10 @@ export function RunControls({
   roomCode: string;
   scheduleVariant?: number;
 }) {
-  const approvedCount = snapshot.members.length;
+  const memberCount = snapshot.members.length;
   const hasMatches = snapshot.matches.length > 0;
   const canGenerateSchedule =
-    !snapshot.room.isCompleted && approvedCount >= 2 && !hasMatches;
+    !snapshot.room.isCompleted && memberCount >= 2 && !hasMatches;
   const showCompleteAction = hasMatches && !snapshot.room.isCompleted;
 
   if (!hasMatches && !snapshot.room.isCompleted) {
@@ -31,7 +31,7 @@ export function RunControls({
         <Button
           disabled={!canGenerateSchedule}
           size="sm"
-          title={approvedCount >= 2 ? "경기 시작" : "참가자 2명 이상 필요"}
+          title={memberCount >= 2 ? "경기 시작" : "참가자 2명 이상 필요"}
           type="submit"
         >
           <CalendarPlus />

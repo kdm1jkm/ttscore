@@ -52,7 +52,7 @@ export type RoomSnapshot = {
     name: string;
     shareUrl: string;
     matchFormat: MatchFormat;
-    phase: "setup" | "league" | "knockout" | "completed";
+    phase: "setup" | "league" | "completed";
     scoringRule: ScoringRule;
     status: "setup" | "running" | "completed";
     isCompleted: boolean;

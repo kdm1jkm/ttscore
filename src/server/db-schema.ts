@@ -1,6 +1,3 @@
-export const defaultScoringRuleJson =
-  '{"targetPoints":11,"winBy":2,"bestOfSets":3}';
-
 export const initialSchemaSql = `
   CREATE TABLE IF NOT EXISTS rooms (
     id BLOB PRIMARY KEY,

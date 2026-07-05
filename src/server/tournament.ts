@@ -20,5 +20,4 @@ export type {
   SetScore,
   Standing,
   StandingInput,
-  TournamentMode,
 } from "./tournament-types.ts";

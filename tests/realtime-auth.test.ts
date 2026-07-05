@@ -2,31 +2,22 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import {
-  base64UrlToUuidBytes,
-  createUuidV7Bytes,
-  uuidBytesToBase64Url,
-} from "../src/server/ids.ts";
+import { createUuidV7Bytes, uuidBytesToBase64Url } from "../src/server/ids.ts";
+import { scoringRuleForFormat } from "../src/server/tournament.ts";
 
 test("realtime room join requires an existing room code", async () => {
   const dbPath = join(mkdtempSync(join(tmpdir(), "ttscore-")), "test.sqlite");
   process.env.TTSCORE_DB_PATH = dbPath;
 
-  const setupDb = new DatabaseSync(dbPath);
-  setupDb.exec(`
-    CREATE TABLE rooms (
-      id BLOB PRIMARY KEY
-    );
-  `);
+  const { createRoom } = await import("../src/server/rooms.ts");
 
-  const existingCode = roomCode();
+  const existingCode = await createRoom({
+    name: "Realtime test",
+    matchFormat: "FT1",
+    scoringRule: scoringRuleForFormat("FT1"),
+  });
   const missingCode = roomCode();
-  const roomId = Buffer.from(base64UrlToUuidBytes(existingCode));
-
-  setupDb.prepare("INSERT INTO rooms (id) VALUES (?)").run(roomId);
-  setupDb.close();
 
   const { canJoinPrivateRealtimeRoom } = await import(
     "../src/server/realtime-auth.ts"

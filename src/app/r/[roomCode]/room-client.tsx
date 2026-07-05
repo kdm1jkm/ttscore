@@ -47,20 +47,18 @@ export function RoomClient({
     snapshot.room.phase === "setup" &&
     snapshot.room.status === "setup";
 
-  const approvedMembers = snapshot.members;
+  const members = snapshot.members;
   const memberIndexById = useMemo(
     () =>
-      new Map(
-        approvedMembers.map((member, index) => [member.id, index + 1] as const),
-      ),
-    [approvedMembers],
+      new Map(members.map((member, index) => [member.id, index + 1] as const)),
+    [members],
   );
   if (fullscreen) {
     return (
       <StatusOnlyView
         matchDrafts={matchDrafts}
         memberIndexById={memberIndexById}
-        members={approvedMembers}
+        members={members}
         snapshot={snapshot}
         viewMode={activeTab}
       />
@@ -154,7 +152,7 @@ export function RoomClient({
               <RoundRobinMatrix
                 matchDrafts={matchDrafts}
                 memberIndexById={memberIndexById}
-                members={approvedMembers}
+                members={members}
                 sortMode="index"
                 snapshot={snapshot}
               />
@@ -163,7 +161,7 @@ export function RoomClient({
               <RoundRobinSummary
                 matchDrafts={matchDrafts}
                 memberIndexById={memberIndexById}
-                members={approvedMembers}
+                members={members}
                 sortMode={sortMode}
                 snapshot={snapshot}
               />

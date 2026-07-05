@@ -1,6 +1,5 @@
 export type MatchFormat = "FT1" | "FT2" | "FT3";
 export type MatchStatus = "scheduled" | "in_progress" | "completed";
-export type TournamentMode = "round_robin";
 
 export type ScoringRule = {
   targetPoints: number;
