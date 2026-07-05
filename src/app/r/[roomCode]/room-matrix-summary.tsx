@@ -30,7 +30,7 @@ export function RoundRobinAggregateSummary({
   return (
     <div className="mt-3 min-w-0 overflow-hidden bg-transparent">
       <div className="w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
-        <table className="mx-auto w-[min(100%,34rem)] min-w-[380px] table-auto border-separate border-spacing-0 text-[13px] min-[621px]:text-sm">
+        <table className="mx-auto w-[min(100%,34rem)] min-w-[380px] table-auto border-separate border-spacing-0 text-[13px] [&_tbody_td]:border-b [&_tbody_td]:border-border/55 [&_tbody_tr:last-child>td]:border-b-0 [&_thead_th]:border-b [&_thead_th]:border-border/70 min-[621px]:text-sm">
           <colgroup>
             <col className="w-px" />
             <col className="w-14 min-[621px]:w-[11%]" />
