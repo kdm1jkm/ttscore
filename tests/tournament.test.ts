@@ -345,7 +345,7 @@ test("custom scoring rule rejects matches beyond best-of set limit", () => {
   assert.equal(result.ok, false);
 });
 
-test("standings sort by win-loss diff, set diff, head-to-head, then point diff", () => {
+test("standings sort by wins, losses, set diff, head-to-head, then point diff", () => {
   const standings = calculateStandings(
     ["a", "b", "c"],
     [
@@ -374,7 +374,7 @@ test("standings sort by win-loss diff, set diff, head-to-head, then point diff",
   assert.equal(standings[1]?.memberId, "b");
 });
 
-test("standings sort by win-loss diff before set diff", () => {
+test("standings sort by wins before losses", () => {
   const standings = calculateStandings(
     ["a", "b", "c", "d", "e", "f"],
     [
@@ -407,6 +407,37 @@ test("standings sort by win-loss diff before set diff", () => {
         playerBId: "c",
         winnerId: "b",
         sets: [{ playerAScore: 11, playerBScore: 9 }],
+      },
+    ],
+  );
+
+  assert.ok(
+    standings.findIndex((standing) => standing.memberId === "a") <
+      standings.findIndex((standing) => standing.memberId === "b"),
+  );
+});
+
+test("standings sort by fewer losses before set diff", () => {
+  const standings = calculateStandings(
+    ["a", "b", "c", "d", "e", "f"],
+    [
+      {
+        playerAId: "a",
+        playerBId: "c",
+        winnerId: "a",
+        sets: [{ playerAScore: 11, playerBScore: 9 }],
+      },
+      {
+        playerAId: "a",
+        playerBId: "d",
+        winnerId: "d",
+        sets: [{ playerAScore: 0, playerBScore: 11 }],
+      },
+      {
+        playerAId: "b",
+        playerBId: "e",
+        winnerId: "b",
+        sets: [{ playerAScore: 11, playerBScore: 0 }],
       },
     ],
   );

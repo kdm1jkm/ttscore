@@ -48,7 +48,7 @@ export function RoundRobinAggregateSummary({
               </th>
               <th
                 className="px-1 py-1.5 text-center font-extrabold min-[621px]:px-1.5 min-[621px]:py-2"
-                title="승패 득실(승 - 패)"
+                title="승 - 패"
               >
                 승패
               </th>
@@ -88,10 +88,7 @@ export function RoundRobinAggregateSummary({
                     {standing ? standing.rank : "-"}
                   </td>
                   <td className="px-1 py-1.5 text-center min-[621px]:px-1.5 min-[621px]:py-2">
-                    <AggregateValue
-                      detail={`${wins} - ${losses}`}
-                      value={wins - losses}
-                    />
+                    <WinLossValue losses={losses} wins={wins} />
                   </td>
                   <td className="px-1 py-1.5 text-center min-[621px]:px-1.5 min-[621px]:py-2">
                     <AggregateValue
@@ -172,6 +169,14 @@ export function AggregateValue({
       <span className="text-[11px] font-bold text-muted-foreground/70 min-[621px]:text-xs">
         {detail}
       </span>
+    </span>
+  );
+}
+
+function WinLossValue({ losses, wins }: { losses: number; wins: number }) {
+  return (
+    <span className="whitespace-nowrap font-mono text-sm font-extrabold text-foreground min-[621px]:text-base">
+      {wins} - {losses}
     </span>
   );
 }

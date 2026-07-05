@@ -55,7 +55,7 @@ export function calculateStandings(
   }
 
   const tiedGroups = Map.groupBy(standings.values(), (standing) =>
-    [winLossDiff(standing), standing.setDiff].join(":"),
+    [standing.wins, standing.losses, standing.setDiff].join(":"),
   );
 
   for (const tiedStandings of tiedGroups.values()) {
@@ -86,13 +86,10 @@ export function calculateStandings(
 
   return [...standings.values()].sort(
     (a, b) =>
-      winLossDiff(b) - winLossDiff(a) ||
+      b.wins - a.wins ||
+      a.losses - b.losses ||
       b.setDiff - a.setDiff ||
       (b.headToHeadWins ?? 0) - (a.headToHeadWins ?? 0) ||
       b.pointDiff - a.pointDiff,
   );
-}
-
-function winLossDiff(standing: Standing) {
-  return standing.wins - standing.losses;
 }

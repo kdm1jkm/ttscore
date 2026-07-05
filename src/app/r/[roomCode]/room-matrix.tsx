@@ -111,7 +111,7 @@ export function RoundRobinMatrix({
                 </th>
                 <th
                   className="hidden px-2 py-2 text-center text-xs font-extrabold min-[960px]:table-cell"
-                  title="승패 득실(승 - 패)"
+                  title="승 - 패"
                 >
                   승패
                 </th>
@@ -205,7 +205,7 @@ function RoundRobinAggregateCells({
         {standing ? standing.rank : "-"}
       </td>
       <td className="hidden bg-card px-2 text-center min-[960px]:table-cell">
-        <AggregateValue detail={`${wins} - ${losses}`} value={wins - losses} />
+        <WinLossValue losses={losses} wins={wins} />
       </td>
       <td className="hidden bg-card px-2 text-center min-[960px]:table-cell">
         <AggregateValue
@@ -220,6 +220,14 @@ function RoundRobinAggregateCells({
         />
       </td>
     </>
+  );
+}
+
+function WinLossValue({ losses, wins }: { losses: number; wins: number }) {
+  return (
+    <span className="whitespace-nowrap font-mono text-sm font-extrabold text-foreground min-[621px]:text-base">
+      {wins} - {losses}
+    </span>
   );
 }
 
