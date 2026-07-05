@@ -97,10 +97,16 @@ export function RoomShare({ shareUrl }: { shareUrl: string }) {
         <div
           aria-label="참가 QR"
           aria-modal="true"
-          className="fixed inset-0 z-50 grid place-items-center bg-foreground/45 p-4"
+          className="fixed inset-0 z-50 grid place-items-center p-4"
           role="dialog"
         >
-          <div className="grid w-full max-w-[360px] gap-3 rounded-lg border border-border bg-background p-4 shadow-[0_24px_70px_rgba(17,27,23,0.24)]">
+          <button
+            aria-label="QR 모달 닫기"
+            className="absolute inset-0 bg-foreground/45"
+            onClick={() => setQrOpen(false)}
+            type="button"
+          />
+          <div className="relative z-10 grid w-full max-w-[360px] gap-3 rounded-lg border border-border bg-background p-4 shadow-[0_24px_70px_rgba(17,27,23,0.24)]">
             <div className="flex justify-end">
               <Button
                 onClick={() => setQrOpen(false)}

@@ -61,6 +61,27 @@ export function useFullscreenWakeLock() {
   }, []);
 
   useEffect(() => {
+    if (!fullscreenAvailable) {
+      return;
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== "F11") {
+        return;
+      }
+
+      event.preventDefault();
+      void toggleFullscreen();
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [fullscreenAvailable, toggleFullscreen]);
+
+  useEffect(() => {
     let cancelled = false;
 
     async function releaseWakeLock() {

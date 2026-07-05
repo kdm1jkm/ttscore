@@ -55,12 +55,8 @@ export function MatchInputClient({
     match,
     scoringRule: snapshot.room.scoringRule,
   });
-  const {
-    exitFullscreen,
-    fullscreenAvailable,
-    isFullscreen,
-    toggleFullscreen,
-  } = useFullscreenWakeLock();
+  const { fullscreenAvailable, isFullscreen, toggleFullscreen } =
+    useFullscreenWakeLock();
   const roomCode = snapshot.room.code;
   const matchPreferenceKey = `${roomCode}:${match.id}`;
   const validation = useMemo(
@@ -120,9 +116,7 @@ export function MatchInputClient({
     }).then(applySavedMatchState);
   }
 
-  async function goBackToPreviousView() {
-    await exitFullscreen();
-
+  function goBackToPreviousView() {
     if (window.history.length > 1) {
       window.history.back();
       return;
