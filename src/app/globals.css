@@ -186,6 +186,21 @@
   }
 }
 
+@layer components {
+  .round-robin-grid {
+    box-shadow:
+      inset 1px 0 0 var(--border),
+      inset 0 1px 0 var(--border);
+  }
+
+  .round-robin-grid th,
+  .round-robin-grid td {
+    box-shadow:
+      inset -1px 0 0 var(--border),
+      inset 0 -1px 0 var(--border);
+  }
+}
+
 .dark {
   --ui-page: #0f172a;
   --ui-panel: #111827;
