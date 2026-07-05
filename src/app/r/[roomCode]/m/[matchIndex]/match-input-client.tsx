@@ -1,12 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { changeMatchDraftScoreAction } from "@/app/actions/rooms";
-import {
-  readRoomViewPreferences,
-  updateRoomViewPreferences,
-} from "@/lib/room-view-preferences";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
 import { paddedSetSlots } from "@/server/tournament";
@@ -28,6 +24,7 @@ import {
 import { ScoreSide } from "./match-score-controls";
 import { useMatchDraftSync } from "./use-match-draft-sync";
 import { useMatchInputSets } from "./use-match-input-sets";
+import { useMatchInputSwapPreference } from "./use-match-input-swap-preference";
 
 type Match = RoomSnapshot["matches"][number];
 
@@ -41,8 +38,6 @@ export function MatchInputClient({
   const router = useRouter();
   const isRoomCompleted = snapshot.room.isCompleted;
   const isFinal = match.status === "completed" || match.status === "corrected";
-  const [swapped, setSwapped] = useState(false);
-  const [preferencesKey, setPreferencesKey] = useState("");
   const {
     activeSetIndex,
     clearRemoteDraft,
@@ -58,7 +53,10 @@ export function MatchInputClient({
   const { fullscreenAvailable, isFullscreen, toggleFullscreen } =
     useFullscreenWakeLock();
   const roomCode = snapshot.room.code;
-  const matchPreferenceKey = `${roomCode}:${match.id}`;
+  const { setSwapped, swapped } = useMatchInputSwapPreference({
+    matchId: match.id,
+    roomCode,
+  });
   const validation = useMemo(
     () => validateLocalSets(sets, snapshot.room.scoringRule),
     [sets, snapshot.room.scoringRule],
@@ -67,23 +65,6 @@ export function MatchInputClient({
     currentSet,
     snapshot.room.scoringRule,
   );
-
-  useEffect(() => {
-    const preferences = readRoomViewPreferences(roomCode);
-
-    setSwapped(preferences.matchInputSwaps?.[match.id] ?? false);
-    setPreferencesKey(matchPreferenceKey);
-  }, [match.id, matchPreferenceKey, roomCode]);
-
-  useEffect(() => {
-    if (preferencesKey !== matchPreferenceKey) {
-      return;
-    }
-
-    updateRoomViewPreferences(roomCode, {
-      matchInputSwaps: { [match.id]: swapped },
-    });
-  }, [match.id, matchPreferenceKey, preferencesKey, roomCode, swapped]);
 
   function applySavedMatchState(
     saved: Awaited<ReturnType<typeof changeMatchDraftScoreAction>>,
