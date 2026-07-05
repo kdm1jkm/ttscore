@@ -1,11 +1,5 @@
 import type { RoomSnapshot } from "@/server/rooms";
-import {
-  countSets,
-  type ScoringRule,
-  type SetScore,
-  validSetWindow,
-  winsRequiredForRule,
-} from "@/server/tournament";
+import type { SetScore } from "@/server/tournament";
 
 export type MatchDraft = {
   roomCode: string;
@@ -46,37 +40,4 @@ export function sourceSetsForMatch(
   }
 
   return fallbackToMatchSets ? match.sets : [];
-}
-
-export function effectiveCompletedSets(
-  sets: Array<Partial<SetScore> | null | undefined>,
-  scoringRule: ScoringRule,
-) {
-  return validSetWindow(sets, scoringRule).completedSets;
-}
-
-export function hasEffectiveProgress(
-  sets: Array<Partial<SetScore> | null | undefined>,
-  scoringRule: ScoringRule,
-) {
-  return validSetWindow(sets, scoringRule).hasProgress;
-}
-
-export function effectiveWinnerId(
-  match: RoomSnapshot["matches"][number],
-  sets: Array<Partial<SetScore> | null | undefined>,
-  scoringRule: ScoringRule,
-) {
-  const counts = countSets(validSetWindow(sets, scoringRule).completedSets);
-  const target = winsRequiredForRule(scoringRule);
-
-  if (counts.playerASets >= target) {
-    return match.player_a_member_id;
-  }
-
-  if (counts.playerBSets >= target) {
-    return match.player_b_member_id;
-  }
-
-  return null;
 }

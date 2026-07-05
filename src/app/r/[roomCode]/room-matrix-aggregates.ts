@@ -1,11 +1,12 @@
 import type { RoomSnapshot } from "@/server/rooms";
-import { calculateStandings, type SetScore } from "@/server/tournament";
 import {
-  effectiveCompletedSets,
-  effectiveWinnerId,
-  type MatchDraft,
-  sourceSetsForMatch,
-} from "./room-match-utils";
+  calculateStandings,
+  countSets,
+  type SetScore,
+  validSetWindow,
+  winsRequiredForRule,
+} from "@/server/tournament";
+import { type MatchDraft, sourceSetsForMatch } from "./room-match-utils";
 
 export function effectiveStandings(
   snapshot: RoomSnapshot,
@@ -15,13 +16,17 @@ export function effectiveStandings(
     snapshot.members.map((member) => member.id),
     snapshot.matches
       .map((match) => {
-        const sets = aggregateSets(match, matchDrafts, snapshot);
+        const { sets, winnerId } = aggregateMatchResult(
+          match,
+          matchDrafts,
+          snapshot,
+        );
 
         return {
           playerAId: match.player_a_member_id,
           playerBId: match.player_b_member_id,
           sets,
-          winnerId: effectiveWinnerId(match, sets, snapshot.room.scoringRule),
+          winnerId,
         };
       })
       .filter((input) => input.sets.length > 0 || input.winnerId),
@@ -45,7 +50,7 @@ export function memberAggregateTotals(
       continue;
     }
 
-    for (const set of aggregateSets(match, matchDrafts, snapshot)) {
+    for (const set of aggregateMatchResult(match, matchDrafts, snapshot).sets) {
       addWonLost(playerAPoints, set.playerAScore, set.playerBScore);
       addWonLost(playerBPoints, set.playerBScore, set.playerAScore);
 
@@ -111,15 +116,25 @@ export function setScoresForMember(
       };
 }
 
-function aggregateSets(
+function aggregateMatchResult(
   match: RoomSnapshot["matches"][number],
   matchDrafts: Record<string, MatchDraft>,
   snapshot: RoomSnapshot,
 ) {
-  return effectiveCompletedSets(
+  const sets = validSetWindow(
     sourceSetsForMatch(match, matchDrafts, { fallbackToMatchSets: false }),
     snapshot.room.scoringRule,
-  );
+  ).completedSets;
+  const setCounts = countSets(sets);
+  const winsRequired = winsRequiredForRule(snapshot.room.scoringRule);
+  const winnerId =
+    setCounts.playerASets >= winsRequired
+      ? match.player_a_member_id
+      : setCounts.playerBSets >= winsRequired
+        ? match.player_b_member_id
+        : null;
+
+  return { sets, winnerId };
 }
 
 function emptyMemberTotals(members: RoomSnapshot["members"]) {
