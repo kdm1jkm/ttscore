@@ -1,18 +1,13 @@
-export type RoomTab = "status" | "summary" | "matches";
+export type RoomTab = "status" | "matches";
 
 const roomTabSegments = {
   matches: "matches",
   status: "status",
-  summary: "summary",
 } as const satisfies Record<RoomTab, string>;
 
 export function roomTabLabel(tab: RoomTab) {
   if (tab === "matches") {
     return "경기";
-  }
-
-  if (tab === "summary") {
-    return "집계";
   }
 
   return "현황";
@@ -27,10 +22,6 @@ export function roomTabFromSegment(
 ): RoomTab | null {
   if (segment === roomTabSegments.status) {
     return "status";
-  }
-
-  if (segment === roomTabSegments.summary) {
-    return "summary";
   }
 
   if (segment === roomTabSegments.matches) {

@@ -3,7 +3,7 @@
 import { House, Maximize2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   Notice,
   Panel,
@@ -18,10 +18,6 @@ import { RoomControlPanel } from "./room-controls";
 import { useRoomLiveState } from "./room-live-state";
 import { MatchListSection } from "./room-matches";
 import { RoundRobinMatrix, RoundRobinSummary } from "./room-matrix";
-import {
-  AggregateSortControl,
-  type AggregateSortMode,
-} from "./room-matrix-summary";
 import { RunControls } from "./room-run-controls";
 import { RoomShare } from "./room-share";
 import { StatusOnlyView } from "./room-status-view";
@@ -38,7 +34,6 @@ export function RoomClient({
   fullscreen = false,
   initialSnapshot,
 }: Props) {
-  const [sortMode, setSortMode] = useState<AggregateSortMode>("rank");
   const router = useRouter();
   const { matchDrafts, snapshot } = useRoomLiveState(initialSnapshot);
   const roomCode = snapshot.room.code;
@@ -118,23 +113,12 @@ export function RoomClient({
                   label="현황"
                 />
                 <RoomTabButton
-                  active={activeTab === "summary"}
-                  href={roomTabHref({ roomCode, tab: "summary" })}
-                  label="집계"
-                />
-                <RoomTabButton
                   active={activeTab === "matches"}
                   href={roomTabHref({ roomCode, tab: "matches" })}
                   label="경기"
                 />
               </fieldset>
               <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
-                {activeTab === "summary" ? (
-                  <AggregateSortControl
-                    onSortModeChange={setSortMode}
-                    sortMode={sortMode}
-                  />
-                ) : null}
                 <Button
                   aria-label={`${roomTabLabel(activeTab)} 전체화면`}
                   onClick={() => {
@@ -149,22 +133,24 @@ export function RoomClient({
               </div>
             </div>
             {activeTab === "status" ? (
-              <RoundRobinMatrix
-                matchDrafts={matchDrafts}
-                memberIndexById={memberIndexById}
-                members={members}
-                sortMode="index"
-                snapshot={snapshot}
-              />
-            ) : null}
-            {activeTab === "summary" ? (
-              <RoundRobinSummary
-                matchDrafts={matchDrafts}
-                memberIndexById={memberIndexById}
-                members={members}
-                sortMode={sortMode}
-                snapshot={snapshot}
-              />
+              <div className="grid gap-3">
+                <RoundRobinMatrix
+                  matchDrafts={matchDrafts}
+                  memberIndexById={memberIndexById}
+                  members={members}
+                  sortMode="index"
+                  snapshot={snapshot}
+                />
+                <div className="min-[960px]:hidden">
+                  <RoundRobinSummary
+                    matchDrafts={matchDrafts}
+                    memberIndexById={memberIndexById}
+                    members={members}
+                    sortMode="rank"
+                    snapshot={snapshot}
+                  />
+                </div>
+              </div>
             ) : null}
             {activeTab === "matches" ? (
               <MatchListSection

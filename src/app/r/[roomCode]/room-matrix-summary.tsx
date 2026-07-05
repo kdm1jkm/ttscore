@@ -115,30 +115,6 @@ export function RoundRobinAggregateSummary({
   );
 }
 
-export function AggregateSortControl({
-  sortMode,
-  onSortModeChange,
-}: {
-  sortMode: AggregateSortMode;
-  onSortModeChange: (sortMode: AggregateSortMode) => void;
-}) {
-  return (
-    <fieldset className="m-0 flex rounded-lg border border-border bg-card p-0.5">
-      <legend className="sr-only">현황 정렬</legend>
-      <SortOption
-        checked={sortMode === "rank"}
-        label="순위순"
-        onChange={() => onSortModeChange("rank")}
-      />
-      <SortOption
-        checked={sortMode === "index"}
-        label="순서순"
-        onChange={() => onSortModeChange("index")}
-      />
-    </fieldset>
-  );
-}
-
 export function sortMembersForAggregate({
   members,
   memberIndexById,
@@ -175,35 +151,6 @@ function memberSortIndex(
   memberIndexById: Map<string, number>,
 ) {
   return memberIndexById.get(member.id) ?? Number.MAX_SAFE_INTEGER;
-}
-
-function SortOption({
-  checked,
-  label,
-  onChange,
-}: {
-  checked: boolean;
-  label: string;
-  onChange: () => void;
-}) {
-  return (
-    <label
-      className={`cursor-pointer rounded-md px-2.5 py-1 text-[13px] font-extrabold transition ${
-        checked
-          ? "bg-primary text-primary-foreground"
-          : "text-muted-foreground hover:bg-accent hover:text-primary"
-      }`}
-    >
-      <input
-        checked={checked}
-        className="sr-only"
-        name="aggregate-sort"
-        onChange={onChange}
-        type="radio"
-      />
-      {label}
-    </label>
-  );
 }
 
 function signedNumber(value: number) {

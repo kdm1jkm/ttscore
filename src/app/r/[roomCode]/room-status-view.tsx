@@ -59,15 +59,6 @@ export function StatusOnlyView({
               label="현황"
             />
             <FullscreenTabButton
-              active={viewMode === "summary"}
-              href={roomTabHref({
-                fullscreen: true,
-                roomCode,
-                tab: "summary",
-              })}
-              label="집계"
-            />
-            <FullscreenTabButton
               active={viewMode === "matches"}
               href={roomTabHref({
                 fullscreen: true,
@@ -90,22 +81,24 @@ export function StatusOnlyView({
         </header>
         <section className="min-h-0 min-w-0 overflow-y-auto overflow-x-hidden p-2">
           {viewMode === "status" ? (
-            <RoundRobinMatrix
-              matchDrafts={matchDrafts}
-              memberIndexById={memberIndexById}
-              members={members}
-              sortMode="index"
-              snapshot={snapshot}
-            />
-          ) : null}
-          {viewMode === "summary" ? (
-            <RoundRobinSummary
-              matchDrafts={matchDrafts}
-              memberIndexById={memberIndexById}
-              members={members}
-              sortMode="rank"
-              snapshot={snapshot}
-            />
+            <div className="grid gap-3">
+              <RoundRobinMatrix
+                matchDrafts={matchDrafts}
+                memberIndexById={memberIndexById}
+                members={members}
+                sortMode="index"
+                snapshot={snapshot}
+              />
+              <div className="min-[960px]:hidden">
+                <RoundRobinSummary
+                  matchDrafts={matchDrafts}
+                  memberIndexById={memberIndexById}
+                  members={members}
+                  sortMode="rank"
+                  snapshot={snapshot}
+                />
+              </div>
+            </div>
           ) : null}
           {viewMode === "matches" ? (
             <MatchListSection
