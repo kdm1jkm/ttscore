@@ -102,7 +102,7 @@ export function RoomControlPanel({
   };
 
   return (
-    <Panel className="border-t-0" id="settings">
+    <Panel id="settings">
       <PanelBody className="grid gap-3">
         <SectionHeading title="설정" />
         <div className="grid gap-4">
@@ -140,7 +140,7 @@ export function RoomControlPanel({
             selected={scheduleVariant}
           />
         ) : null}
-        <div className="flex justify-end border-t border-border/70 pt-3">
+        <div className="flex justify-end pt-3">
           <RunControls
             scheduleVariant={scheduleVariant}
             snapshot={snapshot}
@@ -162,7 +162,7 @@ function RoundRobinSchedulePicker({
   selected: number;
 }) {
   return (
-    <div className="grid gap-3 border-t border-border/70 pt-3">
+    <div className="grid gap-3 pt-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Eyebrow>경기 순서</Eyebrow>
         <span className="font-mono text-[13px] font-extrabold text-muted-foreground">

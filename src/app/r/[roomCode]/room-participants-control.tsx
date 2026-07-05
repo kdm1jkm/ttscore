@@ -25,7 +25,7 @@ export function RoomParticipantsControl({
 
   return (
     <div className="m-0 grid list-none gap-3 p-0" id="participants">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
         <div className="grid gap-1">
           <Eyebrow>참가자</Eyebrow>
           {!canManageParticipants ? (
@@ -50,7 +50,7 @@ export function RoomParticipantsControl({
       ) : null}
       {snapshot.members.map((member, index) => (
         <div
-          className="grid items-center gap-2 border-t border-border pt-2.5 grid-cols-[minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
+          className="grid items-center gap-2 pt-2.5 grid-cols-[minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
           key={member.id}
         >
           <div className="min-w-0">

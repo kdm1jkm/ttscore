@@ -28,7 +28,7 @@ export function RoundRobinAggregateSummary({
   });
 
   return (
-    <div className="mt-3 min-w-0 overflow-hidden border-y border-border bg-transparent">
+    <div className="mt-3 min-w-0 overflow-hidden bg-transparent">
       <div className="w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
         <table className="mx-auto w-[min(100%,34rem)] min-w-[380px] table-auto border-separate border-spacing-0 text-[13px] min-[621px]:text-sm">
           <colgroup>
@@ -75,7 +75,7 @@ export function RoundRobinAggregateSummary({
               const losses = standing?.losses ?? 0;
 
               return (
-                <tr className="border-t border-border bg-card" key={member.id}>
+                <tr className="bg-card" key={member.id}>
                   <td className="whitespace-nowrap px-2 py-1.5 font-extrabold min-[621px]:py-2">
                     <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
                       <span className="font-mono text-[11px] text-primary">

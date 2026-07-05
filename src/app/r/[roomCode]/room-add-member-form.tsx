@@ -35,7 +35,7 @@ export function AddMemberForm({ roomCode }: { roomCode: string }) {
   return (
     <form
       action={action}
-      className="grid gap-2 border-t border-border pt-2.5 grid-cols-[minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
+      className="grid gap-2 pt-2.5 grid-cols-[minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
     >
       <input type="hidden" name="roomCode" value={roomCode} />
       <Label>
