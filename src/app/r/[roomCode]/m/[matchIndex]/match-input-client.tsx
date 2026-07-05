@@ -5,11 +5,9 @@ import { useMemo } from "react";
 import { changeMatchDraftScoreAction } from "@/app/actions/rooms";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
-import { paddedSetSlots } from "@/server/tournament";
 import {
   type DisplaySide,
-  displayName,
-  displayScore,
+  matchInputDisplay,
   playerForDisplaySide,
 } from "./match-input-draft";
 import {
@@ -107,27 +105,17 @@ export function MatchInputClient({
     router.push(`/r/${roomCode}`);
   }
 
-  const leftName = displayName(match, swapped, "left");
-  const rightName = displayName(match, swapped, "right");
-  const leftScore = displayScore(currentSet, swapped, "left");
-  const rightScore = displayScore(currentSet, swapped, "right");
+  const display = matchInputDisplay({
+    currentSet,
+    match,
+    scoringRule: snapshot.room.scoringRule,
+    sets,
+    swapped,
+  });
   const guidance =
     validation.ok || currentSetCompletion.ok
       ? ""
       : currentSetCompletion.message;
-  const displaySets = paddedSetSlots(sets, snapshot.room.scoringRule);
-  const setCards = Array.from(
-    { length: snapshot.room.scoringRule.bestOfSets },
-    (_, index) => {
-      const set = displaySets[index];
-
-      return {
-        index,
-        leftScore: displayScore(set, swapped, "left"),
-        rightScore: displayScore(set, swapped, "right"),
-      };
-    },
-  );
   useMatchDraftSync({
     matchId: match.id,
     onRemoteClear: clearRemoteDraft,
@@ -145,12 +133,12 @@ export function MatchInputClient({
             isFullscreen={isFullscreen}
             onBack={goBackToPreviousView}
             onToggleFullscreen={toggleFullscreen}
-            sets={setCards}
+            sets={display.setCards}
           />
 
           <ReadOnlyMatchResult
-            leftName={leftName}
-            rightName={rightName}
+            leftName={display.leftName}
+            rightName={display.rightName}
             sets={sets}
             swapped={swapped}
           />
@@ -170,15 +158,15 @@ export function MatchInputClient({
           onSelectSet={goToSet}
           onSwap={() => setSwapped((current) => !current)}
           onToggleFullscreen={toggleFullscreen}
-          sets={setCards}
+          sets={display.setCards}
         />
 
         <MatchInputGuidance guidance={guidance} />
 
         <section className="grid min-h-0 items-center gap-2 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)]">
           <ScoreSide
-            label={leftName}
-            score={leftScore}
+            label={display.leftName}
+            score={display.leftScore}
             onScoreChange={(score) => setDisplaySide("left", score)}
           />
           <div className="grid min-w-3 place-items-center">
@@ -187,19 +175,19 @@ export function MatchInputClient({
             </span>
           </div>
           <ScoreSide
-            label={rightName}
-            score={rightScore}
+            label={display.rightName}
+            score={display.rightScore}
             onScoreChange={(score) => setDisplaySide("right", score)}
           />
         </section>
 
         <MatchInputFooter
-          leftName={leftName}
+          leftName={display.leftName}
           onLeftMinus={() => stepDisplaySide("left", -1)}
           onLeftPlus={() => stepDisplaySide("left", 1)}
           onRightMinus={() => stepDisplaySide("right", -1)}
           onRightPlus={() => stepDisplaySide("right", 1)}
-          rightName={rightName}
+          rightName={display.rightName}
         />
       </div>
     </main>

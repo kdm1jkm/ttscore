@@ -1,5 +1,10 @@
-import type { RoomSnapshot } from "@/server/rooms";
-import { type SetScore, validSetWindow } from "@/server/tournament";
+import type { RoomSnapshot } from "../../../../../server/rooms.ts";
+import {
+  paddedSetSlots,
+  type ScoringRule,
+  type SetScore,
+  validSetWindow,
+} from "../../../../../server/tournament.ts";
 
 type Match = RoomSnapshot["matches"][number];
 export type PlayerKey = "A" | "B";
@@ -81,6 +86,32 @@ export function displayName(match: Match, swapped: boolean, side: DisplaySide) {
   const player = playerForDisplaySide(swapped, side);
 
   return player === "A" ? match.player_a_name : match.player_b_name;
+}
+
+export function matchInputDisplay({
+  currentSet,
+  match,
+  scoringRule,
+  sets,
+  swapped,
+}: {
+  currentSet: SetScore;
+  match: Match;
+  scoringRule: ScoringRule;
+  sets: SetScore[];
+  swapped: boolean;
+}) {
+  return {
+    leftName: displayName(match, swapped, "left"),
+    leftScore: displayScore(currentSet, swapped, "left"),
+    rightName: displayName(match, swapped, "right"),
+    rightScore: displayScore(currentSet, swapped, "right"),
+    setCards: paddedSetSlots(sets, scoringRule).map((set, index) => ({
+      index,
+      leftScore: displayScore(set, swapped, "left"),
+      rightScore: displayScore(set, swapped, "right"),
+    })),
+  };
 }
 
 export function sanitizeScore(score: number) {
