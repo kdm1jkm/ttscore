@@ -8,6 +8,7 @@ import {
 } from "./room-match-state-writes.ts";
 import { parseScoringRule } from "./room-model.ts";
 import {
+  activeDraftSetIndex,
   applyDraftScoreChange,
   clampDraftIndex,
   sanitizeDraftSets,
@@ -130,10 +131,7 @@ async function changeMatchDraftScoreNow(
     input,
     scoringRule,
   );
-  const activeSetIndex = Math.min(
-    validSetWindow(sets, scoringRule).progressSetIndex,
-    scoringRule.bestOfSets - 1,
-  );
+  const activeSetIndex = activeDraftSetIndex(sets, scoringRule);
 
   return saveMatchDraft(room, {
     matchId: match.id,

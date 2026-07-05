@@ -1,5 +1,10 @@
 import type { MatchRow } from "./room-types.ts";
-import { countSets, type ScoringRule, type SetScore } from "./tournament.ts";
+import {
+  countSets,
+  type ScoringRule,
+  type SetScore,
+  validSetWindow,
+} from "./tournament.ts";
 
 export type DraftScoreChange = {
   delta?: number;
@@ -44,6 +49,16 @@ export function clampDraftIndex(value: unknown, setCount: number) {
   }
 
   return Math.min(Math.max(0, setCount - 1), Math.max(0, numberValue));
+}
+
+export function activeDraftSetIndex(
+  sets: SetScore[],
+  scoringRule: ScoringRule,
+) {
+  return Math.min(
+    validSetWindow(sets, scoringRule).progressSetIndex,
+    scoringRule.bestOfSets - 1,
+  );
 }
 
 export function winnerFromSets(

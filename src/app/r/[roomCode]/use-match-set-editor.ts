@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { saveMatchDraftAction } from "@/app/actions/rooms";
+import { activeDraftSetIndex } from "@/server/room-scoring";
 import type { RoomSnapshot } from "@/server/rooms";
-import { type SetScore, validSetWindow } from "@/server/tournament";
+import type { SetScore } from "@/server/tournament";
 import { editableSetsForMatch } from "./room-match-display";
 import type {
   EditPlayer,
@@ -129,10 +130,7 @@ export function useMatchSetEditor({
       await saveMatchDraftAction({
         roomCode,
         matchId: target.match.id,
-        activeSetIndex: Math.min(
-          validSetWindow(sets, scoringRule).progressSetIndex,
-          scoringRule.bestOfSets - 1,
-        ),
+        activeSetIndex: activeDraftSetIndex(sets, scoringRule),
         sets,
       });
       setEditTarget((current) =>

@@ -1,9 +1,9 @@
+import { activeDraftSetIndex } from "../../../../../server/room-scoring.ts";
 import type { RoomSnapshot } from "../../../../../server/rooms.ts";
 import {
   paddedSetSlots,
   type ScoringRule,
   type SetScore,
-  validSetWindow,
 } from "../../../../../server/tournament.ts";
 
 type Match = RoomSnapshot["matches"][number];
@@ -48,10 +48,7 @@ export function initialActiveSetIndex(
     return Math.max(0, Math.min(sets.length - 1, scoringRule.bestOfSets - 1));
   }
 
-  return Math.min(
-    validSetWindow(sets, scoringRule).progressSetIndex,
-    scoringRule.bestOfSets - 1,
-  );
+  return activeDraftSetIndex(sets, scoringRule);
 }
 
 export function setDraftsToScores(sets: SetDraft[]) {
