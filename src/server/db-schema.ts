@@ -1,41 +1,53 @@
 export const initialSchemaSql = `
   CREATE TABLE IF NOT EXISTS rooms (
-    id BLOB PRIMARY KEY,
+    id BLOB PRIMARY KEY CHECK(length(id) = 16),
     name TEXT NOT NULL DEFAULT '',
-    match_format TEXT NOT NULL DEFAULT 'FT2',
-    phase TEXT NOT NULL DEFAULT 'setup',
+    match_format TEXT NOT NULL DEFAULT 'FT2'
+      CHECK(match_format IN ('FT1', 'FT2', 'FT3', 'FT4')),
+    phase TEXT NOT NULL DEFAULT 'setup'
+      CHECK(phase IN ('setup', 'league', 'completed')),
     scoring_rule_json TEXT NOT NULL DEFAULT '{"targetPoints":11,"winBy":2,"bestOfSets":3}'
   );
 
   CREATE TABLE IF NOT EXISTS room_members (
-    id TEXT PRIMARY KEY,
-    room_id BLOB NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
-    display_name TEXT NOT NULL,
-    sort_order INTEGER NOT NULL DEFAULT 0
+    id TEXT PRIMARY KEY
+      CHECK(length(id) = 36 AND substr(id, 15, 1) = '7' AND substr(id, 20, 1) IN ('8', '9', 'a', 'b')),
+    room_id BLOB NOT NULL REFERENCES rooms(id) ON DELETE CASCADE
+      CHECK(length(room_id) = 16),
+    display_name TEXT NOT NULL CHECK(length(display_name) BETWEEN 2 AND 40),
+    sort_order INTEGER NOT NULL DEFAULT 0 CHECK(sort_order >= 0),
+    UNIQUE(room_id, display_name)
   );
 
   CREATE TABLE IF NOT EXISTS matches (
-    id TEXT PRIMARY KEY,
-    room_id BLOB NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
-    round_index INTEGER NOT NULL,
-    sequence_index INTEGER NOT NULL,
+    id TEXT PRIMARY KEY
+      CHECK(length(id) = 36 AND substr(id, 15, 1) = '7' AND substr(id, 20, 1) IN ('8', '9', 'a', 'b')),
+    room_id BLOB NOT NULL REFERENCES rooms(id) ON DELETE CASCADE
+      CHECK(length(room_id) = 16),
+    round_index INTEGER NOT NULL CHECK(round_index >= 1),
+    sequence_index INTEGER NOT NULL CHECK(sequence_index >= 1),
     player_a_member_id TEXT NOT NULL REFERENCES room_members(id) ON DELETE CASCADE,
     player_b_member_id TEXT NOT NULL REFERENCES room_members(id) ON DELETE CASCADE,
     status TEXT NOT NULL DEFAULT 'scheduled'
+      CHECK(status IN ('scheduled', 'in_progress', 'completed', 'corrected')),
+    CHECK(player_a_member_id <> player_b_member_id),
+    UNIQUE(room_id, player_a_member_id, player_b_member_id)
   );
 
   CREATE TABLE IF NOT EXISTS match_sets (
-    match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
-    set_index INTEGER NOT NULL,
-    player_a_score INTEGER NOT NULL,
-    player_b_score INTEGER NOT NULL,
+    match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE
+      CHECK(length(match_id) = 36 AND substr(match_id, 15, 1) = '7' AND substr(match_id, 20, 1) IN ('8', '9', 'a', 'b')),
+    set_index INTEGER NOT NULL CHECK(set_index BETWEEN 1 AND 7),
+    player_a_score INTEGER NOT NULL CHECK(player_a_score BETWEEN 0 AND 99),
+    player_b_score INTEGER NOT NULL CHECK(player_b_score BETWEEN 0 AND 99),
     UNIQUE(match_id, set_index)
   );
 
   CREATE TABLE IF NOT EXISTS match_drafts (
-    match_id TEXT PRIMARY KEY REFERENCES matches(id) ON DELETE CASCADE,
-    active_set_index INTEGER NOT NULL DEFAULT 0,
-    sets_json TEXT NOT NULL,
+    match_id TEXT PRIMARY KEY REFERENCES matches(id) ON DELETE CASCADE
+      CHECK(length(match_id) = 36 AND substr(match_id, 15, 1) = '7' AND substr(match_id, 20, 1) IN ('8', '9', 'a', 'b')),
+    active_set_index INTEGER NOT NULL DEFAULT 0 CHECK(active_set_index BETWEEN 0 AND 6),
+    sets_json TEXT NOT NULL CHECK(length(sets_json) <= 2048),
     updated_at TEXT NOT NULL
   );
 

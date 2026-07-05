@@ -47,3 +47,23 @@ test("builds request origin from forwarded headers only when trusted", () => {
     restoreEnv("TTSCORE_TRUST_PROXY", previousTrustProxy);
   }
 });
+
+test("rejects invalid forwarded host values", () => {
+  const previousTrustProxy = process.env.TTSCORE_TRUST_PROXY;
+  process.env.TTSCORE_TRUST_PROXY = "true";
+
+  try {
+    assert.equal(
+      requestOriginFromHeaders(
+        new Headers({
+          host: "internal:3000",
+          "x-forwarded-host": "play.example.com@evil.example",
+          "x-forwarded-proto": "https",
+        }),
+      ),
+      "",
+    );
+  } finally {
+    restoreEnv("TTSCORE_TRUST_PROXY", previousTrustProxy);
+  }
+});

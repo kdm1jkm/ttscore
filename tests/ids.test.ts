@@ -3,6 +3,8 @@ import test from "node:test";
 import {
   base64UrlToUuidBytes,
   createUuidV7Bytes,
+  createUuidV7String,
+  isUuidV7String,
   uuidBytesToBase64Url,
 } from "../src/server/ids.ts";
 
@@ -20,4 +22,9 @@ test("uuidv7 sets version and variant bits", () => {
 
   assert.equal(bytes[6] >> 4, 0x7);
   assert.equal(bytes[8] >> 6, 0x2);
+});
+
+test("uuid string validation only accepts v7 UUIDs", () => {
+  assert.equal(isUuidV7String(createUuidV7String()), true);
+  assert.equal(isUuidV7String("00000000-0000-4000-8000-000000000000"), false);
 });

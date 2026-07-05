@@ -1,18 +1,11 @@
-import { DatabaseSync } from "node:sqlite";
-import { resolveDatabasePath } from "./database-path.ts";
+import { getOne } from "./db.ts";
 import { base64UrlToUuidBytes } from "./ids.ts";
-
-let db: DatabaseSync | undefined;
-const databasePath = resolveDatabasePath();
 
 type RoomAuthRow = {
   id: Uint8Array;
 };
 
-export function canJoinPrivateRealtimeRoom(
-  roomCode: string,
-  _cookieHeader: string | undefined,
-) {
+export function canJoinRealtimeRoom(roomCode: string) {
   try {
     const roomId = base64UrlToUuidBytes(roomCode);
     const room = getOne<RoomAuthRow>(
@@ -24,9 +17,4 @@ export function canJoinPrivateRealtimeRoom(
   } catch {
     return false;
   }
-}
-
-function getOne<T>(sql: string, ...params: unknown[]) {
-  db ??= new DatabaseSync(databasePath);
-  return db.prepare(sql).get(...params) as T | undefined;
 }

@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { getAll, getDb, getOne } from "./db.ts";
-import { createUuidV7String } from "./ids.ts";
+import { createUuidV7String, isUuidV7String } from "./ids.ts";
 import {
   assertParticipantSetupOpen,
   assertRoomIsOpen,
@@ -49,6 +49,10 @@ export async function deleteMember(room: RoomRow, memberId: string) {
   assertRoomIsOpen(room);
   assertParticipantSetupOpen(room);
 
+  if (!isUuidV7String(memberId)) {
+    throw new Error("참가자를 찾을 수 없습니다.");
+  }
+
   const matchCount = getOne<{ count: number }>(
     "SELECT COUNT(*) AS count FROM matches WHERE room_id = ?",
     roomIdParam(room),
@@ -80,6 +84,10 @@ export async function moveMember(
 ) {
   assertRoomIsOpen(room);
   assertParticipantSetupOpen(room);
+
+  if (!isUuidV7String(memberId)) {
+    throw new Error("참가자를 찾을 수 없습니다.");
+  }
 
   const members = getAll<MemberRow>(
     `SELECT * FROM room_members

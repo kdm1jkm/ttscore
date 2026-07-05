@@ -1,9 +1,10 @@
 import { createServer } from "node:http";
 import next from "next";
 import { Server } from "socket.io";
+import { uuidV7StringPattern } from "./src/server/ids.ts";
 import { isAllowedOrigin } from "./src/server/origin.ts";
 import { realtimeRoomName, setRealtimeServer } from "./src/server/realtime.ts";
-import { canJoinPrivateRealtimeRoom } from "./src/server/realtime-auth.ts";
+import { canJoinRealtimeRoom } from "./src/server/realtime-auth.ts";
 
 const dev =
   process.argv.includes("--dev") || process.env.NODE_ENV === "development";
@@ -13,7 +14,7 @@ const port = Number.parseInt(process.env.PORT || "3000", 10);
 const app = next({ dev, hostname, port });
 const handle = app.getRequestHandler();
 const roomCodePattern = /^[A-Za-z0-9_-]{22}$/;
-const matchIdPattern = /^[0-9a-f-]{36}$/i;
+const matchIdPattern = uuidV7StringPattern;
 
 await app.prepare();
 
@@ -37,9 +38,7 @@ io.on("connection", (socket) => {
       return;
     }
 
-    if (
-      !canJoinPrivateRealtimeRoom(roomCode, socket.handshake.headers.cookie)
-    ) {
+    if (!canJoinRealtimeRoom(roomCode)) {
       socket.emit("room:error", { message: "Room access denied." });
       return;
     }

@@ -3,9 +3,11 @@ export function requestOriginFromHeaders(headersList: Headers) {
   const hostHeader = trustProxy
     ? headersList.get("x-forwarded-host")
     : headersList.get("host");
-  const host = firstHeaderValue(hostHeader ?? headersList.get("host"));
+  const host = firstHeaderValue(
+    hostHeader ?? headersList.get("host"),
+  ).toLowerCase();
 
-  if (!host) {
+  if (!isValidHost(host)) {
     return "";
   }
 
@@ -26,4 +28,17 @@ export function requestOriginFromHeaders(headersList: Headers) {
 
 function firstHeaderValue(value: string | null) {
   return value?.split(",")[0]?.trim() ?? "";
+}
+
+function isValidHost(value: string) {
+  if (!value || value.length > 253 || value.includes("@")) {
+    return false;
+  }
+
+  try {
+    const parsed = new URL(`http://${value}`);
+    return parsed.host === value.toLowerCase();
+  } catch {
+    return false;
+  }
 }

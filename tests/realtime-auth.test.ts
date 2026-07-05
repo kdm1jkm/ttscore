@@ -19,12 +19,12 @@ test("realtime room join requires an existing room code", async () => {
   });
   const missingCode = roomCode();
 
-  const { canJoinPrivateRealtimeRoom } = await import(
+  const { canJoinRealtimeRoom } = await import(
     "../src/server/realtime-auth.ts"
   );
 
-  assert.equal(canJoinPrivateRealtimeRoom(existingCode, undefined), true);
-  assert.equal(canJoinPrivateRealtimeRoom(missingCode, undefined), false);
+  assert.equal(canJoinRealtimeRoom(existingCode), true);
+  assert.equal(canJoinRealtimeRoom(missingCode), false);
 });
 
 function roomCode() {

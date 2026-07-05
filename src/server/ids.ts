@@ -1,5 +1,8 @@
 import { randomBytes } from "node:crypto";
 
+export const uuidV7StringPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 export function createUuidV7Bytes(date = new Date()) {
   const bytes = randomBytes(16);
   const timestamp = BigInt(date.getTime());
@@ -53,4 +56,8 @@ export function uuidBytesToString(bytes: Uint8Array) {
 
 export function createUuidV7String() {
   return uuidBytesToString(createUuidV7Bytes());
+}
+
+export function isUuidV7String(value: string) {
+  return uuidV7StringPattern.test(value);
 }

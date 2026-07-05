@@ -13,6 +13,8 @@ export function getDb() {
     mkdirSync(dirname(databasePath), { recursive: true });
     db = new DatabaseSync(databasePath);
     db.exec("PRAGMA foreign_keys = ON;");
+    db.exec("PRAGMA journal_mode = WAL;");
+    db.exec("PRAGMA busy_timeout = 5000;");
     initializeSchema(db);
   }
 
