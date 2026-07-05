@@ -229,7 +229,7 @@ test("custom scoring rule rejects matches beyond best-of set limit", () => {
   assert.equal(result.ok, false);
 });
 
-test("standings sort by wins, set diff, head-to-head, then point diff", () => {
+test("standings sort by win-loss diff, set diff, head-to-head, then point diff", () => {
   const standings = calculateStandings(
     ["a", "b", "c"],
     [
@@ -258,9 +258,52 @@ test("standings sort by wins, set diff, head-to-head, then point diff", () => {
   assert.equal(standings[1]?.memberId, "b");
 });
 
+test("standings sort by win-loss diff before set diff", () => {
+  const standings = calculateStandings(
+    ["a", "b", "c", "d", "e", "f"],
+    [
+      {
+        playerAId: "a",
+        playerBId: "c",
+        winnerId: "a",
+        sets: [{ playerAScore: 11, playerBScore: 7 }],
+      },
+      {
+        playerAId: "a",
+        playerBId: "d",
+        winnerId: "a",
+        sets: [{ playerAScore: 11, playerBScore: 7 }],
+      },
+      {
+        playerAId: "a",
+        playerBId: "e",
+        winnerId: "e",
+        sets: [{ playerAScore: 7, playerBScore: 11 }],
+      },
+      {
+        playerAId: "a",
+        playerBId: "f",
+        winnerId: "f",
+        sets: [{ playerAScore: 7, playerBScore: 11 }],
+      },
+      {
+        playerAId: "b",
+        playerBId: "c",
+        winnerId: "b",
+        sets: [{ playerAScore: 11, playerBScore: 9 }],
+      },
+    ],
+  );
+
+  assert.ok(
+    standings.findIndex((standing) => standing.memberId === "b") <
+      standings.findIndex((standing) => standing.memberId === "a"),
+  );
+});
+
 test("standings use head-to-head before point diff", () => {
   const standings = calculateStandings(
-    ["a", "b", "c"],
+    ["a", "b", "c", "d"],
     [
       {
         playerAId: "a",
@@ -269,20 +312,28 @@ test("standings use head-to-head before point diff", () => {
         sets: [{ playerAScore: 11, playerBScore: 9 }],
       },
       {
-        playerAId: "b",
+        playerAId: "a",
         playerBId: "c",
+        winnerId: "c",
+        sets: [{ playerAScore: 9, playerBScore: 11 }],
+      },
+      {
+        playerAId: "b",
+        playerBId: "d",
         winnerId: "b",
-        sets: [
-          { playerAScore: 11, playerBScore: 1 },
-          { playerAScore: 11, playerBScore: 1 },
-        ],
+        sets: [{ playerAScore: 11, playerBScore: 1 }],
       },
     ],
   );
 
-  assert.equal(standings[0]?.memberId, "a");
-  assert.equal(standings[1]?.memberId, "b");
-  assert.equal(standings[0]?.headToHeadWins, 1);
+  assert.ok(
+    standings.findIndex((standing) => standing.memberId === "a") <
+      standings.findIndex((standing) => standing.memberId === "b"),
+  );
+  assert.equal(
+    standings.find((standing) => standing.memberId === "a")?.headToHeadWins,
+    1,
+  );
 });
 
 test("standings include valid partial sets before a match winner exists", () => {
@@ -305,4 +356,13 @@ test("standings include valid partial sets before a match winner exists", () => 
   assert.equal(standings[0]?.pointDiff, 4);
   assert.equal(standings[1]?.setDiff, -1);
   assert.equal(standings[1]?.pointDiff, -4);
+});
+
+test("standings leave fully tied players tied without member id ordering", () => {
+  const standings = calculateStandings(["b", "a"], []);
+
+  assert.deepEqual(
+    standings.map((standing) => standing.memberId),
+    ["b", "a"],
+  );
 });

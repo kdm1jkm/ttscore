@@ -159,7 +159,7 @@ function isSameStandingRank(
   right: RoomSnapshot["standings"][number],
 ) {
   return (
-    left.wins === right.wins &&
+    left.wins - left.losses === right.wins - right.losses &&
     left.setDiff === right.setDiff &&
     (left.headToHeadWins ?? 0) === (right.headToHeadWins ?? 0) &&
     left.pointDiff === right.pointDiff
