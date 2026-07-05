@@ -19,7 +19,6 @@ import {
   updateRoomSettings,
 } from "@/server/rooms";
 import {
-  matchIdPattern,
   type RoomFormState,
   readDisplayName,
   readRoomCode,
@@ -27,6 +26,12 @@ import {
   readRoomSettings,
   roomCodePattern,
 } from "./room-form";
+import {
+  type ChangeMatchDraftScoreInput,
+  readChangeMatchDraftScoreInput,
+  readSaveMatchDraftInput,
+  type SaveMatchDraftInput,
+} from "./room-match-input";
 
 export type { RoomFormState } from "./room-form";
 
@@ -207,86 +212,53 @@ export async function generateScheduleAction(formData: FormData) {
   );
 }
 
-export async function saveMatchDraftAction(input: {
-  roomCode: string;
-  matchId: string;
-  activeSetIndex: number;
-  sets: Array<{ playerAScore: number; playerBScore: number }>;
-}) {
-  const roomCode = String(input.roomCode ?? "");
+export async function saveMatchDraftAction(input: SaveMatchDraftInput) {
+  const draftInput = readSaveMatchDraftInput(input);
 
-  if (!roomCodePattern.test(roomCode)) {
-    throw new Error("방을 찾을 수 없습니다.");
-  }
+  await assertMatchWriteRateLimit(draftInput.roomCode, draftInput.matchId);
 
-  if (!matchIdPattern.test(String(input.matchId ?? ""))) {
-    throw new Error("경기를 찾을 수 없습니다.");
-  }
-
-  await assertMatchWriteRateLimit(roomCode, String(input.matchId));
-
-  const room = getRoomByCode(roomCode);
+  const room = getRoomByCode(draftInput.roomCode);
 
   if (!room) {
     throw new Error("방을 찾을 수 없습니다.");
   }
 
   const saved = await saveMatchDraft(room, {
-    matchId: String(input.matchId),
-    activeSetIndex: Number.parseInt(String(input.activeSetIndex ?? 0), 10),
-    sets: Array.isArray(input.sets) ? input.sets : [],
+    matchId: draftInput.matchId,
+    activeSetIndex: draftInput.activeSetIndex,
+    sets: draftInput.sets,
   });
 
-  publishMatchDraftSave(roomCode, saved);
+  publishMatchDraftSave(draftInput.roomCode, saved);
 
-  revalidatePath(`/r/${roomCode}`);
+  revalidatePath(`/r/${draftInput.roomCode}`);
   return saved;
 }
 
-export async function changeMatchDraftScoreAction(input: {
-  delta?: number;
-  matchId: string;
-  player: "A" | "B";
-  roomCode: string;
-  score?: number;
-  setIndex: number;
-}) {
-  const roomCode = String(input.roomCode ?? "");
+export async function changeMatchDraftScoreAction(
+  input: ChangeMatchDraftScoreInput,
+) {
+  const draftInput = readChangeMatchDraftScoreInput(input);
 
-  if (!roomCodePattern.test(roomCode)) {
-    throw new Error("방을 찾을 수 없습니다.");
-  }
+  await assertMatchWriteRateLimit(draftInput.roomCode, draftInput.matchId);
 
-  if (!matchIdPattern.test(String(input.matchId ?? ""))) {
-    throw new Error("경기를 찾을 수 없습니다.");
-  }
-
-  await assertMatchWriteRateLimit(roomCode, String(input.matchId));
-
-  const room = getRoomByCode(roomCode);
+  const room = getRoomByCode(draftInput.roomCode);
 
   if (!room) {
     throw new Error("방을 찾을 수 없습니다.");
   }
 
-  const player = input.player === "B" ? "B" : "A";
   const saved = await changeMatchDraftScore(room, {
-    delta:
-      typeof input.delta === "number" && Number.isFinite(input.delta)
-        ? input.delta
-        : undefined,
-    matchId: String(input.matchId),
-    player,
-    score:
-      typeof input.score === "number" && Number.isFinite(input.score)
-        ? input.score
-        : undefined,
-    setIndex: Number.parseInt(String(input.setIndex ?? 0), 10),
+    delta: draftInput.delta,
+    matchId: draftInput.matchId,
+    player: draftInput.player,
+    score: draftInput.score,
+    setIndex: draftInput.setIndex,
   });
 
-  publishMatchDraftSave(roomCode, saved);
+  publishMatchDraftSave(draftInput.roomCode, saved);
 
-  revalidatePath(`/r/${roomCode}`);
+  revalidatePath(`/r/${draftInput.roomCode}`);
   return saved;
 }
 
