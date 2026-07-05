@@ -111,6 +111,7 @@ export function MatchInputClient({
             activeSetIndex={activeSetIndex}
             fullscreenAvailable={fullscreenAvailable}
             isFullscreen={isFullscreen}
+            onBack={goBackToRoom}
             onToggleFullscreen={toggleFullscreen}
             sets={setCards}
           />
@@ -133,7 +134,9 @@ export function MatchInputClient({
           activeSetIndex={activeSetIndex}
           fullscreenAvailable={fullscreenAvailable}
           isFullscreen={isFullscreen}
+          onBack={goBackToRoom}
           onSelectSet={goToSet}
+          onSwap={() => setSwapped((current) => !current)}
           onToggleFullscreen={toggleFullscreen}
           sets={setCards}
         />
@@ -160,12 +163,10 @@ export function MatchInputClient({
 
         <MatchInputFooter
           leftName={leftName}
-          onBack={goBackToRoom}
           onLeftMinus={() => stepDisplaySide("left", -1)}
           onLeftPlus={() => stepDisplaySide("left", 1)}
           onRightMinus={() => stepDisplaySide("right", -1)}
           onRightPlus={() => stepDisplaySide("right", 1)}
-          onSwap={() => setSwapped((current) => !current)}
           rightName={rightName}
         />
       </div>

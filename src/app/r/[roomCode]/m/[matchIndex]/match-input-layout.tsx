@@ -1,6 +1,11 @@
 "use client";
 
-import { Maximize2, Minimize2 } from "lucide-react";
+import {
+  ArrowLeftRight,
+  CornerUpLeft,
+  Maximize2,
+  Minimize2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScoreStepButtons } from "./match-score-controls";
 
@@ -23,8 +28,6 @@ export function MatchInputFooter({
   onLeftPlus,
   onRightMinus,
   onRightPlus,
-  onSwap,
-  onBack,
 }: {
   leftName: string;
   rightName: string;
@@ -32,11 +35,9 @@ export function MatchInputFooter({
   onLeftPlus: () => void;
   onRightMinus: () => void;
   onRightPlus: () => void;
-  onSwap: () => void;
-  onBack: () => void;
 }) {
   return (
-    <footer className="grid min-h-0 gap-2">
+    <footer className="grid min-h-0">
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2">
         <ScoreStepButtons
           label={leftName}
@@ -50,25 +51,6 @@ export function MatchInputFooter({
           onPlus={onRightPlus}
         />
       </div>
-
-      <div className="grid grid-cols-2 gap-2">
-        <Button
-          className="h-10 [@media(max-height:520px)]:h-9"
-          onClick={onSwap}
-          type="button"
-          variant="outline"
-        >
-          좌우 교체
-        </Button>
-        <Button
-          className="h-10 [@media(max-height:520px)]:h-9"
-          onClick={onBack}
-          type="button"
-          variant="outline"
-        >
-          돌아가기
-        </Button>
-      </div>
     </footer>
   );
 }
@@ -78,14 +60,18 @@ export function MatchSetStrip({
   fullscreenAvailable,
   isFullscreen,
   onToggleFullscreen,
+  onBack,
   onSelectSet,
+  onSwap,
   sets,
 }: {
   activeSetIndex: number;
   fullscreenAvailable: boolean;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
+  onBack?: () => void;
   onSelectSet?: (index: number) => void;
+  onSwap?: () => void;
   sets: Array<{
     index: number;
     leftScore?: number;
@@ -116,11 +102,11 @@ export function MatchSetStrip({
               onClick={() => onSelectSet?.(set.index)}
               type="button"
             >
-              <div className="flex items-center justify-between gap-1">
-                <span className="font-mono text-[10px] font-extrabold uppercase opacity-75">
+              <div className="flex items-center justify-between gap-0.5">
+                <span className="font-mono text-[11px] font-extrabold uppercase opacity-75">
                   S{set.index + 1}
                 </span>
-                <strong className="font-mono text-[13px] font-extrabold leading-none [@media(max-height:520px)]:text-xs">
+                <strong className="font-mono text-sm font-extrabold leading-none [@media(max-height:520px)]:text-[13px]">
                   {hasScore ? `${set.leftScore}:${set.rightScore}` : "-:-"}
                 </strong>
               </div>
@@ -128,18 +114,43 @@ export function MatchSetStrip({
           );
         })}
       </div>
-      <Button
-        aria-label={isFullscreen ? "전체화면 해제" : "전체화면"}
-        className="shrink-0"
-        disabled={!fullscreenAvailable}
-        onClick={onToggleFullscreen}
-        size="icon-sm"
-        title={isFullscreen ? "전체화면 해제" : "전체화면"}
-        type="button"
-        variant="outline"
-      >
-        {isFullscreen ? <Minimize2 /> : <Maximize2 />}
-      </Button>
+      <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border bg-card p-0.5">
+        {onSwap ? (
+          <Button
+            aria-label="좌우 교체"
+            onClick={onSwap}
+            size="icon-sm"
+            title="좌우 교체"
+            type="button"
+            variant="ghost"
+          >
+            <ArrowLeftRight />
+          </Button>
+        ) : null}
+        {onBack ? (
+          <Button
+            aria-label="돌아가기"
+            onClick={onBack}
+            size="icon-sm"
+            title="돌아가기"
+            type="button"
+            variant="ghost"
+          >
+            <CornerUpLeft />
+          </Button>
+        ) : null}
+        <Button
+          aria-label={isFullscreen ? "전체화면 해제" : "전체화면"}
+          disabled={!fullscreenAvailable}
+          onClick={onToggleFullscreen}
+          size="icon-sm"
+          title={isFullscreen ? "전체화면 해제" : "전체화면"}
+          type="button"
+          variant="ghost"
+        >
+          {isFullscreen ? <Minimize2 /> : <Maximize2 />}
+        </Button>
+      </div>
     </div>
   );
 }
