@@ -1,4 +1,7 @@
-import { activeDraftSetIndex } from "../../../../../server/room-scoring.ts";
+import {
+  activeDraftSetIndex,
+  clampDraftIndex,
+} from "../../../../../server/room-scoring.ts";
 import type { RoomSnapshot } from "../../../../../server/rooms.ts";
 import {
   paddedSetSlots,
@@ -38,10 +41,17 @@ export function initialActiveSetIndex(
   scoringRule: RoomSnapshot["room"]["scoringRule"],
 ) {
   if (isFinal) {
-    return Math.max(0, Math.min(sets.length - 1, scoringRule.bestOfSets - 1));
+    return clampActiveSetIndex(sets.length - 1, scoringRule);
   }
 
   return activeDraftSetIndex(sets, scoringRule);
+}
+
+export function clampActiveSetIndex(
+  value: unknown,
+  scoringRule: RoomSnapshot["room"]["scoringRule"],
+) {
+  return clampDraftIndex(value, scoringRule.bestOfSets);
 }
 
 export function setDraftsToScores(sets: SetDraft[]) {

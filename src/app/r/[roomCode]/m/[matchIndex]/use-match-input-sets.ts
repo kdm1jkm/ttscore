@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import type { RoomSnapshot } from "@/server/rooms";
 import {
+  clampActiveSetIndex,
   createSetDraft,
   initialActiveSetIndex,
   initialMatchSets,
@@ -35,17 +36,13 @@ export function useMatchInputSets({
   };
 
   function goToSet(index: number) {
-    const nextIndex = Math.max(0, Math.min(index, scoringRule.bestOfSets - 1));
-
-    setActiveSetIndex(nextIndex);
+    setActiveSetIndex(clampActiveSetIndex(index, scoringRule));
   }
 
   const replaceWithRemote = useCallback(
     (draft: MatchDraft) => {
       setSets(draft.sets.map(createSetDraft));
-      setActiveSetIndex(
-        Math.max(0, Math.min(draft.activeSetIndex, scoringRule.bestOfSets - 1)),
-      );
+      setActiveSetIndex(clampActiveSetIndex(draft.activeSetIndex, scoringRule));
     },
     [scoringRule],
   );
