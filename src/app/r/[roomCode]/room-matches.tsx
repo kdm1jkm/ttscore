@@ -11,12 +11,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { currentProgressSetIndex } from "@/lib/match-progress";
 import type { RoomSnapshot } from "@/server/rooms";
+import { countSets, type SetScore } from "@/server/tournament";
 import {
-  completedSetPrefix,
-  countSets,
-  type SetScore,
-} from "@/server/tournament";
-import { isFinalMatch, matchOrderIndex } from "./room-match-utils";
+  effectiveCompletedSets,
+  hasEffectiveProgress,
+  isFinalMatch,
+  matchOrderIndex,
+} from "./room-match-utils";
 import type { MatchDraft } from "./room-matrix-aggregates";
 
 export type MatchSortMode = "index" | "status";
@@ -28,7 +29,6 @@ type SetEditTarget = {
   sets: SetScore[];
 };
 type KeypadTarget = {
-  draft: string;
   player: EditPlayer;
 };
 
@@ -47,11 +47,13 @@ export function MatchListSection({
   embedded?: boolean;
   sortMode?: MatchSortMode;
 }) {
+  const scoringRule = snapshot.room.scoringRule;
   const matches = snapshot.matches
     .filter((match) => !snapshot.room.isCompleted || isFinalMatch(match.status))
     .sort(
       (left, right) =>
-        matchSortValue(sortMode, left) - matchSortValue(sortMode, right) ||
+        matchSortValue(sortMode, left, matchDrafts, scoringRule) -
+          matchSortValue(sortMode, right, matchDrafts, scoringRule) ||
         matchOrderIndex(snapshot, left) - matchOrderIndex(snapshot, right),
     );
   const [editTarget, setEditTarget] = useState<SetEditTarget | null>(null);
@@ -59,7 +61,6 @@ export function MatchListSection({
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
   const showInput = !snapshot.room.isCompleted;
-  const scoringRule = snapshot.room.scoringRule;
 
   if (matches.length === 0) {
     return null;
@@ -79,31 +80,72 @@ export function MatchListSection({
       return;
     }
 
-    const set = editTarget.sets[editTarget.setIndex] ?? emptySet();
     setKeypadTarget({
       player,
-      draft: String(player === "A" ? set.playerAScore : set.playerBScore),
     });
   }
 
-  function pushKeypadDigit(digit: string) {
-    setKeypadTarget((current) => {
+  function updateEditingScore(
+    player: EditPlayer,
+    nextValue: (current: number) => number,
+  ) {
+    setEditTarget((current) => {
       if (!current) {
         return current;
       }
 
-      const next = current.draft === "0" ? digit : `${current.draft}${digit}`;
+      return {
+        ...current,
+        sets: current.sets.map((set, index) => {
+          if (index !== current.setIndex) {
+            return set;
+          }
 
-      return { ...current, draft: next.slice(0, 2) };
+          if (player === "A") {
+            return {
+              ...set,
+              playerAScore: clampScore(nextValue(set.playerAScore)),
+            };
+          }
+
+          return {
+            ...set,
+            playerBScore: clampScore(nextValue(set.playerBScore)),
+          };
+        }),
+      };
+    });
+  }
+
+  function pushKeypadDigit(digit: string) {
+    if (!keypadTarget) {
+      return;
+    }
+
+    updateEditingScore(keypadTarget.player, (current) => {
+      const currentText = String(current);
+      const nextText = currentText === "0" ? digit : `${currentText}${digit}`;
+
+      return Number.parseInt(nextText.slice(0, 2), 10);
     });
   }
 
   function backspaceKeypad() {
-    setKeypadTarget((current) =>
-      current
-        ? { ...current, draft: current.draft.slice(0, -1) || "0" }
-        : current,
+    if (!keypadTarget) {
+      return;
+    }
+
+    updateEditingScore(keypadTarget.player, (current) =>
+      Number.parseInt(String(current).slice(0, -1) || "0", 10),
     );
+  }
+
+  function clearKeypad() {
+    if (!keypadTarget) {
+      return;
+    }
+
+    updateEditingScore(keypadTarget.player, () => 0);
   }
 
   async function persistEditedSets(target: SetEditTarget, sets: SetScore[]) {
@@ -133,24 +175,12 @@ export function MatchListSection({
   }
 
   function applyKeypadScore() {
-    if (!editTarget || !keypadTarget) {
+    if (!editTarget) {
       return;
     }
 
-    const score = clampScore(Number.parseInt(keypadTarget.draft || "0", 10));
-    const nextSets = editTarget.sets.map((set, index) => {
-      if (index !== editTarget.setIndex) {
-        return set;
-      }
-
-      return keypadTarget.player === "A"
-        ? { ...set, playerAScore: score }
-        : { ...set, playerBScore: score };
-    });
-    const nextTarget = { ...editTarget, sets: nextSets };
-
     setKeypadTarget(null);
-    void persistEditedSets(nextTarget, nextSets);
+    void persistEditedSets(editTarget, editTarget.sets);
   }
 
   const content = (
@@ -174,17 +204,22 @@ export function MatchListSection({
         <tbody>
           {matches.map((match) => {
             const matchIndex = matchOrderIndex(snapshot, match);
-            const isDone = isFinalMatch(match.status);
+            const displayStatus = matchDisplayStatus(
+              match,
+              matchDrafts,
+              scoringRule,
+            );
+            const isDone = isFinalMatch(displayStatus);
             const setDisplay = matchSetDisplay(match, matchDrafts, scoringRule);
 
             return (
               <tr
-                className={`group ${matchRowClass(match.status)}`}
+                className={`group ${matchRowClass(displayStatus)}`}
                 key={match.id}
               >
                 <td
                   className={`sticky left-0 z-[60] min-w-[176px] overflow-hidden border-r border-border px-1.5 py-2 transition max-[620px]:min-w-[156px] ${matchStickyCellClass(
-                    match.status,
+                    displayStatus,
                   )}`}
                 >
                   <span className="relative z-10 flex min-w-0 items-baseline gap-2 whitespace-nowrap font-extrabold text-foreground">
@@ -208,7 +243,7 @@ export function MatchListSection({
                   <div className="flex min-w-max items-center justify-start gap-1.5">
                     <strong
                       className={`inline-flex min-w-10 justify-center rounded-md border border-border bg-background px-1 py-0.5 font-mono text-[13px] font-extrabold ${matchScoreClass(
-                        match.status,
+                        displayStatus,
                       )}`}
                     >
                       {setDisplay.setScore}
@@ -247,11 +282,7 @@ export function MatchListSection({
           keypadTarget={keypadTarget}
           onApplyKeypad={applyKeypadScore}
           onBackspaceKeypad={backspaceKeypad}
-          onClearKeypad={() =>
-            setKeypadTarget((current) =>
-              current ? { ...current, draft: "0" } : current,
-            )
-          }
+          onClearKeypad={clearKeypad}
           onClose={() => {
             setEditTarget(null);
             setKeypadTarget(null);
@@ -315,20 +346,40 @@ function editableSetsForMatch(
 function matchSortValue(
   sortMode: MatchSortMode,
   match: RoomSnapshot["matches"][number],
+  matchDrafts: Record<string, MatchDraft>,
+  scoringRule: RoomSnapshot["room"]["scoringRule"],
 ) {
   if (sortMode === "index") {
     return 0;
   }
 
-  if (match.status === "in_progress") {
+  const status = matchDisplayStatus(match, matchDrafts, scoringRule);
+
+  if (status === "in_progress") {
     return 0;
   }
 
-  if (isFinalMatch(match.status)) {
+  if (isFinalMatch(status)) {
     return 2;
   }
 
   return 1;
+}
+
+function matchDisplayStatus(
+  match: RoomSnapshot["matches"][number],
+  matchDrafts: Record<string, MatchDraft>,
+  scoringRule: RoomSnapshot["room"]["scoringRule"],
+) {
+  if (isFinalMatch(match.status)) {
+    return match.status;
+  }
+
+  const draft = matchDrafts[match.id] ?? match.draft;
+
+  return draft && hasEffectiveProgress(draft.sets, scoringRule)
+    ? "in_progress"
+    : "scheduled";
 }
 
 function matchRowClass(status: string) {
@@ -390,7 +441,7 @@ function matchSetDisplay(
   const draft = isFinalMatch(match.status)
     ? undefined
     : (matchDrafts[match.id] ?? match.draft ?? undefined);
-  const sets = completedSetPrefix(draft?.sets ?? match.sets, scoringRule);
+  const sets = effectiveCompletedSets(draft?.sets ?? match.sets, scoringRule);
   const setCounts = countSets(sets);
   const setCards = Array.from(
     { length: scoringRule.bestOfSets },
@@ -516,6 +567,7 @@ function MatchSetEditModal({
         </button>
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-2">
           <ScoreEditButton
+            active={keypadTarget?.player === "A"}
             name={target.match.player_a_name}
             onClick={() => onOpenKeypad("A")}
             score={set.playerAScore}
@@ -524,6 +576,7 @@ function MatchSetEditModal({
             :
           </span>
           <ScoreEditButton
+            active={keypadTarget?.player === "B"}
             name={target.match.player_b_name}
             onClick={() => onOpenKeypad("B")}
             score={set.playerBScore}
@@ -542,9 +595,6 @@ function MatchSetEditModal({
 
         {keypadTarget ? (
           <div className="grid gap-2 rounded-lg bg-background p-2">
-            <strong className="text-center font-mono text-3xl font-black leading-none text-foreground">
-              {keypadTarget.draft}
-            </strong>
             <div className="grid grid-cols-3 gap-1.5">
               {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((digit) => (
                 <KeypadButton
@@ -576,24 +626,38 @@ function MatchSetEditModal({
 }
 
 function ScoreEditButton({
+  active,
   name,
   score,
   onClick,
 }: {
+  active: boolean;
   name: string;
   score: number;
   onClick: () => void;
 }) {
   return (
     <button
-      className="grid min-w-0 gap-1 rounded-lg border border-border bg-background p-2 text-center transition hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25"
+      className={`grid min-w-0 gap-1 rounded-lg border p-2 text-center transition hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 ${
+        active
+          ? "border-primary bg-primary/10 text-primary"
+          : "border-border bg-background text-foreground"
+      }`}
       onClick={onClick}
       type="button"
     >
-      <span className="truncate text-sm font-extrabold text-muted-foreground">
+      <span
+        className={`truncate text-sm font-extrabold ${
+          active ? "text-primary" : "text-muted-foreground"
+        }`}
+      >
         {name}
       </span>
-      <strong className="font-mono text-5xl font-black leading-none text-foreground">
+      <strong
+        className={`font-mono text-5xl font-black leading-none ${
+          active ? "text-primary" : "text-foreground"
+        }`}
+      >
         {score}
       </strong>
     </button>

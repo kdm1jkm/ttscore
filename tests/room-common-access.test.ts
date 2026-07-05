@@ -91,6 +91,24 @@ test("room access is shared and participant changes stop after schedule creation
   const match = runningSnapshot.matches[0];
   assert.ok(match);
 
+  await saveMatchDraft(setupRoom, {
+    matchId: match.id,
+    activeSetIndex: 0,
+    sets: [
+      { playerAScore: 0, playerBScore: 0 },
+      { playerAScore: 11, playerBScore: 0 },
+    ],
+  });
+
+  const emptyDraftSnapshot = await loadRoomSnapshot(
+    roomCode,
+    "http://test.local",
+  );
+  const emptyDraftMatch = emptyDraftSnapshot?.matches[0];
+
+  assert.equal(emptyDraftMatch?.status, "scheduled");
+  assert.equal(emptyDraftMatch?.draft, null);
+
   await changeMatchDraftScore(setupRoom, {
     delta: 1,
     matchId: match.id,

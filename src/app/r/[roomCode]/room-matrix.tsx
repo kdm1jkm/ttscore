@@ -88,7 +88,7 @@ export function RoundRobinMatrix({
         </colgroup>
         <thead className="bg-muted text-muted-foreground">
           <tr>
-            <th className="sticky left-0 z-20 whitespace-nowrap bg-muted px-1 py-1 text-left text-[10px] font-extrabold min-[621px]:px-1.5 min-[621px]:py-2 min-[621px]:text-xs">
+            <th className="sticky left-0 z-20 whitespace-nowrap bg-muted px-1 py-1 text-center text-[10px] font-extrabold min-[621px]:px-1.5 min-[621px]:py-2 min-[621px]:text-xs">
               선수
             </th>
             {sortedMembers.map((member) => (

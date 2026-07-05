@@ -1,11 +1,10 @@
 import type { RoomSnapshot } from "@/server/rooms";
 import {
   calculateStandings,
-  completedSetPrefix,
   countSets,
   winsRequiredForRule,
 } from "@/server/tournament";
-import { isFinalMatch } from "./room-match-utils";
+import { effectiveCompletedSets, isFinalMatch } from "./room-match-utils";
 
 export type MatchDraft = {
   roomCode: string;
@@ -172,12 +171,12 @@ function aggregateSets(
   snapshot: RoomSnapshot,
 ) {
   if (isFinalMatch(match.status)) {
-    return completedSetPrefix(match.sets, snapshot.room.scoringRule);
+    return effectiveCompletedSets(match.sets, snapshot.room.scoringRule);
   }
 
   const sets = matchDrafts[match.id]?.sets ?? match.draft?.sets ?? [];
 
-  return completedSetPrefix(sets, snapshot.room.scoringRule);
+  return effectiveCompletedSets(sets, snapshot.room.scoringRule);
 }
 
 function winnerFromEffectiveSets(

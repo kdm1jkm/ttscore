@@ -68,7 +68,7 @@ export async function saveMatchDraft(
       return { kind: "final", draft, matchId: match.id };
     }
 
-    if (sets.every((set) => set.playerAScore === 0 && set.playerBScore === 0)) {
+    if (!hasEffectiveDraftProgress(sets, scoringRule)) {
       replaceConfirmedSets(match.id, []);
       deleteMatchDraft(match.id);
       getDb()
@@ -111,6 +111,22 @@ export async function saveMatchDraft(
     getDb().exec("ROLLBACK");
     throw error;
   }
+}
+
+function hasEffectiveDraftProgress(
+  sets: SetScore[],
+  scoringRule: ReturnType<typeof parseScoringRule>,
+) {
+  const completedSets = completedSetPrefix(sets, scoringRule);
+  const progressSet = sets[completedSets.length];
+
+  return (
+    completedSets.length > 0 ||
+    Boolean(
+      progressSet &&
+        (progressSet.playerAScore !== 0 || progressSet.playerBScore !== 0),
+    )
+  );
 }
 
 export async function changeMatchDraftScore(
