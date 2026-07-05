@@ -6,15 +6,20 @@ export function generateRoundRobin(memberIds: string[], variantIndex = 0) {
     return [];
   }
 
+  const memberOrder = new Map(memberIds.map((id, index) => [id, index]));
+
   return optimizeRoundOrder(
-    generateRoundRobinRounds(memberIds, variantIndex),
-    new Map(memberIds.map((id, index) => [id, index])),
+    generateRoundRobinRounds(memberIds, memberOrder, variantIndex),
+    memberOrder,
   );
 }
 
-function generateRoundRobinRounds(memberIds: string[], variantIndex = 0) {
+function generateRoundRobinRounds(
+  memberIds: string[],
+  memberOrder: Map<string, number>,
+  variantIndex = 0,
+) {
   const players = [...memberIds];
-  const memberOrder = new Map(memberIds.map((id, index) => [id, index]));
   if (players.length % 2 === 1) {
     players.push("__bye__");
   }
