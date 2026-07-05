@@ -10,23 +10,19 @@ import {
 } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
+import { type SetScore, validSetWindow } from "@/server/tournament";
 import {
-  countSets,
-  paddedSetSlots,
-  type SetScore,
-  validSetWindow,
-} from "@/server/tournament";
-import {
-  effectiveCompletedSets,
-  effectiveDisplaySets,
-  effectiveWinnerId,
-  hasEffectiveProgress,
-  isFinalMatch,
-  matchOrderIndex,
-} from "./room-match-utils";
+  editableSetsForMatch,
+  type MatchSortMode,
+  matchDisplayStatus,
+  matchSetDisplay,
+  matchSortValue,
+} from "./room-match-display";
+import { isFinalMatch, matchOrderIndex } from "./room-match-utils";
 import type { MatchDraft } from "./room-matrix-aggregates";
 
-export type MatchSortMode = "index" | "status";
+export type { MatchSortMode } from "./room-match-display";
+
 type Match = RoomSnapshot["matches"][number];
 type EditPlayer = "A" | "B";
 type SetEditTarget = {
@@ -334,62 +330,6 @@ function clampScore(score: number) {
   return Number.isFinite(score) ? Math.max(0, Math.min(99, score)) : 0;
 }
 
-function editableSetsForMatch(
-  match: Match,
-  matchDrafts: Record<string, MatchDraft>,
-  scoringRule: RoomSnapshot["room"]["scoringRule"],
-) {
-  const draft = isFinalMatch(match.status)
-    ? undefined
-    : (matchDrafts[match.id] ?? match.draft ?? undefined);
-  const source = draft?.sets.length ? draft.sets : match.sets;
-
-  return paddedSetSlots(source, scoringRule);
-}
-
-function matchSortValue(
-  sortMode: MatchSortMode,
-  match: RoomSnapshot["matches"][number],
-  matchDrafts: Record<string, MatchDraft>,
-  scoringRule: RoomSnapshot["room"]["scoringRule"],
-) {
-  if (sortMode === "index") {
-    return 0;
-  }
-
-  const status = matchDisplayStatus(match, matchDrafts, scoringRule);
-
-  if (status === "in_progress") {
-    return 0;
-  }
-
-  if (isFinalMatch(status)) {
-    return 2;
-  }
-
-  return 1;
-}
-
-function matchDisplayStatus(
-  match: RoomSnapshot["matches"][number],
-  matchDrafts: Record<string, MatchDraft>,
-  scoringRule: RoomSnapshot["room"]["scoringRule"],
-) {
-  if (isFinalMatch(match.status)) {
-    return match.status;
-  }
-
-  const draft = matchDrafts[match.id] ?? match.draft;
-
-  if (draft && effectiveWinnerId(match, draft.sets, scoringRule)) {
-    return "completed";
-  }
-
-  return draft && hasEffectiveProgress(draft.sets, scoringRule)
-    ? "in_progress"
-    : "scheduled";
-}
-
 function matchRowClass(status: string) {
   if (status === "in_progress") {
     return "bg-score/10 text-foreground hover:bg-score/15";
@@ -439,36 +379,6 @@ function MemberName({ index, name }: { index?: number; name: string }) {
       <span className="truncate">{name}</span>
     </span>
   );
-}
-
-function matchSetDisplay(
-  match: RoomSnapshot["matches"][number],
-  matchDrafts: Record<string, MatchDraft>,
-  scoringRule: RoomSnapshot["room"]["scoringRule"],
-) {
-  const draft = isFinalMatch(match.status)
-    ? undefined
-    : (matchDrafts[match.id] ?? match.draft ?? undefined);
-  const sourceSets = draft?.sets ?? match.sets;
-  const completedSets = effectiveCompletedSets(sourceSets, scoringRule);
-  const displaySets = effectiveDisplaySets(sourceSets, scoringRule);
-  const hasProgress = hasEffectiveProgress(sourceSets, scoringRule);
-  const setCounts = countSets(completedSets);
-  const setCards = displaySets.map((set, index) => ({
-    index,
-    playerAScore: set.playerAScore,
-    playerBScore: set.playerBScore,
-  }));
-
-  return {
-    setScore:
-      completedSets.length > 0
-        ? `${setCounts.playerASets}:${setCounts.playerBSets}`
-        : hasProgress
-          ? "0:0"
-          : "-",
-    sets: setCards,
-  };
 }
 
 function MatchSetMiniCards({
