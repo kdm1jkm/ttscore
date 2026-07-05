@@ -50,6 +50,23 @@ async function refreshRoom(roomCode: string) {
   revalidatePath(`/r/${roomCode}`);
 }
 
+async function assertMatchWriteRateLimit(roomCode: string, matchId: string) {
+  const message =
+    (await checkRateLimit("match:write", {
+      max: 600,
+      windowMs: 60_000,
+    })) ??
+    (await checkRateLimit("match:write-room", {
+      max: 1800,
+      windowMs: 60_000,
+      key: `${roomCode}:${matchId}`,
+    }));
+
+  if (message) {
+    throw new Error(message);
+  }
+}
+
 function requireRoom(roomCode: string) {
   const room = getRoomByCode(roomCode);
 
@@ -206,6 +223,8 @@ export async function saveMatchDraftAction(input: {
     throw new Error("경기를 찾을 수 없습니다.");
   }
 
+  await assertMatchWriteRateLimit(roomCode, String(input.matchId));
+
   const room = getRoomByCode(roomCode);
 
   if (!room) {
@@ -241,6 +260,8 @@ export async function changeMatchDraftScoreAction(input: {
   if (!matchIdPattern.test(String(input.matchId ?? ""))) {
     throw new Error("경기를 찾을 수 없습니다.");
   }
+
+  await assertMatchWriteRateLimit(roomCode, String(input.matchId));
 
   const room = getRoomByCode(roomCode);
 

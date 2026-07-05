@@ -1,5 +1,9 @@
 export type MatchFormat = "FT1" | "FT2" | "FT3" | "FT4";
-export type MatchStatus = "scheduled" | "in_progress" | "completed";
+export type MatchStatus =
+  | "scheduled"
+  | "in_progress"
+  | "completed"
+  | "corrected";
 
 export type ScoringRule = {
   targetPoints: number;
