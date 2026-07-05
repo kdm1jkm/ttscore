@@ -50,15 +50,15 @@ export function matrixCellScoreClass(state: MatrixCellState) {
 
 export function matchToneClass(state: MatrixCellState) {
   if (state === "in-progress") {
-    return "border-t-4 border-t-score bg-card text-foreground";
+    return "border-t-4 border-t-score bg-card text-foreground max-[620px]:border-t-2";
   }
 
   if (state === "completed-win") {
-    return "border-t-4 border-t-primary bg-card text-foreground";
+    return "border-t-4 border-t-primary bg-card text-foreground max-[620px]:border-t-2";
   }
 
   if (state === "completed-loss") {
-    return "border-t-4 border-t-ui-danger bg-card text-foreground";
+    return "border-t-4 border-t-ui-danger bg-card text-foreground max-[620px]:border-t-2";
   }
 
   return "bg-card text-foreground";

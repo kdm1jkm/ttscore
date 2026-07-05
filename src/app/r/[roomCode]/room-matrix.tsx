@@ -43,7 +43,8 @@ export function RoundRobinMatrix({
     );
   }
 
-  const tableMinWidth = 48 + members.length * 92;
+  const tableMinWidth = 44 + members.length * 72;
+  const wideTableMinWidth = 48 + members.length * 112;
   const setTotals = memberSetTotals(snapshot, matchDrafts);
   const pointTotals = memberPointTotals(snapshot, matchDrafts);
   const standingsByMemberId = rankedStandingsByMemberId(snapshot.standings);
@@ -62,7 +63,7 @@ export function RoundRobinMatrix({
           {
             "--matrix-min-width": `${tableMinWidth}px`,
             "--matrix-wide-min-width": `${
-              tableMinWidth + (showAggregateColumns ? 304 : 0)
+              wideTableMinWidth + (showAggregateColumns ? 304 : 0)
             }px`,
           } as CSSProperties
         }
@@ -70,7 +71,7 @@ export function RoundRobinMatrix({
         <colgroup>
           <col className="w-px" />
           {sortedMembers.map((member) => (
-            <col className="w-[92px] min-[621px]:w-28" key={member.id} />
+            <col className="w-[72px] min-[621px]:w-28" key={member.id} />
           ))}
           {showAggregateColumns ? (
             <>
@@ -83,12 +84,12 @@ export function RoundRobinMatrix({
         </colgroup>
         <thead className="bg-muted text-muted-foreground">
           <tr>
-            <th className="sticky left-0 z-20 whitespace-nowrap bg-muted px-1.5 py-1.5 text-left text-xs font-extrabold max-[620px]:py-1 max-[620px]:text-[11px] min-[621px]:py-2">
+            <th className="sticky left-0 z-20 whitespace-nowrap bg-muted px-1 py-1 text-left text-[10px] font-extrabold min-[621px]:px-1.5 min-[621px]:py-2 min-[621px]:text-xs">
               선수
             </th>
             {sortedMembers.map((member) => (
               <th
-                className="px-2 py-1.5 text-center text-xs font-extrabold max-[620px]:px-1.5 max-[620px]:py-1 max-[620px]:text-[11px] min-[621px]:py-2"
+                className="px-1 py-1 text-center text-[10px] font-extrabold min-[621px]:px-2 min-[621px]:py-2 min-[621px]:text-xs"
                 key={member.id}
               >
                 <span className="inline-flex max-w-full items-baseline justify-center gap-1 whitespace-nowrap">
@@ -129,9 +130,9 @@ export function RoundRobinMatrix({
         <tbody>
           {sortedMembers.map((rowMember) => (
             <tr key={rowMember.id}>
-              <th className="sticky left-0 z-10 whitespace-nowrap bg-muted px-1.5 py-1.5 text-left font-black text-foreground max-[620px]:py-1">
+              <th className="sticky left-0 z-10 whitespace-nowrap bg-muted px-1 py-1 text-left text-[11px] font-black text-foreground min-[621px]:px-1.5 min-[621px]:py-1.5 min-[621px]:text-sm">
                 <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
-                  <span className="font-mono text-[11px] text-primary">
+                  <span className="font-mono text-[10px] text-primary min-[621px]:text-[11px]">
                     #{memberIndexById.get(rowMember.id)}
                   </span>
                   <span>{rowMember.displayName}</span>
