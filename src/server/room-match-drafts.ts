@@ -1,4 +1,4 @@
-import { getDb, nowIso } from "./db.ts";
+import { getDb, nowIso, withTransaction } from "./db.ts";
 import { assertRoomIsOpen } from "./room-db-helpers.ts";
 import { getMatch, getMatchSets } from "./room-match-queries.ts";
 import { isFinalMatchStatus, parseScoringRule } from "./room-model.ts";
@@ -55,17 +55,14 @@ export async function saveMatchDraft(
   const finalSets = setWindow.completedSets;
   const validation = validateResult(room.match_format, finalSets, scoringRule);
 
-  getDb().exec("BEGIN");
-  try {
+  return withTransaction(() => {
     if (validation.ok) {
       saveFinalMatchSets(match.id, finalSets, match.status);
-      getDb().exec("COMMIT");
       return { kind: "final", draft, matchId: match.id };
     }
 
     if (!hasEffectiveDraftProgress(sets, scoringRule)) {
       clearMatchProgress(match.id);
-      getDb().exec("COMMIT");
       return {
         kind: "clear",
         matchId: match.id,
@@ -74,16 +71,12 @@ export async function saveMatchDraft(
     }
 
     saveInProgressDraft(match.id, activeSetIndex, sets, updatedAt);
-    getDb().exec("COMMIT");
     return {
       kind: "draft",
       draft,
       refreshRoom: match.status !== "in_progress",
     };
-  } catch (error) {
-    getDb().exec("ROLLBACK");
-    throw error;
-  }
+  });
 }
 
 function saveFinalMatchSets(

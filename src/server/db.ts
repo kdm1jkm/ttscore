@@ -40,3 +40,15 @@ export function getAll<T>(sql: string, ...params: unknown[]) {
     .prepare(sql)
     .all(...params) as T[];
 }
+
+export function withTransaction<T>(work: () => T) {
+  getDb().exec("BEGIN");
+  try {
+    const result = work();
+    getDb().exec("COMMIT");
+    return result;
+  } catch (error) {
+    getDb().exec("ROLLBACK");
+    throw error;
+  }
+}
