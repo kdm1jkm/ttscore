@@ -18,8 +18,7 @@ export function loadRoomMembers(room: RoomRow) {
 }
 
 export async function addMember(room: RoomRow, displayName: string) {
-  assertRoomIsOpen(room);
-  assertParticipantSetupOpen(room);
+  assertMemberSetupEditable(room);
 
   const trimmedName = displayName.trim();
 
@@ -55,8 +54,7 @@ export async function addMember(room: RoomRow, displayName: string) {
 }
 
 export async function deleteMember(room: RoomRow, memberId: string) {
-  assertRoomIsOpen(room);
-  assertParticipantSetupOpen(room);
+  assertMemberSetupEditable(room);
 
   if (!isUuidV7String(memberId)) {
     throw new Error("참가자를 찾을 수 없습니다.");
@@ -91,8 +89,7 @@ export async function moveMember(
   memberId: string,
   direction: "up" | "down",
 ) {
-  assertRoomIsOpen(room);
-  assertParticipantSetupOpen(room);
+  assertMemberSetupEditable(room);
 
   if (!isUuidV7String(memberId)) {
     throw new Error("참가자를 찾을 수 없습니다.");
@@ -120,8 +117,7 @@ export async function moveMember(
 }
 
 export async function shuffleMembers(room: RoomRow) {
-  assertRoomIsOpen(room);
-  assertParticipantSetupOpen(room);
+  assertMemberSetupEditable(room);
 
   const members = loadRoomMembers(room);
 
@@ -148,6 +144,11 @@ export async function shuffleMembers(room: RoomRow) {
       updateMemberSortOrder(room, member.id, index + 1);
     });
   });
+}
+
+function assertMemberSetupEditable(room: RoomRow) {
+  assertRoomIsOpen(room);
+  assertParticipantSetupOpen(room);
 }
 
 function updateMemberSortOrder(
