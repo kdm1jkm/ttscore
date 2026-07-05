@@ -44,6 +44,23 @@ export function getMatchSets(matchId: string) {
   }));
 }
 
+export function currentMatchDraftSets(matchId: string) {
+  const draft = getOne<{ sets_json: string }>(
+    "SELECT sets_json FROM match_drafts WHERE match_id = ?",
+    matchId,
+  );
+
+  if (draft) {
+    const sets = parseDraftSetsJson(draft.sets_json);
+
+    if (sets) {
+      return sets;
+    }
+  }
+
+  return getMatchSets(matchId);
+}
+
 export function loadMatchSnapshots(room: RoomRow) {
   const setsByMatchId = new Map<string, SetScore[]>();
   const draftsByMatchId = new Map<string, MatchDraftSnapshot>();

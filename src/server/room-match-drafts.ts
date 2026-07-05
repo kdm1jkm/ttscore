@@ -1,6 +1,6 @@
-import { getDb, nowIso, withTransaction } from "./db.ts";
+import { nowIso, withTransaction } from "./db.ts";
 import { assertRoomIsOpen } from "./room-db-helpers.ts";
-import { getMatch, getMatchSets } from "./room-match-queries.ts";
+import { currentMatchDraftSets, getMatch } from "./room-match-queries.ts";
 import {
   clearMatchProgress,
   saveFinalMatchSets,
@@ -10,7 +10,6 @@ import { parseScoringRule } from "./room-model.ts";
 import {
   applyDraftScoreChange,
   clampDraftIndex,
-  parseDraftSetsJson,
   sanitizeDraftSets,
 } from "./room-scoring.ts";
 import type { MatchDraftSnapshot, RoomRow } from "./room-types.ts";
@@ -146,20 +145,4 @@ async function changeMatchDraftScoreNow(
     activeSetIndex,
     sets,
   });
-}
-
-function currentMatchDraftSets(matchId: string) {
-  const draft = getDb()
-    .prepare("SELECT sets_json FROM match_drafts WHERE match_id = ?")
-    .get(matchId) as { sets_json: string } | undefined;
-
-  if (draft) {
-    const sets = parseDraftSetsJson(draft.sets_json);
-
-    if (sets) {
-      return sets;
-    }
-  }
-
-  return getMatchSets(matchId);
 }
