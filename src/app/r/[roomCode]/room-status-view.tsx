@@ -8,11 +8,8 @@ import type { MatchSortMode } from "./room-matches";
 import type { MatchDraft } from "./room-matrix";
 import { RoomShare } from "./room-share";
 import type { RoomTab } from "./room-tabs";
-import {
-  RoomSortSwitcher,
-  RoomTabContent,
-  RoomTabSwitcher,
-} from "./room-view-sections";
+import { RoomTabContent } from "./room-view-sections";
+import { RoomSortSwitcher, RoomTabSwitcher } from "./room-view-switchers";
 
 export function StatusOnlyView({
   snapshot,

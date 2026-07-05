@@ -10,7 +10,7 @@ import type { MatchSortMode } from "./room-matches";
 import { RunControls } from "./room-run-controls";
 import { RoomShare } from "./room-share";
 import { type RoomTab, roomTabLabel } from "./room-tabs";
-import { RoomSortSwitcher, RoomTabSwitcher } from "./room-view-sections";
+import { RoomSortSwitcher, RoomTabSwitcher } from "./room-view-switchers";
 
 export function RoomPageHeader({
   activeTab,
