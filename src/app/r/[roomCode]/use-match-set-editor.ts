@@ -4,16 +4,26 @@ import { useState } from "react";
 import { saveMatchDraftAction } from "@/app/actions/rooms";
 import { activeDraftSetIndex, clampDraftScore } from "@/server/room-scoring";
 import type { RoomSnapshot } from "@/server/rooms";
-import type { SetScore } from "@/server/tournament";
-import { editableSetsForMatch } from "./room-match-display";
+import { paddedSetSlots, type SetScore } from "@/server/tournament";
 import type {
   EditPlayer,
   KeypadTarget,
   SetEditTarget,
 } from "./room-match-set-editor-types";
-import type { MatchDraft } from "./room-match-utils";
+import { type MatchDraft, sourceSetsForMatch } from "./room-match-utils";
 
 type Match = RoomSnapshot["matches"][number];
+
+function editableSetsForMatch(
+  match: Match,
+  matchDrafts: Record<string, MatchDraft>,
+  scoringRule: RoomSnapshot["room"]["scoringRule"],
+) {
+  return paddedSetSlots(
+    sourceSetsForMatch(match, matchDrafts, { preferEmptyDraft: false }),
+    scoringRule,
+  );
+}
 
 export function useMatchSetEditor({
   matchDrafts,

@@ -1,7 +1,6 @@
 import type { RoomSnapshot } from "@/server/rooms";
 import {
   countSets,
-  paddedSetSlots,
   type SetScore,
   validSetWindow,
   winnerSideFromSets,
@@ -16,17 +15,6 @@ export type MatchSortMode = "index" | "status";
 
 type Match = RoomSnapshot["matches"][number];
 type ScoringRule = RoomSnapshot["room"]["scoringRule"];
-
-export function editableSetsForMatch(
-  match: Match,
-  matchDrafts: Record<string, MatchDraft>,
-  scoringRule: ScoringRule,
-) {
-  return paddedSetSlots(
-    sourceSetsForMatch(match, matchDrafts, { preferEmptyDraft: false }),
-    scoringRule,
-  );
-}
 
 export function matchSortValue(
   sortMode: MatchSortMode,
