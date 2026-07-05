@@ -89,12 +89,23 @@ export function calculateStandings(
 
 export function compareStandings(left: Standing, right: Standing) {
   return (
-    right.wins - left.wins ||
-    left.losses - right.losses ||
+    compareWinLossRecord(left, right) ||
     right.setDiff - left.setDiff ||
     (right.headToHeadWins ?? 0) - (left.headToHeadWins ?? 0) ||
     right.pointDiff - left.pointDiff
   );
+}
+
+function compareWinLossRecord(left: Standing, right: Standing) {
+  if (left.wins !== right.wins) {
+    return right.wins > left.wins ? 1 : -1;
+  }
+
+  if (left.losses !== right.losses) {
+    return left.losses > right.losses ? 1 : -1;
+  }
+
+  return 0;
 }
 
 export function isSameStandingRank(left: Standing, right: Standing) {

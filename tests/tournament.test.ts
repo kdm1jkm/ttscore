@@ -417,6 +417,65 @@ test("standings sort by wins before losses", () => {
   );
 });
 
+test("standings sort win-loss records by wins then fewer losses, not difference", () => {
+  const standings = calculateStandings(
+    ["a", "b", "c", "d", "e", "f", "g", "h"],
+    [
+      {
+        playerAId: "a",
+        playerBId: "c",
+        winnerId: "a",
+        sets: [{ playerAScore: 11, playerBScore: 7 }],
+      },
+      {
+        playerAId: "a",
+        playerBId: "d",
+        winnerId: "a",
+        sets: [{ playerAScore: 11, playerBScore: 7 }],
+      },
+      {
+        playerAId: "a",
+        playerBId: "e",
+        winnerId: "a",
+        sets: [{ playerAScore: 11, playerBScore: 7 }],
+      },
+      {
+        playerAId: "a",
+        playerBId: "f",
+        winnerId: "f",
+        sets: [{ playerAScore: 7, playerBScore: 11 }],
+      },
+      {
+        playerAId: "a",
+        playerBId: "g",
+        winnerId: "g",
+        sets: [{ playerAScore: 7, playerBScore: 11 }],
+      },
+      {
+        playerAId: "a",
+        playerBId: "h",
+        winnerId: "h",
+        sets: [{ playerAScore: 7, playerBScore: 11 }],
+      },
+      {
+        playerAId: "b",
+        playerBId: "c",
+        winnerId: "b",
+        sets: [{ playerAScore: 11, playerBScore: 0 }],
+      },
+      {
+        playerAId: "b",
+        playerBId: "d",
+        winnerId: "b",
+        sets: [{ playerAScore: 11, playerBScore: 0 }],
+      },
+    ],
+  );
+
+  assert.equal(standings[0]?.memberId, "a");
+  assert.equal(standings[1]?.memberId, "b");
+});
+
 test("standings sort by fewer losses before set diff", () => {
   const standings = calculateStandings(
     ["a", "b", "c", "d", "e", "f"],

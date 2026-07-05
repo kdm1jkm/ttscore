@@ -4,7 +4,7 @@ import { getMatch, getMatchSets } from "./room-match-queries.ts";
 import { isFinalMatchStatus, parseScoringRule } from "./room-model.ts";
 import { deleteMatchDraft, replaceConfirmedSets } from "./room-result-sets.ts";
 import { clampDraftIndex, sanitizeDraftSets } from "./room-scoring.ts";
-import type { MatchDraftSnapshot, RoomRow } from "./room-types.ts";
+import type { MatchDraftSnapshot, MatchRow, RoomRow } from "./room-types.ts";
 import { type SetScore, validateResult, validSetWindow } from "./tournament.ts";
 
 export type MatchStateSaveResult =
@@ -54,24 +54,13 @@ export async function saveMatchDraft(
   getDb().exec("BEGIN");
   try {
     if (validation.ok) {
-      replaceConfirmedSets(match.id, finalSets);
-      deleteMatchDraft(match.id);
-      getDb()
-        .prepare("UPDATE matches SET status = ? WHERE id = ?")
-        .run(
-          isFinalMatchStatus(match.status) ? "corrected" : "completed",
-          match.id,
-        );
+      saveFinalMatchSets(match.id, finalSets, match.status);
       getDb().exec("COMMIT");
       return { kind: "final", draft, matchId: match.id };
     }
 
     if (!hasEffectiveDraftProgress(sets, scoringRule)) {
-      replaceConfirmedSets(match.id, []);
-      deleteMatchDraft(match.id);
-      getDb()
-        .prepare("UPDATE matches SET status = 'scheduled' WHERE id = ?")
-        .run(match.id);
+      clearMatchProgress(match.id);
       getDb().exec("COMMIT");
       return {
         kind: "clear",
@@ -80,25 +69,7 @@ export async function saveMatchDraft(
       };
     }
 
-    replaceConfirmedSets(match.id, []);
-    getDb()
-      .prepare(
-        `INSERT INTO match_drafts (
-          match_id, active_set_index, sets_json, updated_at
-        ) VALUES (?, ?, ?, ?)
-        ON CONFLICT(match_id) DO UPDATE SET
-          active_set_index = excluded.active_set_index,
-          sets_json = excluded.sets_json,
-          updated_at = excluded.updated_at`,
-      )
-      .run(match.id, activeSetIndex, JSON.stringify(sets), updatedAt);
-    getDb()
-      .prepare(
-        `UPDATE matches
-         SET status = 'in_progress'
-         WHERE id = ?`,
-      )
-      .run(match.id);
+    saveInProgressDraft(match.id, activeSetIndex, sets, updatedAt);
     getDb().exec("COMMIT");
     return {
       kind: "draft",
@@ -109,6 +80,56 @@ export async function saveMatchDraft(
     getDb().exec("ROLLBACK");
     throw error;
   }
+}
+
+function saveFinalMatchSets(
+  matchId: string,
+  finalSets: SetScore[],
+  currentStatus: MatchRow["status"],
+) {
+  replaceConfirmedSets(matchId, finalSets);
+  deleteMatchDraft(matchId);
+  getDb()
+    .prepare("UPDATE matches SET status = ? WHERE id = ?")
+    .run(
+      isFinalMatchStatus(currentStatus) ? "corrected" : "completed",
+      matchId,
+    );
+}
+
+function clearMatchProgress(matchId: string) {
+  replaceConfirmedSets(matchId, []);
+  deleteMatchDraft(matchId);
+  getDb()
+    .prepare("UPDATE matches SET status = 'scheduled' WHERE id = ?")
+    .run(matchId);
+}
+
+function saveInProgressDraft(
+  matchId: string,
+  activeSetIndex: number,
+  sets: SetScore[],
+  updatedAt: string,
+) {
+  replaceConfirmedSets(matchId, []);
+  getDb()
+    .prepare(
+      `INSERT INTO match_drafts (
+        match_id, active_set_index, sets_json, updated_at
+      ) VALUES (?, ?, ?, ?)
+      ON CONFLICT(match_id) DO UPDATE SET
+        active_set_index = excluded.active_set_index,
+        sets_json = excluded.sets_json,
+        updated_at = excluded.updated_at`,
+    )
+    .run(matchId, activeSetIndex, JSON.stringify(sets), updatedAt);
+  getDb()
+    .prepare(
+      `UPDATE matches
+       SET status = 'in_progress'
+       WHERE id = ?`,
+    )
+    .run(matchId);
 }
 
 function hasEffectiveDraftProgress(
