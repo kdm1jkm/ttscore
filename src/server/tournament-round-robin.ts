@@ -5,7 +5,10 @@ export function generateRoundRobin(memberIds: string[], variantIndex = 0) {
     return [];
   }
 
-  return optimizeRoundOrder(generateRoundRobinRounds(memberIds, variantIndex));
+  return optimizeRoundOrder(
+    generateRoundRobinRounds(memberIds, variantIndex),
+    new Map(memberIds.map((id, index) => [id, index])),
+  );
 }
 
 function generateRoundRobinRounds(memberIds: string[], variantIndex = 0) {
@@ -100,7 +103,10 @@ type ScheduleState = {
   remaining: GeneratedMatch[];
 };
 
-function optimizeRoundOrder(rounds: GeneratedMatch[][]) {
+function optimizeRoundOrder(
+  rounds: GeneratedMatch[][],
+  memberOrder: Map<string, number>,
+) {
   const lastPlayedAt = new Map<string, number>();
   const optimized: GeneratedMatch[] = [];
   let previousMatch: GeneratedMatch | undefined;
@@ -110,6 +116,7 @@ function optimizeRoundOrder(rounds: GeneratedMatch[][]) {
     const orderedRound = optimizeSingleRound({
       idealGap,
       lastPlayedAt,
+      memberOrder,
       nextSequenceIndex: optimized.length + 1,
       previousMatch,
       round,
@@ -132,12 +139,14 @@ function optimizeRoundOrder(rounds: GeneratedMatch[][]) {
 function optimizeSingleRound({
   idealGap,
   lastPlayedAt,
+  memberOrder,
   nextSequenceIndex,
   previousMatch,
   round,
 }: {
   idealGap: number;
   lastPlayedAt: Map<string, number>;
+  memberOrder: Map<string, number>;
   nextSequenceIndex: number;
   previousMatch?: GeneratedMatch;
   round: GeneratedMatch[];
@@ -184,7 +193,10 @@ function optimizeSingleRound({
     }
 
     beam = nextBeam
-      .sort((left, right) => left.cost - right.cost || tieBreak(left, right))
+      .sort(
+        (left, right) =>
+          left.cost - right.cost || tieBreak(left, right, memberOrder),
+      )
       .slice(0, beamWidth);
   }
 
@@ -236,14 +248,30 @@ function sharesPlayer(left: GeneratedMatch | undefined, right: GeneratedMatch) {
   );
 }
 
-function tieBreak(left: ScheduleState, right: ScheduleState) {
-  return orderKey(left.order).localeCompare(orderKey(right.order));
+function tieBreak(
+  left: ScheduleState,
+  right: ScheduleState,
+  memberOrder: Map<string, number>,
+) {
+  return orderKey(left.order, memberOrder).localeCompare(
+    orderKey(right.order, memberOrder),
+  );
 }
 
-function orderKey(matches: GeneratedMatch[]) {
+function orderKey(matches: GeneratedMatch[], memberOrder: Map<string, number>) {
   return matches
-    .map((match) => `${match.roundIndex}:${match.playerAId}:${match.playerBId}`)
+    .map(
+      (match) =>
+        `${match.roundIndex}:${memberIndex(match.playerAId, memberOrder)}:${memberIndex(match.playerBId, memberOrder)}`,
+    )
     .join("|");
+}
+
+function memberIndex(memberId: string, memberOrder: Map<string, number>) {
+  return String(memberOrder.get(memberId) ?? Number.MAX_SAFE_INTEGER).padStart(
+    6,
+    "0",
+  );
 }
 
 function roundRobinStepSizes(playerCount: number) {

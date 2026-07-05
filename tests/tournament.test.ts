@@ -77,6 +77,20 @@ test("round-robin always keeps the lower member index on the left", () => {
   );
 });
 
+test("round-robin starts with the first member for small heuristic schedules", () => {
+  for (const memberIds of [
+    ["z", "a", "b"],
+    ["z", "a", "b", "c"],
+    ["z", "a", "b", "c", "d"],
+    ["z", "a", "b", "c", "d", "e"],
+  ]) {
+    const [firstMember] = memberIds;
+    const [firstMatch] = generateRoundRobin(memberIds);
+
+    assert.equal(firstMatch?.playerAId, firstMember);
+  }
+});
+
 test("round-robin variants hide equivalent normalized schedules", () => {
   const variants = generateRoundRobinVariants(["a", "b"]);
 
