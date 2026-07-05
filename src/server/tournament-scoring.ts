@@ -101,10 +101,14 @@ export function paddedSetSlots(
   );
 
   while (slots.length < scoringRule.bestOfSets) {
-    slots.push(emptySet());
+    slots.push(emptySetScore());
   }
 
   return slots;
+}
+
+export function emptySetScore(): SetScore {
+  return { playerAScore: 0, playerBScore: 0 };
 }
 
 export function validateResult(
@@ -156,10 +160,6 @@ function normalizeSets(sets: Array<Partial<SetScore> | null | undefined>) {
     playerAScore: normalizeScore(set?.playerAScore),
     playerBScore: normalizeScore(set?.playerBScore),
   }));
-}
-
-function emptySet(): SetScore {
-  return { playerAScore: 0, playerBScore: 0 };
 }
 
 function completedMatchPrefix(sets: SetScore[], scoringRule: ScoringRule) {

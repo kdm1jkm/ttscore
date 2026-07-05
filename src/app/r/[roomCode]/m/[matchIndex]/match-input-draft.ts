@@ -4,6 +4,7 @@ import {
 } from "../../../../../server/room-scoring.ts";
 import type { RoomSnapshot } from "../../../../../server/rooms.ts";
 import {
+  emptySetScore,
   paddedSetSlots,
   type ScoringRule,
   type SetScore,
@@ -26,7 +27,7 @@ export function createSetDraft(set: SetScore): SetDraft {
 }
 
 export function createEmptySetDraft(): SetDraft {
-  return { key: "pending-set", playerAScore: 0, playerBScore: 0 };
+  return { ...emptySetScore(), key: "pending-set" };
 }
 
 export function initialMatchSets(match: Match, isFinal: boolean) {
@@ -34,9 +35,7 @@ export function initialMatchSets(match: Match, isFinal: boolean) {
     return match.draft.sets;
   }
 
-  return match.sets.length > 0
-    ? match.sets
-    : [{ playerAScore: 0, playerBScore: 0 }];
+  return match.sets.length > 0 ? match.sets : [emptySetScore()];
 }
 
 export function initialActiveSetIndex(

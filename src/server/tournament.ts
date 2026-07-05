@@ -10,6 +10,7 @@ export {
 export {
   completedSetPrefix,
   countSets,
+  emptySetScore,
   isValidSetScore,
   paddedSetSlots,
   validateResult,

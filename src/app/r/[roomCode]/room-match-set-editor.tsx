@@ -1,6 +1,6 @@
 "use client";
 
-import type { SetScore } from "@/server/tournament";
+import { emptySetScore } from "@/server/tournament";
 import type {
   EditPlayer,
   KeypadTarget,
@@ -33,7 +33,7 @@ export function MatchSetEditModal({
   onOpenKeypad: (player: EditPlayer) => void;
   onPushKeypadDigit: (digit: string) => void;
 }) {
-  const set = target.sets[target.setIndex] ?? emptySet();
+  const set = target.sets[target.setIndex] ?? emptySetScore();
 
   return (
     <div
@@ -98,10 +98,6 @@ export function MatchSetEditModal({
       </section>
     </div>
   );
-}
-
-function emptySet(): SetScore {
-  return { playerAScore: 0, playerBScore: 0 };
 }
 
 function ScoreEditButton({

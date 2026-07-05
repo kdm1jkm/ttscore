@@ -1,6 +1,7 @@
 import type { MatchRow } from "./room-types.ts";
 import {
   countSets,
+  emptySetScore,
   type ScoringRule,
   type SetScore,
   validSetWindow,
@@ -80,7 +81,7 @@ export function applyDraftScoreChange(
   const setIndex = clampDraftIndex(input.setIndex, scoringRule.bestOfSets);
 
   while (sets.length <= setIndex) {
-    sets.push({ playerAScore: 0, playerBScore: 0 });
+    sets.push(emptySetScore());
   }
 
   const scoreKey = input.player === "A" ? "playerAScore" : "playerBScore";
