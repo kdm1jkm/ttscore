@@ -3,12 +3,12 @@ import {
   AggregateDiffCell,
   AggregateRankCell,
   AggregateWinLossCell,
-  aggregateValuesForMember,
 } from "./room-aggregate-cells";
 import type { RankedStanding } from "./room-aggregate-ranking";
 import { type MatchDraft, matchOrderIndex } from "./room-match-utils";
 import {
   type AggregateTotals,
+  aggregateValuesForMember,
   findMatrixMatch,
 } from "./room-matrix-aggregates";
 import { RoundRobinCell } from "./room-matrix-cell";

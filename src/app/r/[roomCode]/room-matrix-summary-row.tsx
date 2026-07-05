@@ -3,10 +3,12 @@ import {
   AggregateDiffCell,
   AggregateRankCell,
   AggregateWinLossCell,
-  aggregateValuesForMember,
 } from "./room-aggregate-cells";
 import type { RankedStanding } from "./room-aggregate-ranking";
-import type { AggregateTotals } from "./room-matrix-aggregates";
+import {
+  type AggregateTotals,
+  aggregateValuesForMember,
+} from "./room-matrix-aggregates";
 
 export function RoundRobinAggregateRow({
   member,
