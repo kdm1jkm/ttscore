@@ -78,7 +78,7 @@ export function RoomClient({
   return (
     <Shell className="grid w-[min(1440px,calc(100%_-_32px))] gap-4 py-5 pb-14 max-[620px]:w-[min(calc(100%_-_20px),1240px)] max-[620px]:gap-3 max-[620px]:py-3">
       <RoomHeader>
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 min-[621px]:flex min-[621px]:justify-between min-[621px]:gap-3">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2">
           <Link
             aria-label="메인 화면으로 이동"
             className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-card text-primary transition hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20"
@@ -86,12 +86,12 @@ export function RoomClient({
           >
             <House className="h-4 w-4" />
           </Link>
-          <div className="col-span-2 row-start-2 min-w-0 min-[621px]:col-auto min-[621px]:row-auto min-[621px]:flex-1">
+          <div className="col-span-2 row-start-2 min-w-0">
             <RoomTitle className="truncate text-[clamp(22px,3vw,34px)]">
               {snapshot.room.name}
             </RoomTitle>
           </div>
-          <div className="col-start-2 row-start-1 flex min-w-0 shrink-0 flex-wrap items-center justify-end gap-2 min-[621px]:col-auto min-[621px]:row-auto">
+          <div className="col-start-2 row-start-1 flex min-w-0 shrink-0 flex-wrap items-center justify-end gap-2">
             <RoomShare shareUrl={snapshot.room.shareUrl} />
             {!isSetupPhase && !snapshot.room.isCompleted ? (
               <RunControls snapshot={snapshot} roomCode={roomCode} />
