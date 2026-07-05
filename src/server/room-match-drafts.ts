@@ -1,15 +1,19 @@
 import { getDb, nowIso, withTransaction } from "./db.ts";
 import { assertRoomIsOpen } from "./room-db-helpers.ts";
 import { getMatch, getMatchSets } from "./room-match-queries.ts";
-import { isFinalMatchStatus, parseScoringRule } from "./room-model.ts";
-import { deleteMatchDraft, replaceConfirmedSets } from "./room-result-sets.ts";
+import {
+  clearMatchProgress,
+  saveFinalMatchSets,
+  saveInProgressDraft,
+} from "./room-match-state-writes.ts";
+import { parseScoringRule } from "./room-model.ts";
 import {
   applyDraftScoreChange,
   clampDraftIndex,
   parseDraftSetsJson,
   sanitizeDraftSets,
 } from "./room-scoring.ts";
-import type { MatchDraftSnapshot, MatchRow, RoomRow } from "./room-types.ts";
+import type { MatchDraftSnapshot, RoomRow } from "./room-types.ts";
 import { type SetScore, validateResult, validSetWindow } from "./tournament.ts";
 
 export type MatchStateSaveResult =
@@ -78,56 +82,6 @@ export async function saveMatchDraft(
       refreshRoom: match.status !== "in_progress",
     };
   });
-}
-
-function saveFinalMatchSets(
-  matchId: string,
-  finalSets: SetScore[],
-  currentStatus: MatchRow["status"],
-) {
-  replaceConfirmedSets(matchId, finalSets);
-  deleteMatchDraft(matchId);
-  getDb()
-    .prepare("UPDATE matches SET status = ? WHERE id = ?")
-    .run(
-      isFinalMatchStatus(currentStatus) ? "corrected" : "completed",
-      matchId,
-    );
-}
-
-function clearMatchProgress(matchId: string) {
-  replaceConfirmedSets(matchId, []);
-  deleteMatchDraft(matchId);
-  getDb()
-    .prepare("UPDATE matches SET status = 'scheduled' WHERE id = ?")
-    .run(matchId);
-}
-
-function saveInProgressDraft(
-  matchId: string,
-  activeSetIndex: number,
-  sets: SetScore[],
-  updatedAt: string,
-) {
-  replaceConfirmedSets(matchId, []);
-  getDb()
-    .prepare(
-      `INSERT INTO match_drafts (
-        match_id, active_set_index, sets_json, updated_at
-      ) VALUES (?, ?, ?, ?)
-      ON CONFLICT(match_id) DO UPDATE SET
-        active_set_index = excluded.active_set_index,
-        sets_json = excluded.sets_json,
-        updated_at = excluded.updated_at`,
-    )
-    .run(matchId, activeSetIndex, JSON.stringify(sets), updatedAt);
-  getDb()
-    .prepare(
-      `UPDATE matches
-       SET status = 'in_progress'
-       WHERE id = ?`,
-    )
-    .run(matchId);
 }
 
 function hasEffectiveDraftProgress(
