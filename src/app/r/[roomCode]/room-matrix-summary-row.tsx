@@ -6,7 +6,7 @@ import {
   AggregateWinLossCell,
   aggregateValuesForMember,
 } from "./room-aggregate-cells";
-import type { RankedStanding } from "./room-matrix-aggregates";
+import type { RankedStanding } from "./room-aggregate-ranking";
 
 export function RoundRobinAggregateRow({
   member,

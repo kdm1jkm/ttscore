@@ -5,8 +5,8 @@ import {
   readRoomViewPreferences,
   updateRoomViewPreferences,
 } from "@/lib/room-view-preferences";
+import type { AggregateSortMode } from "./room-aggregate-ranking";
 import type { MatchSortMode } from "./room-matches";
-import type { AggregateSortMode } from "./room-matrix-aggregates";
 
 export function useRoomSortPreferences(roomCode: string) {
   const [statusSortMode, setStatusSortMode] =

@@ -2,12 +2,14 @@ import type { RoomSnapshot } from "@/server/rooms";
 import type { AggregateTotals } from "./room-aggregate-cells";
 import {
   type AggregateSortMode,
-  effectiveStandings,
-  type MatchDraft,
-  memberAggregateTotals,
   type RankedStanding,
   rankedStandingsByMemberId,
   sortMembersForAggregate,
+} from "./room-aggregate-ranking";
+import {
+  effectiveStandings,
+  type MatchDraft,
+  memberAggregateTotals,
 } from "./room-matrix-aggregates";
 import { RoundRobinAggregateRow } from "./room-matrix-summary-row";
 
