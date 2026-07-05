@@ -12,6 +12,7 @@ import {
 } from "./match-input-draft";
 import {
   MatchInputFooter,
+  MatchInputGuidance,
   MatchInputHeader,
   MatchSetStrip,
 } from "./match-input-layout";
@@ -118,7 +119,6 @@ export function MatchInputClient({
             isFullscreen={isFullscreen}
             matchFormat={snapshot.room.matchFormat}
             modeLabel="결과 보기"
-            onBack={goBackToRoom}
             onToggleFullscreen={toggleFullscreen}
             setCount={snapshot.room.scoringRule.bestOfSets}
             title={`${match.player_a_name} vs ${match.player_b_name}`}
@@ -139,18 +139,19 @@ export function MatchInputClient({
 
   return (
     <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground sm:p-3">
-      <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_auto_minmax(0,1fr)_auto]">
+      <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_auto_auto_minmax(0,1fr)_auto]">
         <MatchInputHeader
           activeSetNumber={activeSetIndex + 1}
           fullscreenAvailable={fullscreenAvailable}
           isFullscreen={isFullscreen}
           matchFormat={snapshot.room.matchFormat}
           modeLabel={isFinal ? "정정" : "경기 입력"}
-          onBack={goBackToRoom}
           onToggleFullscreen={toggleFullscreen}
           setCount={snapshot.room.scoringRule.bestOfSets}
           title={`${match.player_a_name} vs ${match.player_b_name}`}
         />
+
+        <MatchInputGuidance guidance={guidance} />
 
         <MatchSetStrip
           activeSetIndex={activeSetIndex}
@@ -177,7 +178,6 @@ export function MatchInputClient({
         </section>
 
         <MatchInputFooter
-          guidance={guidance}
           leftName={leftName}
           onBack={goBackToRoom}
           onLeftMinus={() => stepDisplaySide("left", -1)}

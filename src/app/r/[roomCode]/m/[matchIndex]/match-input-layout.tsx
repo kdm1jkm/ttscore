@@ -1,5 +1,6 @@
 "use client";
 
+import { Maximize2, Minimize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScoreStepButtons } from "./match-score-controls";
 
@@ -12,7 +13,6 @@ export function MatchInputHeader({
   fullscreenAvailable,
   isFullscreen,
   onToggleFullscreen,
-  onBack,
 }: {
   modeLabel: string;
   matchFormat: string;
@@ -22,7 +22,6 @@ export function MatchInputHeader({
   fullscreenAvailable: boolean;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
-  onBack: () => void;
 }) {
   return (
     <header className="grid min-h-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-foreground shadow-sm [@media(max-height:520px)]:py-1.5">
@@ -36,26 +35,36 @@ export function MatchInputHeader({
       </div>
       <div className="flex items-center gap-1.5">
         <Button
+          aria-label={isFullscreen ? "전체화면 해제" : "전체화면"}
           disabled={!fullscreenAvailable}
           onClick={onToggleFullscreen}
-          size="sm"
+          size="icon-sm"
+          title={isFullscreen ? "전체화면 해제" : "전체화면"}
           type="button"
           variant="outline"
         >
-          {isFullscreen ? "전체해제" : "전체화면"}
-        </Button>
-        <Button onClick={onBack} size="sm" type="button" variant="outline">
-          돌아가기
+          {isFullscreen ? <Minimize2 /> : <Maximize2 />}
         </Button>
       </div>
     </header>
   );
 }
 
+export function MatchInputGuidance({ guidance }: { guidance: string }) {
+  return (
+    <p
+      className={`m-0 min-h-5 overflow-hidden text-ellipsis whitespace-nowrap px-1 text-[13px] font-extrabold text-foreground [@media(max-height:520px)]:min-h-4 [@media(max-height:520px)]:text-xs ${
+        guidance ? "" : "invisible"
+      }`}
+    >
+      {guidance || "안내"}
+    </p>
+  );
+}
+
 export function MatchInputFooter({
   leftName,
   rightName,
-  guidance,
   onLeftMinus,
   onLeftPlus,
   onRightMinus,
@@ -65,7 +74,6 @@ export function MatchInputFooter({
 }: {
   leftName: string;
   rightName: string;
-  guidance: string;
   onLeftMinus: () => void;
   onLeftPlus: () => void;
   onRightMinus: () => void;
@@ -88,14 +96,6 @@ export function MatchInputFooter({
           onPlus={onRightPlus}
         />
       </div>
-
-      <p
-        className={`m-0 min-h-4 overflow-hidden text-ellipsis whitespace-nowrap text-[13px] font-bold text-muted-foreground [@media(max-height:520px)]:hidden ${
-          guidance ? "" : "invisible"
-        }`}
-      >
-        {guidance || "안내"}
-      </p>
 
       <div className="grid grid-cols-2 gap-2">
         <Button
