@@ -1,9 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { assertRateLimit } from "@/server/rate-limit";
-import { broadcastRoom } from "@/server/realtime";
 import {
   addMember,
   changeMatchDraftScore,
@@ -32,6 +30,7 @@ import {
   readSaveMatchDraftInput,
   type SaveMatchDraftInput,
 } from "./room-match-input";
+import { publishMatchDraftSave, refreshRoom } from "./room-realtime";
 
 export type { RoomFormState } from "./room-form";
 
@@ -47,12 +46,6 @@ async function checkRateLimit(
       ? error.message
       : "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.";
   }
-}
-
-async function refreshRoom(roomCode: string) {
-  broadcastRoom(roomCode, "room:refresh", { roomCode });
-
-  revalidatePath(`/r/${roomCode}`);
 }
 
 async function assertMatchWriteRateLimit(roomCode: string, matchId: string) {
@@ -230,8 +223,6 @@ export async function saveMatchDraftAction(input: SaveMatchDraftInput) {
   });
 
   publishMatchDraftSave(draftInput.roomCode, saved);
-
-  revalidatePath(`/r/${draftInput.roomCode}`);
   return saved;
 }
 
@@ -257,32 +248,7 @@ export async function changeMatchDraftScoreAction(
   });
 
   publishMatchDraftSave(draftInput.roomCode, saved);
-
-  revalidatePath(`/r/${draftInput.roomCode}`);
   return saved;
-}
-
-function publishMatchDraftSave(
-  roomCode: string,
-  saved: Awaited<ReturnType<typeof saveMatchDraft>>,
-) {
-  if (saved.kind === "draft") {
-    broadcastRoom(roomCode, "room:match-draft", saved.draft);
-    if (saved.refreshRoom) {
-      broadcastRoom(roomCode, "room:refresh", { roomCode });
-    }
-  } else {
-    if (saved.kind === "final") {
-      broadcastRoom(roomCode, "room:match-draft", saved.draft);
-    }
-    broadcastRoom(roomCode, "room:match-draft-clear", {
-      roomCode,
-      matchId: saved.matchId,
-    });
-    if (saved.kind === "final" || saved.refreshRoom) {
-      broadcastRoom(roomCode, "room:refresh", { roomCode });
-    }
-  }
 }
 
 export async function completeRoomAction(formData: FormData) {
