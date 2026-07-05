@@ -49,8 +49,12 @@ export function MatchInputClient({
     match,
     scoringRule: snapshot.room.scoringRule,
   });
-  const { fullscreenAvailable, isFullscreen, toggleFullscreen } =
-    useFullscreenWakeLock();
+  const {
+    exitFullscreen,
+    fullscreenAvailable,
+    isFullscreen,
+    toggleFullscreen,
+  } = useFullscreenWakeLock();
   const roomCode = snapshot.room.code;
   const canSave = !isRoomCompleted;
   const validation = useMemo(
@@ -70,7 +74,14 @@ export function MatchInputClient({
     setPoint(playerForDisplaySide(swapped, side), score);
   }
 
-  function goBackToRoom() {
+  async function goBackToPreviousView() {
+    await exitFullscreen();
+
+    if (window.history.length > 1) {
+      window.history.back();
+      return;
+    }
+
     router.push(`/r/${roomCode}`);
   }
 
@@ -111,7 +122,7 @@ export function MatchInputClient({
             activeSetIndex={activeSetIndex}
             fullscreenAvailable={fullscreenAvailable}
             isFullscreen={isFullscreen}
-            onBack={goBackToRoom}
+            onBack={goBackToPreviousView}
             onToggleFullscreen={toggleFullscreen}
             sets={setCards}
           />
@@ -134,7 +145,7 @@ export function MatchInputClient({
           activeSetIndex={activeSetIndex}
           fullscreenAvailable={fullscreenAvailable}
           isFullscreen={isFullscreen}
-          onBack={goBackToRoom}
+          onBack={goBackToPreviousView}
           onSelectSet={goToSet}
           onSwap={() => setSwapped((current) => !current)}
           onToggleFullscreen={toggleFullscreen}
