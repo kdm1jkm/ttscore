@@ -5,8 +5,7 @@ import type { RoomSnapshot } from "@/server/rooms";
 import {
   effectiveStandings,
   type MatchDraft,
-  memberPointTotals,
-  memberSetTotals,
+  memberAggregateTotals,
   rankedStandingsByMemberId,
 } from "./room-matrix-aggregates";
 import { RoundRobinMatrixRow } from "./room-matrix-row";
@@ -44,8 +43,10 @@ export function RoundRobinMatrix({
   const aggregateMinWidth = showAggregateColumns ? 304 : 0;
   const wideTableMinWidth = 48 + members.length * 112 + aggregateMinWidth;
   const tableComfortWidth = 48 + members.length * 136 + aggregateMinWidth + 56;
-  const setTotals = memberSetTotals(snapshot, matchDrafts);
-  const pointTotals = memberPointTotals(snapshot, matchDrafts);
+  const { pointTotals, setTotals } = memberAggregateTotals(
+    snapshot,
+    matchDrafts,
+  );
   const standingsByMemberId = rankedStandingsByMemberId(
     effectiveStandings(snapshot, matchDrafts),
   );

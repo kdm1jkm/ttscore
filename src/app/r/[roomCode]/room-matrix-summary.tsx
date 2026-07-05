@@ -3,8 +3,7 @@ import type { AggregateTotals, RankedStanding } from "./room-aggregate-cells";
 import {
   effectiveStandings,
   type MatchDraft,
-  memberPointTotals,
-  memberSetTotals,
+  memberAggregateTotals,
   rankedStandingsByMemberId,
 } from "./room-matrix-aggregates";
 import { RoundRobinAggregateRow } from "./room-matrix-summary-row";
@@ -32,8 +31,10 @@ export function RoundRobinSummary({
     );
   }
 
-  const setTotals = memberSetTotals(snapshot, matchDrafts);
-  const pointTotals = memberPointTotals(snapshot, matchDrafts);
+  const { pointTotals, setTotals } = memberAggregateTotals(
+    snapshot,
+    matchDrafts,
+  );
   const standingsByMemberId = rankedStandingsByMemberId(
     effectiveStandings(snapshot, matchDrafts),
   );

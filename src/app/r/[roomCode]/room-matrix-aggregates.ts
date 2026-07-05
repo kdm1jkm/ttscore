@@ -60,65 +60,38 @@ export function effectiveStandings(
   );
 }
 
-export function memberSetTotals(
+export function memberAggregateTotals(
   snapshot: RoomSnapshot,
   matchDrafts: Record<string, MatchDraft>,
 ) {
-  const totals = new Map<string, { won: number; lost: number }>();
-
-  for (const member of snapshot.members) {
-    totals.set(member.id, { won: 0, lost: 0 });
-  }
+  const setTotals = emptyMemberTotals(snapshot.members);
+  const pointTotals = emptyMemberTotals(snapshot.members);
 
   for (const match of snapshot.matches) {
-    const playerA = totals.get(match.player_a_member_id);
-    const playerB = totals.get(match.player_b_member_id);
+    const playerASets = setTotals.get(match.player_a_member_id);
+    const playerBSets = setTotals.get(match.player_b_member_id);
+    const playerAPoints = pointTotals.get(match.player_a_member_id);
+    const playerBPoints = pointTotals.get(match.player_b_member_id);
 
-    if (!playerA || !playerB) {
+    if (!playerASets || !playerBSets || !playerAPoints || !playerBPoints) {
       continue;
     }
 
     for (const set of aggregateSets(match, matchDrafts, snapshot)) {
+      addWonLost(playerAPoints, set.playerAScore, set.playerBScore);
+      addWonLost(playerBPoints, set.playerBScore, set.playerAScore);
+
       if (set.playerAScore > set.playerBScore) {
-        playerA.won += 1;
-        playerB.lost += 1;
+        addWonLost(playerASets, 1, 0);
+        addWonLost(playerBSets, 0, 1);
       } else if (set.playerBScore > set.playerAScore) {
-        playerB.won += 1;
-        playerA.lost += 1;
+        addWonLost(playerASets, 0, 1);
+        addWonLost(playerBSets, 1, 0);
       }
     }
   }
 
-  return totals;
-}
-
-export function memberPointTotals(
-  snapshot: RoomSnapshot,
-  matchDrafts: Record<string, MatchDraft>,
-) {
-  const totals = new Map<string, { won: number; lost: number }>();
-
-  for (const member of snapshot.members) {
-    totals.set(member.id, { won: 0, lost: 0 });
-  }
-
-  for (const match of snapshot.matches) {
-    const playerA = totals.get(match.player_a_member_id);
-    const playerB = totals.get(match.player_b_member_id);
-
-    if (!playerA || !playerB) {
-      continue;
-    }
-
-    for (const set of aggregateSets(match, matchDrafts, snapshot)) {
-      playerA.won += set.playerAScore;
-      playerA.lost += set.playerBScore;
-      playerB.won += set.playerBScore;
-      playerB.lost += set.playerAScore;
-    }
-  }
-
-  return totals;
+  return { pointTotals, setTotals };
 }
 
 export function findMatrixMatch(
@@ -166,6 +139,25 @@ function aggregateSets(
   const sets = matchDrafts[match.id]?.sets ?? match.draft?.sets ?? [];
 
   return effectiveCompletedSets(sets, snapshot.room.scoringRule);
+}
+
+function emptyMemberTotals(members: RoomSnapshot["members"]) {
+  const totals = new Map<string, { won: number; lost: number }>();
+
+  for (const member of members) {
+    totals.set(member.id, { won: 0, lost: 0 });
+  }
+
+  return totals;
+}
+
+function addWonLost(
+  total: { won: number; lost: number },
+  won: number,
+  lost: number,
+) {
+  total.won += won;
+  total.lost += lost;
 }
 
 function winnerFromEffectiveSets(
