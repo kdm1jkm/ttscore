@@ -38,6 +38,8 @@ TTSCORE_TRUST_PROXY=false
 pnpm lint
 pnpm test
 pnpm build
+pnpm verify
+pnpm audit --prod
 ```
 
 ## Data
