@@ -6,6 +6,7 @@ import { assertRateLimit } from "@/server/rate-limit";
 import { broadcastRoom } from "@/server/realtime";
 import {
   addMember,
+  changeMatchDraftScore,
   completeRoom,
   createRoom,
   deleteMember,
@@ -217,6 +218,61 @@ export async function saveMatchDraftAction(input: {
     sets: Array.isArray(input.sets) ? input.sets : [],
   });
 
+  publishMatchDraftSave(roomCode, saved);
+
+  revalidatePath(`/r/${roomCode}`);
+  return saved;
+}
+
+export async function changeMatchDraftScoreAction(input: {
+  delta?: number;
+  matchId: string;
+  player: "A" | "B";
+  roomCode: string;
+  score?: number;
+  setIndex: number;
+}) {
+  const roomCode = String(input.roomCode ?? "");
+
+  if (!roomCodePattern.test(roomCode)) {
+    throw new Error("방을 찾을 수 없습니다.");
+  }
+
+  if (!matchIdPattern.test(String(input.matchId ?? ""))) {
+    throw new Error("경기를 찾을 수 없습니다.");
+  }
+
+  const room = getRoomByCode(roomCode);
+
+  if (!room) {
+    throw new Error("방을 찾을 수 없습니다.");
+  }
+
+  const player = input.player === "B" ? "B" : "A";
+  const saved = await changeMatchDraftScore(room, {
+    delta:
+      typeof input.delta === "number" && Number.isFinite(input.delta)
+        ? input.delta
+        : undefined,
+    matchId: String(input.matchId),
+    player,
+    score:
+      typeof input.score === "number" && Number.isFinite(input.score)
+        ? input.score
+        : undefined,
+    setIndex: Number.parseInt(String(input.setIndex ?? 0), 10),
+  });
+
+  publishMatchDraftSave(roomCode, saved);
+
+  revalidatePath(`/r/${roomCode}`);
+  return saved;
+}
+
+function publishMatchDraftSave(
+  roomCode: string,
+  saved: Awaited<ReturnType<typeof saveMatchDraft>>,
+) {
   if (saved.kind === "draft") {
     broadcastRoom(roomCode, "room:match-draft", saved.draft);
     if (saved.refreshRoom) {
@@ -234,9 +290,6 @@ export async function saveMatchDraftAction(input: {
       broadcastRoom(roomCode, "room:refresh", { roomCode });
     }
   }
-
-  revalidatePath(`/r/${roomCode}`);
-  return saved;
 }
 
 export async function completeRoomAction(formData: FormData) {

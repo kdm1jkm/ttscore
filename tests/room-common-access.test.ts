@@ -11,6 +11,7 @@ test("room access is shared and participant changes stop after schedule creation
 
   const {
     addMember,
+    changeMatchDraftScore,
     createRoom,
     deleteMember,
     generateSchedule,
@@ -89,6 +90,31 @@ test("room access is shared and participant changes stop after schedule creation
 
   const match = runningSnapshot.matches[0];
   assert.ok(match);
+
+  await changeMatchDraftScore(setupRoom, {
+    delta: 1,
+    matchId: match.id,
+    player: "A",
+    setIndex: 0,
+  });
+  await changeMatchDraftScore(setupRoom, {
+    delta: 1,
+    matchId: match.id,
+    player: "A",
+    setIndex: 0,
+  });
+  await changeMatchDraftScore(setupRoom, {
+    matchId: match.id,
+    player: "B",
+    score: 3,
+    setIndex: 0,
+  });
+
+  const draftSnapshot = await loadRoomSnapshot(roomCode, "http://test.local");
+  const draftMatch = draftSnapshot?.matches[0];
+
+  assert.equal(draftMatch?.draft?.sets[0]?.playerAScore, 2);
+  assert.equal(draftMatch?.draft?.sets[0]?.playerBScore, 3);
 
   await saveMatchDraft(setupRoom, {
     matchId: match.id,

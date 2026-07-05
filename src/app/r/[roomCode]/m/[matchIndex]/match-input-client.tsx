@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { changeMatchDraftScoreAction } from "@/app/actions/rooms";
 import {
   readRoomViewPreferences,
   updateRoomViewPreferences,
@@ -41,19 +42,12 @@ export function MatchInputClient({
   const isFinal = match.status === "completed" || match.status === "corrected";
   const [swapped, setSwapped] = useState(false);
   const [preferencesKey, setPreferencesKey] = useState("");
-  const {
-    activeSetIndex,
-    currentSet,
-    goToSet,
-    replaceWithRemote,
-    setPoint,
-    sets,
-    stepPoint,
-  } = useMatchInputSets({
-    isFinal,
-    match,
-    scoringRule: snapshot.room.scoringRule,
-  });
+  const { activeSetIndex, currentSet, goToSet, replaceWithRemote, sets } =
+    useMatchInputSets({
+      isFinal,
+      match,
+      scoringRule: snapshot.room.scoringRule,
+    });
   const {
     exitFullscreen,
     fullscreenAvailable,
@@ -62,7 +56,6 @@ export function MatchInputClient({
   } = useFullscreenWakeLock();
   const roomCode = snapshot.room.code;
   const matchPreferenceKey = `${roomCode}:${match.id}`;
-  const canSave = !isRoomCompleted;
   const validation = useMemo(
     () => validateLocalSets(sets, snapshot.room.scoringRule),
     [sets, snapshot.room.scoringRule],
@@ -90,11 +83,23 @@ export function MatchInputClient({
   }, [match.id, matchPreferenceKey, preferencesKey, roomCode, swapped]);
 
   function stepDisplaySide(side: DisplaySide, delta: number) {
-    stepPoint(playerForDisplaySide(swapped, side), delta);
+    void changeMatchDraftScoreAction({
+      delta,
+      matchId: match.id,
+      player: playerForDisplaySide(swapped, side),
+      roomCode,
+      setIndex: activeSetIndex,
+    });
   }
 
   function setDisplaySide(side: DisplaySide, score: number) {
-    setPoint(playerForDisplaySide(swapped, side), score);
+    void changeMatchDraftScoreAction({
+      matchId: match.id,
+      player: playerForDisplaySide(swapped, side),
+      roomCode,
+      score,
+      setIndex: activeSetIndex,
+    });
   }
 
   async function goBackToPreviousView() {
@@ -129,12 +134,9 @@ export function MatchInputClient({
     },
   );
   useMatchDraftSync({
-    canSave,
     matchId: match.id,
     onRemoteDraft: replaceWithRemote,
     roomCode,
-    scoringRule: snapshot.room.scoringRule,
-    sets,
   });
 
   if (isRoomCompleted) {

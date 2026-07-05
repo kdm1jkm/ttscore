@@ -1,16 +1,23 @@
 import { getDb, nowIso } from "./db.ts";
 import { assertRoomIsOpen } from "./room-db-helpers.ts";
-import { getMatch } from "./room-match-queries.ts";
+import { getMatch, getMatchSets } from "./room-match-queries.ts";
 import { isFinalMatchStatus, parseScoringRule } from "./room-model.ts";
 import { deleteMatchDraft, replaceConfirmedSets } from "./room-result-sets.ts";
 import { clampDraftIndex, sanitizeDraftSets } from "./room-scoring.ts";
 import type { MatchDraftSnapshot, RoomRow } from "./room-types.ts";
-import { type SetScore, validateResult } from "./tournament.ts";
+import {
+  completedSetPrefix,
+  type SetScore,
+  validateResult,
+} from "./tournament.ts";
 
 export type MatchStateSaveResult =
   | { kind: "draft"; draft: MatchDraftSnapshot; refreshRoom: boolean }
   | { kind: "final"; draft: MatchDraftSnapshot; matchId: string }
   | { kind: "clear"; matchId: string; refreshRoom: boolean };
+
+// ponytail: single-process SQLite app; replace with per-match locks if this becomes multi-process.
+let draftChangeQueue = Promise.resolve();
 
 export async function saveMatchDraft(
   room: RoomRow,
@@ -104,4 +111,93 @@ export async function saveMatchDraft(
     getDb().exec("ROLLBACK");
     throw error;
   }
+}
+
+export async function changeMatchDraftScore(
+  room: RoomRow,
+  input: {
+    delta?: number;
+    matchId: string;
+    player: "A" | "B";
+    score?: number;
+    setIndex: number;
+  },
+) {
+  const nextChange = draftChangeQueue.then(
+    () => changeMatchDraftScoreNow(room, input),
+    () => changeMatchDraftScoreNow(room, input),
+  );
+
+  draftChangeQueue = nextChange.then(
+    () => {},
+    () => {},
+  );
+
+  return nextChange;
+}
+
+async function changeMatchDraftScoreNow(
+  room: RoomRow,
+  input: {
+    delta?: number;
+    matchId: string;
+    player: "A" | "B";
+    score?: number;
+    setIndex: number;
+  },
+) {
+  const match = getMatch(room, input.matchId);
+
+  if (!match) {
+    throw new Error("경기를 찾을 수 없습니다.");
+  }
+
+  const scoringRule = parseScoringRule(room);
+  const sets = currentMatchDraftSets(match.id);
+  const setIndex = clampDraftIndex(input.setIndex, scoringRule.bestOfSets);
+
+  while (sets.length <= setIndex) {
+    sets.push({ playerAScore: 0, playerBScore: 0 });
+  }
+
+  const scoreKey = input.player === "A" ? "playerAScore" : "playerBScore";
+  const currentScore = sets[setIndex]?.[scoreKey] ?? 0;
+  const nextScore =
+    typeof input.delta === "number"
+      ? currentScore + Math.trunc(input.delta)
+      : (input.score ?? currentScore);
+
+  sets[setIndex] = {
+    ...sets[setIndex],
+    [scoreKey]: nextScore,
+  };
+  const sanitizedSets = sanitizeDraftSets(sets, scoringRule);
+  const activeSetIndex = Math.min(
+    completedSetPrefix(sanitizedSets, scoringRule).length,
+    scoringRule.bestOfSets - 1,
+  );
+
+  return saveMatchDraft(room, {
+    matchId: match.id,
+    activeSetIndex,
+    sets,
+  });
+}
+
+function currentMatchDraftSets(matchId: string) {
+  const draft = getDb()
+    .prepare("SELECT sets_json FROM match_drafts WHERE match_id = ?")
+    .get(matchId) as { sets_json: string } | undefined;
+
+  if (draft) {
+    try {
+      const sets = JSON.parse(draft.sets_json) as SetScore[];
+
+      if (Array.isArray(sets)) {
+        return sets;
+      }
+    } catch {}
+  }
+
+  return getMatchSets(matchId);
 }

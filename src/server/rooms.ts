@@ -4,7 +4,7 @@ import type { RoomRow } from "./room-types.ts";
 
 export { createRoom } from "./room-create.ts";
 export { getRoomByCode } from "./room-lookup.ts";
-export { saveMatchDraft } from "./room-match-drafts.ts";
+export { changeMatchDraftScore, saveMatchDraft } from "./room-match-drafts.ts";
 export {
   addMember,
   deleteMember,
