@@ -3,7 +3,7 @@
 import { House, Maximize2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Notice,
   Panel,
@@ -18,6 +18,7 @@ import { RoomControlPanel } from "./room-controls";
 import { useRoomLiveState } from "./room-live-state";
 import { MatchListSection } from "./room-matches";
 import { RoundRobinMatrix, RoundRobinSummary } from "./room-matrix";
+import type { AggregateSortMode } from "./room-matrix-summary";
 import { RunControls } from "./room-run-controls";
 import { RoomShare } from "./room-share";
 import { StatusOnlyView } from "./room-status-view";
@@ -37,6 +38,8 @@ export function RoomClient({
   const router = useRouter();
   const { matchDrafts, snapshot } = useRoomLiveState(initialSnapshot);
   const roomCode = snapshot.room.code;
+  const [statusSortMode, setStatusSortMode] =
+    useState<AggregateSortMode>("index");
   const isSetupPhase =
     !snapshot.room.isCompleted &&
     snapshot.room.phase === "setup" &&
@@ -109,6 +112,21 @@ export function RoomClient({
                 />
               </fieldset>
             ) : null}
+            {!isSetupPhase && activeTab === "status" ? (
+              <fieldset className="m-0 flex min-w-0 shrink-0 rounded-lg border border-border bg-card p-0.5">
+                <legend className="sr-only">현황 정렬</legend>
+                <StatusSortButton
+                  active={statusSortMode === "rank"}
+                  label="순위순"
+                  onClick={() => setStatusSortMode("rank")}
+                />
+                <StatusSortButton
+                  active={statusSortMode === "index"}
+                  label="선수순"
+                  onClick={() => setStatusSortMode("index")}
+                />
+              </fieldset>
+            ) : null}
             <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
               <RoomShare shareUrl={snapshot.room.shareUrl} />
               {!isSetupPhase ? (
@@ -144,7 +162,7 @@ export function RoomClient({
                   matchDrafts={matchDrafts}
                   memberIndexById={memberIndexById}
                   members={members}
-                  sortMode="index"
+                  sortMode={statusSortMode}
                   snapshot={snapshot}
                 />
                 <div className="min-[960px]:hidden">
@@ -152,7 +170,7 @@ export function RoomClient({
                     matchDrafts={matchDrafts}
                     memberIndexById={memberIndexById}
                     members={members}
-                    sortMode="rank"
+                    sortMode={statusSortMode}
                     snapshot={snapshot}
                   />
                 </div>
@@ -171,6 +189,33 @@ export function RoomClient({
         </Panel>
       )}
     </Shell>
+  );
+}
+
+function StatusSortButton({
+  active,
+  label,
+  onClick,
+}: {
+  active: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      aria-pressed={active}
+      className={`h-7 px-3 text-[13px] ${
+        active
+          ? "bg-primary text-primary-foreground hover:bg-primary/90"
+          : "bg-transparent text-muted-foreground shadow-none hover:bg-accent hover:text-primary"
+      }`}
+      onClick={onClick}
+      size="sm"
+      type="button"
+      variant={active ? "default" : "ghost"}
+    >
+      {label}
+    </Button>
   );
 }
 
