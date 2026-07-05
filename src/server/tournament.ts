@@ -3,16 +3,18 @@ export {
   generateRoundRobinVariants,
 } from "./tournament-round-robin.ts";
 export {
+  scoringRuleForFormat,
+  winsRequired,
+  winsRequiredForRule,
+} from "./tournament-rules.ts";
+export {
   completedSetPrefix,
   countSets,
   isValidSetScore,
   paddedSetSlots,
-  scoringRuleForFormat,
   validateResult,
   validSetSlots,
   validSetWindow,
-  winsRequired,
-  winsRequiredForRule,
 } from "./tournament-scoring.ts";
 export {
   calculateStandings,
