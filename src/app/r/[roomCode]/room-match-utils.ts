@@ -3,6 +3,7 @@ import {
   countSets,
   type ScoringRule,
   type SetScore,
+  validSetSlots,
   validSetWindow,
   winsRequiredForRule,
 } from "@/server/tournament";
@@ -42,7 +43,7 @@ export function effectiveDisplaySets(
   sets: Array<Partial<SetScore> | null | undefined>,
   scoringRule: ScoringRule,
 ) {
-  return validSetWindow(sets, scoringRule).validSets;
+  return validSetSlots(sets, scoringRule);
 }
 
 export function hasEffectiveProgress(

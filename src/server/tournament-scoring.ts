@@ -71,7 +71,7 @@ export function validSetWindow(
   sets: Array<Partial<SetScore> | null | undefined>,
   scoringRule: ScoringRule,
 ) {
-  const normalizedSets = normalizeSets(sets);
+  const normalizedSets = normalizeSets(sets).slice(0, scoringRule.bestOfSets);
   const completedSets = completedMatchPrefix(
     completedSetPrefix(normalizedSets, scoringRule),
     scoringRule,
@@ -99,6 +99,22 @@ export function validSetWindow(
     progressSetIndex,
     validSets,
   };
+}
+
+export function validSetSlots(
+  sets: Array<Partial<SetScore> | null | undefined>,
+  scoringRule: ScoringRule,
+) {
+  const slots = validSetWindow(sets, scoringRule).validSets.slice(
+    0,
+    scoringRule.bestOfSets,
+  );
+
+  while (slots.length < scoringRule.bestOfSets) {
+    slots.push(emptySet());
+  }
+
+  return slots;
 }
 
 export function validateResult(
@@ -150,6 +166,10 @@ function normalizeSets(sets: Array<Partial<SetScore> | null | undefined>) {
     playerAScore: normalizeScore(set?.playerAScore),
     playerBScore: normalizeScore(set?.playerBScore),
   }));
+}
+
+function emptySet(): SetScore {
+  return { playerAScore: 0, playerBScore: 0 };
 }
 
 function completedMatchPrefix(sets: SetScore[], scoringRule: ScoringRule) {

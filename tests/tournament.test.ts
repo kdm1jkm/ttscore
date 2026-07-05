@@ -10,6 +10,7 @@ import {
   generateRoundRobin,
   generateRoundRobinVariants,
   validateResult,
+  validSetSlots,
   validSetWindow,
 } from "../src/server/tournament.ts";
 
@@ -263,6 +264,78 @@ test("valid set window ignores sets after match is complete", () => {
     { playerAScore: 11, playerBScore: 8 },
   ]);
   assert.equal(window.progressSet, undefined);
+});
+
+test("valid set slots pad display scores and ignore invalid tails", () => {
+  const ft2 = { targetPoints: 11, winBy: 2, bestOfSets: 3 };
+  const ft3 = { targetPoints: 11, winBy: 2, bestOfSets: 5 };
+  const zero = { playerAScore: 0, playerBScore: 0 };
+
+  assert.deepEqual(validSetSlots([], ft2), [zero, zero, zero]);
+  assert.deepEqual(
+    validSetSlots([null, { playerAScore: 11, playerBScore: 0 }], ft2),
+    [zero, zero, zero],
+  );
+  assert.deepEqual(
+    validSetSlots(
+      [
+        { playerAScore: 0, playerBScore: 0 },
+        { playerAScore: 0, playerBScore: 0 },
+        { playerAScore: 0, playerBScore: 0 },
+        { playerAScore: 0, playerBScore: 0 },
+        { playerAScore: 0, playerBScore: 11 },
+      ],
+      ft3,
+    ),
+    [zero, zero, zero, zero, zero],
+  );
+  assert.deepEqual(
+    validSetSlots(
+      [
+        { playerAScore: 5, playerBScore: 0 },
+        { playerAScore: 11, playerBScore: 0 },
+      ],
+      ft2,
+    ),
+    [{ playerAScore: 5, playerBScore: 0 }, zero, zero],
+  );
+  assert.deepEqual(
+    validSetSlots(
+      [
+        { playerAScore: 11, playerBScore: 7 },
+        { playerAScore: 11, playerBScore: 8 },
+        { playerAScore: 0, playerBScore: 11 },
+      ],
+      ft2,
+    ),
+    [
+      { playerAScore: 11, playerBScore: 7 },
+      { playerAScore: 11, playerBScore: 8 },
+      zero,
+    ],
+  );
+  assert.deepEqual(
+    validSetSlots(
+      [
+        { playerAScore: -1, playerBScore: Number.NaN },
+        { playerAScore: 11, playerBScore: 0 },
+      ],
+      ft2,
+    ),
+    [zero, zero, zero],
+  );
+  assert.deepEqual(
+    validSetWindow(
+      [
+        { playerAScore: 1, playerBScore: 0 },
+        { playerAScore: 2, playerBScore: 0 },
+        { playerAScore: 3, playerBScore: 0 },
+        { playerAScore: 4, playerBScore: 0 },
+      ],
+      ft2,
+    ).validSets,
+    [{ playerAScore: 1, playerBScore: 0 }],
+  );
 });
 
 test("current progress set is the first set that is not validly complete", () => {

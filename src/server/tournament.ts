@@ -8,6 +8,7 @@ export {
   isValidSetScore,
   scoringRuleForFormat,
   validateResult,
+  validSetSlots,
   validSetWindow,
   winsRequired,
   winsRequiredForRule,

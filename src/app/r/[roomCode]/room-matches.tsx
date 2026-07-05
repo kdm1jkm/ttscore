@@ -72,7 +72,7 @@ export function MatchListSection({
     setEditTarget({
       match,
       setIndex,
-      sets: editableSetsForMatch(match, matchDrafts, setIndex),
+      sets: editableSetsForMatch(match, matchDrafts, scoringRule),
     });
     setKeypadTarget(null);
   }
@@ -330,19 +330,14 @@ function clampScore(score: number) {
 function editableSetsForMatch(
   match: Match,
   matchDrafts: Record<string, MatchDraft>,
-  setIndex: number,
+  scoringRule: RoomSnapshot["room"]["scoringRule"],
 ) {
   const draft = isFinalMatch(match.status)
     ? undefined
     : (matchDrafts[match.id] ?? match.draft ?? undefined);
   const source = draft?.sets.length ? draft.sets : match.sets;
-  const sets = source.length > 0 ? [...source] : [emptySet()];
 
-  while (sets.length <= setIndex) {
-    sets.push(emptySet());
-  }
-
-  return sets;
+  return effectiveDisplaySets(source, scoringRule);
 }
 
 function matchSortValue(
@@ -455,15 +450,11 @@ function matchSetDisplay(
     draft?.sets ?? match.sets,
     scoringRule,
   );
-  const showOpeningZeroSet =
-    matchDisplayStatus(match, matchDrafts, scoringRule) === "in_progress";
   const setCounts = countSets(completedSets);
   const setCards = Array.from(
     { length: scoringRule.bestOfSets },
     (_, index) => {
-      const set =
-        displaySets[index] ??
-        (showOpeningZeroSet && index === 0 ? emptySet() : undefined);
+      const set = displaySets[index] ?? emptySet();
 
       return {
         index,
@@ -477,9 +468,7 @@ function matchSetDisplay(
     setScore:
       completedSets.length > 0
         ? `${setCounts.playerASets}:${setCounts.playerBSets}`
-        : showOpeningZeroSet
-          ? "0:0"
-          : "-",
+        : "0:0",
     sets: setCards,
   };
 }
