@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { updateSettingsAction } from "@/app/actions/rooms";
 import {
   Panel,
@@ -8,11 +8,11 @@ import {
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
 import type { RoomSnapshot } from "@/server/rooms";
-import { generateRoundRobinVariants } from "@/server/tournament";
 import { RoomMatchFormatControl } from "./room-match-format-control";
 import { RoomParticipantsControl } from "./room-participants-control";
 import { RunControls } from "./room-run-controls";
 import { RoundRobinSchedulePicker } from "./room-schedule-picker";
+import { useRoomScheduleVariant } from "./use-room-schedule-variant";
 
 type SettingsDraft = {
   matchFormat: RoomSnapshot["room"]["matchFormat"];
@@ -45,7 +45,8 @@ export function RoomControlPanel({
   roomCode: string;
 }) {
   const [draft, setDraft] = useState(() => settingsDraftFromSnapshot(snapshot));
-  const [scheduleVariant, setScheduleVariant] = useState(0);
+  const { scheduleOptions, scheduleVariant, setScheduleVariant } =
+    useRoomScheduleVariant(snapshot.members);
   const [, startTransition] = useTransition();
 
   useEffect(() => {
@@ -58,22 +59,6 @@ export function RoomControlPanel({
     !snapshot.room.isCompleted && !roomHasStarted(snapshot);
   const canChangeMatchSetup =
     !snapshot.room.isCompleted && snapshot.matches.length === 0;
-  const scheduleOptions = useMemo(
-    () =>
-      generateRoundRobinVariants(
-        snapshot.members.map((_, index) => String(index + 1)),
-      ),
-    [snapshot.members],
-  );
-
-  useEffect(() => {
-    if (
-      scheduleOptions.length > 0 &&
-      !scheduleOptions.some((option) => option.index === scheduleVariant)
-    ) {
-      setScheduleVariant(0);
-    }
-  }, [scheduleOptions, scheduleVariant]);
 
   const saveSettings = (next: Partial<SettingsDraft>) => {
     const merged = { ...draft, ...next };
