@@ -1,6 +1,6 @@
 import { getAll, getOne } from "./db.ts";
 import { roomIdParam } from "./room-db-helpers.ts";
-import { clampDraftIndex } from "./room-scoring.ts";
+import { clampDraftIndex, parseDraftSetsJson } from "./room-scoring.ts";
 import type { MatchDraftSnapshot, MatchRow, RoomRow } from "./room-types.ts";
 import type { SetScore } from "./tournament.ts";
 
@@ -103,21 +103,17 @@ function matchDraftSnapshot(
     updated_at: string;
   },
 ) {
-  try {
-    const sets = JSON.parse(draft.sets_json) as SetScore[];
+  const sets = parseDraftSetsJson(draft.sets_json);
 
-    if (!Array.isArray(sets) || sets.length === 0) {
-      return null;
-    }
-
-    return {
-      roomCode,
-      matchId,
-      activeSetIndex: clampDraftIndex(draft.active_set_index, sets.length),
-      sets,
-      updatedAt: Date.parse(draft.updated_at),
-    } satisfies MatchDraftSnapshot;
-  } catch {
+  if (!sets) {
     return null;
   }
+
+  return {
+    roomCode,
+    matchId,
+    activeSetIndex: clampDraftIndex(draft.active_set_index, sets.length),
+    sets,
+    updatedAt: Date.parse(draft.updated_at),
+  } satisfies MatchDraftSnapshot;
 }

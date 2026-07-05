@@ -6,6 +6,7 @@ import { deleteMatchDraft, replaceConfirmedSets } from "./room-result-sets.ts";
 import {
   applyDraftScoreChange,
   clampDraftIndex,
+  parseDraftSetsJson,
   sanitizeDraftSets,
 } from "./room-scoring.ts";
 import type { MatchDraftSnapshot, MatchRow, RoomRow } from "./room-types.ts";
@@ -199,13 +200,11 @@ function currentMatchDraftSets(matchId: string) {
     .get(matchId) as { sets_json: string } | undefined;
 
   if (draft) {
-    try {
-      const sets = JSON.parse(draft.sets_json) as SetScore[];
+    const sets = parseDraftSetsJson(draft.sets_json);
 
-      if (Array.isArray(sets)) {
-        return sets;
-      }
-    } catch {}
+    if (sets) {
+      return sets;
+    }
   }
 
   return getMatchSets(matchId);

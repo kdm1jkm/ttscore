@@ -26,6 +26,16 @@ export function sanitizeDraftSets(sets: unknown[], scoringRule: ScoringRule) {
     );
 }
 
+export function parseDraftSetsJson(value: string) {
+  try {
+    const sets = JSON.parse(value) as SetScore[];
+
+    return Array.isArray(sets) && sets.length > 0 ? sets : null;
+  } catch {
+    return null;
+  }
+}
+
 export function clampDraftIndex(value: unknown, setCount: number) {
   const numberValue = Number.parseInt(String(value ?? 0), 10);
 

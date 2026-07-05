@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   applyDraftScoreChange,
+  parseDraftSetsJson,
   sanitizeDraftSets,
 } from "../src/server/room-scoring.ts";
 import { scoringRuleForFormat } from "../src/server/tournament.ts";
@@ -18,6 +19,15 @@ test("draft set sanitizing tolerates malformed server action payloads", () => {
       { playerAScore: 99, playerBScore: 0 },
     ],
   );
+});
+
+test("draft set JSON parsing rejects malformed or empty drafts", () => {
+  assert.deepEqual(
+    parseDraftSetsJson('[{"playerAScore":1,"playerBScore":2}]'),
+    [{ playerAScore: 1, playerBScore: 2 }],
+  );
+  assert.equal(parseDraftSetsJson("[]"), null);
+  assert.equal(parseDraftSetsJson("bad"), null);
 });
 
 test("draft score changes extend sets and clamp scores", () => {
