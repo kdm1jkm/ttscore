@@ -68,7 +68,7 @@ export async function saveMatchDraft(
       return { kind: "final", draft, matchId: match.id };
     }
 
-    if (!hasEffectiveDraftProgress(sets, scoringRule)) {
+    if (!setWindow.hasProgress) {
       clearMatchProgress(match.id);
       return {
         kind: "clear",
@@ -84,13 +84,6 @@ export async function saveMatchDraft(
       refreshRoom: match.status !== "in_progress",
     };
   });
-}
-
-function hasEffectiveDraftProgress(
-  sets: SetScore[],
-  scoringRule: ReturnType<typeof parseScoringRule>,
-) {
-  return validSetWindow(sets, scoringRule).hasProgress;
 }
 
 export async function changeMatchDraftScore(
