@@ -9,7 +9,7 @@ import type {
   EditPlayer,
   KeypadTarget,
   SetEditTarget,
-} from "./room-match-set-editor";
+} from "./room-match-set-editor-types";
 import type { MatchDraft } from "./room-matrix-aggregates";
 
 type Match = RoomSnapshot["matches"][number];

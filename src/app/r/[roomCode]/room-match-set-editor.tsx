@@ -1,20 +1,12 @@
 "use client";
 
-import type { RoomSnapshot } from "@/server/rooms";
 import type { SetScore } from "@/server/tournament";
+import type {
+  EditPlayer,
+  KeypadTarget,
+  SetEditTarget,
+} from "./room-match-set-editor-types";
 import { MatchSetKeypad } from "./room-match-set-keypad";
-
-type Match = RoomSnapshot["matches"][number];
-
-export type EditPlayer = "A" | "B";
-export type SetEditTarget = {
-  match: Match;
-  setIndex: number;
-  sets: SetScore[];
-};
-export type KeypadTarget = {
-  player: EditPlayer;
-};
 
 export function MatchSetEditModal({
   target,
