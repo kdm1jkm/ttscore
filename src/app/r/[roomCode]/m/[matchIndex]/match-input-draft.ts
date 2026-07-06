@@ -5,7 +5,7 @@ import {
 } from "../../../../../server/tournament.ts";
 import { displayName, displayScore } from "./match-display-side.ts";
 
-type MatchInputNames = {
+export type MatchInputNames = {
   player_a_name: string;
   player_b_name: string;
 };

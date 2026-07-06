@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { matchInputDisplay } from "../src/app/r/[roomCode]/m/[matchIndex]/match-input-draft.ts";
+import {
+  type MatchInputNames,
+  matchInputDisplay,
+} from "../src/app/r/[roomCode]/m/[matchIndex]/match-input-draft.ts";
 import {
   validateLocalSets,
   validateSetCompletion,
@@ -10,7 +13,7 @@ import { scoringRuleForFormat } from "../src/server/tournament.ts";
 const match = {
   player_a_name: "A",
   player_b_name: "B",
-} as Parameters<typeof matchInputDisplay>[0]["match"];
+} satisfies MatchInputNames;
 
 test("match input display maps swapped sides and padded set cards", () => {
   assert.deepEqual(
