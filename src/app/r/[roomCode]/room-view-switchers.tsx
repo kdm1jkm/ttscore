@@ -69,6 +69,32 @@ function SegmentedLink({
   );
 }
 
+function SortFieldset<Mode extends string>({
+  label,
+  onChange,
+  options,
+  value,
+}: {
+  label: string;
+  onChange: (mode: Mode) => void;
+  options: ReadonlyArray<{ label: string; value: Mode }>;
+  value: Mode;
+}) {
+  return (
+    <fieldset className="m-0 flex min-w-0 shrink-0 rounded-lg border border-border bg-card p-0.5">
+      <legend className="sr-only">{label}</legend>
+      {options.map((option) => (
+        <SegmentedButton
+          active={value === option.value}
+          key={option.value}
+          label={option.label}
+          onClick={() => onChange(option.value)}
+        />
+      ))}
+    </fieldset>
+  );
+}
+
 export function RoomTabSwitcher({
   activeTab,
   roomCode,
@@ -119,31 +145,21 @@ export function RoomSortSwitcher({
 }) {
   if (tab === "status") {
     return (
-      <fieldset className="m-0 flex min-w-0 shrink-0 rounded-lg border border-border bg-card p-0.5">
-        <legend className="sr-only">현황 정렬</legend>
-        {statusSortOptions.map((option) => (
-          <SegmentedButton
-            active={statusSortMode === option.value}
-            key={option.value}
-            label={option.label}
-            onClick={() => onStatusSortModeChange(option.value)}
-          />
-        ))}
-      </fieldset>
+      <SortFieldset
+        label="현황 정렬"
+        onChange={onStatusSortModeChange}
+        options={statusSortOptions}
+        value={statusSortMode}
+      />
     );
   }
 
   return (
-    <fieldset className="m-0 flex min-w-0 shrink-0 rounded-lg border border-border bg-card p-0.5">
-      <legend className="sr-only">경기 정렬</legend>
-      {matchSortOptions.map((option) => (
-        <SegmentedButton
-          active={matchSortMode === option.value}
-          key={option.value}
-          label={option.label}
-          onClick={() => onMatchSortModeChange(option.value)}
-        />
-      ))}
-    </fieldset>
+    <SortFieldset
+      label="경기 정렬"
+      onChange={onMatchSortModeChange}
+      options={matchSortOptions}
+      value={matchSortMode}
+    />
   );
 }
