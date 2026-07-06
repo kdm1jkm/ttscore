@@ -13,6 +13,7 @@ import {
   sourceDraftForMatch,
   sourceSetsForMatch,
 } from "./room-match-utils.ts";
+import { scorePairLabel } from "./set-score-label.ts";
 
 export function matchDisplay(
   match: MatchWithSets,
@@ -101,7 +102,11 @@ export function matchSetScoreText({
   playerBSets: number;
 }) {
   return playerASets + playerBSets > 0
-    ? `${playerASets}:${playerBSets}`
+    ? scorePairLabel({
+        leftScore: playerASets,
+        rightScore: playerBSets,
+        separator: ":",
+      })
     : hasProgress
       ? "0:0"
       : "-";
