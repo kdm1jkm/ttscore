@@ -5,6 +5,7 @@ import { isUuidV7String } from "./src/server/ids.ts";
 import { isAllowedOrigin } from "./src/server/origin.ts";
 import { realtimeRoomName, setRealtimeServer } from "./src/server/realtime.ts";
 import { canJoinRealtimeRoom } from "./src/server/realtime-auth.ts";
+import { clampDraftIndex, clampDraftScore } from "./src/server/room-scoring.ts";
 
 const dev =
   process.argv.includes("--dev") || process.env.NODE_ENV === "development";
@@ -120,26 +121,6 @@ function sanitizeMatchDraft(payload: unknown) {
     sets,
     updatedAt: Date.now(),
   };
-}
-
-function clampDraftScore(value: unknown) {
-  const numberValue = Number.parseInt(String(value ?? 0), 10);
-
-  if (!Number.isFinite(numberValue)) {
-    return 0;
-  }
-
-  return Math.min(99, Math.max(0, numberValue));
-}
-
-function clampDraftIndex(value: unknown, setCount: number) {
-  const numberValue = Number.parseInt(String(value ?? 0), 10);
-
-  if (!Number.isFinite(numberValue)) {
-    return 0;
-  }
-
-  return Math.min(setCount - 1, Math.max(0, numberValue));
 }
 
 httpServer.listen(port, () => {
