@@ -18,7 +18,7 @@ type ContentMatch = MatchTableMatch & {
   sequence_index: number;
 };
 
-type ContentSnapshot = {
+export type RoomTabContentSnapshot = {
   matches: ContentMatch[];
   members: ContentMember[];
   room: {
@@ -41,7 +41,7 @@ export function RoomTabContent({
   matchSortMode: MatchSortMode;
   memberIndexById: Map<string, number>;
   roomCode: string;
-  snapshot: ContentSnapshot;
+  snapshot: RoomTabContentSnapshot;
   statusSortMode: AggregateSortMode;
   tab: RoomTab;
 }) {
