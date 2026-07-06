@@ -73,16 +73,14 @@ export function useMatchSetEditor({
       return;
     }
 
-    updateEditingScore(keypadTarget.player, (current) => {
-      return scoreTextValue(appendScoreDigit(String(current), digit, 2));
-    });
+    updateEditingScore(keypadTarget.player, (current) =>
+      pushedScoreDigit(current, digit),
+    );
   }
 
   function backspaceKeypad() {
     if (keypadTarget) {
-      updateEditingScore(keypadTarget.player, (current) =>
-        scoreTextValue(backspaceScoreText(String(current))),
-      );
+      updateEditingScore(keypadTarget.player, backspacedScore);
     }
   }
 
@@ -166,4 +164,12 @@ export function useMatchSetEditor({
     saveError,
     saving,
   };
+}
+
+function pushedScoreDigit(current: number, digit: string) {
+  return scoreTextValue(appendScoreDigit(String(current), digit, 2));
+}
+
+function backspacedScore(current: number) {
+  return scoreTextValue(backspaceScoreText(String(current)));
 }
