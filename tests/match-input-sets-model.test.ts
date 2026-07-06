@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  clampActiveSetIndex,
   initialActiveSetIndex,
   initialMatchInputState,
   initialMatchSets,
@@ -77,4 +78,11 @@ test("initial active set index follows final and draft state", () => {
     ),
     1,
   );
+});
+
+test("active set index clamps to the scoring rule set range", () => {
+  const scoringRule = scoringRuleForFormat("FT2");
+
+  assert.equal(clampActiveSetIndex(-1, scoringRule), 0);
+  assert.equal(clampActiveSetIndex(99, scoringRule), 2);
 });

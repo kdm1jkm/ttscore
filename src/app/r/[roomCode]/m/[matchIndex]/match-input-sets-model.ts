@@ -1,5 +1,7 @@
-import { clampZeroBasedIndex } from "../../../../../lib/numbers.ts";
-import { activeDraftSetIndex } from "../../../../../server/room-scoring.ts";
+import {
+  activeDraftSetIndex,
+  clampDraftIndex,
+} from "../../../../../server/room-scoring.ts";
 import {
   emptySetScore,
   type ScoringRule,
@@ -52,5 +54,5 @@ export function initialActiveSetIndex(
 }
 
 export function clampActiveSetIndex(value: unknown, scoringRule: ScoringRule) {
-  return clampZeroBasedIndex(value, scoringRule.bestOfSets);
+  return clampDraftIndex(value, scoringRule.bestOfSets);
 }
