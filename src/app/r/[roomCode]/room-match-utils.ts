@@ -41,6 +41,7 @@ export type MatchWithSets = MatchWithStatus &
 export type MatchTableMatch = MatchWithSets & {
   player_a_name: string;
   player_b_name: string;
+  sequence_index: number;
 };
 
 export function matchOrderIndex(

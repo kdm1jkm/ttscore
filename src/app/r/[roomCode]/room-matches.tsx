@@ -14,10 +14,6 @@ import { MatchTable } from "./room-match-table";
 import type { MatchDrafts, MatchTableMatch } from "./room-match-utils";
 import { useMatchSetEditor } from "./use-match-set-editor";
 
-type MatchListMatch = MatchTableMatch & {
-  sequence_index: number;
-};
-
 export function MatchListSection({
   isCompleted,
   matches: allMatches,
@@ -29,7 +25,7 @@ export function MatchListSection({
   sortMode = "index",
 }: {
   isCompleted: boolean;
-  matches: MatchListMatch[];
+  matches: MatchTableMatch[];
   roomCode: string;
   memberIndexById: MemberIndexById;
   matchDrafts: MatchDrafts;

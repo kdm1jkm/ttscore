@@ -14,12 +14,8 @@ type ContentMember = {
   id: string;
 };
 
-type ContentMatch = MatchTableMatch & {
-  sequence_index: number;
-};
-
 export type RoomTabContentSnapshot = {
-  matches: ContentMatch[];
+  matches: MatchTableMatch[];
   members: ContentMember[];
   room: {
     code: string;
