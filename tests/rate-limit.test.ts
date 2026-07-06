@@ -1,15 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  normalizeRateLimitKey,
-  rateLimitBucketKey,
-} from "../src/server/rate-limit-key.ts";
+import { rateLimitBucketKey } from "../src/server/rate-limit-key.ts";
 
-test("custom rate limit keys are capped", () => {
+test("rate limit bucket keys cap custom keys", () => {
   const prefix = "a".repeat(256);
 
-  assert.equal(normalizeRateLimitKey(`${prefix}1`), prefix);
-  assert.equal(normalizeRateLimitKey(`${prefix}2`), prefix);
+  assert.equal(rateLimitBucketKey("scope", `${prefix}1`), `scope:${prefix}`);
+  assert.equal(rateLimitBucketKey("scope", `${prefix}2`), `scope:${prefix}`);
 });
 
 test("rate limit bucket keys include the capped custom key", () => {
