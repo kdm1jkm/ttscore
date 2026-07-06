@@ -4,7 +4,9 @@ import { useCallback, useEffect } from "react";
 import { io } from "socket.io-client";
 import { changeMatchDraftScoreAction } from "@/app/actions/rooms";
 import type { MatchDraft } from "../../room-match-utils";
-import { type DisplaySide, playerForDisplaySide } from "./match-display-side";
+import { playerForDisplaySide } from "./match-display-side";
+
+type DisplaySide = Parameters<typeof playerForDisplaySide>[1];
 
 export function useMatchScoreSync({
   activeSetIndex,

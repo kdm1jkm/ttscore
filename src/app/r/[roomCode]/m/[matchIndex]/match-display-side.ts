@@ -4,7 +4,7 @@ import type { SetScore } from "@/server/tournament";
 type Match = RoomSnapshot["matches"][number];
 type PlayerKey = "A" | "B";
 
-export type DisplaySide = "left" | "right";
+type DisplaySide = "left" | "right";
 
 export function playerForDisplaySide(
   swapped: boolean,
