@@ -70,11 +70,25 @@ function requireRoom(roomCode: string) {
 
 function publishMatchDraftSave(roomCode: string, saved: MatchDraftSaveResult) {
   if (saved.kind === "draft") {
-    broadcastRoom(roomCode, "room:match-draft", saved.draft);
-    finishMatchDraftMutation(roomCode, saved.refreshRoom);
+    publishInProgressDraft(roomCode, saved);
     return;
   }
 
+  publishFinishedDraft(roomCode, saved);
+}
+
+function publishInProgressDraft(
+  roomCode: string,
+  saved: Extract<MatchDraftSaveResult, { kind: "draft" }>,
+) {
+  broadcastRoom(roomCode, "room:match-draft", saved.draft);
+  finishMatchDraftMutation(roomCode, saved.refreshRoom);
+}
+
+function publishFinishedDraft(
+  roomCode: string,
+  saved: Exclude<MatchDraftSaveResult, { kind: "draft" }>,
+) {
   if (saved.kind === "final") {
     broadcastRoom(roomCode, "room:match-draft", saved.draft);
   }
