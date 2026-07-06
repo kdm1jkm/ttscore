@@ -36,12 +36,13 @@ export function useMatchScoreSync({
 
   const stepDisplaySide = useCallback(
     (side: DisplaySide, delta: number) => {
-      void changeMatchDraftScoreAction({
+      void saveDisplaySideScore({
+        activeSetIndex,
         delta,
         matchId,
-        player: playerForDisplaySide(swapped, side),
         roomCode,
-        setIndex: activeSetIndex,
+        side,
+        swapped,
       }).then(applySavedMatchState);
     },
     [activeSetIndex, applySavedMatchState, matchId, roomCode, swapped],
@@ -49,12 +50,13 @@ export function useMatchScoreSync({
 
   const setDisplaySide = useCallback(
     (side: DisplaySide, score: number) => {
-      void changeMatchDraftScoreAction({
+      void saveDisplaySideScore({
+        activeSetIndex,
         matchId,
-        player: playerForDisplaySide(swapped, side),
         roomCode,
         score,
-        setIndex: activeSetIndex,
+        side,
+        swapped,
       }).then(applySavedMatchState);
     },
     [activeSetIndex, applySavedMatchState, matchId, roomCode, swapped],
@@ -87,4 +89,31 @@ export function useMatchScoreSync({
   }, [clearRemoteDraft, matchId, replaceWithRemote, roomCode]);
 
   return { setDisplaySide, stepDisplaySide };
+}
+
+function saveDisplaySideScore({
+  activeSetIndex,
+  delta,
+  matchId,
+  roomCode,
+  score,
+  side,
+  swapped,
+}: {
+  activeSetIndex: number;
+  delta?: number;
+  matchId: string;
+  roomCode: string;
+  score?: number;
+  side: DisplaySide;
+  swapped: boolean;
+}) {
+  return changeMatchDraftScoreAction({
+    delta,
+    matchId,
+    player: playerForDisplaySide(swapped, side),
+    roomCode,
+    score,
+    setIndex: activeSetIndex,
+  });
 }
