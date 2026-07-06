@@ -18,6 +18,10 @@ type MatchWithDraft = MatchWithId & {
   draft: MatchDraft | null;
 };
 
+export type SnapshotWithMatchDrafts = {
+  matches: MatchWithDraft[];
+};
+
 type MatchWithStatus = MatchWithId & {
   status: MatchStatus;
 };
@@ -49,9 +53,9 @@ export function isFinalMatch(status: MatchStatus) {
   return status === "completed" || status === "corrected";
 }
 
-export function matchDraftsFromSnapshot(snapshot: {
-  matches: MatchWithDraft[];
-}): MatchDrafts {
+export function matchDraftsFromSnapshot(
+  snapshot: SnapshotWithMatchDrafts,
+): MatchDrafts {
   const drafts: MatchDrafts = {};
 
   for (const match of snapshot.matches) {

@@ -7,9 +7,10 @@ import {
   type MatchDraft,
   type MatchDrafts,
   matchDraftsFromSnapshot,
+  type SnapshotWithMatchDrafts,
 } from "./room-match-utils";
 
-type LiveSnapshot = Parameters<typeof matchDraftsFromSnapshot>[0] & {
+type LiveSnapshot = SnapshotWithMatchDrafts & {
   room: { code: string };
 };
 
