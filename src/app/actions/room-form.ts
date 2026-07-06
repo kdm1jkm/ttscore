@@ -1,7 +1,10 @@
-import { defaultMatchFormat, isMatchFormat } from "@/lib/match-formats";
-import { integerOrZero } from "@/lib/numbers";
-import { maximumDisplayNameLength } from "@/lib/room-rules";
-import { type MatchFormat, scoringRuleForFormat } from "@/server/tournament";
+import { defaultMatchFormat, isMatchFormat } from "../../lib/match-formats.ts";
+import { integerOrZero } from "../../lib/numbers.ts";
+import { maximumDisplayNameLength } from "../../lib/room-rules.ts";
+import {
+  type MatchFormat,
+  scoringRuleForFormat,
+} from "../../server/tournament.ts";
 
 export type RoomFormState = {
   message: string;

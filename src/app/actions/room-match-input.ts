@@ -1,10 +1,10 @@
-import { integerOrZero } from "@/lib/numbers";
-import { isUuidV7String } from "@/server/ids";
+import { integerOrZero } from "../../lib/numbers.ts";
+import { isUuidV7String } from "../../server/ids.ts";
 import type {
   ChangeMatchDraftScoreInput as ServerChangeMatchDraftScoreInput,
   SaveMatchDraftInput as ServerSaveMatchDraftInput,
-} from "@/server/rooms";
-import { isRoomCode } from "./room-form";
+} from "../../server/rooms.ts";
+import { isRoomCode } from "./room-form.ts";
 
 export type SaveMatchDraftInput = ServerSaveMatchDraftInput & {
   roomCode: string;
@@ -15,7 +15,7 @@ export type ChangeMatchDraftScoreInput = ServerChangeMatchDraftScoreInput & {
 };
 
 export function readSaveMatchDraftInput(input: SaveMatchDraftInput) {
-  const base = readMatchWriteInput(input);
+  const base = readMatchWriteTarget(input);
 
   return {
     ...base,
@@ -27,7 +27,7 @@ export function readSaveMatchDraftInput(input: SaveMatchDraftInput) {
 export function readChangeMatchDraftScoreInput(
   input: ChangeMatchDraftScoreInput,
 ) {
-  const base = readMatchWriteInput(input);
+  const base = readMatchWriteTarget(input);
 
   return {
     ...base,
@@ -44,7 +44,10 @@ function playerFromInput(
   return value === "B" ? "B" : "A";
 }
 
-function readMatchWriteInput(input: { matchId: string; roomCode: string }) {
+export function readMatchWriteTarget(input: {
+  matchId: string;
+  roomCode: string;
+}) {
   const roomCode = String(input.roomCode ?? "");
   const matchId = String(input.matchId ?? "");
 
