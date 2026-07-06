@@ -47,9 +47,7 @@ export function matrixCellDisplay({
   scoringRule: ScoringRule;
 }): MatrixCellDisplay {
   const completed = isFinalMatch(match.status);
-  const rawDraft = completed
-    ? undefined
-    : (matchDrafts[match.id] ?? match.draft);
+  const rawDraft = matrixCellDraft({ completed, match, matchDrafts });
   const setWindow = validSetWindow(
     sourceSetsForMatch(match, matchDrafts),
     scoringRule,
@@ -88,6 +86,18 @@ export function matrixCellDisplay({
     rowSets,
     columnSets,
   };
+}
+
+function matrixCellDraft({
+  completed,
+  match,
+  matchDrafts,
+}: {
+  completed: boolean;
+  match: MatchWithSets;
+  matchDrafts: MatchDrafts;
+}) {
+  return completed ? undefined : (matchDrafts[match.id] ?? match.draft);
 }
 
 function matrixCellState({
