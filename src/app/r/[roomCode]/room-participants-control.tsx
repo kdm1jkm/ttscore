@@ -79,20 +79,32 @@ export function RoomParticipantsControl({
                   member={member}
                   roomCode={roomCode}
                 />
-                <form action={deleteMemberAction}>
-                  <input type="hidden" name="roomCode" value={roomCode} />
-                  <input type="hidden" name="memberId" value={member.id} />
-                  <Button variant="destructive" size="sm" type="submit">
-                    <Trash2 />
-                    삭제
-                  </Button>
-                </form>
+                <DeleteMemberForm member={member} roomCode={roomCode} />
               </>
             ) : null}
           </div>
         </div>
       ))}
     </div>
+  );
+}
+
+function DeleteMemberForm({
+  member,
+  roomCode,
+}: {
+  member: Member;
+  roomCode: string;
+}) {
+  return (
+    <form action={deleteMemberAction}>
+      <input type="hidden" name="roomCode" value={roomCode} />
+      <input type="hidden" name="memberId" value={member.id} />
+      <Button variant="destructive" size="sm" type="submit">
+        <Trash2 />
+        삭제
+      </Button>
+    </form>
   );
 }
 
