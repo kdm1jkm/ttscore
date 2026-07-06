@@ -80,6 +80,27 @@ export function useMatchScoreSync({
     [activeSetIndex, applySavedMatchState, matchId, roomCode, swapped],
   );
 
+  useMatchDraftSocket({
+    clearRemoteDraft,
+    matchId,
+    replaceWithRemote,
+    roomCode,
+  });
+
+  return { setDisplaySide, stepDisplaySide };
+}
+
+function useMatchDraftSocket({
+  clearRemoteDraft,
+  matchId,
+  replaceWithRemote,
+  roomCode,
+}: {
+  clearRemoteDraft: () => void;
+  matchId: string;
+  replaceWithRemote: (draft: MatchDraft) => void;
+  roomCode: string;
+}) {
   useEffect(() => {
     const socket = io({ path: "/socket.io" });
     socket.emit("room:join", roomCode);
@@ -102,8 +123,6 @@ export function useMatchScoreSync({
       socket.disconnect();
     };
   }, [clearRemoteDraft, matchId, replaceWithRemote, roomCode]);
-
-  return { setDisplaySide, stepDisplaySide };
 }
 
 function saveDisplaySideScore({
