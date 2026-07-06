@@ -124,7 +124,16 @@ function matrixCellScoreText({
   displaySets: SetScore[];
   rowSets: number;
 }) {
-  return displaySets.length > 0 || draft ? `${rowSets}:${columnSets}` : "-";
+  return hasMatrixCellScore(displaySets, draft)
+    ? `${rowSets}:${columnSets}`
+    : "-";
+}
+
+export function hasMatrixCellScore(
+  displaySets: SetScore[],
+  draft?: MatchDraft,
+) {
+  return displaySets.length > 0 || Boolean(draft);
 }
 
 function matrixCellActiveSetText(

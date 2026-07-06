@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { matrixCellDisplay } from "../src/app/r/[roomCode]/room-matrix-cell-display.ts";
+import {
+  hasMatrixCellScore,
+  matrixCellDisplay,
+} from "../src/app/r/[roomCode]/room-matrix-cell-display.ts";
 import {
   type MatchStatus,
   type SetScore,
@@ -68,4 +71,20 @@ test("matrix cell score text follows effective set visibility", () => {
     }).scoreText,
     "1:0",
   );
+});
+
+test("matrix cell score is visible for completed sets or live drafts", () => {
+  const draft = {
+    activeSetIndex: 0,
+    matchId: "match",
+    roomCode: "room",
+    sets: [{ playerAScore: 1, playerBScore: 0 }],
+  };
+
+  assert.equal(hasMatrixCellScore([]), false);
+  assert.equal(
+    hasMatrixCellScore([{ playerAScore: 11, playerBScore: 7 }]),
+    true,
+  );
+  assert.equal(hasMatrixCellScore([], draft), true);
 });
