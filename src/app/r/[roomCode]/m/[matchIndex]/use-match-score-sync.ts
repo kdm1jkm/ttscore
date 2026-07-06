@@ -10,7 +10,10 @@ import {
   type MatchDraft,
   type MatchDraftClearPayload,
 } from "../../room-match-utils";
-import { type DisplaySide, playerForDisplaySide } from "./match-display-side";
+import {
+  type DisplaySide,
+  displaySideScoreChangeInput,
+} from "./match-display-side";
 
 type SaveDisplaySideScoreInput = {
   activeSetIndex: number;
@@ -112,12 +115,15 @@ function saveDisplaySideScore({
   side,
   swapped,
 }: SaveDisplaySideScoreInput) {
-  return changeMatchDraftScoreAction({
-    delta,
-    matchId,
-    player: playerForDisplaySide(swapped, side),
-    roomCode,
-    score,
-    setIndex: activeSetIndex,
-  });
+  return changeMatchDraftScoreAction(
+    displaySideScoreChangeInput({
+      activeSetIndex,
+      delta,
+      matchId,
+      roomCode,
+      score,
+      side,
+      swapped,
+    }),
+  );
 }

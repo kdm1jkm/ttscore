@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { displaySideScoreChangeInput } from "../src/app/r/[roomCode]/m/[matchIndex]/match-display-side.ts";
 import {
   type MatchInputNames,
   matchInputDisplay,
@@ -34,6 +35,27 @@ test("match input display maps swapped sides and padded set cards", () => {
         { index: 1, leftScore: 0, rightScore: 0 },
         { index: 2, leftScore: 0, rightScore: 0 },
       ],
+    },
+  );
+});
+
+test("match input maps display-side score changes to player payloads", () => {
+  assert.deepEqual(
+    displaySideScoreChangeInput({
+      activeSetIndex: 2,
+      delta: 1,
+      matchId: "match",
+      roomCode: "room",
+      side: "left",
+      swapped: true,
+    }),
+    {
+      delta: 1,
+      matchId: "match",
+      player: "B",
+      roomCode: "room",
+      score: undefined,
+      setIndex: 2,
     },
   );
 });
