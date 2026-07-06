@@ -56,7 +56,7 @@ export function readScheduleVariant(formData: FormData) {
   return value >= 0 ? value : 0;
 }
 
-function sanitizeShortText(value: unknown, maxLength: number) {
+export function sanitizeShortText(value: unknown, maxLength: number) {
   return String(value ?? "")
     .split("")
     .filter((char) => {
