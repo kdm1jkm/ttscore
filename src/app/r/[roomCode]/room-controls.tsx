@@ -8,6 +8,7 @@ import {
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
 import type { RoomSnapshot } from "@/server/rooms";
+import type { MatchFormat } from "@/server/tournament";
 import { RoomMatchFormatControl } from "./room-match-format-control";
 import { RoomParticipantsControl } from "./room-participants-control";
 import { roomIsSetup } from "./room-phase";
@@ -16,12 +17,12 @@ import { RoundRobinSchedulePicker } from "./room-schedule-picker";
 import { useRoomScheduleVariant } from "./use-room-schedule-variant";
 
 type SettingsDraft = {
-  matchFormat: RoomSnapshot["room"]["matchFormat"];
+  matchFormat: MatchFormat;
 };
 
-function settingsDraftFromSnapshot(snapshot: RoomSnapshot): SettingsDraft {
+function settingsDraftFromMatchFormat(matchFormat: MatchFormat): SettingsDraft {
   return {
-    matchFormat: snapshot.room.matchFormat,
+    matchFormat,
   };
 }
 
@@ -41,18 +42,18 @@ export function RoomControlPanel({
   snapshot: RoomSnapshot;
   roomCode: string;
 }) {
-  const [draft, setDraft] = useState(() => settingsDraftFromSnapshot(snapshot));
+  const [draft, setDraft] = useState(() =>
+    settingsDraftFromMatchFormat(snapshot.room.matchFormat),
+  );
   const { scheduleOptions, scheduleVariant, setScheduleVariant } =
     useRoomScheduleVariant(snapshot.members);
   const [, startTransition] = useTransition();
 
   useEffect(() => {
-    setDraft({
-      matchFormat: snapshot.room.matchFormat,
-    });
+    setDraft(settingsDraftFromMatchFormat(snapshot.room.matchFormat));
   }, [snapshot.room.matchFormat]);
 
-  const canManageParticipants = roomIsSetup(snapshot);
+  const canManageParticipants = roomIsSetup(snapshot.room);
   const canChangeMatchSetup =
     !snapshot.room.isCompleted && snapshot.matches.length === 0;
 

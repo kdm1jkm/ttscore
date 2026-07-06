@@ -35,7 +35,7 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
     isFullscreen,
     toggleFullscreen,
   } = useFullscreenWakeLock();
-  const isSetupPhase = roomIsSetup(snapshot);
+  const isSetupPhase = roomIsSetup(snapshot.room);
 
   const members = snapshot.members;
   const memberIndexById = useMemo(

@@ -1,9 +1,10 @@
 import type { RoomSnapshot } from "@/server/rooms";
 
-export function roomIsSetup(snapshot: RoomSnapshot) {
-  return (
-    !snapshot.room.isCompleted &&
-    snapshot.room.phase === "setup" &&
-    snapshot.room.status === "setup"
-  );
+type RoomPhaseState = Pick<
+  RoomSnapshot["room"],
+  "isCompleted" | "phase" | "status"
+>;
+
+export function roomIsSetup(room: RoomPhaseState) {
+  return !room.isCompleted && room.phase === "setup" && room.status === "setup";
 }
