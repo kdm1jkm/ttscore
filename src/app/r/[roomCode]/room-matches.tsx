@@ -5,36 +5,47 @@ import {
   PanelBody,
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
-import type { RoomSnapshot } from "@/server/rooms";
+import type { ScoringRule } from "@/server/tournament";
 import {
   type MatchSortMode,
   sortMatchesForDisplay,
 } from "./room-match-display";
 import { MatchSetEditModal } from "./room-match-set-editor";
 import { MatchTable } from "./room-match-table";
-import { isFinalMatch, type MatchDraft } from "./room-match-utils";
+import {
+  isFinalMatch,
+  type MatchDraft,
+  type MatchTableMatch,
+} from "./room-match-utils";
 import { useMatchSetEditor } from "./use-match-set-editor";
 
+type MatchListMatch = MatchTableMatch & {
+  sequence_index: number;
+};
+
 export function MatchListSection({
-  snapshot,
+  isCompleted,
+  matches: allMatches,
   roomCode,
   memberIndexById,
   matchDrafts,
+  scoringRule,
   embedded = false,
   sortMode = "index",
 }: {
-  snapshot: RoomSnapshot;
+  isCompleted: boolean;
+  matches: MatchListMatch[];
   roomCode: string;
   memberIndexById: Map<string, number>;
   matchDrafts: Record<string, MatchDraft>;
+  scoringRule: ScoringRule;
   embedded?: boolean;
   sortMode?: MatchSortMode;
 }) {
-  const scoringRule = snapshot.room.scoringRule;
   const matches = sortMatchesForDisplay({
     matchDrafts,
-    matches: snapshot.matches.filter(
-      (match) => !snapshot.room.isCompleted || isFinalMatch(match.status),
+    matches: allMatches.filter(
+      (match) => !isCompleted || isFinalMatch(match.status),
     ),
     scoringRule,
     sortMode,
@@ -44,7 +55,7 @@ export function MatchListSection({
     roomCode,
     scoringRule,
   });
-  const showInput = !snapshot.room.isCompleted;
+  const showInput = !isCompleted;
 
   if (matches.length === 0) {
     return null;
@@ -52,7 +63,7 @@ export function MatchListSection({
 
   const content = (
     <MatchTable
-      allMatches={snapshot.matches}
+      allMatches={allMatches}
       matchDrafts={matchDrafts}
       matches={matches}
       memberIndexById={memberIndexById}

@@ -30,11 +30,13 @@ export function RoomTabContent({
     return (
       <MatchListSection
         embedded
+        isCompleted={snapshot.room.isCompleted}
         matchDrafts={matchDrafts}
         memberIndexById={memberIndexById}
+        matches={snapshot.matches}
         roomCode={roomCode}
+        scoringRule={snapshot.room.scoringRule}
         sortMode={matchSortMode}
-        snapshot={snapshot}
       />
     );
   }
