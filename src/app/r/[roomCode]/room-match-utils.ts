@@ -1,7 +1,7 @@
-import { idIndexById } from "../../../lib/id-index.ts";
+import { idIndexById, type WithId } from "../../../lib/id-index.ts";
+import type { MatchRow } from "../../../server/room-types.ts";
 import {
   isFinalMatchStatus,
-  type MatchStatus,
   type SetScore,
 } from "../../../server/tournament.ts";
 
@@ -20,11 +20,7 @@ export type MatchDraftClearPayload = {
   roomCode?: string;
 };
 
-type MatchWithId = {
-  id: string;
-};
-
-type MatchWithDraft = MatchWithId & {
+type MatchWithDraft = WithId & {
   draft: MatchDraft | null;
 };
 
@@ -32,14 +28,12 @@ export type SnapshotWithMatchDrafts = {
   matches: MatchWithDraft[];
 };
 
-type MatchWithStatus = MatchWithId & {
-  status: MatchStatus;
-};
+type MatchWithStatus = WithId & Pick<MatchRow, "status">;
 
-export type MatchPlayers = {
-  player_a_member_id: string;
-  player_b_member_id: string;
-};
+export type MatchPlayers = Pick<
+  MatchRow,
+  "player_a_member_id" | "player_b_member_id"
+>;
 
 export type MatchWithSets = MatchWithStatus &
   MatchPlayers & {
@@ -53,8 +47,8 @@ export type MatchTableMatch = MatchWithSets & {
 };
 
 export function matchOrderIndex(
-  snapshot: { matches: MatchWithId[] },
-  match: MatchWithId,
+  snapshot: { matches: WithId[] },
+  match: WithId,
 ) {
   const index = snapshot.matches.findIndex(
     (candidate) => candidate.id === match.id,
@@ -63,7 +57,7 @@ export function matchOrderIndex(
   return index >= 0 ? index + 1 : 1;
 }
 
-export function matchOrderIndexById(matches: MatchWithId[]) {
+export function matchOrderIndexById(matches: WithId[]) {
   return idIndexById(matches);
 }
 
