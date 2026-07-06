@@ -91,8 +91,10 @@ export function RoomControlPanel({
         ) : null}
         <div className="flex justify-end pt-3">
           <RunControls
+            hasMatches={snapshot.matches.length > 0}
+            isCompleted={snapshot.room.isCompleted}
+            memberCount={snapshot.members.length}
             scheduleVariant={scheduleVariant}
-            snapshot={snapshot}
             roomCode={roomCode}
           />
         </div>

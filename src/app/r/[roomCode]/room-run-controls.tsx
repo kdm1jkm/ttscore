@@ -4,26 +4,26 @@ import { CalendarPlus, Flag } from "lucide-react";
 import { useState } from "react";
 import { generateScheduleAction } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
-import type { RoomSnapshot } from "@/server/rooms";
 import { CompleteRoomDialog } from "./room-complete-dialog";
 
 export function RunControls({
-  snapshot,
+  hasMatches,
+  isCompleted,
+  memberCount,
   roomCode,
   scheduleVariant = 0,
 }: {
-  snapshot: RoomSnapshot;
+  hasMatches: boolean;
+  isCompleted: boolean;
+  memberCount: number;
   roomCode: string;
   scheduleVariant?: number;
 }) {
-  const memberCount = snapshot.members.length;
-  const hasMatches = snapshot.matches.length > 0;
   const [confirmCompleteOpen, setConfirmCompleteOpen] = useState(false);
-  const canGenerateSchedule =
-    !snapshot.room.isCompleted && memberCount >= 2 && !hasMatches;
-  const showCompleteAction = hasMatches && !snapshot.room.isCompleted;
+  const canGenerateSchedule = !isCompleted && memberCount >= 2 && !hasMatches;
+  const showCompleteAction = hasMatches && !isCompleted;
 
-  if (!hasMatches && !snapshot.room.isCompleted) {
+  if (!hasMatches && !isCompleted) {
     return (
       <form action={generateScheduleAction} className="shrink-0">
         <input type="hidden" name="roomCode" value={roomCode} />

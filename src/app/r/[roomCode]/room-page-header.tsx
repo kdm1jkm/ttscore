@@ -51,7 +51,12 @@ export function RoomPageHeader({
           </RoomTitle>
           <div className="flex min-w-0 shrink-0 items-center justify-end">
             {!isSetupPhase && !snapshot.room.isCompleted ? (
-              <RunControls snapshot={snapshot} roomCode={roomCode} />
+              <RunControls
+                hasMatches={snapshot.matches.length > 0}
+                isCompleted={snapshot.room.isCompleted}
+                memberCount={snapshot.members.length}
+                roomCode={roomCode}
+              />
             ) : null}
           </div>
         </div>
