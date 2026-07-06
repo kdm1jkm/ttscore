@@ -77,7 +77,7 @@ export function activeDraftSetIndex(
   );
 }
 
-export function applyDraftScoreChange(
+function applyDraftScoreChange(
   currentSets: SetScore[],
   input: DraftScoreChange,
   scoringRule: ScoringRule,
