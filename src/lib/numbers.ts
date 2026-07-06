@@ -13,5 +13,9 @@ export function finiteNumberOrUndefined(value: unknown) {
 export function clampZeroBasedIndex(value: unknown, count: number) {
   const numberValue = integerOrZero(value);
 
-  return Math.min(Math.max(0, count - 1), Math.max(0, numberValue));
+  return Math.min(lastZeroBasedIndex(count), Math.max(0, numberValue));
+}
+
+export function lastZeroBasedIndex(count: number) {
+  return Math.max(0, count - 1);
 }
