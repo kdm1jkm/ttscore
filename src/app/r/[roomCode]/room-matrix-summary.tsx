@@ -9,15 +9,13 @@ import {
   type AggregateSortMode,
   type MemberIndexById,
   type RankedStandingsByMemberId,
-  rankedStandingsByMemberId,
   sortMembersForAggregate,
 } from "./room-aggregate-ranking";
 import type { MatchDrafts, MatchWithSets } from "./room-match-utils";
 import {
   type AggregateTotals,
   aggregateValuesForMember,
-  effectiveStandings,
-  memberAggregateTotals,
+  matrixAggregateResult,
 } from "./room-matrix-aggregates";
 import { RoomMemberLabel } from "./room-member-label";
 
@@ -54,12 +52,9 @@ export function RoundRobinSummary({
     members,
     scoringRule,
   };
-  const { pointTotals, setTotals } = memberAggregateTotals(
+  const { pointTotals, setTotals, standingsByMemberId } = matrixAggregateResult(
     aggregateSource,
     matchDrafts,
-  );
-  const standingsByMemberId = rankedStandingsByMemberId(
-    effectiveStandings(aggregateSource, matchDrafts),
   );
   const sortedMembers = sortMembersForAggregate({
     memberIndexById,

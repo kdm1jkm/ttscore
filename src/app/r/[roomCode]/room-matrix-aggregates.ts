@@ -5,7 +5,10 @@ import {
   validSetWindow,
   winnerSideFromSets,
 } from "@/server/tournament";
-import type { RankedStandingsByMemberId } from "./room-aggregate-ranking";
+import {
+  type RankedStandingsByMemberId,
+  rankedStandingsByMemberId,
+} from "./room-aggregate-ranking";
 import {
   type MatchDrafts,
   type MatchWithSets,
@@ -14,6 +17,11 @@ import {
 } from "./room-match-utils";
 
 export type AggregateTotals = Map<string, { won: number; lost: number }>;
+export type MatrixAggregateResult = {
+  pointTotals: AggregateTotals;
+  setTotals: AggregateTotals;
+  standingsByMemberId: RankedStandingsByMemberId;
+};
 type MemberWithId = { id: string };
 type MatchPlayers = {
   player_a_member_id: string;
@@ -89,6 +97,18 @@ export function memberAggregateTotals(
   }
 
   return { pointTotals, setTotals };
+}
+
+export function matrixAggregateResult(
+  source: MatrixAggregateSource,
+  matchDrafts: MatchDrafts,
+): MatrixAggregateResult {
+  return {
+    ...memberAggregateTotals(source, matchDrafts),
+    standingsByMemberId: rankedStandingsByMemberId(
+      effectiveStandings(source, matchDrafts),
+    ),
+  };
 }
 
 export function aggregateValuesForMember({

@@ -12,7 +12,6 @@ import {
   type AggregateSortMode,
   type MemberIndexById,
   type RankedStandingsByMemberId,
-  rankedStandingsByMemberId,
   sortMembersForAggregate,
 } from "./room-aggregate-ranking";
 import {
@@ -24,8 +23,7 @@ import {
   type AggregateTotals,
   aggregateValuesForMember,
   createMatrixMatchLookup,
-  effectiveStandings,
-  memberAggregateTotals,
+  matrixAggregateResult,
 } from "./room-matrix-aggregates";
 import { RoundRobinCell } from "./room-matrix-cell";
 import { RoomMemberLabel } from "./room-member-label";
@@ -77,12 +75,9 @@ export function RoundRobinMatrix({
     members: snapshot.members,
     scoringRule: snapshot.room.scoringRule,
   };
-  const { pointTotals, setTotals } = memberAggregateTotals(
+  const { pointTotals, setTotals, standingsByMemberId } = matrixAggregateResult(
     aggregateSource,
     matchDrafts,
-  );
-  const standingsByMemberId = rankedStandingsByMemberId(
-    effectiveStandings(aggregateSource, matchDrafts),
   );
   const findMatch = createMatrixMatchLookup(snapshot.matches);
   const sortedMembers = sortMembersForAggregate({
