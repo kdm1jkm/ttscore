@@ -27,6 +27,10 @@ function createEmptySetDraft(): SetDraft {
   return { ...emptySetScore(), key: "pending-set" };
 }
 
+function createSetDrafts(sets: SetScore[]) {
+  return sets.map(createSetDraft);
+}
+
 export function useMatchInputSets({
   isFinal,
   match,
@@ -37,8 +41,8 @@ export function useMatchInputSets({
   scoringRule: ScoringRule;
 }) {
   const initialDraftSets = initialMatchSets(match, isFinal);
-  const [sets, setSets] = useState<SetDraft[]>(
-    initialDraftSets.map(createSetDraft),
+  const [sets, setSets] = useState<SetDraft[]>(() =>
+    createSetDrafts(initialDraftSets),
   );
   const [activeSetIndex, setActiveSetIndex] = useState(() =>
     initialActiveSetIndex(initialDraftSets, isFinal, scoringRule),
@@ -51,7 +55,7 @@ export function useMatchInputSets({
 
   const replaceWithRemote = useCallback(
     (draft: MatchDraft) => {
-      setSets(draft.sets.map(createSetDraft));
+      setSets(createSetDrafts(draft.sets));
       setActiveSetIndex(clampActiveSetIndex(draft.activeSetIndex, scoringRule));
     },
     [scoringRule],
