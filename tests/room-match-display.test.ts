@@ -1,24 +1,32 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { sortMatchesForDisplay } from "../src/app/r/[roomCode]/room-match-display.ts";
+import { matchSetDisplay } from "../src/app/r/[roomCode]/room-match-summary.ts";
 import {
   type MatchStatus,
+  type SetScore,
   scoringRuleForFormat,
 } from "../src/server/tournament.ts";
 
 type Match = {
   draft: null;
   id: string;
+  player_a_member_id: string;
+  player_b_member_id: string;
   sequence_index: number;
-  sets: [];
+  sets: SetScore[];
   status: MatchStatus;
 };
 
-function match(input: Omit<Match, "draft" | "sets">): Match {
+function match(
+  input: Partial<Match> & Pick<Match, "id" | "sequence_index" | "status">,
+): Match {
   return {
-    ...input,
     draft: null,
+    player_a_member_id: "a",
+    player_b_member_id: "b",
     sets: [],
+    ...input,
   };
 }
 
@@ -45,4 +53,28 @@ test("match display sorting keeps status order before match order", () => {
     matches.map((candidate) => candidate.id),
     ["active", "scheduled", "done"],
   );
+});
+
+test("match set display uses completed sets plus the current progress set", () => {
+  const display = matchSetDisplay(
+    match({ id: "active", sequence_index: 1, status: "scheduled" }),
+    {
+      active: {
+        activeSetIndex: 1,
+        matchId: "active",
+        roomCode: "room",
+        sets: [
+          { playerAScore: 11, playerBScore: 7 },
+          { playerAScore: 4, playerBScore: 2 },
+        ],
+      },
+    },
+    scoringRuleForFormat("FT2"),
+  );
+
+  assert.equal(display.setScore, "1:0");
+  assert.deepEqual(display.sets, [
+    { index: 0, playerAScore: 11, playerBScore: 7 },
+    { index: 1, playerAScore: 4, playerBScore: 2 },
+  ]);
 });

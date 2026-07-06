@@ -51,7 +51,7 @@ export function matchDisplayStatus(
   return setWindow.hasProgress ? "in_progress" : "scheduled";
 }
 
-function matchSetDisplay(
+export function matchSetDisplay(
   match: MatchWithSets,
   matchDrafts: MatchDrafts,
   scoringRule: ScoringRule,
