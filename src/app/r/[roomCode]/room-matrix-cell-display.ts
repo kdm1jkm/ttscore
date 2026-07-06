@@ -18,6 +18,7 @@ import {
   opponentMemberIdFor,
   setScoresForMember,
 } from "./room-matrix-aggregates.ts";
+import { scorePairLabel } from "./set-score-label.ts";
 
 export type MatrixCellState =
   | "not-played"
@@ -147,5 +148,9 @@ function matrixCellActiveSetText(
     set,
   );
 
-  return `${memberScore}-${opponentScore}`;
+  return scorePairLabel({
+    leftScore: memberScore,
+    rightScore: opponentScore,
+    separator: "-",
+  });
 }
