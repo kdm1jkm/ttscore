@@ -8,6 +8,8 @@ import type {
   MatchSetKeypadTarget,
 } from "./use-match-set-editor";
 
+const keypadDigits = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
+
 export function MatchSetEditModal({
   target,
   keypadTarget,
@@ -157,7 +159,7 @@ function MatchSetKeypad({
   return (
     <div className="grid gap-2 rounded-lg bg-background p-2">
       <div className="grid grid-cols-3 gap-1.5">
-        {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((digit) => (
+        {keypadDigits.map((digit) => (
           <KeypadButton key={digit} onClick={() => onPushDigit(digit)}>
             {digit}
           </KeypadButton>
