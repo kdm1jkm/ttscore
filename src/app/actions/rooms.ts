@@ -127,11 +127,7 @@ export async function saveMatchDraftAction(input: SaveMatchDraftInput) {
   const draftInput = readSaveMatchDraftInput(input);
 
   return mutateMatchDraft(draftInput, (room) =>
-    saveMatchDraft(room, {
-      activeSetIndex: draftInput.activeSetIndex,
-      matchId: draftInput.matchId,
-      sets: draftInput.sets,
-    }),
+    saveMatchDraft(room, draftInput),
   );
 }
 
@@ -141,13 +137,7 @@ export async function changeMatchDraftScoreAction(
   const draftInput = readChangeMatchDraftScoreInput(input);
 
   return mutateMatchDraft(draftInput, (room) =>
-    changeMatchDraftScore(room, {
-      delta: draftInput.delta,
-      matchId: draftInput.matchId,
-      player: draftInput.player,
-      score: draftInput.score,
-      setIndex: draftInput.setIndex,
-    }),
+    changeMatchDraftScore(room, draftInput),
   );
 }
 
