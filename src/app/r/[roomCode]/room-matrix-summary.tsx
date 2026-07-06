@@ -1,4 +1,4 @@
-import type { RoomSnapshot } from "@/server/rooms";
+import type { ScoringRule } from "@/server/tournament";
 import {
   AggregateDiffCell,
   AggregateHeaderCells,
@@ -11,7 +11,7 @@ import {
   rankedStandingsByMemberId,
   sortMembersForAggregate,
 } from "./room-aggregate-ranking";
-import type { MatchDraft } from "./room-match-utils";
+import type { MatchDraft, MatchWithSets } from "./room-match-utils";
 import {
   type AggregateTotals,
   aggregateValuesForMember,
@@ -20,17 +20,24 @@ import {
 } from "./room-matrix-aggregates";
 import { RoomMemberLabel } from "./room-member-label";
 
+type SummaryMember = {
+  id: string;
+  displayName: string;
+};
+
 export function RoundRobinSummary({
-  snapshot,
+  matches,
   members,
   memberIndexById,
   matchDrafts,
+  scoringRule,
   sortMode,
 }: {
-  snapshot: RoomSnapshot;
-  members: RoomSnapshot["members"];
+  matches: MatchWithSets[];
+  members: SummaryMember[];
   memberIndexById: Map<string, number>;
   matchDrafts: Record<string, MatchDraft>;
+  scoringRule: ScoringRule;
   sortMode: AggregateSortMode;
 }) {
   if (members.length === 0) {
@@ -42,9 +49,9 @@ export function RoundRobinSummary({
   }
 
   const aggregateSource = {
-    matches: snapshot.matches,
-    members: snapshot.members,
-    scoringRule: snapshot.room.scoringRule,
+    matches,
+    members,
+    scoringRule,
   };
   const { pointTotals, setTotals } = memberAggregateTotals(
     aggregateSource,
@@ -104,7 +111,7 @@ function RoundRobinAggregateRow({
   standingsByMemberId,
   setTotals,
 }: {
-  member: RoomSnapshot["members"][number];
+  member: SummaryMember;
   memberIndexById: Map<string, number>;
   pointTotals: AggregateTotals;
   standingsByMemberId: Map<string, RankedStanding>;

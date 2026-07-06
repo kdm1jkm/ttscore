@@ -50,11 +50,12 @@ export function RoomTabContent({
       />
       <div className="min-[960px]:hidden">
         <RoundRobinSummary
+          matches={snapshot.matches}
           matchDrafts={matchDrafts}
           memberIndexById={memberIndexById}
           members={snapshot.members}
+          scoringRule={snapshot.room.scoringRule}
           sortMode={statusSortMode}
-          snapshot={snapshot}
         />
       </div>
     </div>
