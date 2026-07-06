@@ -3,6 +3,7 @@
 import { useCallback, useEffect } from "react";
 import { io } from "socket.io-client";
 import { changeMatchDraftScoreAction } from "@/app/actions/rooms";
+import type { MatchDraftSaveResult } from "@/server/rooms";
 import type { MatchDraft } from "../../room-match-utils";
 import { playerForDisplaySide } from "./match-display-side";
 
@@ -24,7 +25,7 @@ export function useMatchScoreSync({
   swapped: boolean;
 }) {
   const applySavedMatchState = useCallback(
-    (saved: Awaited<ReturnType<typeof changeMatchDraftScoreAction>>) => {
+    (saved: MatchDraftSaveResult) => {
       if ("draft" in saved && saved.draft) {
         replaceWithRemote(saved.draft);
         return;
