@@ -51,9 +51,11 @@ export function useRoomLiveState<Snapshot extends LiveSnapshot>(
           return;
         }
 
+        const { matchId } = payload;
+
         setMatchDrafts((current) => {
           const next = { ...current };
-          delete next[payload.matchId as string];
+          delete next[matchId];
           return next;
         });
       },
