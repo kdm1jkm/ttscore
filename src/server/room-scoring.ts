@@ -1,3 +1,4 @@
+import { parseJsonOrNull } from "../lib/json.ts";
 import { clampZeroBasedIndex } from "../lib/numbers.ts";
 import { clampScoreValue } from "../lib/score-values.ts";
 import { isRecord } from "../lib/type-guards.ts";
@@ -31,17 +32,13 @@ function sanitizeDraftSetValues(sets: unknown[], maxSetCount: number) {
 }
 
 export function parseDraftSetsJson(value: string) {
-  try {
-    const sets = JSON.parse(value);
+  const sets = parseJsonOrNull(value);
 
-    if (!Array.isArray(sets) || sets.length === 0) {
-      return null;
-    }
-
-    return sanitizeDraftSetValues(sets, sets.length);
-  } catch {
+  if (!Array.isArray(sets) || sets.length === 0) {
     return null;
   }
+
+  return sanitizeDraftSetValues(sets, sets.length);
 }
 
 export function draftSetsOrFallback(

@@ -1,3 +1,4 @@
+import { parseJsonOrNull } from "./json.ts";
 import {
   type AggregateSortMode,
   isAggregateSortMode,
@@ -67,7 +68,7 @@ export function nextRoomViewPreferences(
 export function parseRoomViewPreferencesJson(
   value: string | null,
 ): RoomViewPreferences {
-  return value ? normalizeRoomViewPreferences(JSON.parse(value)) : {};
+  return value ? normalizeRoomViewPreferences(parseJsonOrNull(value)) : {};
 }
 
 export function normalizeRoomViewPreferences(

@@ -35,6 +35,7 @@ test("room view preferences keep only persisted view settings", () => {
 
 test("room view preferences parse persisted JSON through normalization", () => {
   assert.deepEqual(parseRoomViewPreferencesJson(null), {});
+  assert.deepEqual(parseRoomViewPreferencesJson("bad"), {});
   assert.deepEqual(
     parseRoomViewPreferencesJson(
       JSON.stringify({

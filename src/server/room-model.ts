@@ -1,3 +1,4 @@
+import { parseJsonOrNull } from "../lib/json.ts";
 import { isRecord } from "../lib/type-guards.ts";
 import type { RoomPhase, RoomRow, RoomStatus } from "./room-types.ts";
 import { type ScoringRule, scoringRuleForFormat } from "./tournament.ts";
@@ -23,17 +24,9 @@ export function parseScoringRule(room: RoomRow): ScoringRule {
 }
 
 export function parsePersistedScoringRule(value: string) {
-  try {
-    const parsed = JSON.parse(value);
+  const parsed = parseJsonOrNull(value);
 
-    if (isScoringRule(parsed)) {
-      return parsed;
-    }
-  } catch {
-    // Ignore invalid persisted scoring config and fall back to format defaults.
-  }
-
-  return null;
+  return isScoringRule(parsed) ? parsed : null;
 }
 
 export function stringifyScoringRule(rule: ScoringRule) {
