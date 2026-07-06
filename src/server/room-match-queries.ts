@@ -1,7 +1,12 @@
 import { getAll, getOne } from "./db.ts";
 import { roomIdParam } from "./room-db-helpers.ts";
 import { clampDraftIndex, parseDraftSetsJson } from "./room-scoring.ts";
-import type { MatchDraftSnapshot, MatchRow, RoomRow } from "./room-types.ts";
+import type {
+  MatchDraftSnapshot,
+  MatchRow,
+  MatchSnapshot,
+  RoomRow,
+} from "./room-types.ts";
 import type { SetScore } from "./tournament.ts";
 
 const matchSelect = `SELECT m.*, a.display_name AS player_a_name, b.display_name AS player_b_name
@@ -57,7 +62,7 @@ export function currentMatchDraftSets(matchId: string) {
   return getMatchSets(matchId);
 }
 
-export function loadMatchSnapshots(room: RoomRow) {
+export function loadMatchSnapshots(room: RoomRow): MatchSnapshot[] {
   const setsByMatchId = new Map<string, SetScore[]>();
   const draftsByMatchId = new Map<string, MatchDraftSnapshot>();
 
@@ -97,7 +102,7 @@ export function loadMatchSnapshots(room: RoomRow) {
     }
   }
 
-  return getMatches(room).map((match) => ({
+  return getMatches(room).map(({ room_id: _roomId, ...match }) => ({
     ...match,
     sets: setsByMatchId.get(match.id) ?? [],
     draft: draftsByMatchId.get(match.id) ?? null,

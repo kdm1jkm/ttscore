@@ -45,7 +45,7 @@ export type MatchDraftSnapshot = {
   updatedAt: number;
 };
 
-type MatchSnapshot = MatchRow & {
+export type MatchSnapshot = Omit<MatchRow, "room_id"> & {
   sets: SetScore[];
   draft: MatchDraftSnapshot | null;
 };

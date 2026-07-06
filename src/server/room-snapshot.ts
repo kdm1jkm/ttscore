@@ -20,7 +20,7 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
     members.map((candidate) => candidate.id),
     standingInputsFromMatches(matches),
   );
-  const snapshot = {
+  return {
     room: {
       code: room.code,
       name: room.name,
@@ -38,6 +38,4 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
     matches,
     standings,
   } satisfies RoomSnapshot;
-
-  return JSON.parse(JSON.stringify(snapshot)) as RoomSnapshot;
 }
