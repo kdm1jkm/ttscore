@@ -7,7 +7,7 @@ import {
 import { isFinalMatch, type MatchDraft } from "./room-match-utils";
 import { countSetsForMember } from "./room-matrix-aggregates";
 
-export type MatrixCellState =
+type MatrixCellState =
   | "not-played"
   | "in-progress"
   | "completed-win"
