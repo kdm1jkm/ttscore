@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   applyDraftScoreChange,
+  applyDraftScoreChangeResult,
   parseDraftSetsJson,
   sanitizeDraftSets,
 } from "../src/server/room-scoring.ts";
@@ -51,5 +52,19 @@ test("draft score changes extend sets and clamp scores", () => {
       scoringRuleForFormat("FT2"),
     ),
     [{ playerAScore: 10, playerBScore: 99 }],
+  );
+});
+
+test("draft score change result includes the next active set", () => {
+  assert.deepEqual(
+    applyDraftScoreChangeResult(
+      [{ playerAScore: 10, playerBScore: 7 }],
+      { delta: 1, player: "A", setIndex: 0 },
+      scoringRuleForFormat("FT2"),
+    ),
+    {
+      activeSetIndex: 1,
+      sets: [{ playerAScore: 11, playerBScore: 7 }],
+    },
   );
 });

@@ -82,6 +82,19 @@ export function applyDraftScoreChange(
   return sanitizeDraftSets(sets, scoringRule);
 }
 
+export function applyDraftScoreChangeResult(
+  currentSets: SetScore[],
+  input: DraftScoreChange,
+  scoringRule: ScoringRule,
+) {
+  const sets = applyDraftScoreChange(currentSets, input, scoringRule);
+
+  return {
+    activeSetIndex: activeDraftSetIndex(sets, scoringRule),
+    sets,
+  };
+}
+
 function draftSetsWithSlot(currentSets: SetScore[], setIndex: number) {
   const sets = currentSets.map((set) => ({ ...set }));
 

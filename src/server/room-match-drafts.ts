@@ -13,8 +13,7 @@ import {
 import { currentMatchDraftSets, getMatch } from "./room-match-queries.ts";
 import { parseScoringRule } from "./room-model.ts";
 import {
-  activeDraftSetIndex,
-  applyDraftScoreChange,
+  applyDraftScoreChangeResult,
   clampDraftIndex,
   type DraftScoreChange,
   sanitizeDraftSets,
@@ -191,12 +190,11 @@ async function changeMatchDraftScoreNow(
 
   const match = requireMatch(room, input.matchId);
   const scoringRule = parseScoringRule(room);
-  const sets = applyDraftScoreChange(
+  const { activeSetIndex, sets } = applyDraftScoreChangeResult(
     currentMatchDraftSets(match.id),
     input,
     scoringRule,
   );
-  const activeSetIndex = activeDraftSetIndex(sets, scoringRule);
 
   return saveMatchDraftForMatch(room, match, scoringRule, {
     activeSetIndex,
