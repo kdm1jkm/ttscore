@@ -3,6 +3,7 @@
 import { Check, Copy, QrCode, Share2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { copyText } from "@/lib/copy-text";
 import { RoomShareQrModal } from "./room-share-qr-modal";
 
 export function RoomShare({ shareUrl }: { shareUrl: string }) {
@@ -10,18 +11,7 @@ export function RoomShare({ shareUrl }: { shareUrl: string }) {
   const [qrOpen, setQrOpen] = useState(false);
 
   async function copyShareUrl() {
-    if (navigator.clipboard) {
-      await navigator.clipboard.writeText(shareUrl);
-    } else {
-      const textarea = document.createElement("textarea");
-      textarea.value = shareUrl;
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.append(textarea);
-      textarea.select();
-      document.execCommand("copy");
-      textarea.remove();
-    }
+    await copyText(shareUrl);
     setShareCopied(true);
     window.setTimeout(() => setShareCopied(false), 1600);
   }
