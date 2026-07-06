@@ -17,7 +17,7 @@ import {
 } from "./room-match-utils";
 
 export type AggregateTotals = Map<string, { won: number; lost: number }>;
-export type MatrixAggregateResult = {
+type MatrixAggregateResult = {
   pointTotals: AggregateTotals;
   setTotals: AggregateTotals;
   standingsByMemberId: RankedStandingsByMemberId;
@@ -36,7 +36,7 @@ type MatrixAggregateSource = {
   scoringRule: ScoringRule;
 };
 
-export function effectiveStandings(
+function effectiveStandings(
   source: MatrixAggregateSource,
   matchDrafts: MatchDrafts,
 ) {
@@ -61,7 +61,7 @@ export function effectiveStandings(
   );
 }
 
-export function memberAggregateTotals(
+function memberAggregateTotals(
   source: MatrixAggregateSource,
   matchDrafts: MatchDrafts,
 ) {
