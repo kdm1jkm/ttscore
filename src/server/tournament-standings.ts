@@ -87,7 +87,7 @@ export function calculateStandings(
   return [...standings.values()].sort(compareStandings);
 }
 
-export function compareStandings(left: Standing, right: Standing) {
+function compareStandings(left: Standing, right: Standing) {
   return (
     compareWinLossRecord(left, right) ||
     right.setDiff - left.setDiff ||
