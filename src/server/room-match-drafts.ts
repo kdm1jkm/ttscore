@@ -17,13 +17,13 @@ import {
   validSetWindow,
 } from "./tournament.ts";
 
-type SaveMatchDraftInput = {
+export type SaveMatchDraftInput = {
   activeSetIndex: number;
   matchId: string;
   sets: SetScore[];
 };
 
-type ChangeMatchDraftScoreInput = DraftScoreChange & {
+export type ChangeMatchDraftScoreInput = DraftScoreChange & {
   matchId: string;
 };
 

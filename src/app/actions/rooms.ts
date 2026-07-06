@@ -2,7 +2,6 @@
 
 import { redirect } from "next/navigation";
 import { isUuidV7String } from "@/server/ids";
-import type { DraftScoreChange } from "@/server/room-scoring";
 import {
   addMember,
   changeMatchDraftScore,
@@ -12,11 +11,12 @@ import {
   generateSchedule,
   getRoomByCode,
   moveMember,
+  type ChangeMatchDraftScoreInput as ServerChangeMatchDraftScoreInput,
+  type SaveMatchDraftInput as ServerSaveMatchDraftInput,
   saveMatchDraft,
   shuffleMembers,
   updateRoomSettings,
 } from "@/server/rooms";
-import type { SetScore } from "@/server/tournament";
 import {
   mutateMatchDraft,
   mutateRoom,
@@ -37,15 +37,11 @@ import {
 
 export type { RoomFormState } from "./room-form";
 
-type SaveMatchDraftInput = {
+type SaveMatchDraftInput = ServerSaveMatchDraftInput & {
   roomCode: string;
-  matchId: string;
-  activeSetIndex: number;
-  sets: SetScore[];
 };
 
-type ChangeMatchDraftScoreInput = DraftScoreChange & {
-  matchId: string;
+type ChangeMatchDraftScoreInput = ServerChangeMatchDraftScoreInput & {
   roomCode: string;
 };
 
