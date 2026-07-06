@@ -4,12 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import type { AggregateSortMode, MatchSortMode } from "@/lib/room-sort-modes";
 import { type RoomTab, roomTabHref, roomTabLabel, roomTabs } from "./room-tabs";
-import {
-  matchSortOptions,
-  roomSortSwitcherKind,
-  roomSortSwitcherLabel,
-  statusSortOptions,
-} from "./room-view-switcher-state";
+import { roomSortSwitcherState } from "./room-view-switcher-state";
 
 const segmentedButtonClass =
   "h-7 px-3 text-[13px] aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90";
@@ -139,12 +134,14 @@ export function RoomSortSwitcher({
   statusSortMode: AggregateSortMode;
   tab: RoomTab;
 }) {
-  if (roomSortSwitcherKind(tab) === "status") {
+  const state = roomSortSwitcherState(tab);
+
+  if (state.kind === "status") {
     return (
       <SortFieldset
-        label={roomSortSwitcherLabel(tab)}
+        label={state.label}
         onChange={onStatusSortModeChange}
-        options={statusSortOptions}
+        options={state.options}
         value={statusSortMode}
       />
     );
@@ -152,9 +149,9 @@ export function RoomSortSwitcher({
 
   return (
     <SortFieldset
-      label={roomSortSwitcherLabel(tab)}
+      label={state.label}
       onChange={onMatchSortModeChange}
-      options={matchSortOptions}
+      options={state.options}
       value={matchSortMode}
     />
   );
