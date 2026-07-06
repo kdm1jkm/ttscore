@@ -97,13 +97,7 @@ function compareStandings(left: Standing, right: Standing) {
 }
 
 function compareWinLossRecord(left: Standing, right: Standing) {
-  const winsDescending = right.wins - left.wins;
-
-  if (winsDescending !== 0) {
-    return winsDescending;
-  }
-
-  return left.losses - right.losses;
+  return right.wins - left.wins || left.losses - right.losses;
 }
 
 export function isSameStandingRank(left: Standing, right: Standing) {
