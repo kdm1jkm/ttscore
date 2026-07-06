@@ -4,7 +4,6 @@ import { House, Maximize2 } from "lucide-react";
 import Link from "next/link";
 import { RoomHeader, RoomTitle } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
-import type { RoomSnapshot } from "@/server/rooms";
 import type { AggregateSortMode } from "./room-aggregate-ranking";
 import type { MatchSortMode } from "./room-match-display";
 import { RunControls } from "./room-run-controls";
@@ -12,27 +11,37 @@ import { RoomShare } from "./room-share";
 import { type RoomTab, roomTabLabel } from "./room-tabs";
 import { RoomSortSwitcher, RoomTabSwitcher } from "./room-view-switchers";
 
+type HeaderRoom = {
+  isCompleted: boolean;
+  name: string;
+  shareUrl: string;
+};
+
 export function RoomPageHeader({
   activeTab,
   fullscreenAvailable,
+  hasMatches,
   isSetupPhase,
   matchSortMode,
+  memberCount,
   onFullscreenOpen,
   onMatchSortModeChange,
   onStatusSortModeChange,
+  room,
   roomCode,
-  snapshot,
   statusSortMode,
 }: {
   activeTab: RoomTab;
   fullscreenAvailable: boolean;
+  hasMatches: boolean;
   isSetupPhase: boolean;
   matchSortMode: MatchSortMode;
+  memberCount: number;
   onFullscreenOpen: (tab: RoomTab) => void;
   onMatchSortModeChange: (mode: MatchSortMode) => void;
   onStatusSortModeChange: (mode: AggregateSortMode) => void;
+  room: HeaderRoom;
   roomCode: string;
-  snapshot: RoomSnapshot;
   statusSortMode: AggregateSortMode;
 }) {
   return (
@@ -47,14 +56,14 @@ export function RoomPageHeader({
             <House className="h-4 w-4" />
           </Link>
           <RoomTitle className="min-w-0 truncate text-[clamp(22px,3vw,34px)]">
-            {snapshot.room.name}
+            {room.name}
           </RoomTitle>
           <div className="flex min-w-0 shrink-0 items-center justify-end">
-            {!isSetupPhase && !snapshot.room.isCompleted ? (
+            {!isSetupPhase && !room.isCompleted ? (
               <RunControls
-                hasMatches={snapshot.matches.length > 0}
-                isCompleted={snapshot.room.isCompleted}
-                memberCount={snapshot.members.length}
+                hasMatches={hasMatches}
+                isCompleted={room.isCompleted}
+                memberCount={memberCount}
                 roomCode={roomCode}
               />
             ) : null}
@@ -78,7 +87,7 @@ export function RoomPageHeader({
             </>
           ) : null}
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
-            <RoomShare shareUrl={snapshot.room.shareUrl} />
+            <RoomShare shareUrl={room.shareUrl} />
             {!isSetupPhase ? (
               <Button
                 aria-label={`${roomTabLabel(activeTab)} 전체화면`}

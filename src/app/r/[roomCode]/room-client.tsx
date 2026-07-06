@@ -72,13 +72,15 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
       <RoomPageHeader
         activeTab={activeTab}
         fullscreenAvailable={fullscreenAvailable}
+        hasMatches={snapshot.matches.length > 0}
         isSetupPhase={isSetupPhase}
         matchSortMode={matchSortMode}
+        memberCount={snapshot.members.length}
         onFullscreenOpen={openFullscreenView}
         onMatchSortModeChange={setMatchSortMode}
         onStatusSortModeChange={setStatusSortMode}
+        room={snapshot.room}
         roomCode={roomCode}
-        snapshot={snapshot}
         statusSortMode={statusSortMode}
       />
 
