@@ -89,3 +89,13 @@ export function isRoomCompleted(room: { phase: RoomPhase }) {
 export function isRoomStarted(room: { phase: RoomPhase }) {
   return room.phase !== "setup";
 }
+
+export function isParticipantSetupLocked({
+  hasMatches,
+  room,
+}: {
+  hasMatches: boolean;
+  room: { phase: RoomPhase };
+}) {
+  return isRoomStarted(room) || hasMatches;
+}

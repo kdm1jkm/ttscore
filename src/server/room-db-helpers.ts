@@ -1,6 +1,6 @@
 import { getDb, getOne } from "./db.ts";
 import { createUuidV7String } from "./ids.ts";
-import { isRoomCompleted, isRoomStarted } from "./room-model.ts";
+import { isParticipantSetupLocked, isRoomCompleted } from "./room-model.ts";
 import type { RoomPhase, RoomRow } from "./room-types.ts";
 
 type CountRow = { count: number };
@@ -35,9 +35,10 @@ export function assertParticipantSetupOpen(room: RoomRow) {
   const current = getCurrentRoomState(room);
 
   if (
-    isRoomStarted(room) ||
-    (current ? isRoomStarted(current) : false) ||
-    roomHasMatches(room)
+    isParticipantSetupLocked({ hasMatches: roomHasMatches(room), room }) ||
+    (current
+      ? isParticipantSetupLocked({ hasMatches: false, room: current })
+      : false)
   ) {
     throw new Error("대진 생성 후에는 참가자 관리를 변경할 수 없습니다.");
   }

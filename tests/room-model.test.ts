@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  isParticipantSetupLocked,
   roomNameOrDefault,
   roomSettingsUpdate,
 } from "../src/server/room-model.ts";
@@ -44,5 +45,29 @@ test("room settings update keeps match setup after schedule exists", () => {
       matchFormat: "FT3",
       scoringRuleJson: JSON.stringify(scoringRuleForFormat("FT3")),
     },
+  );
+});
+
+test("participant setup locks after room starts or matches exist", () => {
+  assert.equal(
+    isParticipantSetupLocked({
+      hasMatches: false,
+      room: { phase: "setup" },
+    }),
+    false,
+  );
+  assert.equal(
+    isParticipantSetupLocked({
+      hasMatches: true,
+      room: { phase: "setup" },
+    }),
+    true,
+  );
+  assert.equal(
+    isParticipantSetupLocked({
+      hasMatches: false,
+      room: { phase: "league" },
+    }),
+    true,
   );
 });
