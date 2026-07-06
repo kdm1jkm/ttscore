@@ -2,7 +2,7 @@ import type { RankedStanding } from "./room-aggregate-ranking";
 
 const aggregateHeaders = [
   { label: "순위" },
-  { label: "승패", title: "승 - 패 표시, 승수 높은 순/패수 낮은 순 정렬" },
+  { label: "승패", title: "승 - 패 표시, 승수 우선/패수 역순 정렬" },
   { label: "세트", title: "세트 득실(승 세트 - 패 세트)" },
   { label: "득실", title: "점수 득실(득점 - 실점)" },
 ];

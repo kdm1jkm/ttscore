@@ -521,7 +521,7 @@ test("standings sort by wins descending before losses", () => {
   );
 });
 
-test("standings sort win-loss records instead of win-loss differences", () => {
+test("standings sort win-loss columns instead of win-loss differences", () => {
   const standings = calculateStandings(
     ["a", "b", "c", "d", "e", "f", "g", "h"],
     [
@@ -586,6 +586,58 @@ test("standings sort win-loss records instead of win-loss differences", () => {
       { losses: 3, memberId: "a", wins: 3 },
       { losses: 0, memberId: "b", wins: 2 },
     ],
+  );
+});
+
+test("standings compare losses before set and point tie-breakers", () => {
+  const standings = calculateStandings(
+    ["a", "b", "c", "d", "e"],
+    [
+      {
+        playerAId: "a",
+        playerBId: "c",
+        winnerId: "a",
+        sets: [{ playerAScore: 11, playerBScore: 0 }],
+      },
+      {
+        playerAId: "a",
+        playerBId: "d",
+        winnerId: "d",
+        sets: [{ playerAScore: 0, playerBScore: 11 }],
+      },
+      {
+        playerAId: "b",
+        playerBId: "e",
+        winnerId: "b",
+        sets: [{ playerAScore: 11, playerBScore: 10 }],
+      },
+    ],
+  );
+
+  const playerA = standings.find((standing) => standing.memberId === "a");
+  const playerB = standings.find((standing) => standing.memberId === "b");
+
+  assert.deepEqual(
+    {
+      playerA: {
+        losses: playerA?.losses,
+        setDiff: playerA?.setDiff,
+        wins: playerA?.wins,
+      },
+      playerB: {
+        losses: playerB?.losses,
+        setDiff: playerB?.setDiff,
+        wins: playerB?.wins,
+      },
+    },
+    {
+      playerA: { losses: 1, setDiff: 0, wins: 1 },
+      playerB: { losses: 0, setDiff: 1, wins: 1 },
+    },
+  );
+  assert.ok(
+    standings.findIndex((standing) => standing.memberId === "b") <
+      standings.findIndex((standing) => standing.memberId === "a"),
   );
 });
 
