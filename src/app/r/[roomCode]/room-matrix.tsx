@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import type { RoomSnapshot } from "@/server/rooms";
+import type { ScoringRule } from "@/server/tournament";
 import {
   AggregateDiffCell,
   AggregateHeaderCells,
@@ -14,7 +14,11 @@ import {
   rankedStandingsByMemberId,
   sortMembersForAggregate,
 } from "./room-aggregate-ranking";
-import { type MatchDraft, matchOrderIndex } from "./room-match-utils";
+import {
+  type MatchDraft,
+  type MatchWithSets,
+  matchOrderIndex,
+} from "./room-match-utils";
 import {
   type AggregateTotals,
   aggregateValuesForMember,
@@ -25,7 +29,20 @@ import {
 import { RoundRobinCell } from "./room-matrix-cell";
 import { RoomMemberLabel } from "./room-member-label";
 
-type Member = RoomSnapshot["members"][number];
+type Member = {
+  displayName: string;
+  id: string;
+};
+
+type MatrixSnapshot = {
+  matches: MatchWithSets[];
+  members: Member[];
+  room: {
+    code: string;
+    isCompleted: boolean;
+    scoringRule: ScoringRule;
+  };
+};
 
 export function RoundRobinMatrix({
   snapshot,
@@ -35,8 +52,8 @@ export function RoundRobinMatrix({
   sortMode,
   showAggregateColumns = true,
 }: {
-  snapshot: RoomSnapshot;
-  members: RoomSnapshot["members"];
+  snapshot: MatrixSnapshot;
+  members: Member[];
   memberIndexById: Map<string, number>;
   matchDrafts: Record<string, MatchDraft>;
   sortMode: AggregateSortMode;
@@ -120,7 +137,7 @@ function RoundRobinMatrixColGroup({
   sortedMembers,
 }: {
   showAggregateColumns: boolean;
-  sortedMembers: RoomSnapshot["members"];
+  sortedMembers: Member[];
 }) {
   return (
     <colgroup>
@@ -147,7 +164,7 @@ function RoundRobinMatrixHeader({
 }: {
   memberIndexById: Map<string, number>;
   showAggregateColumns: boolean;
-  sortedMembers: RoomSnapshot["members"];
+  sortedMembers: Member[];
 }) {
   return (
     <thead className="bg-muted text-muted-foreground">
@@ -193,7 +210,7 @@ function RoundRobinMatrixRow({
   pointTotals: AggregateTotals;
   rowMember: Member;
   showAggregateColumns: boolean;
-  snapshot: RoomSnapshot;
+  snapshot: MatrixSnapshot;
   sortedMembers: Member[];
   standingsByMemberId: Map<string, RankedStanding>;
   setTotals: AggregateTotals;
