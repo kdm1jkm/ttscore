@@ -2,15 +2,12 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import type { MatchStatus, ScoringRule } from "@/server/tournament";
+import type { ScoringRule } from "@/server/tournament";
 import type { MemberIndexById } from "./room-aggregate-ranking";
 import { matchDisplay } from "./room-match-display";
 import { MatchSetMiniCards } from "./room-match-set-mini-cards";
-import {
-  isFinalMatch,
-  type MatchDrafts,
-  type MatchTableMatch,
-} from "./room-match-utils";
+import { matchTone } from "./room-match-tone";
+import type { MatchDrafts, MatchTableMatch } from "./room-match-utils";
 import { RoomMemberLabel } from "./room-member-label";
 import { roomMatchHref } from "./room-tabs";
 
@@ -90,30 +87,4 @@ export function MatchRow({
       ) : null}
     </tr>
   );
-}
-
-function matchTone(status: MatchStatus) {
-  if (status === "in_progress") {
-    return {
-      rowClass: "bg-score/10 text-foreground hover:bg-score/15",
-      scoreClass: "text-score",
-      stickyCellClass:
-        "bg-card shadow-[inset_3px_0_0_var(--score)] group-hover:bg-card",
-    };
-  }
-
-  if (isFinalMatch(status)) {
-    return {
-      rowClass: "bg-primary/10 text-foreground hover:bg-primary/15",
-      scoreClass: "text-primary",
-      stickyCellClass:
-        "bg-card shadow-[inset_3px_0_0_var(--primary)] group-hover:bg-card",
-    };
-  }
-
-  return {
-    rowClass: "bg-card text-foreground hover:bg-accent/35",
-    scoreClass: "text-foreground",
-    stickyCellClass: "bg-card group-hover:bg-card",
-  };
 }
