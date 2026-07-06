@@ -1,7 +1,6 @@
 import Link from "next/link";
-import type { ScoringRule, SetScore } from "@/server/tournament";
+import type { ScoringRule } from "@/server/tournament";
 import type { MatchDrafts, MatchWithSets } from "./room-match-utils";
-import { setScoresForMember } from "./room-matrix-aggregates";
 import { matrixCellDisplay } from "./room-matrix-cell-display";
 import { roomMatchHref } from "./room-tabs";
 
@@ -93,11 +92,7 @@ export function RoundRobinCell({
         >
           {display.scoreText}
         </strong>
-        <MatrixSetDetails
-          match={match}
-          rowMemberId={rowMember.id}
-          set={display.activeSet}
-        />
+        <MatrixSetDetails text={display.activeSetText} />
         {showInput ? (
           <Link
             aria-label={`M${matchIndex} 경기 입력`}
@@ -122,28 +117,14 @@ function DiagonalMatrixCell() {
   );
 }
 
-function MatrixSetDetails({
-  match,
-  rowMemberId,
-  set,
-}: {
-  match: MatchWithSets;
-  rowMemberId: string;
-  set?: SetScore;
-}) {
-  if (!set) {
+function MatrixSetDetails({ text }: { text?: string }) {
+  if (!text) {
     return null;
   }
 
-  const { memberScore, opponentScore } = setScoresForMember(
-    match,
-    rowMemberId,
-    set,
-  );
-
   return (
     <span className="absolute bottom-0 left-0 font-mono text-[10px] font-extrabold leading-4 text-score max-[620px]:text-[8px] max-[620px]:leading-3.5">
-      {memberScore}-{opponentScore}
+      {text}
     </span>
   );
 }

@@ -15,6 +15,7 @@ import {
 import {
   countSetsForMember,
   opponentMemberIdFor,
+  setScoresForMember,
 } from "./room-matrix-aggregates.ts";
 
 type MatrixCellState =
@@ -28,6 +29,7 @@ type MatrixCellDisplay = {
   draft?: MatchDraft;
   displaySets: SetScore[];
   activeSet?: SetScore;
+  activeSetText?: string;
   scoreText: string;
   rowSets: number;
   columnSets: number;
@@ -78,6 +80,9 @@ export function matrixCellDisplay({
     draft,
     displaySets,
     activeSet,
+    activeSetText: activeSet
+      ? matrixCellActiveSetText(match, rowMemberId, activeSet)
+      : undefined,
     scoreText: matrixCellScoreText({ columnSets, draft, displaySets, rowSets }),
     rowSets,
     columnSets,
@@ -96,4 +101,18 @@ function matrixCellScoreText({
   rowSets: number;
 }) {
   return displaySets.length > 0 || draft ? `${rowSets}:${columnSets}` : "-";
+}
+
+function matrixCellActiveSetText(
+  match: MatchWithSets,
+  rowMemberId: string,
+  set: SetScore,
+) {
+  const { memberScore, opponentScore } = setScoresForMember(
+    match,
+    rowMemberId,
+    set,
+  );
+
+  return `${memberScore}-${opponentScore}`;
 }

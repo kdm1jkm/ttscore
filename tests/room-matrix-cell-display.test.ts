@@ -40,22 +40,22 @@ test("matrix cell score text follows effective set visibility", () => {
     }).scoreText,
     "-",
   );
-  assert.equal(
-    matrixCellDisplay({
-      match: match(),
-      matchDrafts: {
-        match: {
-          activeSetIndex: 0,
-          matchId: "match",
-          roomCode: "room",
-          sets: [{ playerAScore: 4, playerBScore: 2 }],
-        },
+  const progressDisplay = matrixCellDisplay({
+    match: match(),
+    matchDrafts: {
+      match: {
+        activeSetIndex: 0,
+        matchId: "match",
+        roomCode: "room",
+        sets: [{ playerAScore: 4, playerBScore: 2 }],
       },
-      rowMemberId: "a",
-      scoringRule,
-    }).scoreText,
-    "0:0",
-  );
+    },
+    rowMemberId: "a",
+    scoringRule,
+  });
+
+  assert.equal(progressDisplay.scoreText, "0:0");
+  assert.equal(progressDisplay.activeSetText, "4-2");
   assert.equal(
     matrixCellDisplay({
       match: match({
