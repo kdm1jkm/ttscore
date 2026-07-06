@@ -26,6 +26,14 @@ export function readDisplayName(formData: FormData) {
   return sanitizeShortText(formData.get("displayName"), maxDisplayNameLength);
 }
 
+export function readMemberId(formData: FormData) {
+  return String(formData.get("memberId") ?? "");
+}
+
+export function readMemberMoveDirection(formData: FormData) {
+  return formData.get("direction") === "down" ? "down" : "up";
+}
+
 export function readRoomSettings(formData: FormData) {
   const matchFormat = readMatchFormat(formData);
 

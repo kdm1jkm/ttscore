@@ -24,6 +24,8 @@ import {
   isRoomCode,
   type RoomFormState,
   readDisplayName,
+  readMemberId,
+  readMemberMoveDirection,
   readRoomCode,
   readRoomName,
   readRoomSettings,
@@ -99,15 +101,13 @@ export async function updateSettingsAction(formData: FormData) {
 
 export async function deleteMemberAction(formData: FormData) {
   await mutateRoom(formData, (room) =>
-    deleteMember(room, String(formData.get("memberId") ?? "")),
+    deleteMember(room, readMemberId(formData)),
   );
 }
 
 export async function moveMemberAction(formData: FormData) {
-  const direction = formData.get("direction") === "down" ? "down" : "up";
-
   await mutateRoom(formData, (room) =>
-    moveMember(room, String(formData.get("memberId") ?? ""), direction),
+    moveMember(room, readMemberId(formData), readMemberMoveDirection(formData)),
   );
 }
 
