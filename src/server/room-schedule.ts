@@ -1,3 +1,7 @@
+import {
+  hasEnoughMembersForSchedule,
+  minimumScheduleMemberCount,
+} from "../lib/room-rules.ts";
 import { getDb, withTransaction } from "./db.ts";
 import {
   assertRoomIsOpen,
@@ -21,8 +25,10 @@ export async function generateSchedule(
 
   const members = loadRoomMembers(room);
 
-  if (members.length < 2) {
-    throw new Error("참가자가 2명 이상 필요합니다.");
+  if (!hasEnoughMembersForSchedule(members.length)) {
+    throw new Error(
+      `참가자가 ${minimumScheduleMemberCount}명 이상 필요합니다.`,
+    );
   }
 
   const generated = generateRoundRobin(

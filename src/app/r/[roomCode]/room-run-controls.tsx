@@ -4,6 +4,10 @@ import { CalendarPlus, Flag } from "lucide-react";
 import { useState } from "react";
 import { generateScheduleAction } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
+import {
+  hasEnoughMembersForSchedule,
+  minimumScheduleMemberCount,
+} from "@/lib/room-rules";
 import { CompleteRoomDialog } from "./room-complete-dialog";
 
 export function RunControls({
@@ -21,7 +25,8 @@ export function RunControls({
 }) {
   const [confirmCompleteOpen, setConfirmCompleteOpen] = useState(false);
   const showStartAction = !isCompleted && !hasMatches;
-  const canGenerateSchedule = showStartAction && memberCount >= 2;
+  const canGenerateSchedule =
+    showStartAction && hasEnoughMembersForSchedule(memberCount);
   const showCompleteAction = !isCompleted && hasMatches;
 
   if (showStartAction) {
@@ -32,7 +37,11 @@ export function RunControls({
         <Button
           disabled={!canGenerateSchedule}
           size="sm"
-          title={memberCount >= 2 ? "경기 시작" : "참가자 2명 이상 필요"}
+          title={
+            hasEnoughMembersForSchedule(memberCount)
+              ? "경기 시작"
+              : `참가자 ${minimumScheduleMemberCount}명 이상 필요`
+          }
           type="submit"
         >
           <CalendarPlus />
