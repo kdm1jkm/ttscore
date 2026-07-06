@@ -31,10 +31,16 @@ export function readChangeMatchDraftScoreInput(
   return {
     ...base,
     delta: finiteNumberOrUndefined(input.delta),
-    player: input.player === "B" ? ("B" as const) : ("A" as const),
+    player: playerFromInput(input.player),
     score: finiteNumberOrUndefined(input.score),
     setIndex: Number.parseInt(String(input.setIndex ?? 0), 10),
   };
+}
+
+function playerFromInput(
+  value: unknown,
+): ServerChangeMatchDraftScoreInput["player"] {
+  return value === "B" ? "B" : "A";
 }
 
 function readMatchWriteInput(input: { matchId: string; roomCode: string }) {
