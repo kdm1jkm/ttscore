@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import type { RoomSnapshot } from "@/server/rooms";
 import {
   AggregateDiffCell,
+  AggregateHeaderCells,
   AggregateRankCell,
   AggregateWinLossCell,
 } from "./room-aggregate-cells";
@@ -164,29 +165,7 @@ function RoundRobinMatrixHeader({
           </th>
         ))}
         {showAggregateColumns ? (
-          <>
-            <th className="hidden px-2 py-2 text-center text-xs font-extrabold min-[960px]:table-cell">
-              순위
-            </th>
-            <th
-              className="hidden px-2 py-2 text-center text-xs font-extrabold min-[960px]:table-cell"
-              title="승 - 패"
-            >
-              승패
-            </th>
-            <th
-              className="hidden px-2 py-2 text-center text-xs font-extrabold min-[960px]:table-cell"
-              title="세트 득실(승 세트 - 패 세트)"
-            >
-              세트
-            </th>
-            <th
-              className="hidden px-2 py-2 text-center text-xs font-extrabold min-[960px]:table-cell"
-              title="점수 득실(득점 - 실점)"
-            >
-              득실
-            </th>
-          </>
+          <AggregateHeaderCells className="hidden px-2 py-2 text-center text-xs font-extrabold min-[960px]:table-cell" />
         ) : null}
       </tr>
     </thead>

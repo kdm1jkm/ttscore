@@ -1,6 +1,7 @@
 import type { RoomSnapshot } from "@/server/rooms";
 import {
   AggregateDiffCell,
+  AggregateHeaderCells,
   AggregateRankCell,
   AggregateWinLossCell,
 } from "./room-aggregate-cells";
@@ -135,27 +136,7 @@ function RoundRobinAggregateSummary({
               <th className="px-2 py-1.5 text-left font-extrabold min-[621px]:py-2">
                 선수
               </th>
-              <th className="px-1 py-1.5 text-center font-extrabold min-[621px]:px-1.5 min-[621px]:py-2">
-                순위
-              </th>
-              <th
-                className="px-1 py-1.5 text-center font-extrabold min-[621px]:px-1.5 min-[621px]:py-2"
-                title="승 - 패"
-              >
-                승패
-              </th>
-              <th
-                className="px-1 py-1.5 text-center font-extrabold min-[621px]:px-1.5 min-[621px]:py-2"
-                title="세트 득실(승 세트 - 패 세트)"
-              >
-                세트
-              </th>
-              <th
-                className="px-1 py-1.5 text-center font-extrabold min-[621px]:px-1.5 min-[621px]:py-2"
-                title="점수 득실(득점 - 실점)"
-              >
-                득실
-              </th>
+              <AggregateHeaderCells className="px-1 py-1.5 text-center font-extrabold min-[621px]:px-1.5 min-[621px]:py-2" />
             </tr>
           </thead>
           <tbody>
