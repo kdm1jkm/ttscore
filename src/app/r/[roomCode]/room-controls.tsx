@@ -15,10 +15,6 @@ import { RunControls } from "./room-run-controls";
 import { RoundRobinSchedulePicker } from "./room-schedule-picker";
 import { useRoomScheduleVariant } from "./use-room-schedule-variant";
 
-type SettingsDraft = {
-  matchFormat: MatchFormat;
-};
-
 type ControlRoom = {
   isCompleted: boolean;
   matchFormat: MatchFormat;
@@ -31,17 +27,11 @@ type ControlMember = {
   id: string;
 };
 
-function settingsDraftFromMatchFormat(matchFormat: MatchFormat): SettingsDraft {
-  return {
-    matchFormat,
-  };
-}
-
-function settingsFormData(roomCode: string, draft: SettingsDraft) {
+function settingsFormData(roomCode: string, matchFormat: MatchFormat) {
   const formData = new FormData();
 
   formData.set("roomCode", roomCode);
-  formData.set("matchFormat", draft.matchFormat);
+  formData.set("matchFormat", matchFormat);
 
   return formData;
 }
@@ -57,25 +47,22 @@ export function RoomControlPanel({
   room: ControlRoom;
   roomCode: string;
 }) {
-  const [draft, setDraft] = useState(() =>
-    settingsDraftFromMatchFormat(room.matchFormat),
-  );
+  const [matchFormat, setMatchFormat] = useState(room.matchFormat);
   const { scheduleOptions, scheduleVariant, setScheduleVariant } =
     useRoomScheduleVariant(members.length);
   const [, startTransition] = useTransition();
 
   useEffect(() => {
-    setDraft(settingsDraftFromMatchFormat(room.matchFormat));
+    setMatchFormat(room.matchFormat);
   }, [room.matchFormat]);
 
   const canManageParticipants = roomIsSetup(room);
   const canChangeMatchSetup = !room.isCompleted && !hasMatches;
 
-  const saveSettings = (next: Partial<SettingsDraft>) => {
-    const merged = { ...draft, ...next };
-    const formData = settingsFormData(roomCode, merged);
+  const saveMatchFormat = (nextMatchFormat: MatchFormat) => {
+    const formData = settingsFormData(roomCode, nextMatchFormat);
 
-    setDraft(merged);
+    setMatchFormat(nextMatchFormat);
     startTransition(() => {
       void updateSettingsAction(formData);
     });
@@ -88,8 +75,8 @@ export function RoomControlPanel({
         <div className="grid gap-4">
           <RoomMatchFormatControl
             canChangeMatchSetup={canChangeMatchSetup}
-            matchFormat={draft.matchFormat}
-            onChange={(matchFormat) => saveSettings({ matchFormat })}
+            matchFormat={matchFormat}
+            onChange={saveMatchFormat}
           />
         </div>
         <RoomParticipantsControl
