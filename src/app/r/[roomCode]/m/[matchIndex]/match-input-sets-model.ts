@@ -1,0 +1,37 @@
+import { clampZeroBasedIndex } from "../../../../../lib/numbers.ts";
+import { activeDraftSetIndex } from "../../../../../server/room-scoring.ts";
+import {
+  emptySetScore,
+  type ScoringRule,
+  type SetScore,
+} from "../../../../../server/tournament.ts";
+import type { MatchDraft } from "../../room-match-utils.ts";
+
+export type MatchSetsSource = {
+  draft: MatchDraft | null;
+  sets: SetScore[];
+};
+
+export function initialMatchSets(match: MatchSetsSource, isFinal: boolean) {
+  if (!isFinal && match.draft?.sets.length) {
+    return match.draft.sets;
+  }
+
+  return match.sets.length > 0 ? match.sets : [emptySetScore()];
+}
+
+export function initialActiveSetIndex(
+  sets: SetScore[],
+  isFinal: boolean,
+  scoringRule: ScoringRule,
+) {
+  if (isFinal) {
+    return clampActiveSetIndex(sets.length - 1, scoringRule);
+  }
+
+  return activeDraftSetIndex(sets, scoringRule);
+}
+
+export function clampActiveSetIndex(value: unknown, scoringRule: ScoringRule) {
+  return clampZeroBasedIndex(value, scoringRule.bestOfSets);
+}
