@@ -6,6 +6,7 @@ import {
   generatedMatchOrderText,
   generateRoundRobin,
   generateRoundRobinVariants,
+  isValidSetScore,
   type MatchFormat,
   nextFinalMatchStatus,
   normalizeScore,
@@ -17,11 +18,7 @@ import {
   winnerSideFromSets,
   winsRequiredForRule,
 } from "../src/server/tournament.ts";
-import {
-  isDeuceSetWin,
-  isNormalSetWin,
-  winningSetSide,
-} from "../src/server/tournament-scoring.ts";
+import { winningSetSide } from "../src/server/tournament-scoring.ts";
 
 test("round-robin creates each pair once for even player counts", () => {
   const matches = generateRoundRobin(["a", "b", "c", "d"]);
@@ -261,19 +258,19 @@ test("set win checks separate normal target wins from deuce wins", () => {
   const rule = { bestOfSets: 3, targetPoints: 11, winBy: 2 };
 
   assert.equal(
-    isNormalSetWin({ loserScore: 7, scoringRule: rule, winnerScore: 11 }),
+    isValidSetScore({ playerAScore: 11, playerBScore: 7 }, rule),
     true,
   );
   assert.equal(
-    isNormalSetWin({ loserScore: 10, scoringRule: rule, winnerScore: 11 }),
+    isValidSetScore({ playerAScore: 11, playerBScore: 10 }, rule),
     false,
   );
   assert.equal(
-    isDeuceSetWin({ loserScore: 10, scoringRule: rule, winnerScore: 12 }),
+    isValidSetScore({ playerAScore: 12, playerBScore: 10 }, rule),
     true,
   );
   assert.equal(
-    isDeuceSetWin({ loserScore: 9, scoringRule: rule, winnerScore: 11 }),
+    isValidSetScore({ playerAScore: 12, playerBScore: 11 }, rule),
     false,
   );
 });

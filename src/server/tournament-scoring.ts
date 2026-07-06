@@ -47,7 +47,7 @@ export function isValidSetScore(set: SetScore, scoringRule: ScoringRule) {
   );
 }
 
-export function isNormalSetWin({
+function isNormalSetWin({
   loserScore,
   scoringRule,
   winnerScore,
@@ -62,7 +62,7 @@ export function isNormalSetWin({
   );
 }
 
-export function isDeuceSetWin({
+function isDeuceSetWin({
   loserScore,
   scoringRule,
   winnerScore,
