@@ -15,13 +15,6 @@ type Match = RoomSnapshot["matches"][number];
 
 type SetDraft = SetScore & { key: string };
 
-let setDraftCounter = 0;
-
-export function createSetDraft(set: SetScore): SetDraft {
-  setDraftCounter += 1;
-  return { ...set, key: `set-${setDraftCounter}` };
-}
-
 export function createEmptySetDraft(): SetDraft {
   return { ...emptySetScore(), key: "pending-set" };
 }

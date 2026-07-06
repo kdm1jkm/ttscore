@@ -2,17 +2,24 @@
 
 import { useCallback, useState } from "react";
 import type { RoomSnapshot } from "@/server/rooms";
+import type { SetScore } from "@/server/tournament";
 import type { MatchDraft } from "../../room-match-utils";
 import {
   clampActiveSetIndex,
   createEmptySetDraft,
-  createSetDraft,
   initialActiveSetIndex,
   initialMatchSets,
 } from "./match-input-draft";
 
 type Match = RoomSnapshot["matches"][number];
-type SetDraft = ReturnType<typeof createSetDraft>;
+type SetDraft = SetScore & { key: string };
+
+let setDraftCounter = 0;
+
+function createSetDraft(set: SetScore): SetDraft {
+  setDraftCounter += 1;
+  return { ...set, key: `set-${setDraftCounter}` };
+}
 
 export function useMatchInputSets({
   isFinal,
