@@ -10,7 +10,7 @@ import {
 import type { MatchFormat } from "@/server/tournament";
 import { RoomMatchFormatControl } from "./room-match-format-control";
 import { RoomParticipantsControl } from "./room-participants-control";
-import { roomIsSetup } from "./room-phase";
+import { roomCanChangeMatchSetup, roomIsSetup } from "./room-phase";
 import { RunControls } from "./room-run-controls";
 import { RoundRobinSchedulePicker } from "./room-schedule-picker";
 import { useRoomScheduleVariant } from "./use-room-schedule-variant";
@@ -57,7 +57,7 @@ export function RoomControlPanel({
   }, [room.matchFormat]);
 
   const canManageParticipants = roomIsSetup(room);
-  const canChangeMatchSetup = !room.isCompleted && !hasMatches;
+  const canChangeMatchSetup = roomCanChangeMatchSetup(room, hasMatches);
 
   const saveMatchFormat = (nextMatchFormat: MatchFormat) => {
     const formData = settingsFormData(roomCode, nextMatchFormat);
