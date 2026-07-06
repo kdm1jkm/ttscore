@@ -2,9 +2,11 @@
 
 import { Button } from "@/components/ui/button";
 import { emptySetScore } from "@/server/tournament";
-import type { useMatchSetEditor } from "./use-match-set-editor";
-
-type MatchSetEditorState = ReturnType<typeof useMatchSetEditor>;
+import type {
+  MatchSetEditPlayer,
+  MatchSetEditTarget,
+  MatchSetKeypadTarget,
+} from "./use-match-set-editor";
 
 export function MatchSetEditModal({
   target,
@@ -19,8 +21,8 @@ export function MatchSetEditModal({
   onOpenKeypad,
   onPushKeypadDigit,
 }: {
-  target: NonNullable<MatchSetEditorState["editTarget"]>;
-  keypadTarget: MatchSetEditorState["keypadTarget"];
+  target: MatchSetEditTarget;
+  keypadTarget: MatchSetKeypadTarget | null;
   saveError: string;
   saving: boolean;
   onApplyKeypad: () => void;
@@ -28,7 +30,7 @@ export function MatchSetEditModal({
   onClearKeypad: () => void;
   onClose: () => void;
   onCloseKeypad: () => void;
-  onOpenKeypad: MatchSetEditorState["openKeypad"];
+  onOpenKeypad: (player: MatchSetEditPlayer) => void;
   onPushKeypadDigit: (digit: string) => void;
 }) {
   const set = target.sets[target.setIndex] ?? emptySetScore();

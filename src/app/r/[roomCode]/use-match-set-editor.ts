@@ -4,24 +4,28 @@ import { useState } from "react";
 import { saveMatchDraftAction } from "@/app/actions/rooms";
 import { activeDraftSetIndex, clampDraftScore } from "@/server/room-scoring";
 import type { RoomSnapshot } from "@/server/rooms";
-import { paddedSetSlots, type SetScore } from "@/server/tournament";
+import {
+  paddedSetSlots,
+  type ScoringRule,
+  type SetScore,
+} from "@/server/tournament";
 import { type MatchDraft, sourceSetsForMatch } from "./room-match-utils";
 
 type Match = RoomSnapshot["matches"][number];
-type EditPlayer = "A" | "B";
-type SetEditTarget = {
+export type MatchSetEditPlayer = "A" | "B";
+export type MatchSetEditTarget = {
   match: Match;
   setIndex: number;
   sets: SetScore[];
 };
-type KeypadTarget = {
-  player: EditPlayer;
+export type MatchSetKeypadTarget = {
+  player: MatchSetEditPlayer;
 };
 
 function editableSetsForMatch(
   match: Match,
   matchDrafts: Record<string, MatchDraft>,
-  scoringRule: RoomSnapshot["room"]["scoringRule"],
+  scoringRule: ScoringRule,
 ) {
   return paddedSetSlots(
     sourceSetsForMatch(match, matchDrafts, { preferEmptyDraft: false }),
@@ -36,10 +40,12 @@ export function useMatchSetEditor({
 }: {
   matchDrafts: Record<string, MatchDraft>;
   roomCode: string;
-  scoringRule: RoomSnapshot["room"]["scoringRule"];
+  scoringRule: ScoringRule;
 }) {
-  const [editTarget, setEditTarget] = useState<SetEditTarget | null>(null);
-  const [keypadTarget, setKeypadTarget] = useState<KeypadTarget | null>(null);
+  const [editTarget, setEditTarget] = useState<MatchSetEditTarget | null>(null);
+  const [keypadTarget, setKeypadTarget] = useState<MatchSetKeypadTarget | null>(
+    null,
+  );
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -58,7 +64,7 @@ export function useMatchSetEditor({
     setSaveError("");
   }
 
-  function openKeypad(player: EditPlayer) {
+  function openKeypad(player: MatchSetEditPlayer) {
     if (editTarget) {
       setKeypadTarget({ player });
     }
@@ -105,7 +111,7 @@ export function useMatchSetEditor({
   }
 
   function updateEditingScore(
-    player: EditPlayer,
+    player: MatchSetEditPlayer,
     nextValue: (current: number) => number,
   ) {
     setEditTarget((current) => {
@@ -136,7 +142,10 @@ export function useMatchSetEditor({
     });
   }
 
-  async function persistEditedSets(target: SetEditTarget, sets: SetScore[]) {
+  async function persistEditedSets(
+    target: MatchSetEditTarget,
+    sets: SetScore[],
+  ) {
     setSaving(true);
     setSaveError("");
 
