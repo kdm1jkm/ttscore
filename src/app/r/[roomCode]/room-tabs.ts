@@ -13,7 +13,7 @@ export function roomTabLabel(tab: RoomTab) {
   return "현황";
 }
 
-export function roomTabSegment(tab: RoomTab) {
+function roomTabSegment(tab: RoomTab) {
   return roomTabSegments[tab];
 }
 
