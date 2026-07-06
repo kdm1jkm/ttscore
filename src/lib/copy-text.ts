@@ -22,10 +22,21 @@ export async function copyText(
     return;
   }
 
+  copyTextWithHiddenTextArea(text, environment);
+}
+
+function copyTextWithHiddenTextArea(
+  text: string,
+  environment: CopyTextEnvironment,
+) {
   const textarea = environment.createHiddenTextArea(text);
-  textarea.select();
-  environment.execCopy();
-  textarea.remove();
+
+  try {
+    textarea.select();
+    environment.execCopy();
+  } finally {
+    textarea.remove();
+  }
 }
 
 function browserCopyTextEnvironment(): CopyTextEnvironment {

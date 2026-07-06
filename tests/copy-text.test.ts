@@ -45,3 +45,29 @@ test("copy text falls back to a hidden textarea", async () => {
 
   assert.deepEqual(calls, ["create:room-url", "select", "copy", "remove"]);
 });
+
+test("copy text removes the hidden textarea when fallback copy fails", async () => {
+  const calls: string[] = [];
+
+  await assert.rejects(
+    copyText("room-url", {
+      createHiddenTextArea() {
+        return {
+          remove() {
+            calls.push("remove");
+          },
+          select() {
+            calls.push("select");
+          },
+        };
+      },
+      execCopy() {
+        calls.push("copy");
+        throw new Error("copy failed");
+      },
+    }),
+    /copy failed/,
+  );
+
+  assert.deepEqual(calls, ["select", "copy", "remove"]);
+});
