@@ -4,7 +4,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
 import {
+  isRoomMatchDraft,
+  isRoomMatchDraftClear,
   type MatchDraft,
+  type MatchDraftClearPayload,
   type MatchDrafts,
   matchDraftsFromSnapshot,
   type SnapshotWithMatchDrafts,
@@ -36,7 +39,7 @@ export function useRoomLiveState<Snapshot extends LiveSnapshot>(
       router.refresh();
     });
     socket.on("room:match-draft", (draft: MatchDraft) => {
-      if (draft.roomCode !== roomCode) {
+      if (!isRoomMatchDraft(draft, roomCode)) {
         return;
       }
 
@@ -45,22 +48,19 @@ export function useRoomLiveState<Snapshot extends LiveSnapshot>(
         [draft.matchId]: draft,
       }));
     });
-    socket.on(
-      "room:match-draft-clear",
-      (payload: { roomCode?: string; matchId?: string }) => {
-        if (payload.roomCode !== roomCode || !payload.matchId) {
-          return;
-        }
+    socket.on("room:match-draft-clear", (payload: MatchDraftClearPayload) => {
+      if (!isRoomMatchDraftClear(payload, roomCode)) {
+        return;
+      }
 
-        const { matchId } = payload;
+      const { matchId } = payload;
 
-        setMatchDrafts((current) => {
-          const next = { ...current };
-          delete next[matchId];
-          return next;
-        });
-      },
-    );
+      setMatchDrafts((current) => {
+        const next = { ...current };
+        delete next[matchId];
+        return next;
+      });
+    });
 
     return () => {
       socket.disconnect();

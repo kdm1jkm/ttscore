@@ -14,6 +14,11 @@ export type MatchDraft = {
 
 export type MatchDrafts = Record<string, MatchDraft>;
 
+export type MatchDraftClearPayload = {
+  matchId?: string;
+  roomCode?: string;
+};
+
 type MatchWithId = {
   id: string;
 };
@@ -82,6 +87,43 @@ export function matchDraftsFromSnapshot(
   }
 
   return drafts;
+}
+
+export function isRoomMatchDraft(draft: MatchDraft, roomCode: string) {
+  return draft.roomCode === roomCode;
+}
+
+export function isRoomMatchDraftClear(
+  payload: MatchDraftClearPayload,
+  roomCode: string,
+): payload is MatchDraftClearPayload & { matchId: string } {
+  return payload.roomCode === roomCode && Boolean(payload.matchId);
+}
+
+export function isMatchDraftFor(
+  draft: MatchDraft,
+  {
+    matchId,
+    roomCode,
+  }: {
+    matchId: string;
+    roomCode: string;
+  },
+) {
+  return draft.matchId === matchId && isRoomMatchDraft(draft, roomCode);
+}
+
+export function isMatchDraftClearFor(
+  payload: MatchDraftClearPayload,
+  {
+    matchId,
+    roomCode,
+  }: {
+    matchId: string;
+    roomCode: string;
+  },
+): payload is MatchDraftClearPayload & { matchId: string } {
+  return payload.matchId === matchId && payload.roomCode === roomCode;
 }
 
 export function sourceSetsForMatch(

@@ -4,7 +4,12 @@ import { useCallback, useEffect } from "react";
 import { io } from "socket.io-client";
 import { changeMatchDraftScoreAction } from "@/app/actions/rooms";
 import type { MatchDraftSaveResult } from "@/server/rooms";
-import type { MatchDraft } from "../../room-match-utils";
+import {
+  isMatchDraftClearFor,
+  isMatchDraftFor,
+  type MatchDraft,
+  type MatchDraftClearPayload,
+} from "../../room-match-utils";
 import { type DisplaySide, playerForDisplaySide } from "./match-display-side";
 
 type SaveDisplaySideScoreInput = {
@@ -76,22 +81,19 @@ export function useMatchScoreSync({
     const socket = io({ path: "/socket.io" });
     socket.emit("room:join", roomCode);
     socket.on("room:match-draft", (draft: MatchDraft) => {
-      if (draft.roomCode !== roomCode || draft.matchId !== matchId) {
+      if (!isMatchDraftFor(draft, { matchId, roomCode })) {
         return;
       }
 
       replaceWithRemote(draft);
     });
-    socket.on(
-      "room:match-draft-clear",
-      (payload: { roomCode?: string; matchId?: string }) => {
-        if (payload.roomCode !== roomCode || payload.matchId !== matchId) {
-          return;
-        }
+    socket.on("room:match-draft-clear", (payload: MatchDraftClearPayload) => {
+      if (!isMatchDraftClearFor(payload, { matchId, roomCode })) {
+        return;
+      }
 
-        clearRemoteDraft();
-      },
-    );
+      clearRemoteDraft();
+    });
 
     return () => {
       socket.disconnect();
