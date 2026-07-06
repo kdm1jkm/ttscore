@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  memberMoveSortOrderUpdates,
   memberMoveSwap,
   memberSortOrderUpdates,
   shuffledMemberOrder,
@@ -38,6 +39,20 @@ test("member move swap returns adjacent sortable members", () => {
   });
   assert.equal(memberMoveSwap(members, "a", "up"), null);
   assert.equal(memberMoveSwap(members, "missing", "down"), null);
+});
+
+test("member move sort order updates swap adjacent sort values", () => {
+  const members = [
+    { id: "a", sort_order: 10 },
+    { id: "b", sort_order: 20 },
+    { id: "c", sort_order: 30 },
+  ];
+
+  assert.deepEqual(memberMoveSortOrderUpdates(members, "b", "up"), [
+    { memberId: "b", sortOrder: 10 },
+    { memberId: "a", sortOrder: 20 },
+  ]);
+  assert.deepEqual(memberMoveSortOrderUpdates(members, "a", "up"), []);
 });
 
 test("member sort order updates map order to one-based sort values", () => {

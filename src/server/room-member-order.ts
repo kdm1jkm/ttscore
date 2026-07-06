@@ -29,6 +29,19 @@ export function memberMoveSwap<Member extends MemberWithId>(
   return current && target ? { current, target } : null;
 }
 
+export function memberMoveSortOrderUpdates<
+  Member extends MemberWithId & { sort_order: number },
+>(members: Member[], memberId: string, direction: MemberMoveDirection) {
+  const swap = memberMoveSwap(members, memberId, direction);
+
+  return swap
+    ? [
+        { memberId: swap.current.id, sortOrder: swap.target.sort_order },
+        { memberId: swap.target.id, sortOrder: swap.current.sort_order },
+      ]
+    : [];
+}
+
 export function shuffledMemberOrder<Member extends MemberWithId>(
   members: Member[],
   randomIndex: (exclusiveMax: number) => number,

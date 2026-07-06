@@ -9,7 +9,7 @@ import {
 } from "./room-db-helpers.ts";
 import {
   type MemberMoveDirection,
-  memberMoveSwap,
+  memberMoveSortOrderUpdates,
   memberSortOrderUpdates,
   shuffledMemberOrder,
 } from "./room-member-order.ts";
@@ -84,16 +84,16 @@ export async function moveMember(
   assertMemberExists(room, memberId);
 
   const members = loadRoomMembers(room);
+  const updates = memberMoveSortOrderUpdates(members, memberId, direction);
 
-  const swap = memberMoveSwap(members, memberId, direction);
-
-  if (!swap) {
+  if (updates.length === 0) {
     return;
   }
 
   withTransaction(() => {
-    updateMemberSortOrder(room, swap.current.id, swap.target.sort_order);
-    updateMemberSortOrder(room, swap.target.id, swap.current.sort_order);
+    updates.forEach((update) => {
+      updateMemberSortOrder(room, update.memberId, update.sortOrder);
+    });
   });
 }
 
