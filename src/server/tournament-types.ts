@@ -1,4 +1,4 @@
-export type MatchFormat = "FT1" | "FT2" | "FT3" | "FT4";
+export type { MatchFormat } from "../lib/match-format-values.ts";
 export type MatchStatus =
   | "scheduled"
   | "in_progress"

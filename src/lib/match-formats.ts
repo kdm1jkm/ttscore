@@ -1,4 +1,4 @@
-import type { MatchFormat } from "@/server/tournament";
+import { type MatchFormat, matchFormats } from "./match-format-values.ts";
 
 export const defaultMatchFormat = "FT2" satisfies MatchFormat;
 
@@ -11,7 +11,6 @@ export const matchFormatOptions = [
 
 export function isMatchFormat(value: unknown): value is MatchFormat {
   return (
-    typeof value === "string" &&
-    matchFormatOptions.some((option) => option.value === value)
+    typeof value === "string" && matchFormats.includes(value as MatchFormat)
   );
 }
