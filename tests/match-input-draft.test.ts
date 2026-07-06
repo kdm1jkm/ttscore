@@ -6,6 +6,7 @@ import {
   matchInputDisplay,
 } from "../src/app/r/[roomCode]/m/[matchIndex]/match-input-draft.ts";
 import {
+  matchInputGuidance,
   validateLocalSets,
   validateSetCompletion,
 } from "../src/app/r/[roomCode]/m/[matchIndex]/match-input-validation.ts";
@@ -86,5 +87,21 @@ test("match input validation keeps guidance messages simple", () => {
       rule,
     ),
     { ok: true, message: "" },
+  );
+  assert.equal(
+    matchInputGuidance({
+      currentSet: { playerAScore: 10, playerBScore: 9 },
+      rule,
+      sets: [{ playerAScore: 10, playerBScore: 9 }],
+    }),
+    "세트가 끝나지 않았습니다.",
+  );
+  assert.equal(
+    matchInputGuidance({
+      currentSet: { playerAScore: 11, playerBScore: 8 },
+      rule,
+      sets: [{ playerAScore: 11, playerBScore: 8 }],
+    }),
+    "",
   );
 });

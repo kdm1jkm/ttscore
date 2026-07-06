@@ -50,6 +50,23 @@ export function validateLocalSets(sets: SetScore[], rule: ScoringRule) {
   return { ok: true, message: "" };
 }
 
+export function matchInputGuidance({
+  currentSet,
+  sets,
+  rule,
+}: {
+  currentSet: SetScore;
+  sets: SetScore[];
+  rule: ScoringRule;
+}) {
+  const validation = validateLocalSets(sets, rule);
+  const currentSetCompletion = validateSetCompletion(currentSet, rule);
+
+  return validation.ok || currentSetCompletion.ok
+    ? ""
+    : currentSetCompletion.message;
+}
+
 function sortedScores(left: number, right: number) {
   return {
     loser: Math.min(left, right),

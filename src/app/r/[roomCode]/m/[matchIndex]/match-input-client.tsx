@@ -12,10 +12,7 @@ import {
   MatchInputGuidance,
   MatchSetStrip,
 } from "./match-input-layout";
-import {
-  validateLocalSets,
-  validateSetCompletion,
-} from "./match-input-validation";
+import { matchInputGuidance } from "./match-input-validation";
 import { MatchReadOnlyScreen } from "./match-read-only-screen";
 import { ScoreSide } from "./match-score-controls";
 import { useMatchInputSets } from "./use-match-input-sets";
@@ -57,13 +54,14 @@ export function MatchInputClient({
     matchId: match.id,
     roomCode,
   });
-  const validation = useMemo(
-    () => validateLocalSets(sets, room.scoringRule),
-    [sets, room.scoringRule],
-  );
-  const currentSetCompletion = validateSetCompletion(
-    currentSet,
-    room.scoringRule,
+  const guidance = useMemo(
+    () =>
+      matchInputGuidance({
+        currentSet,
+        rule: room.scoringRule,
+        sets,
+      }),
+    [currentSet, room.scoringRule, sets],
   );
   const { setDisplaySide, stepDisplaySide } = useMatchScoreSync({
     activeSetIndex,
@@ -90,10 +88,6 @@ export function MatchInputClient({
     sets,
     swapped,
   });
-  const guidance =
-    validation.ok || currentSetCompletion.ok
-      ? ""
-      : currentSetCompletion.message;
   if (isRoomCompleted) {
     return (
       <MatchReadOnlyScreen
