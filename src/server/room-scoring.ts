@@ -18,20 +18,14 @@ export function sanitizeDraftSets(sets: unknown[], scoringRule: ScoringRule) {
 }
 
 function sanitizeDraftSetValues(sets: unknown[], maxSetCount: number) {
-  return sets
-    .slice(0, maxSetCount)
-    .map((set) => {
-      const value = isDraftSetInput(set) ? set : {};
+  return sets.slice(0, maxSetCount).map((set) => {
+    const value = isDraftSetInput(set) ? set : {};
 
-      return {
-        playerAScore: clampDraftScore(value.playerAScore),
-        playerBScore: clampDraftScore(value.playerBScore),
-      };
-    })
-    .filter(
-      (set) =>
-        Number.isFinite(set.playerAScore) && Number.isFinite(set.playerBScore),
-    );
+    return {
+      playerAScore: clampDraftScore(value.playerAScore),
+      playerBScore: clampDraftScore(value.playerBScore),
+    };
+  });
 }
 
 export function parseDraftSetsJson(value: string) {
@@ -56,11 +50,7 @@ function isDraftSetInput(value: unknown): value is {
 }
 
 export function clampDraftIndex(value: unknown, setCount: number) {
-  const numberValue = Number.parseInt(String(value ?? 0), 10);
-
-  if (!Number.isFinite(numberValue)) {
-    return 0;
-  }
+  const numberValue = parseDraftInteger(value);
 
   return Math.min(Math.max(0, setCount - 1), Math.max(0, numberValue));
 }
@@ -103,11 +93,13 @@ export function applyDraftScoreChange(
 }
 
 export function clampDraftScore(value: unknown) {
-  const numberValue = Number.parseInt(String(value ?? 0), 10);
-
-  if (!Number.isFinite(numberValue)) {
-    return 0;
-  }
+  const numberValue = parseDraftInteger(value);
 
   return Math.min(99, Math.max(0, numberValue));
+}
+
+function parseDraftInteger(value: unknown) {
+  const numberValue = Number.parseInt(String(value ?? 0), 10);
+
+  return Number.isFinite(numberValue) ? numberValue : 0;
 }
