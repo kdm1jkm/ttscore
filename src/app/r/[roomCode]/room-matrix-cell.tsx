@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ScoringRule, SetScore } from "@/server/tournament";
-import type { MatchDraft, MatchWithSets } from "./room-match-utils";
+import type { MatchDrafts, MatchWithSets } from "./room-match-utils";
 import { setScoresForMember } from "./room-matrix-aggregates";
 import { matrixCellDisplay } from "./room-matrix-cell-display";
 
@@ -53,7 +53,7 @@ export function RoundRobinCell({
   rowMember: MatrixMember;
   columnMember: MatrixMember;
   match?: MatchWithSets;
-  matchDrafts: Record<string, MatchDraft>;
+  matchDrafts: MatchDrafts;
   matchIndex: number;
   roomCode: string;
   scoringRule: ScoringRule;

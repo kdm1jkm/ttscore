@@ -14,7 +14,7 @@ import { MatchSetEditModal } from "./room-match-set-editor";
 import { MatchTable } from "./room-match-table";
 import {
   isFinalMatch,
-  type MatchDraft,
+  type MatchDrafts,
   type MatchTableMatch,
 } from "./room-match-utils";
 import { useMatchSetEditor } from "./use-match-set-editor";
@@ -37,7 +37,7 @@ export function MatchListSection({
   matches: MatchListMatch[];
   roomCode: string;
   memberIndexById: Map<string, number>;
-  matchDrafts: Record<string, MatchDraft>;
+  matchDrafts: MatchDrafts;
   scoringRule: ScoringRule;
   embedded?: boolean;
   sortMode?: MatchSortMode;

@@ -11,7 +11,7 @@ import {
   rankedStandingsByMemberId,
   sortMembersForAggregate,
 } from "./room-aggregate-ranking";
-import type { MatchDraft, MatchWithSets } from "./room-match-utils";
+import type { MatchDrafts, MatchWithSets } from "./room-match-utils";
 import {
   type AggregateTotals,
   aggregateValuesForMember,
@@ -36,7 +36,7 @@ export function RoundRobinSummary({
   matches: MatchWithSets[];
   members: SummaryMember[];
   memberIndexById: Map<string, number>;
-  matchDrafts: Record<string, MatchDraft>;
+  matchDrafts: MatchDrafts;
   scoringRule: ScoringRule;
   sortMode: AggregateSortMode;
 }) {

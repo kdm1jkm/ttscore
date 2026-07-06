@@ -9,7 +9,7 @@ import {
   type SetScore,
 } from "@/server/tournament";
 import {
-  type MatchDraft,
+  type MatchDrafts,
   type MatchTableMatch,
   sourceSetsForMatch,
 } from "./room-match-utils";
@@ -26,7 +26,7 @@ export type MatchSetKeypadTarget = {
 
 function editableSetsForMatch(
   match: MatchTableMatch,
-  matchDrafts: Record<string, MatchDraft>,
+  matchDrafts: MatchDrafts,
   scoringRule: ScoringRule,
 ) {
   return paddedSetSlots(
@@ -40,7 +40,7 @@ export function useMatchSetEditor({
   roomCode,
   scoringRule,
 }: {
-  matchDrafts: Record<string, MatchDraft>;
+  matchDrafts: MatchDrafts;
   roomCode: string;
   scoringRule: ScoringRule;
 }) {

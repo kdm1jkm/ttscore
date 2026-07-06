@@ -4,7 +4,7 @@ import { Shrink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AggregateSortMode } from "./room-aggregate-ranking";
 import type { MatchSortMode } from "./room-match-display";
-import type { MatchDraft } from "./room-match-utils";
+import type { MatchDrafts } from "./room-match-utils";
 import { RoomShare } from "./room-share";
 import type { RoomTab } from "./room-tabs";
 import {
@@ -28,7 +28,7 @@ export function StatusOnlyView({
 }: {
   snapshot: RoomTabContentSnapshot;
   memberIndexById: Map<string, number>;
-  matchDrafts: Record<string, MatchDraft>;
+  matchDrafts: MatchDrafts;
   matchSortMode: MatchSortMode;
   exitFullscreen: () => Promise<void>;
   onMatchSortModeChange: (mode: MatchSortMode) => void;

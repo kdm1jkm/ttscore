@@ -7,6 +7,7 @@ import {
 import {
   isFinalMatch,
   type MatchDraft,
+  type MatchDrafts,
   type MatchWithSets,
 } from "./room-match-utils";
 import { countSetsForMember } from "./room-matrix-aggregates";
@@ -34,7 +35,7 @@ export function matrixCellDisplay({
 }: {
   match: MatchWithSets;
   rowMemberId: string;
-  matchDrafts: Record<string, MatchDraft>;
+  matchDrafts: MatchDrafts;
   scoringRule: ScoringRule;
 }): MatrixCellDisplay {
   const completed = isFinalMatch(match.status);

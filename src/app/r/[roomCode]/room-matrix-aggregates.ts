@@ -7,7 +7,7 @@ import {
 } from "@/server/tournament";
 import type { RankedStanding } from "./room-aggregate-ranking";
 import {
-  type MatchDraft,
+  type MatchDrafts,
   type MatchWithSets,
   sourceSetsForMatch,
 } from "./room-match-utils";
@@ -29,7 +29,7 @@ type MatrixAggregateSource = {
 
 export function effectiveStandings(
   source: MatrixAggregateSource,
-  matchDrafts: Record<string, MatchDraft>,
+  matchDrafts: MatchDrafts,
 ) {
   return calculateStandings(
     source.members.map((member) => member.id),
@@ -54,7 +54,7 @@ export function effectiveStandings(
 
 export function memberAggregateTotals(
   source: MatrixAggregateSource,
-  matchDrafts: Record<string, MatchDraft>,
+  matchDrafts: MatchDrafts,
 ) {
   const setTotals = emptyMemberTotals(source.members);
   const pointTotals = emptyMemberTotals(source.members);
@@ -160,7 +160,7 @@ export function setScoresForMember(
 
 function aggregateMatchResult(
   match: MatchWithSets,
-  matchDrafts: Record<string, MatchDraft>,
+  matchDrafts: MatchDrafts,
   scoringRule: ScoringRule,
 ) {
   const sets = validSetWindow(

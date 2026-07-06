@@ -3,7 +3,7 @@
 import type { ScoringRule } from "@/server/tournament";
 import type { AggregateSortMode } from "./room-aggregate-ranking";
 import type { MatchSortMode } from "./room-match-display";
-import type { MatchDraft, MatchTableMatch } from "./room-match-utils";
+import type { MatchDrafts, MatchTableMatch } from "./room-match-utils";
 import { MatchListSection } from "./room-matches";
 import { RoundRobinMatrix } from "./room-matrix";
 import { RoundRobinSummary } from "./room-matrix-summary";
@@ -37,7 +37,7 @@ export function RoomTabContent({
   statusSortMode,
   tab,
 }: {
-  matchDrafts: Record<string, MatchDraft>;
+  matchDrafts: MatchDrafts;
   matchSortMode: MatchSortMode;
   memberIndexById: Map<string, number>;
   roomCode: string;

@@ -3,7 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
-import { type MatchDraft, matchDraftsFromSnapshot } from "./room-match-utils";
+import {
+  type MatchDraft,
+  type MatchDrafts,
+  matchDraftsFromSnapshot,
+} from "./room-match-utils";
 
 type LiveSnapshot = Parameters<typeof matchDraftsFromSnapshot>[0] & {
   room: { code: string };
@@ -14,8 +18,8 @@ export function useRoomLiveState<Snapshot extends LiveSnapshot>(
 ) {
   const router = useRouter();
   const [snapshot, setSnapshot] = useState(initialSnapshot);
-  const [matchDrafts, setMatchDrafts] = useState<Record<string, MatchDraft>>(
-    () => matchDraftsFromSnapshot(initialSnapshot),
+  const [matchDrafts, setMatchDrafts] = useState<MatchDrafts>(() =>
+    matchDraftsFromSnapshot(initialSnapshot),
   );
   const roomCode = snapshot.room.code;
 

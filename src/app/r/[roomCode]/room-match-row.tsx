@@ -6,7 +6,7 @@ import type { MatchStatus, ScoringRule, SetScore } from "@/server/tournament";
 import { matchDisplayStatus, matchSetDisplay } from "./room-match-display";
 import {
   isFinalMatch,
-  type MatchDraft,
+  type MatchDrafts,
   type MatchTableMatch,
 } from "./room-match-utils";
 import { RoomMemberLabel } from "./room-member-label";
@@ -22,7 +22,7 @@ export function MatchRow({
   showInput,
 }: {
   match: MatchTableMatch;
-  matchDrafts: Record<string, MatchDraft>;
+  matchDrafts: MatchDrafts;
   matchIndex: number;
   memberIndexById: Map<string, number>;
   onEditSet: (match: MatchTableMatch, setIndex: number) => void;

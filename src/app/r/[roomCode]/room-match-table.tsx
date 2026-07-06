@@ -3,7 +3,7 @@
 import type { ScoringRule } from "@/server/tournament";
 import { MatchRow } from "./room-match-row";
 import {
-  type MatchDraft,
+  type MatchDrafts,
   type MatchTableMatch,
   matchOrderIndex,
 } from "./room-match-utils";
@@ -19,7 +19,7 @@ export function MatchTable({
   showInput,
 }: {
   allMatches: MatchTableMatch[];
-  matchDrafts: Record<string, MatchDraft>;
+  matchDrafts: MatchDrafts;
   matches: MatchTableMatch[];
   memberIndexById: Map<string, number>;
   onEditSet: (match: MatchTableMatch, setIndex: number) => void;

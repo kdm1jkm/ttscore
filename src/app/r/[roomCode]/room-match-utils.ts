@@ -8,6 +8,8 @@ export type MatchDraft = {
   updatedAt?: number;
 };
 
+export type MatchDrafts = Record<string, MatchDraft>;
+
 type MatchWithId = {
   id: string;
 };
@@ -59,7 +61,7 @@ export function matchDraftsFromSnapshot(snapshot: {
 
 export function sourceSetsForMatch(
   match: MatchWithSets,
-  matchDrafts: Record<string, MatchDraft>,
+  matchDrafts: MatchDrafts,
   { fallbackToMatchSets = true, preferEmptyDraft = true } = {},
 ) {
   if (isFinalMatch(match.status)) {

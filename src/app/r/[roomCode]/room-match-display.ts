@@ -8,7 +8,7 @@ import {
 } from "../../../server/tournament.ts";
 import {
   isFinalMatch,
-  type MatchDraft,
+  type MatchDrafts,
   type MatchWithSets,
   sourceSetsForMatch,
 } from "./room-match-utils.ts";
@@ -22,7 +22,7 @@ type SortableMatch = MatchWithSets & {
 function matchSortValue(
   sortMode: MatchSortMode,
   match: MatchWithSets,
-  matchDrafts: Record<string, MatchDraft>,
+  matchDrafts: MatchDrafts,
   scoringRule: ScoringRule,
 ) {
   if (sortMode === "index") {
@@ -48,7 +48,7 @@ export function sortMatchesForDisplay<T extends SortableMatch>({
   scoringRule,
   sortMode,
 }: {
-  matchDrafts: Record<string, MatchDraft>;
+  matchDrafts: MatchDrafts;
   matches: T[];
   scoringRule: ScoringRule;
   sortMode: MatchSortMode;
@@ -63,7 +63,7 @@ export function sortMatchesForDisplay<T extends SortableMatch>({
 
 export function matchDisplayStatus(
   match: MatchWithSets,
-  matchDrafts: Record<string, MatchDraft>,
+  matchDrafts: MatchDrafts,
   scoringRule: ScoringRule,
 ): MatchStatus {
   if (isFinalMatch(match.status)) {
@@ -87,7 +87,7 @@ export function matchDisplayStatus(
 
 export function matchSetDisplay(
   match: MatchWithSets,
-  matchDrafts: Record<string, MatchDraft>,
+  matchDrafts: MatchDrafts,
   scoringRule: ScoringRule,
 ) {
   const sourceSets = sourceSetsForMatch(match, matchDrafts);

@@ -15,7 +15,7 @@ import {
   sortMembersForAggregate,
 } from "./room-aggregate-ranking";
 import {
-  type MatchDraft,
+  type MatchDrafts,
   type MatchWithSets,
   matchOrderIndex,
 } from "./room-match-utils";
@@ -55,7 +55,7 @@ export function RoundRobinMatrix({
   snapshot: MatrixSnapshot;
   members: Member[];
   memberIndexById: Map<string, number>;
-  matchDrafts: Record<string, MatchDraft>;
+  matchDrafts: MatchDrafts;
   sortMode: AggregateSortMode;
   showAggregateColumns?: boolean;
 }) {
@@ -206,7 +206,7 @@ function RoundRobinMatrixRow({
   setTotals,
 }: {
   memberIndexById: Map<string, number>;
-  matchDrafts: Record<string, MatchDraft>;
+  matchDrafts: MatchDrafts;
   pointTotals: AggregateTotals;
   rowMember: Member;
   showAggregateColumns: boolean;
