@@ -6,14 +6,13 @@ import {
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
 import type { RoomSnapshot } from "@/server/rooms";
-import { type MatchSortMode, matchSortValue } from "./room-match-display";
+import {
+  type MatchSortMode,
+  sortMatchesForDisplay,
+} from "./room-match-display";
 import { MatchSetEditModal } from "./room-match-set-editor";
 import { MatchTable } from "./room-match-table";
-import {
-  isFinalMatch,
-  type MatchDraft,
-  matchOrderIndex,
-} from "./room-match-utils";
+import { isFinalMatch, type MatchDraft } from "./room-match-utils";
 import { useMatchSetEditor } from "./use-match-set-editor";
 
 export function MatchListSection({
@@ -32,14 +31,14 @@ export function MatchListSection({
   sortMode?: MatchSortMode;
 }) {
   const scoringRule = snapshot.room.scoringRule;
-  const matches = snapshot.matches
-    .filter((match) => !snapshot.room.isCompleted || isFinalMatch(match.status))
-    .sort(
-      (left, right) =>
-        matchSortValue(sortMode, left, matchDrafts, scoringRule) -
-          matchSortValue(sortMode, right, matchDrafts, scoringRule) ||
-        matchOrderIndex(snapshot, left) - matchOrderIndex(snapshot, right),
-    );
+  const matches = sortMatchesForDisplay({
+    matchDrafts,
+    matches: snapshot.matches.filter(
+      (match) => !snapshot.room.isCompleted || isFinalMatch(match.status),
+    ),
+    scoringRule,
+    sortMode,
+  });
   const editor = useMatchSetEditor({
     matchDrafts,
     roomCode,

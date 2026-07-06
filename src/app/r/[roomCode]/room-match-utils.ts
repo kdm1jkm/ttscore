@@ -1,5 +1,5 @@
-import type { RoomSnapshot } from "@/server/rooms";
-import type { MatchStatus, SetScore } from "@/server/tournament";
+import type { RoomSnapshot } from "../../../server/rooms.ts";
+import type { MatchStatus, SetScore } from "../../../server/tournament.ts";
 
 export type MatchDraft = {
   roomCode: string;
