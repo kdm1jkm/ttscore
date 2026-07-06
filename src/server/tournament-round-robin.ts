@@ -1,5 +1,5 @@
 import { optimizeRoundOrder } from "./tournament-round-robin-order.ts";
-import type { GeneratedMatch } from "./tournament-types.ts";
+import type { GeneratedMatch, RoundRobinVariant } from "./tournament-types.ts";
 
 export function generateRoundRobin(memberIds: string[], variantIndex = 0) {
   if (memberIds.length < 2) {
@@ -69,14 +69,14 @@ function generateRoundRobinRounds(
 export function generateRoundRobinVariants(
   memberIds: string[],
   limit?: number,
-) {
+): RoundRobinVariant[] {
   const stepCount = roundRobinStepSizes(effectivePlayerCount(memberIds)).length;
   const variantCount =
     typeof limit === "number"
       ? Math.min(Math.max(limit, 0), stepCount)
       : stepCount;
   const seen = new Set<string>();
-  const variants: Array<{ index: number; matches: GeneratedMatch[] }> = [];
+  const variants: RoundRobinVariant[] = [];
 
   for (let index = 0; index < variantCount; index += 1) {
     const matches = generateRoundRobin(memberIds, index);

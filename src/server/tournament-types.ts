@@ -23,6 +23,11 @@ export type GeneratedMatch = {
   playerBId: string;
 };
 
+export type RoundRobinVariant = {
+  index: number;
+  matches: GeneratedMatch[];
+};
+
 export type StandingInput = {
   playerAId: string;
   playerBId: string;

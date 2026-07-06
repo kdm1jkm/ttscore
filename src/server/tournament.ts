@@ -25,6 +25,7 @@ export type {
   GeneratedMatch,
   MatchFormat,
   MatchStatus,
+  RoundRobinVariant,
   ScoringRule,
   SetScore,
   Standing,

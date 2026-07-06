@@ -1,7 +1,7 @@
 "use client";
 
 import { Eyebrow } from "@/components/ttscore/app-chrome";
-import type { generateRoundRobinVariants } from "@/server/tournament";
+import type { GeneratedMatch, RoundRobinVariant } from "@/server/tournament";
 
 const optionIdle =
   "border-border bg-card text-foreground hover:border-primary/40 hover:bg-accent";
@@ -14,7 +14,7 @@ export function RoundRobinSchedulePicker({
   selected,
 }: {
   onSelect: (index: number) => void;
-  options: ReturnType<typeof generateRoundRobinVariants>;
+  options: RoundRobinVariant[];
   selected: number;
 }) {
   return (
@@ -46,9 +46,7 @@ export function RoundRobinSchedulePicker({
   );
 }
 
-function scheduleOptionText(
-  matches: ReturnType<typeof generateRoundRobinVariants>[number]["matches"],
-) {
+function scheduleOptionText(matches: GeneratedMatch[]) {
   return matches
     .map((match) => `${match.playerAId}:${match.playerBId}`)
     .join(" ");
