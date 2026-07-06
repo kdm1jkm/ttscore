@@ -1,17 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  isAllowedShortTextChar,
-  sanitizeShortText,
-} from "../src/app/actions/room-form.ts";
+import { readDisplayName, readRoomName } from "../src/app/actions/room-form.ts";
 
-test("room form short text sanitizing trims control characters and length", () => {
-  assert.equal(sanitizeShortText(" \u0000 A\u007fBCD ", 3), "ABC");
-  assert.equal(sanitizeShortText(null, 10), "");
-});
+test("room form text readers trim control characters and length", () => {
+  const roomForm = new FormData();
+  roomForm.set("name", ` \u0000 ${"A".repeat(90)}\u007f `);
 
-test("room form short text allows visible text only", () => {
-  assert.equal(isAllowedShortTextChar("A"), true);
-  assert.equal(isAllowedShortTextChar("\u0000"), false);
-  assert.equal(isAllowedShortTextChar("\u007f"), false);
+  const displayForm = new FormData();
+  displayForm.set("displayName", " \u0000 A\u007fBCD ");
+
+  assert.equal(readRoomName(roomForm), "A".repeat(80));
+  assert.equal(readDisplayName(displayForm), "ABCD");
 });

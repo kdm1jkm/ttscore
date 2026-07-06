@@ -56,7 +56,7 @@ export function readScheduleVariant(formData: FormData) {
   return value >= 0 ? value : 0;
 }
 
-export function sanitizeShortText(value: unknown, maxLength: number) {
+function sanitizeShortText(value: unknown, maxLength: number) {
   return String(value ?? "")
     .split("")
     .filter(isAllowedShortTextChar)
@@ -65,7 +65,7 @@ export function sanitizeShortText(value: unknown, maxLength: number) {
     .slice(0, maxLength);
 }
 
-export function isAllowedShortTextChar(char: string) {
+function isAllowedShortTextChar(char: string) {
   const code = char.charCodeAt(0);
   return code > 31 && code !== 127;
 }
