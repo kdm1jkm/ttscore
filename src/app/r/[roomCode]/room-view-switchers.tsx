@@ -9,6 +9,16 @@ import { type RoomTab, roomTabHref, roomTabLabel, roomTabs } from "./room-tabs";
 const segmentedButtonClass =
   "h-7 px-3 text-[13px] aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90";
 
+const statusSortOptions = [
+  { label: "선수순", value: "index" },
+  { label: "순위순", value: "rank" },
+] as const satisfies ReadonlyArray<{ label: string; value: AggregateSortMode }>;
+
+const matchSortOptions = [
+  { label: "순서순", value: "index" },
+  { label: "현황순", value: "status" },
+] as const satisfies ReadonlyArray<{ label: string; value: MatchSortMode }>;
+
 function inactiveClass(active: boolean) {
   return active
     ? ""
@@ -112,16 +122,14 @@ export function RoomSortSwitcher({
     return (
       <fieldset className="m-0 flex min-w-0 shrink-0 rounded-lg border border-border bg-card p-0.5">
         <legend className="sr-only">현황 정렬</legend>
-        <SegmentedButton
-          active={statusSortMode === "index"}
-          label="선수순"
-          onClick={() => onStatusSortModeChange("index")}
-        />
-        <SegmentedButton
-          active={statusSortMode === "rank"}
-          label="순위순"
-          onClick={() => onStatusSortModeChange("rank")}
-        />
+        {statusSortOptions.map((option) => (
+          <SegmentedButton
+            active={statusSortMode === option.value}
+            key={option.value}
+            label={option.label}
+            onClick={() => onStatusSortModeChange(option.value)}
+          />
+        ))}
       </fieldset>
     );
   }
@@ -129,16 +137,14 @@ export function RoomSortSwitcher({
   return (
     <fieldset className="m-0 flex min-w-0 shrink-0 rounded-lg border border-border bg-card p-0.5">
       <legend className="sr-only">경기 정렬</legend>
-      <SegmentedButton
-        active={matchSortMode === "index"}
-        label="순서순"
-        onClick={() => onMatchSortModeChange("index")}
-      />
-      <SegmentedButton
-        active={matchSortMode === "status"}
-        label="현황순"
-        onClick={() => onMatchSortModeChange("status")}
-      />
+      {matchSortOptions.map((option) => (
+        <SegmentedButton
+          active={matchSortMode === option.value}
+          key={option.value}
+          label={option.label}
+          onClick={() => onMatchSortModeChange(option.value)}
+        />
+      ))}
     </fieldset>
   );
 }
