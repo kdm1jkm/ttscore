@@ -1,10 +1,14 @@
-import type { WithId } from "../lib/id-index.ts";
 import { getRoomByCode } from "./room-lookup.ts";
 import { loadMatchSnapshots } from "./room-match-queries.ts";
 import { loadRoomMembers } from "./room-members.ts";
 import { isRoomCompleted, parseScoringRule, roomStatus } from "./room-model.ts";
 import { standingInputsFromMatches } from "./room-standings.ts";
-import type { RoomRow, RoomSnapshot } from "./room-types.ts";
+import type {
+  MemberRow,
+  MemberSnapshot,
+  RoomRow,
+  RoomSnapshot,
+} from "./room-types.ts";
 import { calculateStandings, type ScoringRule } from "./tournament.ts";
 
 export async function loadRoomSnapshot(roomCode: string, origin = "") {
@@ -27,8 +31,8 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
 }
 
 export function snapshotMembers(
-  members: Array<{ display_name: string; id: string }>,
-) {
+  members: Pick<MemberRow, "display_name" | "id">[],
+): MemberSnapshot[] {
   return members.map((candidate) => ({
     id: candidate.id,
     displayName: candidate.display_name,
@@ -40,7 +44,7 @@ function snapshotStandings({
   members,
 }: {
   matches: RoomSnapshot["matches"];
-  members: WithId[];
+  members: Pick<MemberRow, "id">[];
 }) {
   return calculateStandings(
     members.map((candidate) => candidate.id),
