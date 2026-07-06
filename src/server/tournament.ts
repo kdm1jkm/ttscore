@@ -5,6 +5,7 @@ export {
   generateRoundRobinVariants,
 } from "./tournament-round-robin.ts";
 export {
+  isScoringRule,
   scoringRuleForFormat,
   winsRequiredForRule,
 } from "./tournament-rules.ts";

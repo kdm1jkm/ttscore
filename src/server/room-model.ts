@@ -1,7 +1,10 @@
 import { parseJsonOrNull } from "../lib/json.ts";
-import { isRecord } from "../lib/type-guards.ts";
 import type { RoomPhase, RoomRow, RoomStatus } from "./room-types.ts";
-import { type ScoringRule, scoringRuleForFormat } from "./tournament.ts";
+import {
+  isScoringRule,
+  type ScoringRule,
+  scoringRuleForFormat,
+} from "./tournament.ts";
 
 export function defaultRoomName(date: Date) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -71,23 +74,6 @@ export function roomSettingsUpdate({
     matchFormat: next.matchFormat,
     scoringRuleJson: stringifyScoringRule(next.scoringRule),
   };
-}
-
-export function isScoringRule(value: unknown): value is ScoringRule {
-  if (!isRecord(value)) {
-    return false;
-  }
-
-  return (
-    isPositiveInteger(value.targetPoints) &&
-    isPositiveInteger(value.winBy) &&
-    isPositiveInteger(value.bestOfSets) &&
-    value.bestOfSets % 2 === 1
-  );
-}
-
-function isPositiveInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value > 0;
 }
 
 const roomStatusByPhase = {

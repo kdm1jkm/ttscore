@@ -4,13 +4,15 @@ import {
   isParticipantSetupClosedForChanges,
   isParticipantSetupLocked,
   isRoomClosedForChanges,
-  isScoringRule,
   parsePersistedScoringRule,
   roomCreateValues,
   roomNameOrDefault,
   roomSettingsUpdate,
 } from "../src/server/room-model.ts";
-import { scoringRuleForFormat } from "../src/server/tournament.ts";
+import {
+  isScoringRule,
+  scoringRuleForFormat,
+} from "../src/server/tournament.ts";
 
 test("room name falls back to timestamp default when blank", () => {
   const date = new Date("2026-07-06T12:34:00+09:00");
