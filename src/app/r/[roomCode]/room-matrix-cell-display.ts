@@ -3,7 +3,7 @@ import {
   type SetScore,
   validSetWindow,
   winnerSideFromSets,
-} from "@/server/tournament";
+} from "../../../server/tournament.ts";
 import {
   isFinalMatch,
   type MatchDraft,
@@ -11,11 +11,11 @@ import {
   type MatchWithSets,
   sourceSetsForMatch,
   winnerMemberIdForSide,
-} from "./room-match-utils";
+} from "./room-match-utils.ts";
 import {
   countSetsForMember,
   opponentMemberIdFor,
-} from "./room-matrix-aggregates";
+} from "./room-matrix-aggregates.ts";
 
 type MatrixCellState =
   | "not-played"
@@ -28,6 +28,7 @@ type MatrixCellDisplay = {
   draft?: MatchDraft;
   displaySets: SetScore[];
   activeSet?: SetScore;
+  scoreText: string;
   rowSets: number;
   columnSets: number;
 };
@@ -77,7 +78,22 @@ export function matrixCellDisplay({
     draft,
     displaySets,
     activeSet,
+    scoreText: matrixCellScoreText({ columnSets, draft, displaySets, rowSets }),
     rowSets,
     columnSets,
   };
+}
+
+function matrixCellScoreText({
+  columnSets,
+  draft,
+  displaySets,
+  rowSets,
+}: {
+  columnSets: number;
+  draft?: MatchDraft;
+  displaySets: SetScore[];
+  rowSets: number;
+}) {
+  return displaySets.length > 0 || draft ? `${rowSets}:${columnSets}` : "-";
 }

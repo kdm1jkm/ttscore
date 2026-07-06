@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { matrixCellDisplay } from "../src/app/r/[roomCode]/room-matrix-cell-display.ts";
+import {
+  type MatchStatus,
+  type SetScore,
+  scoringRuleForFormat,
+} from "../src/server/tournament.ts";
+
+type Match = {
+  draft: null;
+  id: string;
+  player_a_member_id: string;
+  player_b_member_id: string;
+  sets: SetScore[];
+  status: MatchStatus;
+};
+
+function match(input: Partial<Match> = {}): Match {
+  return {
+    draft: null,
+    id: "match",
+    player_a_member_id: "a",
+    player_b_member_id: "b",
+    sets: [],
+    status: "scheduled",
+    ...input,
+  };
+}
+
+test("matrix cell score text follows effective set visibility", () => {
+  const scoringRule = scoringRuleForFormat("FT2");
+
+  assert.equal(
+    matrixCellDisplay({
+      match: match(),
+      matchDrafts: {},
+      rowMemberId: "a",
+      scoringRule,
+    }).scoreText,
+    "-",
+  );
+  assert.equal(
+    matrixCellDisplay({
+      match: match(),
+      matchDrafts: {
+        match: {
+          activeSetIndex: 0,
+          matchId: "match",
+          roomCode: "room",
+          sets: [{ playerAScore: 4, playerBScore: 2 }],
+        },
+      },
+      rowMemberId: "a",
+      scoringRule,
+    }).scoreText,
+    "0:0",
+  );
+  assert.equal(
+    matrixCellDisplay({
+      match: match({
+        sets: [{ playerAScore: 11, playerBScore: 7 }],
+        status: "completed",
+      }),
+      matchDrafts: {},
+      rowMemberId: "a",
+      scoringRule,
+    }).scoreText,
+    "1:0",
+  );
+});

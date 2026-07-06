@@ -1,5 +1,8 @@
-import type { AggregateSortMode } from "@/lib/room-sort-modes";
-import { isSameStandingRank, type Standing } from "@/server/tournament";
+import type { AggregateSortMode } from "../../../lib/room-sort-modes.ts";
+import {
+  isSameStandingRank,
+  type Standing,
+} from "../../../server/tournament.ts";
 
 type MemberWithId = { id: string };
 

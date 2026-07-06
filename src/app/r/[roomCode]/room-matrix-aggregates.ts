@@ -4,17 +4,17 @@ import {
   type SetScore,
   validSetWindow,
   winnerSideFromSets,
-} from "@/server/tournament";
+} from "../../../server/tournament.ts";
 import {
   type RankedStandingsByMemberId,
   rankedStandingsByMemberId,
-} from "./room-aggregate-ranking";
+} from "./room-aggregate-ranking.ts";
 import {
   type MatchDrafts,
   type MatchWithSets,
   sourceSetsForMatch,
   winnerMemberIdForSide,
-} from "./room-match-utils";
+} from "./room-match-utils.ts";
 
 export type AggregateTotals = Map<string, { won: number; lost: number }>;
 type MatrixAggregateResult = {

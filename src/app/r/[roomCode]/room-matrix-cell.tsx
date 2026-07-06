@@ -91,9 +91,7 @@ export function RoundRobinCell({
         <strong
           className={`font-mono text-3xl font-black leading-none max-[620px]:text-xl ${tone.scoreClass}`}
         >
-          {display.displaySets.length > 0 || display.draft
-            ? `${display.rowSets}:${display.columnSets}`
-            : "-"}
+          {display.scoreText}
         </strong>
         <MatrixSetDetails
           match={match}
