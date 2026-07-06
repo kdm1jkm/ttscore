@@ -10,6 +10,7 @@ import {
   type MatchDrafts,
   type MatchWithSets,
   sourceSetsForMatch,
+  winnerMemberIdForSide,
 } from "./room-match-utils";
 
 export type AggregateTotals = Map<string, { won: number; lost: number }>;
@@ -170,12 +171,7 @@ function aggregateMatchResult(
     scoringRule,
   ).completedSets;
   const winnerSide = winnerSideFromSets(sets, scoringRule);
-  const winnerId =
-    winnerSide === "A"
-      ? match.player_a_member_id
-      : winnerSide === "B"
-        ? match.player_b_member_id
-        : null;
+  const winnerId = winnerMemberIdForSide(match, winnerSide);
 
   return { sets, winnerId };
 }

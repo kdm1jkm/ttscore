@@ -9,6 +9,7 @@ import {
   type MatchDraft,
   type MatchDrafts,
   type MatchWithSets,
+  winnerMemberIdForSide,
 } from "./room-match-utils";
 import { countSetsForMember } from "./room-matrix-aggregates";
 
@@ -46,12 +47,7 @@ export function matrixCellDisplay({
   const setWindow = validSetWindow(sourceSets, scoringRule);
   const displaySets = setWindow.completedSets;
   const winnerSide = winnerSideFromSets(displaySets, scoringRule);
-  const winnerId =
-    winnerSide === "A"
-      ? match.player_a_member_id
-      : winnerSide === "B"
-        ? match.player_b_member_id
-        : null;
+  const winnerId = winnerMemberIdForSide(match, winnerSide);
   const effectivelyCompleted = completed || Boolean(winnerId);
   const activeSet = rawDraft ? setWindow.progressSet : undefined;
   const hasProgress = rawDraft ? setWindow.hasProgress : displaySets.length > 0;

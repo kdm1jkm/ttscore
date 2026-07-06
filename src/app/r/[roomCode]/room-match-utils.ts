@@ -53,6 +53,21 @@ export function isFinalMatch(status: MatchStatus) {
   return status === "completed" || status === "corrected";
 }
 
+export function winnerMemberIdForSide(
+  match: MatchWithSets,
+  winnerSide: "A" | "B" | null,
+) {
+  if (winnerSide === "A") {
+    return match.player_a_member_id;
+  }
+
+  if (winnerSide === "B") {
+    return match.player_b_member_id;
+  }
+
+  return null;
+}
+
 export function matchDraftsFromSnapshot(
   snapshot: SnapshotWithMatchDrafts,
 ): MatchDrafts {
