@@ -131,3 +131,20 @@ export function isParticipantSetupLocked({
 }) {
   return isRoomStarted(room) || hasMatches;
 }
+
+export function isParticipantSetupClosedForChanges({
+  current,
+  hasMatches,
+  room,
+}: {
+  current?: { phase: RoomPhase };
+  hasMatches: boolean;
+  room: { phase: RoomPhase };
+}) {
+  return (
+    isParticipantSetupLocked({ hasMatches, room }) ||
+    (current
+      ? isParticipantSetupLocked({ hasMatches: false, room: current })
+      : false)
+  );
+}
