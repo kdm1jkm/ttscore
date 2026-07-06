@@ -5,6 +5,18 @@ export function calculateStandings(
   memberIds: string[],
   inputs: StandingInput[],
 ) {
+  const standings = createEmptyStandings(memberIds);
+
+  for (const input of inputs) {
+    addStandingInput(standings, input);
+  }
+
+  addHeadToHeadWins(standings, inputs);
+
+  return [...standings.values()].sort(compareStandings);
+}
+
+function createEmptyStandings(memberIds: string[]) {
   const standings = new Map<string, Standing>();
 
   for (const memberId of memberIds) {
@@ -19,41 +31,51 @@ export function calculateStandings(
     });
   }
 
-  for (const input of inputs) {
-    const playerA = standings.get(input.playerAId);
-    const playerB = standings.get(input.playerBId);
+  return standings;
+}
 
-    if (!playerA || !playerB) {
-      continue;
-    }
+function addStandingInput(
+  standings: Map<string, Standing>,
+  input: StandingInput,
+) {
+  const playerA = standings.get(input.playerAId);
+  const playerB = standings.get(input.playerBId);
 
-    const setCounts = countSets(input.sets);
-    const pointDiff = input.sets.reduce(
-      (sum, set) => sum + set.playerAScore - set.playerBScore,
-      0,
-    );
-
-    playerA.setDiff += setCounts.playerASets - setCounts.playerBSets;
-    playerB.setDiff += setCounts.playerBSets - setCounts.playerASets;
-    playerA.pointDiff += pointDiff;
-    playerB.pointDiff -= pointDiff;
-
-    if (!input.winnerId) {
-      continue;
-    }
-
-    playerA.played += 1;
-    playerB.played += 1;
-
-    if (input.winnerId === input.playerAId) {
-      playerA.wins += 1;
-      playerB.losses += 1;
-    } else {
-      playerB.wins += 1;
-      playerA.losses += 1;
-    }
+  if (!playerA || !playerB) {
+    return;
   }
 
+  const setCounts = countSets(input.sets);
+  const pointDiff = input.sets.reduce(
+    (sum, set) => sum + set.playerAScore - set.playerBScore,
+    0,
+  );
+
+  playerA.setDiff += setCounts.playerASets - setCounts.playerBSets;
+  playerB.setDiff += setCounts.playerBSets - setCounts.playerASets;
+  playerA.pointDiff += pointDiff;
+  playerB.pointDiff -= pointDiff;
+
+  if (!input.winnerId) {
+    return;
+  }
+
+  playerA.played += 1;
+  playerB.played += 1;
+
+  if (input.winnerId === input.playerAId) {
+    playerA.wins += 1;
+    playerB.losses += 1;
+  } else {
+    playerB.wins += 1;
+    playerA.losses += 1;
+  }
+}
+
+function addHeadToHeadWins(
+  standings: Map<string, Standing>,
+  inputs: StandingInput[],
+) {
   const tiedGroups = Map.groupBy(standings.values(), (standing) =>
     [standing.wins, standing.losses, standing.setDiff].join(":"),
   );
@@ -83,8 +105,6 @@ export function calculateStandings(
       }
     }
   }
-
-  return [...standings.values()].sort(compareStandings);
 }
 
 function compareStandings(left: Standing, right: Standing) {
