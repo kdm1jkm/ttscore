@@ -15,7 +15,7 @@ type MatchForStandings = MatchPlayers & {
   status: MatchStatus;
 };
 
-function standingInputFromMatch(match: MatchPlayers, sets: SetScore[]) {
+export function standingInputFromMatch(match: MatchPlayers, sets: SetScore[]) {
   return {
     playerAId: match.player_a_member_id,
     playerBId: match.player_b_member_id,

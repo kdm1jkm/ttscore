@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { standingInputsFromMatches } from "../src/server/room-standings.ts";
+import {
+  standingInputFromMatch,
+  standingInputsFromMatches,
+} from "../src/server/room-standings.ts";
 import type { MatchStatus, SetScore } from "../src/server/tournament.ts";
 
 type Match = {
@@ -47,5 +50,31 @@ test("standing inputs use only final match statuses", () => {
         winnerId: "d",
       },
     ],
+  );
+});
+
+test("standing input from match uses the set winner as match winner", () => {
+  assert.deepEqual(
+    standingInputFromMatch(
+      {
+        player_a_member_id: "a",
+        player_b_member_id: "b",
+      },
+      [
+        { playerAScore: 11, playerBScore: 7 },
+        { playerAScore: 8, playerBScore: 11 },
+        { playerAScore: 11, playerBScore: 9 },
+      ],
+    ),
+    {
+      playerAId: "a",
+      playerBId: "b",
+      sets: [
+        { playerAScore: 11, playerBScore: 7 },
+        { playerAScore: 8, playerBScore: 11 },
+        { playerAScore: 11, playerBScore: 9 },
+      ],
+      winnerId: "a",
+    },
   );
 });
