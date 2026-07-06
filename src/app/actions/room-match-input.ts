@@ -1,6 +1,7 @@
+import { isUuidV7String } from "@/server/ids";
 import type { DraftScoreChange } from "@/server/room-scoring";
 import type { SetScore } from "@/server/tournament";
-import { matchIdPattern, roomCodePattern } from "./room-form";
+import { roomCodePattern } from "./room-form";
 
 export type SaveMatchDraftInput = {
   roomCode: string;
@@ -46,7 +47,7 @@ function readMatchWriteInput(input: { matchId: string; roomCode: string }) {
     throw new Error("방을 찾을 수 없습니다.");
   }
 
-  if (!matchIdPattern.test(matchId)) {
+  if (!isUuidV7String(matchId)) {
     throw new Error("경기를 찾을 수 없습니다.");
   }
 

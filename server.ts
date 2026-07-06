@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import next from "next";
 import { Server } from "socket.io";
-import { uuidV7StringPattern } from "./src/server/ids.ts";
+import { isUuidV7String } from "./src/server/ids.ts";
 import { isAllowedOrigin } from "./src/server/origin.ts";
 import { realtimeRoomName, setRealtimeServer } from "./src/server/realtime.ts";
 import { canJoinRealtimeRoom } from "./src/server/realtime-auth.ts";
@@ -13,7 +13,6 @@ const port = Number.parseInt(process.env.PORT || "3000", 10);
 const app = next({ dev });
 const handle = app.getRequestHandler();
 const roomCodePattern = /^[A-Za-z0-9_-]{22}$/;
-const matchIdPattern = uuidV7StringPattern;
 
 await app.prepare();
 
@@ -66,7 +65,7 @@ io.on("connection", (socket) => {
       typeof payload?.roomCode === "string" ? payload.roomCode : "";
     const matchId = typeof payload?.matchId === "string" ? payload.matchId : "";
 
-    if (!roomCodePattern.test(roomCode) || !matchIdPattern.test(matchId)) {
+    if (!roomCodePattern.test(roomCode) || !isUuidV7String(matchId)) {
       return;
     }
 
@@ -94,7 +93,7 @@ function sanitizeMatchDraft(payload: unknown) {
   const roomCode = typeof source.roomCode === "string" ? source.roomCode : "";
   const matchId = typeof source.matchId === "string" ? source.matchId : "";
 
-  if (!roomCodePattern.test(roomCode) || !matchIdPattern.test(matchId)) {
+  if (!roomCodePattern.test(roomCode) || !isUuidV7String(matchId)) {
     return null;
   }
 

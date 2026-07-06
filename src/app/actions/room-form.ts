@@ -1,4 +1,3 @@
-import { uuidV7StringPattern } from "@/server/ids";
 import { type MatchFormat, scoringRuleForFormat } from "@/server/tournament";
 
 export type RoomFormState = {
@@ -9,7 +8,6 @@ const maxRoomNameLength = 80;
 const maxDisplayNameLength = 40;
 
 export const roomCodePattern = /^[A-Za-z0-9_-]{22}$/;
-export const matchIdPattern = uuidV7StringPattern;
 
 export function readRoomCode(formData: FormData) {
   return String(formData.get("roomCode") ?? "");

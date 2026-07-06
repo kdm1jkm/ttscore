@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-export const uuidV7StringPattern =
+const uuidV7StringPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const uuidBase64UrlPattern = /^[A-Za-z0-9_-]{22}$/;
 
