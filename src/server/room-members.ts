@@ -14,6 +14,7 @@ import {
 import {
   type MemberMoveDirection,
   memberMoveSwap,
+  memberSortOrderUpdates,
   shuffledMemberOrder,
 } from "./room-member-order.ts";
 import type { MemberRow, RoomRow } from "./room-types.ts";
@@ -112,8 +113,8 @@ export async function shuffleMembers(room: RoomRow) {
   const shuffled = shuffledMemberOrder(members, randomInt);
 
   withTransaction(() => {
-    shuffled.forEach((member, index) => {
-      updateMemberSortOrder(room, member.id, index + 1);
+    memberSortOrderUpdates(shuffled).forEach((update) => {
+      updateMemberSortOrder(room, update.memberId, update.sortOrder);
     });
   });
 }

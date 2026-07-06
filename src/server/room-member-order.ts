@@ -2,6 +2,15 @@ type MemberWithId = { id: string };
 
 export type MemberMoveDirection = "up" | "down";
 
+export function memberSortOrderUpdates<Member extends MemberWithId>(
+  members: Member[],
+) {
+  return members.map((member, index) => ({
+    memberId: member.id,
+    sortOrder: index + 1,
+  }));
+}
+
 export function memberMoveSwap<Member extends MemberWithId>(
   members: Member[],
   memberId: string,
