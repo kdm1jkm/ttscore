@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { isAbsolute, resolve } from "node:path";
 import test from "node:test";
-import { resolveDatabasePath } from "../src/server/database-path.ts";
+import {
+  relativeDatabaseDataPath,
+  resolveDatabasePath,
+} from "../src/server/database-path.ts";
 
 test("default database path resolves from current working directory", () => {
   const databasePath = resolveDatabasePath(undefined);
@@ -22,6 +25,14 @@ test("relative database path can use subdirectories under .data", () => {
     resolveDatabasePath("rooms/custom.sqlite"),
     resolve(process.cwd(), ".data/rooms/custom.sqlite"),
   );
+});
+
+test("relative database path strips explicit data directory prefixes", () => {
+  assert.equal(
+    relativeDatabaseDataPath(".data\\rooms\\custom.sqlite"),
+    "rooms/custom.sqlite",
+  );
+  assert.equal(relativeDatabaseDataPath("./.data/"), "");
 });
 
 test("relative database path cannot escape .data", () => {

@@ -9,9 +9,7 @@ export function resolveDatabasePath(value = process.env.TTSCORE_DB_PATH) {
     return databasePath;
   }
 
-  const dataPath = databasePath
-    .replace(/\\/g, "/")
-    .replace(/^\.?\/?\.data\/?/, "");
+  const dataPath = relativeDatabaseDataPath(databasePath);
 
   const dataRoot = resolve(/*turbopackIgnore: true*/ process.cwd(), ".data");
   const resolvedPath = resolve(dataRoot, dataPath || "ttscore.sqlite");
@@ -26,4 +24,8 @@ export function resolveDatabasePath(value = process.env.TTSCORE_DB_PATH) {
   }
 
   return resolvedPath;
+}
+
+export function relativeDatabaseDataPath(databasePath: string) {
+  return databasePath.replace(/\\/g, "/").replace(/^\.?\/?\.data\/?/, "");
 }
