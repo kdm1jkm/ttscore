@@ -26,7 +26,7 @@ export function parseScoringRule(room: RoomRow): ScoringRule {
   );
 }
 
-export function parsePersistedScoringRule(value: string) {
+function parsePersistedScoringRule(value: string) {
   const parsed = parseJsonOrNull(value);
 
   return isScoringRule(parsed) ? parsed : null;

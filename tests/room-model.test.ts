@@ -4,11 +4,12 @@ import {
   isParticipantSetupClosedForChanges,
   isParticipantSetupLocked,
   isRoomClosedForChanges,
-  parsePersistedScoringRule,
+  parseScoringRule,
   roomCreateValues,
   roomNameOrDefault,
   roomSettingsUpdate,
 } from "../src/server/room-model.ts";
+import type { RoomRow } from "../src/server/room-types.ts";
 import {
   isScoringRule,
   scoringRuleForFormat,
@@ -75,19 +76,31 @@ test("room settings update keeps match setup after schedule exists", () => {
 });
 
 test("persisted scoring rule parsing accepts only complete odd best-of rules", () => {
+  const room = (scoring_rule_json: string): RoomRow => ({
+    code: "AZ8vV1mMfjmL9aISA9rCOQ",
+    id: new Uint8Array(16),
+    match_format: "FT1",
+    name: "room",
+    phase: "setup",
+    scoring_rule_json,
+  });
+
   assert.deepEqual(
-    parsePersistedScoringRule(
-      JSON.stringify({ bestOfSets: 3, targetPoints: 11, winBy: 2 }),
+    parseScoringRule(
+      room(JSON.stringify({ bestOfSets: 3, targetPoints: 11, winBy: 2 })),
     ),
     { bestOfSets: 3, targetPoints: 11, winBy: 2 },
   );
-  assert.equal(
-    parsePersistedScoringRule(
-      JSON.stringify({ bestOfSets: 4, targetPoints: 11, winBy: 2 }),
+  assert.deepEqual(
+    parseScoringRule(
+      room(JSON.stringify({ bestOfSets: 4, targetPoints: 11, winBy: 2 })),
     ),
-    null,
+    scoringRuleForFormat("FT1"),
   );
-  assert.equal(parsePersistedScoringRule("not-json"), null);
+  assert.deepEqual(
+    parseScoringRule(room("not-json")),
+    scoringRuleForFormat("FT1"),
+  );
 });
 
 test("scoring rule shape requires positive integer odd best-of rules", () => {
