@@ -70,13 +70,8 @@ export function applyDraftScoreChange(
   input: DraftScoreChange,
   scoringRule: ScoringRule,
 ) {
-  const sets = currentSets.map((set) => ({ ...set }));
   const setIndex = clampDraftIndex(input.setIndex, scoringRule.bestOfSets);
-
-  while (sets.length <= setIndex) {
-    sets.push(emptySetScore());
-  }
-
+  const sets = draftSetsWithSlot(currentSets, setIndex);
   const scoreKey = input.player === "A" ? "playerAScore" : "playerBScore";
 
   sets[setIndex] = {
@@ -85,6 +80,16 @@ export function applyDraftScoreChange(
   };
 
   return sanitizeDraftSets(sets, scoringRule);
+}
+
+function draftSetsWithSlot(currentSets: SetScore[], setIndex: number) {
+  const sets = currentSets.map((set) => ({ ...set }));
+
+  while (sets.length <= setIndex) {
+    sets.push(emptySetScore());
+  }
+
+  return sets;
 }
 
 function nextDraftScore(currentScore: number, input: DraftScoreChange) {
