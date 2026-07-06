@@ -38,7 +38,7 @@ export function readChangeMatchDraftScoreInput(
   };
 }
 
-function playerFromInput(
+export function playerFromInput(
   value: unknown,
 ): ServerChangeMatchDraftScoreInput["player"] {
   return value === "B" ? "B" : "A";

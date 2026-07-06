@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readMatchWriteTarget } from "../src/app/actions/room-match-input.ts";
+import {
+  playerFromInput,
+  readMatchWriteTarget,
+} from "../src/app/actions/room-match-input.ts";
 import { createUuidV7String } from "../src/server/ids.ts";
 
 test("match write target validates room code and match id", () => {
@@ -28,4 +31,11 @@ test("match write target validates room code and match id", () => {
       }),
     /경기를 찾을 수 없습니다./,
   );
+});
+
+test("match score input player defaults to A unless B is explicit", () => {
+  assert.equal(playerFromInput("B"), "B");
+  assert.equal(playerFromInput("A"), "A");
+  assert.equal(playerFromInput("bad"), "A");
+  assert.equal(playerFromInput(undefined), "A");
 });
