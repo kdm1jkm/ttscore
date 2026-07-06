@@ -117,7 +117,9 @@ function compareStandings(left: Standing, right: Standing) {
 }
 
 function compareWinLossColumns(left: Standing, right: Standing) {
-  return right.wins - left.wins || left.losses - right.losses;
+  const winOrder = right.wins - left.wins;
+
+  return winOrder || left.losses - right.losses;
 }
 
 export function isSameStandingRank(left: Standing, right: Standing) {
