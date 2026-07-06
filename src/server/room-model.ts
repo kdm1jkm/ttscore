@@ -46,16 +46,14 @@ function isPositiveInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value > 0;
 }
 
+const roomStatusByPhase = {
+  completed: "completed",
+  league: "running",
+  setup: "setup",
+} satisfies Record<RoomPhase, RoomStatus>;
+
 export function roomStatus(room: { phase: RoomPhase }): RoomStatus {
-  if (room.phase === "setup") {
-    return "setup";
-  }
-
-  if (isRoomCompleted(room)) {
-    return "completed";
-  }
-
-  return "running";
+  return roomStatusByPhase[room.phase];
 }
 
 export function isRoomCompleted(room: { phase: RoomPhase }) {
