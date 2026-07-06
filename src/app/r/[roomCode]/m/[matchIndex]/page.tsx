@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { integerOrZero } from "@/lib/numbers";
 import { requestOriginFromHeaders } from "@/server/request-origin";
 import { loadRoomSnapshot } from "@/server/rooms";
 import { MatchInputClient } from "./match-input-client";
@@ -19,9 +20,7 @@ export default async function MatchInputPage({
     redirect("/");
   }
 
-  const matchIndex = /^[1-9]\d*$/.test(matchIndexParam)
-    ? Number.parseInt(matchIndexParam, 10)
-    : Number.NaN;
+  const matchIndex = integerOrZero(matchIndexParam);
   const match =
     Number.isSafeInteger(matchIndex) && matchIndex > 0
       ? snapshot?.matches[matchIndex - 1]
