@@ -420,7 +420,7 @@ test("standings sort by wins, losses, set diff, head-to-head, then point diff", 
   assert.equal(standings[1]?.memberId, "b");
 });
 
-test("standings sort by wins before losses", () => {
+test("standings sort by wins descending before losses", () => {
   const standings = calculateStandings(
     ["a", "b", "c", "d", "e", "f"],
     [
@@ -463,7 +463,7 @@ test("standings sort by wins before losses", () => {
   );
 });
 
-test("standings sort win-loss pairs by wins descending, then losses ascending", () => {
+test("standings sort win-loss records instead of win-loss differences", () => {
   const standings = calculateStandings(
     ["a", "b", "c", "d", "e", "f", "g", "h"],
     [
