@@ -1,4 +1,3 @@
-import type { RoomSnapshot } from "../../../../../server/rooms.ts";
 import {
   paddedSetSlots,
   type ScoringRule,
@@ -6,7 +5,10 @@ import {
 } from "../../../../../server/tournament.ts";
 import { displayName, displayScore } from "./match-display-side.ts";
 
-type Match = RoomSnapshot["matches"][number];
+type MatchInputNames = {
+  player_a_name: string;
+  player_b_name: string;
+};
 
 export function matchInputDisplay({
   currentSet,
@@ -16,7 +18,7 @@ export function matchInputDisplay({
   swapped,
 }: {
   currentSet: SetScore;
-  match: Match;
+  match: MatchInputNames;
   scoringRule: ScoringRule;
   sets: SetScore[];
   swapped: boolean;

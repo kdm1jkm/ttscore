@@ -1,7 +1,9 @@
-import type { RoomSnapshot } from "@/server/rooms";
 import type { SetScore } from "@/server/tournament";
 
-type Match = RoomSnapshot["matches"][number];
+type MatchPlayerNames = {
+  player_a_name: string;
+  player_b_name: string;
+};
 type PlayerKey = "A" | "B";
 
 type DisplaySide = "left" | "right";
@@ -27,7 +29,11 @@ export function displayScore(
   return player === "A" ? set.playerAScore : set.playerBScore;
 }
 
-export function displayName(match: Match, swapped: boolean, side: DisplaySide) {
+export function displayName(
+  match: MatchPlayerNames,
+  swapped: boolean,
+  side: DisplaySide,
+) {
   const player = playerForDisplaySide(swapped, side);
 
   return player === "A" ? match.player_a_name : match.player_b_name;
