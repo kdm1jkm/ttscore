@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto";
 import {
   displayNameLengthMessage,
   hasValidDisplayNameLength,
+  normalizedDisplayName,
 } from "../lib/room-rules.ts";
 import { getAll, getDb, getOne, withTransaction } from "./db.ts";
 import { createUuidV7String, isUuidV7String } from "./ids.ts";
@@ -31,7 +32,7 @@ export function loadRoomMembers(room: RoomRow) {
 export async function addMember(room: RoomRow, displayName: string) {
   assertMemberSetupEditable(room);
 
-  const trimmedName = displayName.trim();
+  const trimmedName = normalizedDisplayName(displayName);
 
   if (!hasValidDisplayNameLength(trimmedName)) {
     throw new Error(displayNameLengthMessage());

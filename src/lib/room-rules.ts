@@ -13,6 +13,10 @@ export function hasValidDisplayNameLength(displayName: string) {
   );
 }
 
+export function normalizedDisplayName(displayName: string) {
+  return displayName.trim();
+}
+
 export function displayNameLengthMessage() {
   return `참가자 이름을 ${minimumDisplayNameLength}-${maximumDisplayNameLength}자로 입력해 주세요.`;
 }
