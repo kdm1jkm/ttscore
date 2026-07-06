@@ -1,7 +1,9 @@
 import { integerOrZero } from "./numbers.ts";
 
+export const maximumScoreValue = 99;
+
 export function clampScoreValue(value: unknown) {
   const numberValue = integerOrZero(value);
 
-  return Math.min(99, Math.max(0, numberValue));
+  return Math.min(maximumScoreValue, Math.max(0, numberValue));
 }

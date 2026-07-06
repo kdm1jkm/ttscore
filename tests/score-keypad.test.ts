@@ -7,6 +7,7 @@ import {
   defaultScoreText,
   scoreTextValue,
 } from "../src/lib/score-keypad.ts";
+import { clampScoreValue, maximumScoreValue } from "../src/lib/score-values.ts";
 
 test("score keypad text editing keeps zero fallback and max length", () => {
   assert.equal(appendScoreDigit("0", "7", 2), "7");
@@ -16,4 +17,9 @@ test("score keypad text editing keeps zero fallback and max length", () => {
   assert.equal(backspaceScoreText("75"), "7");
   assert.equal(backspaceScoreText("7"), defaultScoreText);
   assert.equal(scoreTextValue("09"), 9);
+});
+
+test("score values clamp to the allowed display range", () => {
+  assert.equal(clampScoreValue(-1), 0);
+  assert.equal(clampScoreValue(maximumScoreValue + 1), maximumScoreValue);
 });
