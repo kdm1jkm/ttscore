@@ -43,6 +43,9 @@ type MatrixSnapshot = {
   };
 };
 
+const desktopAggregateCellClass =
+  "hidden bg-card px-2 text-center min-[960px]:table-cell";
+
 export function RoundRobinMatrix({
   snapshot,
   members,
@@ -284,20 +287,20 @@ function RoundRobinAggregateCells({
   return (
     <>
       <AggregateRankCell
-        className="hidden bg-card px-2 text-center font-mono font-extrabold text-foreground min-[960px]:table-cell"
+        className={`${desktopAggregateCellClass} font-mono font-extrabold text-foreground`}
         standing={aggregate.standing}
       />
       <AggregateWinLossCell
-        className="hidden bg-card px-2 text-center min-[960px]:table-cell"
+        className={desktopAggregateCellClass}
         losses={aggregate.losses}
         wins={aggregate.wins}
       />
       <AggregateDiffCell
-        className="hidden bg-card px-2 text-center min-[960px]:table-cell"
+        className={desktopAggregateCellClass}
         totals={aggregate.setTotals}
       />
       <AggregateDiffCell
-        className="hidden bg-card px-2 text-center min-[960px]:table-cell"
+        className={desktopAggregateCellClass}
         totals={aggregate.pointTotals}
       />
     </>
