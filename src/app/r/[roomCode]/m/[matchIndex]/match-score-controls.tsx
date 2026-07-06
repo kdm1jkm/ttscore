@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { integerOrZero } from "@/lib/numbers";
 
 export function ScoreSide({
   label,
@@ -37,7 +38,7 @@ export function ScoreSide({
   }
 
   function applyDraft() {
-    onScoreChange(Number.parseInt(draftScore || "0", 10));
+    onScoreChange(integerOrZero(draftScore));
     setKeypadOpen(false);
   }
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { saveMatchDraftAction } from "@/app/actions/rooms";
+import { integerOrZero } from "@/lib/numbers";
 import { activeDraftSetIndex, clampDraftScore } from "@/server/room-scoring";
 import {
   paddedSetSlots,
@@ -197,5 +198,5 @@ function backspaceKeypadText(current: string) {
 }
 
 function keypadScoreFromText(value: string) {
-  return Number.parseInt(value, 10);
+  return integerOrZero(value);
 }
