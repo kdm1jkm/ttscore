@@ -68,30 +68,44 @@ function memberAggregateTotals(
   const pointTotals = emptyMemberTotals(members);
 
   for (const { match, sets } of matchResults) {
-    const playerASets = setTotals.get(match.player_a_member_id);
-    const playerBSets = setTotals.get(match.player_b_member_id);
-    const playerAPoints = pointTotals.get(match.player_a_member_id);
-    const playerBPoints = pointTotals.get(match.player_b_member_id);
-
-    if (!playerASets || !playerBSets || !playerAPoints || !playerBPoints) {
-      continue;
-    }
-
-    for (const set of sets) {
-      addWonLost(playerAPoints, set.playerAScore, set.playerBScore);
-      addWonLost(playerBPoints, set.playerBScore, set.playerAScore);
-
-      if (setWonByMember(match, match.player_a_member_id, set)) {
-        addWonLost(playerASets, 1, 0);
-        addWonLost(playerBSets, 0, 1);
-      } else if (setWonByMember(match, match.player_b_member_id, set)) {
-        addWonLost(playerASets, 0, 1);
-        addWonLost(playerBSets, 1, 0);
-      }
-    }
+    addMatchAggregateTotals({ match, pointTotals, sets, setTotals });
   }
 
   return { pointTotals, setTotals };
+}
+
+function addMatchAggregateTotals({
+  match,
+  pointTotals,
+  sets,
+  setTotals,
+}: {
+  match: MatchPlayers;
+  pointTotals: AggregateTotals;
+  sets: SetScore[];
+  setTotals: AggregateTotals;
+}) {
+  const playerASets = setTotals.get(match.player_a_member_id);
+  const playerBSets = setTotals.get(match.player_b_member_id);
+  const playerAPoints = pointTotals.get(match.player_a_member_id);
+  const playerBPoints = pointTotals.get(match.player_b_member_id);
+
+  if (!playerASets || !playerBSets || !playerAPoints || !playerBPoints) {
+    return;
+  }
+
+  for (const set of sets) {
+    addWonLost(playerAPoints, set.playerAScore, set.playerBScore);
+    addWonLost(playerBPoints, set.playerBScore, set.playerAScore);
+
+    if (setWonByMember(match, match.player_a_member_id, set)) {
+      addWonLost(playerASets, 1, 0);
+      addWonLost(playerBSets, 0, 1);
+    } else if (setWonByMember(match, match.player_b_member_id, set)) {
+      addWonLost(playerASets, 0, 1);
+      addWonLost(playerBSets, 1, 0);
+    }
+  }
 }
 
 export function matrixAggregateResult(
