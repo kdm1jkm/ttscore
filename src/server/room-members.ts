@@ -10,7 +10,11 @@ import {
   assertRoomIsOpen,
   roomIdParam,
 } from "./room-db-helpers.ts";
-import { shuffledMemberOrder } from "./room-member-order.ts";
+import {
+  type MemberMoveDirection,
+  memberMoveSwap,
+  shuffledMemberOrder,
+} from "./room-member-order.ts";
 import type { MemberRow, RoomRow } from "./room-types.ts";
 
 type NextSortOrderRow = { nextSortOrder: number };
@@ -72,24 +76,26 @@ export async function deleteMember(room: RoomRow, memberId: string) {
 export async function moveMember(
   room: RoomRow,
   memberId: string,
-  direction: "up" | "down",
+  direction: MemberMoveDirection,
 ) {
   assertMemberSetupEditable(room);
+  requireMemberId(memberId);
 
   const members = loadRoomMembers(room);
-  const currentIndex = memberIndexById(members, memberId);
 
-  const targetIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
-  const current = members[currentIndex];
-  const target = members[targetIndex];
+  if (!members.some((member) => member.id === memberId)) {
+    throw new Error("참가자를 찾을 수 없습니다.");
+  }
 
-  if (!current || !target) {
+  const swap = memberMoveSwap(members, memberId, direction);
+
+  if (!swap) {
     return;
   }
 
   withTransaction(() => {
-    updateMemberSortOrder(room, current.id, target.sort_order);
-    updateMemberSortOrder(room, target.id, current.sort_order);
+    updateMemberSortOrder(room, swap.current.id, swap.target.sort_order);
+    updateMemberSortOrder(room, swap.target.id, swap.current.sort_order);
   });
 }
 
@@ -137,18 +143,6 @@ function assertMemberExists(room: RoomRow, memberId: string) {
   if (!member) {
     throw new Error("참가자를 찾을 수 없습니다.");
   }
-}
-
-function memberIndexById(members: MemberRow[], memberId: string) {
-  requireMemberId(memberId);
-
-  const currentIndex = members.findIndex((member) => member.id === memberId);
-
-  if (currentIndex < 0) {
-    throw new Error("참가자를 찾을 수 없습니다.");
-  }
-
-  return currentIndex;
 }
 
 function requireMemberId(memberId: string) {

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { shuffledMemberOrder } from "../src/server/room-member-order.ts";
+import {
+  memberMoveSwap,
+  shuffledMemberOrder,
+} from "../src/server/room-member-order.ts";
 
 test("member shuffle never keeps the same order when multiple members exist", () => {
   const members = [{ id: "a" }, { id: "b" }, { id: "c" }];
@@ -15,4 +18,23 @@ test("member shuffle never keeps the same order when multiple members exist", ()
     ),
     ["b", "c", "a"],
   );
+});
+
+test("member move swap returns adjacent sortable members", () => {
+  const members = [
+    { id: "a", sort_order: 1 },
+    { id: "b", sort_order: 2 },
+    { id: "c", sort_order: 3 },
+  ];
+
+  assert.deepEqual(memberMoveSwap(members, "b", "up"), {
+    current: members[1],
+    target: members[0],
+  });
+  assert.deepEqual(memberMoveSwap(members, "b", "down"), {
+    current: members[1],
+    target: members[2],
+  });
+  assert.equal(memberMoveSwap(members, "a", "up"), null);
+  assert.equal(memberMoveSwap(members, "missing", "down"), null);
 });

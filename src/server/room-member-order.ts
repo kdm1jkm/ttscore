@@ -1,5 +1,25 @@
 type MemberWithId = { id: string };
 
+export type MemberMoveDirection = "up" | "down";
+
+export function memberMoveSwap<Member extends MemberWithId>(
+  members: Member[],
+  memberId: string,
+  direction: MemberMoveDirection,
+) {
+  const currentIndex = members.findIndex((member) => member.id === memberId);
+
+  if (currentIndex < 0) {
+    return null;
+  }
+
+  const targetIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
+  const current = members[currentIndex];
+  const target = members[targetIndex];
+
+  return current && target ? { current, target } : null;
+}
+
 export function shuffledMemberOrder<Member extends MemberWithId>(
   members: Member[],
   randomIndex: (exclusiveMax: number) => number,
