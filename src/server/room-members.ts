@@ -120,14 +120,21 @@ export async function shuffleMembers(room: RoomRow) {
 
   for (let index = shuffled.length - 1; index > 0; index -= 1) {
     const targetIndex = randomInt(index + 1);
-    [shuffled[index], shuffled[targetIndex]] = [
-      shuffled[targetIndex] as MemberRow,
-      shuffled[index] as MemberRow,
-    ];
+    const current = shuffled[index];
+    const target = shuffled[targetIndex];
+
+    if (current && target) {
+      shuffled[index] = target;
+      shuffled[targetIndex] = current;
+    }
   }
 
   if (shuffled.every((member, index) => member.id === members[index]?.id)) {
-    shuffled.push(shuffled.shift() as MemberRow);
+    const first = shuffled.shift();
+
+    if (first) {
+      shuffled.push(first);
+    }
   }
 
   withTransaction(() => {
