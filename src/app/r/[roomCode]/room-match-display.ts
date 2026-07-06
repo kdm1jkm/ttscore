@@ -67,6 +67,10 @@ function compareMatchesForDisplay({
   return (
     matchSortValue(sortMode, left, matchDrafts, scoringRule) -
       matchSortValue(sortMode, right, matchDrafts, scoringRule) ||
-    left.sequence_index - right.sequence_index
+    compareMatchSequence(left, right)
   );
+}
+
+function compareMatchSequence(left: SortableMatch, right: SortableMatch) {
+  return left.sequence_index - right.sequence_index;
 }
