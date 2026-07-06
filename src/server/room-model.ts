@@ -1,10 +1,6 @@
 import { isRecord } from "../lib/type-guards.ts";
 import type { RoomPhase, RoomRow, RoomStatus } from "./room-types.ts";
-import {
-  type MatchStatus,
-  type ScoringRule,
-  scoringRuleForFormat,
-} from "./tournament.ts";
+import { type ScoringRule, scoringRuleForFormat } from "./tournament.ts";
 
 export function defaultRoomName(date: Date) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -68,8 +64,4 @@ export function isRoomCompleted(room: { phase: RoomPhase }) {
 
 export function isRoomStarted(room: { phase: RoomPhase }) {
   return room.phase !== "setup";
-}
-
-export function isFinalMatchStatus(status: MatchStatus) {
-  return status === "completed" || status === "corrected";
 }

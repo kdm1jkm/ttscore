@@ -1,7 +1,7 @@
 import { getDb, nowIso, withTransaction } from "./db.ts";
 import { assertRoomIsOpen } from "./room-db-helpers.ts";
 import { currentMatchDraftSets, getMatch } from "./room-match-queries.ts";
-import { isFinalMatchStatus, parseScoringRule } from "./room-model.ts";
+import { parseScoringRule } from "./room-model.ts";
 import {
   activeDraftSetIndex,
   applyDraftScoreChange,
@@ -11,6 +11,7 @@ import {
 } from "./room-scoring.ts";
 import type { MatchDraftSnapshot, MatchRow, RoomRow } from "./room-types.ts";
 import {
+  isFinalMatchStatus,
   type MatchStatus,
   type ScoringRule,
   type SetScore,

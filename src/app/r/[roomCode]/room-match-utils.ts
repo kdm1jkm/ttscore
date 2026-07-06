@@ -1,4 +1,8 @@
-import type { MatchStatus, SetScore } from "../../../server/tournament.ts";
+import {
+  isFinalMatchStatus,
+  type MatchStatus,
+  type SetScore,
+} from "../../../server/tournament.ts";
 
 export type MatchDraft = {
   roomCode: string;
@@ -49,9 +53,7 @@ export function matchOrderIndex(
   return index >= 0 ? index + 1 : 1;
 }
 
-export function isFinalMatch(status: MatchStatus) {
-  return status === "completed" || status === "corrected";
-}
+export { isFinalMatchStatus as isFinalMatch };
 
 export function winnerMemberIdForSide(
   match: MatchWithSets,
@@ -87,7 +89,7 @@ export function sourceSetsForMatch(
   matchDrafts: MatchDrafts,
   { fallbackToMatchSets = true, preferEmptyDraft = true } = {},
 ) {
-  if (isFinalMatch(match.status)) {
+  if (isFinalMatchStatus(match.status)) {
     return match.sets;
   }
 

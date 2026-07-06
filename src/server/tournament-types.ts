@@ -5,6 +5,10 @@ export type MatchStatus =
   | "completed"
   | "corrected";
 
+export function isFinalMatchStatus(status: MatchStatus) {
+  return status === "completed" || status === "corrected";
+}
+
 export type ScoringRule = {
   targetPoints: number;
   winBy: number;

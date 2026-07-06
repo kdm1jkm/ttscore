@@ -31,3 +31,4 @@ export type {
   Standing,
   StandingInput,
 } from "./tournament-types.ts";
+export { isFinalMatchStatus } from "./tournament-types.ts";

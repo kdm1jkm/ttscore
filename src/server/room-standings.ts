@@ -1,5 +1,9 @@
-import { isFinalMatchStatus } from "./room-model.ts";
-import { countSets, type MatchStatus, type SetScore } from "./tournament.ts";
+import {
+  countSets,
+  isFinalMatchStatus,
+  type MatchStatus,
+  type SetScore,
+} from "./tournament.ts";
 
 type MatchPlayers = {
   player_a_member_id: string;
