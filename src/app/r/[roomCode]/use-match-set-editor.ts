@@ -121,22 +121,10 @@ export function useMatchSetEditor({
 
       return {
         ...current,
-        sets: current.sets.map((set, index) => {
-          if (index !== current.setIndex) {
-            return set;
-          }
-
-          if (player === "A") {
-            return {
-              ...set,
-              playerAScore: clampDraftScore(nextValue(set.playerAScore)),
-            };
-          }
-
-          return {
-            ...set,
-            playerBScore: clampDraftScore(nextValue(set.playerBScore)),
-          };
+        sets: updateSetScore(current.sets, {
+          player,
+          setIndex: current.setIndex,
+          nextValue,
         }),
       };
     });
@@ -199,4 +187,35 @@ function backspaceKeypadText(current: string) {
 
 function keypadScoreFromText(value: string) {
   return integerOrZero(value);
+}
+
+function updateSetScore(
+  sets: SetScore[],
+  {
+    player,
+    setIndex,
+    nextValue,
+  }: {
+    player: MatchSetEditPlayer;
+    setIndex: number;
+    nextValue: (current: number) => number;
+  },
+) {
+  return sets.map((set, index) => {
+    if (index !== setIndex) {
+      return set;
+    }
+
+    if (player === "A") {
+      return {
+        ...set,
+        playerAScore: clampDraftScore(nextValue(set.playerAScore)),
+      };
+    }
+
+    return {
+      ...set,
+      playerBScore: clampDraftScore(nextValue(set.playerBScore)),
+    };
+  });
 }
