@@ -1,3 +1,4 @@
+import { integerOrZero } from "@/lib/numbers";
 import { isUuidV7String } from "@/server/ids";
 import type {
   ChangeMatchDraftScoreInput as ServerChangeMatchDraftScoreInput,
@@ -65,7 +66,5 @@ function finiteNumberOrUndefined(value: unknown) {
 }
 
 function integerFromInput(value: unknown) {
-  const numberValue = Number.parseInt(String(value ?? 0), 10);
-
-  return Number.isFinite(numberValue) ? numberValue : 0;
+  return integerOrZero(value);
 }

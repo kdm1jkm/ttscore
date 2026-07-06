@@ -1,3 +1,4 @@
+import { integerOrZero } from "../lib/numbers.ts";
 import { isRecord } from "../lib/type-guards.ts";
 import {
   emptySetScore,
@@ -99,7 +100,5 @@ export function clampDraftScore(value: unknown) {
 }
 
 function parseDraftInteger(value: unknown) {
-  const numberValue = Number.parseInt(String(value ?? 0), 10);
-
-  return Number.isFinite(numberValue) ? numberValue : 0;
+  return integerOrZero(value);
 }
