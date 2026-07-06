@@ -7,19 +7,21 @@ import {
   backspaceScoreText,
   scoreTextValue,
 } from "@/lib/score-keypad";
-import { activeDraftSetIndex, clampDraftScore } from "@/server/room-scoring";
+import { activeDraftSetIndex } from "@/server/room-scoring";
 import {
   paddedSetSlots,
   type ScoringRule,
   type SetScore,
 } from "@/server/tournament";
+import { type MatchSetEditPlayer, updateSetScore } from "./match-set-editing";
 import {
   type MatchDrafts,
   type MatchTableMatch,
   sourceSetsForMatch,
 } from "./room-match-utils";
 
-export type MatchSetEditPlayer = "A" | "B";
+export type { MatchSetEditPlayer } from "./match-set-editing";
+
 export type MatchSetEditTarget = {
   match: MatchTableMatch;
   setIndex: number;
@@ -177,35 +179,4 @@ export function useMatchSetEditor({
     saveError,
     saving,
   };
-}
-
-function updateSetScore(
-  sets: SetScore[],
-  {
-    player,
-    setIndex,
-    nextValue,
-  }: {
-    player: MatchSetEditPlayer;
-    setIndex: number;
-    nextValue: (current: number) => number;
-  },
-) {
-  return sets.map((set, index) => {
-    if (index !== setIndex) {
-      return set;
-    }
-
-    if (player === "A") {
-      return {
-        ...set,
-        playerAScore: clampDraftScore(nextValue(set.playerAScore)),
-      };
-    }
-
-    return {
-      ...set,
-      playerBScore: clampDraftScore(nextValue(set.playerBScore)),
-    };
-  });
 }
