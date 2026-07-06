@@ -21,3 +21,20 @@ export function hasScorePair({
 }) {
   return typeof leftScore === "number" && typeof rightScore === "number";
 }
+
+export function setScoreDisplay({
+  leftScore,
+  rightScore,
+  separator,
+}: {
+  leftScore?: number;
+  rightScore?: number;
+  separator: "-" | ":";
+}) {
+  const hasScore = hasScorePair({ leftScore, rightScore });
+
+  return {
+    hasScore,
+    label: scorePairLabel({ leftScore, rightScore, separator }),
+  };
+}

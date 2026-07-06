@@ -1,5 +1,5 @@
 import type { SetScore } from "@/server/tournament";
-import { hasScorePair, scorePairLabel } from "./set-score-label";
+import { setScoreDisplay } from "./set-score-label";
 
 export function MatchSetMiniCards({
   canEdit,
@@ -33,22 +33,16 @@ function MatchSetMiniCard({
   onEdit: (setIndex: number) => void;
   set: Partial<SetScore> & { index: number };
 }) {
-  const playerAScore = set.playerAScore;
-  const playerBScore = set.playerBScore;
-  const hasScore = hasScorePair({
-    leftScore: playerAScore,
-    rightScore: playerBScore,
+  const display = setScoreDisplay({
+    leftScore: set.playerAScore,
+    rightScore: set.playerBScore,
+    separator: "-",
   });
   const className = `rounded-md px-1 py-0.5 font-mono text-[11px] font-extrabold ${
-    hasScore
+    display.hasScore
       ? "bg-muted text-muted-foreground"
       : "bg-muted/55 text-muted-foreground/60"
   }`;
-  const label = scorePairLabel({
-    leftScore: playerAScore,
-    rightScore: playerBScore,
-    separator: "-",
-  });
 
   if (canEdit) {
     return (
@@ -58,10 +52,10 @@ function MatchSetMiniCard({
         onClick={() => onEdit(set.index)}
         type="button"
       >
-        {label}
+        {display.label}
       </button>
     );
   }
 
-  return <span className={className}>{label}</span>;
+  return <span className={className}>{display.label}</span>;
 }
