@@ -27,6 +27,23 @@ type ChangeMatchDraftScoreInput = DraftScoreChange & {
   matchId: string;
 };
 
+export type MatchDraftSaveResult =
+  | {
+      draft: MatchDraftSnapshot;
+      kind: "draft";
+      refreshRoom: boolean;
+    }
+  | {
+      draft: MatchDraftSnapshot;
+      kind: "final";
+      matchId: string;
+    }
+  | {
+      kind: "clear";
+      matchId: string;
+      refreshRoom: boolean;
+    };
+
 // ponytail: single-process SQLite app; replace with per-match locks if this becomes multi-process.
 let draftChangeQueue = Promise.resolve();
 
@@ -63,7 +80,7 @@ function saveMatchDraftForMatch(
     activeSetIndex: number;
     sets: SetScore[];
   },
-) {
+): MatchDraftSaveResult {
   const sets = input.sets;
   if (sets.length === 0) {
     throw new Error("진행 점수를 찾을 수 없습니다.");

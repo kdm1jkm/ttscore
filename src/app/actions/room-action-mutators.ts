@@ -2,8 +2,8 @@ import { revalidatePath } from "next/cache";
 import { broadcastRoom } from "@/server/realtime";
 import {
   getRoomByCode,
+  type MatchDraftSaveResult,
   type RoomRow,
-  type saveMatchDraft,
 } from "@/server/rooms";
 import { readRoomCode } from "./room-form";
 import { assertMatchWriteRateLimit } from "./room-rate-limits";
@@ -25,9 +25,7 @@ export async function mutateRoom(
 
 export async function mutateMatchDraft(
   input: { matchId: string; roomCode: string },
-  mutation: (
-    room: RoomRow,
-  ) => Promise<Awaited<ReturnType<typeof saveMatchDraft>>>,
+  mutation: (room: RoomRow) => Promise<MatchDraftSaveResult>,
 ) {
   await assertMatchWriteRateLimit(input.roomCode, input.matchId);
 
@@ -47,10 +45,7 @@ function requireRoom(roomCode: string) {
   return room;
 }
 
-function publishMatchDraftSave(
-  roomCode: string,
-  saved: Awaited<ReturnType<typeof saveMatchDraft>>,
-) {
+function publishMatchDraftSave(roomCode: string, saved: MatchDraftSaveResult) {
   if (saved.kind === "draft") {
     broadcastRoom(roomCode, "room:match-draft", saved.draft);
     if (saved.refreshRoom) {
