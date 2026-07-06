@@ -145,7 +145,7 @@ export function sourceSetsForMatch(
   return fallbackToMatchSets ? match.sets : [];
 }
 
-export function shouldUseDraftSets(
+function shouldUseDraftSets(
   draftSets: SetScore[] | undefined,
   preferEmptyDraft: boolean,
 ): draftSets is SetScore[] {

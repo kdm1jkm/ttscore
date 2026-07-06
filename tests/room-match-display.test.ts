@@ -13,8 +13,8 @@ import {
 } from "../src/app/r/[roomCode]/room-match-summary.ts";
 import {
   matchOrderIndexById,
-  shouldUseDraftSets,
   sourceDraftForMatch,
+  sourceSetsForMatch,
   withMatchDraft,
   withoutMatchDraft,
 } from "../src/app/r/[roomCode]/room-match-utils.ts";
@@ -181,12 +181,31 @@ test("match source draft prefers live drafts and ignores final matches", () => {
 });
 
 test("match source sets use empty drafts only when requested", () => {
-  assert.equal(shouldUseDraftSets(undefined, true), false);
-  assert.equal(shouldUseDraftSets([], true), true);
-  assert.equal(shouldUseDraftSets([], false), false);
-  assert.equal(
-    shouldUseDraftSets([{ playerAScore: 0, playerBScore: 0 }], false),
-    true,
+  const savedSets = [{ playerAScore: 11, playerBScore: 7 }];
+  const draft = {
+    activeSetIndex: 0,
+    matchId: "match",
+    roomCode: "room",
+    sets: [] as SetScore[],
+  };
+  const currentMatch = match({
+    draft,
+    id: "match",
+    sequence_index: 1,
+    sets: savedSets,
+    status: "scheduled",
+  });
+
+  assert.equal(sourceSetsForMatch(currentMatch, {}).length, 0);
+  assert.deepEqual(
+    sourceSetsForMatch(currentMatch, {}, { preferEmptyDraft: false }),
+    savedSets,
+  );
+
+  draft.sets = [{ playerAScore: 0, playerBScore: 0 }];
+  assert.deepEqual(
+    sourceSetsForMatch(currentMatch, {}, { preferEmptyDraft: false }),
+    draft.sets,
   );
 });
 
