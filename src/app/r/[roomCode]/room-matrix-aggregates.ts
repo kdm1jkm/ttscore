@@ -1,4 +1,3 @@
-import type { RoomSnapshot } from "@/server/rooms";
 import {
   calculateStandings,
   type ScoringRule,
@@ -113,12 +112,12 @@ export function aggregateValuesForMember({
   };
 }
 
-export function findMatrixMatch(
-  snapshot: RoomSnapshot,
+export function findMatrixMatch<Match extends MatchPlayers>(
+  matches: Match[],
   rowMemberId: string,
   columnMemberId: string,
 ) {
-  return snapshot.matches.find(
+  return matches.find(
     (match) =>
       (match.player_a_member_id === rowMemberId &&
         match.player_b_member_id === columnMemberId) ||

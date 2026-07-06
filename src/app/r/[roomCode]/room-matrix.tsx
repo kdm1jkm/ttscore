@@ -208,7 +208,11 @@ function RoundRobinMatrixRow({
         />
       </th>
       {sortedMembers.map((columnMember) => {
-        const match = findMatrixMatch(snapshot, rowMember.id, columnMember.id);
+        const match = findMatrixMatch(
+          snapshot.matches,
+          rowMember.id,
+          columnMember.id,
+        );
 
         return (
           <RoundRobinCell
