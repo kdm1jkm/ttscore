@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   displayMatches,
+  matchVisibleForRoomCompletion,
   sortMatchesForDisplay,
 } from "../src/app/r/[roomCode]/room-match-display.ts";
 import {
@@ -89,6 +90,30 @@ test("match display hides unfinished matches after room completion", () => {
   assert.deepEqual(
     matches.map((candidate) => candidate.id),
     ["done", "corrected"],
+  );
+});
+
+test("match completion visibility keeps only final matches in completed rooms", () => {
+  assert.equal(
+    matchVisibleForRoomCompletion(
+      match({ id: "scheduled", sequence_index: 1, status: "scheduled" }),
+      true,
+    ),
+    false,
+  );
+  assert.equal(
+    matchVisibleForRoomCompletion(
+      match({ id: "completed", sequence_index: 1, status: "completed" }),
+      true,
+    ),
+    true,
+  );
+  assert.equal(
+    matchVisibleForRoomCompletion(
+      match({ id: "scheduled", sequence_index: 1, status: "scheduled" }),
+      false,
+    ),
+    true,
   );
 });
 

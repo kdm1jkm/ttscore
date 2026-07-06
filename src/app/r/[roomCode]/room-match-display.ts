@@ -70,12 +70,19 @@ export function displayMatches<T extends SortableMatch>({
 }) {
   return sortMatchesForDisplay({
     matchDrafts,
-    matches: matches.filter(
-      (match) => !isCompleted || isFinalMatch(match.status),
+    matches: matches.filter((match) =>
+      matchVisibleForRoomCompletion(match, isCompleted),
     ),
     scoringRule,
     sortMode,
   });
+}
+
+export function matchVisibleForRoomCompletion(
+  match: MatchWithSets,
+  isCompleted: boolean,
+) {
+  return !isCompleted || isFinalMatch(match.status);
 }
 
 function compareMatchesForDisplay({
