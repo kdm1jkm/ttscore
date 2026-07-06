@@ -16,8 +16,15 @@ export function roomNameOrDefault(name: string, date = new Date()) {
 }
 
 export function parseScoringRule(room: RoomRow): ScoringRule {
+  return (
+    parsePersistedScoringRule(room.scoring_rule_json) ??
+    scoringRuleForFormat(room.match_format)
+  );
+}
+
+function parsePersistedScoringRule(value: string) {
   try {
-    const parsed = JSON.parse(room.scoring_rule_json);
+    const parsed = JSON.parse(value);
 
     if (isScoringRule(parsed)) {
       return parsed;
@@ -26,7 +33,7 @@ export function parseScoringRule(room: RoomRow): ScoringRule {
     // Ignore invalid persisted scoring config and fall back to format defaults.
   }
 
-  return scoringRuleForFormat(room.match_format);
+  return null;
 }
 
 export function stringifyScoringRule(rule: ScoringRule) {
