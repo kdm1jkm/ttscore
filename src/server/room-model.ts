@@ -32,7 +32,7 @@ export function parsePersistedScoringRule(value: string) {
   return isScoringRule(parsed) ? parsed : null;
 }
 
-export function stringifyScoringRule(rule: ScoringRule) {
+function stringifyScoringRule(rule: ScoringRule) {
   return JSON.stringify(rule);
 }
 
