@@ -4,7 +4,10 @@ import {
   displayMatches,
   sortMatchesForDisplay,
 } from "../src/app/r/[roomCode]/room-match-display.ts";
-import { matchSetDisplay } from "../src/app/r/[roomCode]/room-match-summary.ts";
+import {
+  matchSetDisplay,
+  matchSetScoreText,
+} from "../src/app/r/[roomCode]/room-match-summary.ts";
 import { matchOrderIndexById } from "../src/app/r/[roomCode]/room-match-utils.ts";
 import {
   type MatchStatus,
@@ -111,4 +114,31 @@ test("match set display uses completed sets plus the current progress set", () =
     { index: 0, playerAScore: 11, playerBScore: 7 },
     { index: 1, playerAScore: 4, playerBScore: 2 },
   ]);
+});
+
+test("match set score text separates empty, progress, and completed states", () => {
+  assert.equal(
+    matchSetScoreText({
+      hasProgress: false,
+      playerASets: 0,
+      playerBSets: 0,
+    }),
+    "-",
+  );
+  assert.equal(
+    matchSetScoreText({
+      hasProgress: true,
+      playerASets: 0,
+      playerBSets: 0,
+    }),
+    "0:0",
+  );
+  assert.equal(
+    matchSetScoreText({
+      hasProgress: true,
+      playerASets: 2,
+      playerBSets: 1,
+    }),
+    "2:1",
+  );
 });

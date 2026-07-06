@@ -82,7 +82,7 @@ function matchSetCards(sets: SetScore[]) {
   }));
 }
 
-function matchSetScoreText({
+export function matchSetScoreText({
   hasProgress,
   playerASets,
   playerBSets,
