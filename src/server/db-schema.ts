@@ -1,3 +1,8 @@
+import {
+  maximumDisplayNameLength,
+  minimumDisplayNameLength,
+} from "../lib/room-rules.ts";
+
 export const initialSchemaSql = `
   CREATE TABLE IF NOT EXISTS rooms (
     id BLOB PRIMARY KEY
@@ -19,7 +24,7 @@ export const initialSchemaSql = `
       CHECK(length(id) = 36 AND substr(id, 15, 1) = '7' AND substr(id, 20, 1) IN ('8', '9', 'a', 'b')),
     room_id BLOB NOT NULL REFERENCES rooms(id) ON DELETE CASCADE
       CHECK(length(room_id) = 16),
-    display_name TEXT NOT NULL CHECK(length(display_name) BETWEEN 2 AND 40),
+    display_name TEXT NOT NULL CHECK(length(display_name) BETWEEN ${minimumDisplayNameLength} AND ${maximumDisplayNameLength}),
     sort_order INTEGER NOT NULL DEFAULT 0 CHECK(sort_order >= 0),
     UNIQUE(room_id, display_name)
   );

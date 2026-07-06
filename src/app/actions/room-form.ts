@@ -1,5 +1,6 @@
 import { defaultMatchFormat, isMatchFormat } from "@/lib/match-formats";
 import { integerOrZero } from "@/lib/numbers";
+import { maximumDisplayNameLength } from "@/lib/room-rules";
 import { type MatchFormat, scoringRuleForFormat } from "@/server/tournament";
 
 export type RoomFormState = {
@@ -7,7 +8,6 @@ export type RoomFormState = {
 };
 
 const maxRoomNameLength = 80;
-const maxDisplayNameLength = 40;
 
 const roomCodePattern = /^[A-Za-z0-9_-]{22}$/;
 
@@ -24,7 +24,10 @@ export function readRoomName(formData: FormData) {
 }
 
 export function readDisplayName(formData: FormData) {
-  return sanitizeShortText(formData.get("displayName"), maxDisplayNameLength);
+  return sanitizeShortText(
+    formData.get("displayName"),
+    maximumDisplayNameLength,
+  );
 }
 
 export function readMemberId(formData: FormData) {

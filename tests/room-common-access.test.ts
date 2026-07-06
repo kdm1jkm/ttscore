@@ -3,6 +3,10 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import {
+  maximumDisplayNameLength,
+  minimumDisplayNameLength,
+} from "../src/lib/room-rules.ts";
 import { scoringRuleForFormat } from "../src/server/tournament.ts";
 
 test("room access is shared and participant changes stop after schedule creation", async () => {
@@ -33,6 +37,12 @@ test("room access is shared and participant changes stop after schedule creation
 
   await addMember(setupRoom, "Alpha");
   await addMember(setupRoom, "Beta");
+  await assert.rejects(
+    addMember(setupRoom, "X".repeat(maximumDisplayNameLength + 1)),
+    new RegExp(
+      `참가자 이름을 ${minimumDisplayNameLength}-${maximumDisplayNameLength}자로 입력해 주세요.`,
+    ),
+  );
 
   const setupSnapshot = await loadRoomSnapshot(roomCode, "http://test.local");
   assert.ok(setupSnapshot);

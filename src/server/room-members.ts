@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import {
   hasValidDisplayNameLength,
+  maximumDisplayNameLength,
   minimumDisplayNameLength,
 } from "../lib/room-rules.ts";
 import { getAll, getDb, getOne, withTransaction } from "./db.ts";
@@ -30,7 +31,7 @@ export async function addMember(room: RoomRow, displayName: string) {
 
   if (!hasValidDisplayNameLength(trimmedName)) {
     throw new Error(
-      `참가자 이름을 ${minimumDisplayNameLength}자 이상 입력해 주세요.`,
+      `참가자 이름을 ${minimumDisplayNameLength}-${maximumDisplayNameLength}자로 입력해 주세요.`,
     );
   }
 
