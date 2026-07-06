@@ -24,10 +24,8 @@ export function RunControls({
   scheduleVariant?: number;
 }) {
   const [confirmCompleteOpen, setConfirmCompleteOpen] = useState(false);
-  const showStartAction = !isCompleted && !hasMatches;
-  const canGenerateSchedule =
-    showStartAction && hasEnoughMembersForSchedule(memberCount);
-  const showCompleteAction = !isCompleted && hasMatches;
+  const { canGenerateSchedule, showCompleteAction, showStartAction } =
+    runControlState({ hasMatches, isCompleted, memberCount });
 
   if (showStartAction) {
     return (
@@ -74,4 +72,23 @@ export function RunControls({
   }
 
   return null;
+}
+
+function runControlState({
+  hasMatches,
+  isCompleted,
+  memberCount,
+}: {
+  hasMatches: boolean;
+  isCompleted: boolean;
+  memberCount: number;
+}) {
+  const showStartAction = !isCompleted && !hasMatches;
+
+  return {
+    canGenerateSchedule:
+      showStartAction && hasEnoughMembersForSchedule(memberCount),
+    showCompleteAction: !isCompleted && hasMatches,
+    showStartAction,
+  };
 }
