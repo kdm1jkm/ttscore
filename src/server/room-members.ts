@@ -13,6 +13,7 @@ import {
   memberSortOrderUpdates,
   shuffledMemberOrder,
 } from "./room-member-order.ts";
+import { roomMessages } from "./room-messages.ts";
 import type { MemberRow, RoomRow } from "./room-types.ts";
 
 type NextSortOrderRow = { nextSortOrder: number };
@@ -139,13 +140,13 @@ function assertMemberExists(room: RoomRow, memberId: string) {
   );
 
   if (!member) {
-    throw new Error("참가자를 찾을 수 없습니다.");
+    throw new Error(roomMessages.memberNotFound);
   }
 }
 
 function requireMemberId(memberId: string) {
   if (!isUuidV7String(memberId)) {
-    throw new Error("참가자를 찾을 수 없습니다.");
+    throw new Error(roomMessages.memberNotFound);
   }
 }
 

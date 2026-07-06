@@ -11,6 +11,7 @@ import {
   saveInProgressDraft,
 } from "./room-match-draft-storage.ts";
 import { currentMatchDraftSets, getMatch } from "./room-match-queries.ts";
+import { roomMessages } from "./room-messages.ts";
 import { parseScoringRule } from "./room-model.ts";
 import {
   applyDraftScoreChangeResult,
@@ -70,7 +71,7 @@ export async function saveMatchDraft(
 function requireMatch(room: RoomRow, matchId: string) {
   const match = getMatch(room, matchId);
   if (!match) {
-    throw new Error("경기를 찾을 수 없습니다.");
+    throw new Error(roomMessages.matchNotFound);
   }
 
   return match;
@@ -87,7 +88,7 @@ function saveMatchDraftForMatch(
 ): MatchDraftSaveResult {
   const sets = input.sets;
   if (sets.length === 0) {
-    throw new Error("진행 점수를 찾을 수 없습니다.");
+    throw new Error(roomMessages.missingProgressScore);
   }
 
   const activeSetIndex = clampDraftIndex(input.activeSetIndex, sets.length);
