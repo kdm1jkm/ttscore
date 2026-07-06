@@ -18,6 +18,10 @@ import {
 
 export type MatchSetEditPlayer = "A" | "B";
 type MatchWithId = { id: string };
+type MatchSetTarget = {
+  match: MatchWithId;
+  setIndex: number;
+};
 
 export function editableSetsForMatch(
   match: MatchTableMatch,
@@ -94,4 +98,14 @@ export function pushedScoreDigit(current: number, digit: string) {
 
 export function backspacedScore(current: number) {
   return scoreTextValue(backspaceScoreText(String(current)));
+}
+
+export function keptEditedTargetAfterSave<Target extends MatchSetTarget>(
+  current: Target | null,
+  saved: Target,
+) {
+  return current?.match.id === saved.match.id &&
+    current.setIndex === saved.setIndex
+    ? saved
+    : current;
 }

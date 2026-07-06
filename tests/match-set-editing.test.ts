@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   backspacedScore,
   editableSetsForMatch,
+  keptEditedTargetAfterSave,
   matchDraftSaveInput,
   pushedScoreDigit,
   updateSetScore,
@@ -90,4 +91,28 @@ test("match set editing score text changes stay clamped to keypad rules", () => 
   assert.equal(pushedScoreDigit(99, "9"), 99);
   assert.equal(backspacedScore(12), 1);
   assert.equal(backspacedScore(1), 0);
+});
+
+test("match set editing keeps the open target only when the saved set still matches", () => {
+  const current = { match: { id: "match" }, setIndex: 1, value: "current" };
+  const saved = { match: { id: "match" }, setIndex: 1, value: "saved" };
+
+  assert.equal(keptEditedTargetAfterSave(current, saved), saved);
+  assert.equal(
+    keptEditedTargetAfterSave(current, {
+      match: { id: "other" },
+      setIndex: 1,
+      value: "saved",
+    }),
+    current,
+  );
+  assert.equal(
+    keptEditedTargetAfterSave(current, {
+      match: { id: "match" },
+      setIndex: 2,
+      value: "saved",
+    }),
+    current,
+  );
+  assert.equal(keptEditedTargetAfterSave(null, saved), null);
 });

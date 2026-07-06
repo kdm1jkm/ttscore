@@ -6,6 +6,7 @@ import type { ScoringRule, SetScore } from "@/server/tournament";
 import {
   backspacedScore,
   editableSetsForMatch,
+  keptEditedTargetAfterSave,
   type MatchSetEditPlayer,
   matchDraftSaveInput,
   pushedScoreDigit,
@@ -132,12 +133,7 @@ export function useMatchSetEditor({
           sets,
         }),
       );
-      setEditTarget((current) =>
-        current?.match.id === target.match.id &&
-        current.setIndex === target.setIndex
-          ? target
-          : current,
-      );
+      setEditTarget((current) => keptEditedTargetAfterSave(current, target));
     } catch (error) {
       setSaveError(
         error instanceof Error ? error.message : "점수를 저장하지 못했습니다.",
