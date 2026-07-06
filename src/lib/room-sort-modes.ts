@@ -1,5 +1,5 @@
-export const aggregateSortModes = ["index", "rank"] as const;
-export const matchSortModes = ["index", "status"] as const;
+const aggregateSortModes = ["index", "rank"] as const;
+const matchSortModes = ["index", "status"] as const;
 
 export type AggregateSortMode = (typeof aggregateSortModes)[number];
 export type MatchSortMode = (typeof matchSortModes)[number];
