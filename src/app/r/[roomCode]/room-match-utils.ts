@@ -1,5 +1,5 @@
 import { idIndexById, type WithId } from "../../../lib/id-index.ts";
-import type { MatchRow } from "../../../server/room-types.ts";
+import type { MatchPlayers, MatchRow } from "../../../server/room-types.ts";
 import {
   isFinalMatchStatus,
   type SetScore,
@@ -30,10 +30,7 @@ export type SnapshotWithMatchDrafts = {
 
 type MatchWithStatus = WithId & Pick<MatchRow, "status">;
 
-export type MatchPlayers = Pick<
-  MatchRow,
-  "player_a_member_id" | "player_b_member_id"
->;
+export type { MatchPlayers } from "../../../server/room-types.ts";
 
 export type MatchWithSets = MatchWithStatus &
   MatchPlayers & {

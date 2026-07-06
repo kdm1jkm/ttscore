@@ -37,6 +37,11 @@ export type MatchRow = {
   player_b_name: string;
 };
 
+export type MatchPlayers = Pick<
+  MatchRow,
+  "player_a_member_id" | "player_b_member_id"
+>;
+
 export type MatchDraftSnapshot = {
   roomCode: string;
   matchId: string;

@@ -1,12 +1,10 @@
-import type { MatchRow } from "./room-types.ts";
+import type { MatchPlayers } from "./room-types.ts";
 import {
   countSets,
   isFinalMatchStatus,
   type MatchStatus,
   type SetScore,
 } from "./tournament.ts";
-
-type MatchPlayers = Pick<MatchRow, "player_a_member_id" | "player_b_member_id">;
 
 type MatchForStandings = MatchPlayers & {
   sets: SetScore[];
