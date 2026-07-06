@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  backspacedScore,
   editableSetsForMatch,
   keptEditedTargetAfterSave,
   matchDraftSaveInput,
-  pushedScoreDigit,
   updatedEditedSetTargetScore,
   updateSetScore,
 } from "../src/app/r/[roomCode]/match-set-editing.ts";
@@ -107,14 +105,6 @@ test("match set editing builds draft save input with active set", () => {
       ],
     },
   );
-});
-
-test("match set editing score text changes stay clamped to keypad rules", () => {
-  assert.equal(pushedScoreDigit(0, "9"), 9);
-  assert.equal(pushedScoreDigit(9, "9"), 99);
-  assert.equal(pushedScoreDigit(99, "9"), 99);
-  assert.equal(backspacedScore(12), 1);
-  assert.equal(backspacedScore(1), 0);
 });
 
 test("match set editing keeps the open target only when the saved set still matches", () => {

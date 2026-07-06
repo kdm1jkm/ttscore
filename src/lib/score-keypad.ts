@@ -36,3 +36,11 @@ export function backspaceScoreText(current: string) {
 export function scoreTextValue(value: string) {
   return integerOrZero(value);
 }
+
+export function pushedScoreDigit(current: number, digit: string) {
+  return scoreTextValue(appendScoreDigit(String(current), digit, 2));
+}
+
+export function backspacedScore(current: number) {
+  return scoreTextValue(backspaceScoreText(String(current)));
+}

@@ -2,14 +2,13 @@
 
 import { useState } from "react";
 import { saveMatchDraftAction } from "@/app/actions/rooms";
+import { backspacedScore, pushedScoreDigit } from "@/lib/score-keypad";
 import type { ScoringRule, SetScore } from "@/server/tournament";
 import {
-  backspacedScore,
   editableSetsForMatch,
   keptEditedTargetAfterSave,
   type MatchSetEditPlayer,
   matchDraftSaveInput,
-  pushedScoreDigit,
   updatedEditedSetTargetScore,
 } from "./match-set-editing";
 import type { MatchDrafts, MatchTableMatch } from "./room-match-utils";

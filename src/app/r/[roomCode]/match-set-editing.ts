@@ -1,9 +1,4 @@
 import type { WithId } from "../../../lib/id-index.ts";
-import {
-  appendScoreDigit,
-  backspaceScoreText,
-  scoreTextValue,
-} from "../../../lib/score-keypad.ts";
 import { clampScoreValue } from "../../../lib/score-values.ts";
 import { activeDraftSetIndex } from "../../../server/room-scoring.ts";
 import {
@@ -110,14 +105,6 @@ export function matchDraftSaveInput({
     activeSetIndex: activeDraftSetIndex(sets, scoringRule),
     sets,
   };
-}
-
-export function pushedScoreDigit(current: number, digit: string) {
-  return scoreTextValue(appendScoreDigit(String(current), digit, 2));
-}
-
-export function backspacedScore(current: number) {
-  return scoreTextValue(backspaceScoreText(String(current)));
 }
 
 export function keptEditedTargetAfterSave<Target extends MatchSetTarget>(
