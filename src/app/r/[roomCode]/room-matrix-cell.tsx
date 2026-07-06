@@ -1,7 +1,6 @@
 import Link from "next/link";
-import type { RoomSnapshot } from "@/server/rooms";
-import type { SetScore } from "@/server/tournament";
-import type { MatchDraft } from "./room-match-utils";
+import type { ScoringRule, SetScore } from "@/server/tournament";
+import type { MatchDraft, MatchWithSets } from "./room-match-utils";
 import { setScoresForMember } from "./room-matrix-aggregates";
 import { matrixCellDisplay } from "./room-matrix-cell-display";
 
@@ -37,6 +36,10 @@ function matrixCellTone(state: keyof typeof matrixCellTones) {
   return matrixCellTones[state];
 }
 
+type MatrixMember = {
+  id: string;
+};
+
 export function RoundRobinCell({
   rowMember,
   columnMember,
@@ -47,13 +50,13 @@ export function RoundRobinCell({
   scoringRule,
   showInput,
 }: {
-  rowMember: RoomSnapshot["members"][number];
-  columnMember: RoomSnapshot["members"][number];
-  match?: RoomSnapshot["matches"][number];
+  rowMember: MatrixMember;
+  columnMember: MatrixMember;
+  match?: MatchWithSets;
   matchDrafts: Record<string, MatchDraft>;
   matchIndex: number;
   roomCode: string;
-  scoringRule: RoomSnapshot["room"]["scoringRule"];
+  scoringRule: ScoringRule;
   showInput: boolean;
 }) {
   if (rowMember.id === columnMember.id) {
@@ -120,7 +123,7 @@ function MatrixSetDetails({
   rowMemberId,
   set,
 }: {
-  match: RoomSnapshot["matches"][number];
+  match: MatchWithSets;
   rowMemberId: string;
   set?: SetScore;
 }) {

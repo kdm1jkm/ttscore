@@ -1,10 +1,14 @@
-import type { RoomSnapshot } from "@/server/rooms";
 import {
+  type ScoringRule,
   type SetScore,
   validSetWindow,
   winnerSideFromSets,
 } from "@/server/tournament";
-import { isFinalMatch, type MatchDraft } from "./room-match-utils";
+import {
+  isFinalMatch,
+  type MatchDraft,
+  type MatchWithSets,
+} from "./room-match-utils";
 import { countSetsForMember } from "./room-matrix-aggregates";
 
 type MatrixCellState =
@@ -28,10 +32,10 @@ export function matrixCellDisplay({
   matchDrafts,
   scoringRule,
 }: {
-  match: RoomSnapshot["matches"][number];
+  match: MatchWithSets;
   rowMemberId: string;
   matchDrafts: Record<string, MatchDraft>;
-  scoringRule: RoomSnapshot["room"]["scoringRule"];
+  scoringRule: ScoringRule;
 }): MatrixCellDisplay {
   const completed = isFinalMatch(match.status);
   const rawDraft = completed
