@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { integerOrZero } from "@/lib/numbers";
+import {
+  appendScoreDigit,
+  backspaceScoreText,
+  scoreTextValue,
+} from "@/lib/score-keypad";
 
 const keypadDigits = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 
@@ -24,15 +28,11 @@ export function ScoreSide({
   }
 
   function pushDigit(digit: string) {
-    setDraftScore((current) => {
-      const next = current === "0" ? digit : `${current}${digit}`;
-
-      return next.slice(0, 3);
-    });
+    setDraftScore((current) => appendScoreDigit(current, digit, 3));
   }
 
   function backspace() {
-    setDraftScore((current) => current.slice(0, -1) || "0");
+    setDraftScore(backspaceScoreText);
   }
 
   function clearDraft() {
@@ -40,7 +40,7 @@ export function ScoreSide({
   }
 
   function applyDraft() {
-    onScoreChange(integerOrZero(draftScore));
+    onScoreChange(scoreTextValue(draftScore));
     setKeypadOpen(false);
   }
 

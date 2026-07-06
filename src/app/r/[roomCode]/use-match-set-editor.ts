@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 import { saveMatchDraftAction } from "@/app/actions/rooms";
-import { integerOrZero } from "@/lib/numbers";
+import {
+  appendScoreDigit,
+  backspaceScoreText,
+  scoreTextValue,
+} from "@/lib/score-keypad";
 import { activeDraftSetIndex, clampDraftScore } from "@/server/room-scoring";
 import {
   paddedSetSlots,
@@ -83,14 +87,14 @@ export function useMatchSetEditor({
     }
 
     updateEditingScore(keypadTarget.player, (current) => {
-      return keypadTextScore(appendKeypadDigit(String(current), digit));
+      return scoreTextValue(appendScoreDigit(String(current), digit, 2));
     });
   }
 
   function backspaceKeypad() {
     if (keypadTarget) {
       updateEditingScore(keypadTarget.player, (current) =>
-        keypadTextScore(backspaceKeypadText(String(current))),
+        scoreTextValue(backspaceScoreText(String(current))),
       );
     }
   }
@@ -173,20 +177,6 @@ export function useMatchSetEditor({
     saveError,
     saving,
   };
-}
-
-function appendKeypadDigit(current: string, digit: string) {
-  const next = current === "0" ? digit : `${current}${digit}`;
-
-  return next.slice(0, 2);
-}
-
-function backspaceKeypadText(current: string) {
-  return current.slice(0, -1) || "0";
-}
-
-function keypadTextScore(value: string) {
-  return integerOrZero(value);
 }
 
 function updateSetScore(
