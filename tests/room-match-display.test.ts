@@ -7,9 +7,8 @@ import {
   sortMatchesForDisplay,
 } from "../src/app/r/[roomCode]/room-match-display.ts";
 import {
+  matchDisplayStatus,
   matchSetDisplay,
-  matchSetScoreText,
-  matchSetWindowStatus,
 } from "../src/app/r/[roomCode]/room-match-summary.ts";
 import {
   matchOrderIndexById,
@@ -22,7 +21,6 @@ import {
   type MatchStatus,
   type SetScore,
   scoringRuleForFormat,
-  validSetWindow,
 } from "../src/server/tournament.ts";
 
 type Match = {
@@ -251,26 +249,36 @@ test("match set display uses completed sets plus the current progress set", () =
 test("match set window status follows visible set progress", () => {
   const scoringRule = scoringRuleForFormat("FT2");
 
+  assert.equal(matchDisplayStatus(match(), {}, scoringRule), "scheduled");
   assert.equal(
-    matchSetWindowStatus(validSetWindow([], scoringRule), scoringRule),
-    "scheduled",
-  );
-  assert.equal(
-    matchSetWindowStatus(
-      validSetWindow([{ playerAScore: 4, playerBScore: 2 }], scoringRule),
+    matchDisplayStatus(
+      match({ id: "active" }),
+      {
+        active: {
+          activeSetIndex: 0,
+          matchId: "active",
+          roomCode: "room",
+          sets: [{ playerAScore: 4, playerBScore: 2 }],
+        },
+      },
       scoringRule,
     ),
     "in_progress",
   );
   assert.equal(
-    matchSetWindowStatus(
-      validSetWindow(
-        [
-          { playerAScore: 11, playerBScore: 7 },
-          { playerAScore: 11, playerBScore: 8 },
-        ],
-        scoringRule,
-      ),
+    matchDisplayStatus(
+      match({ id: "complete" }),
+      {
+        complete: {
+          activeSetIndex: 1,
+          matchId: "complete",
+          roomCode: "room",
+          sets: [
+            { playerAScore: 11, playerBScore: 7 },
+            { playerAScore: 11, playerBScore: 8 },
+          ],
+        },
+      },
       scoringRule,
     ),
     "completed",
@@ -279,27 +287,36 @@ test("match set window status follows visible set progress", () => {
 
 test("match set score text separates empty, progress, and completed states", () => {
   assert.equal(
-    matchSetScoreText({
-      hasProgress: false,
-      playerASets: 0,
-      playerBSets: 0,
-    }),
+    matchSetDisplay(match(), {}, scoringRuleForFormat("FT2")).setScore,
     "-",
   );
   assert.equal(
-    matchSetScoreText({
-      hasProgress: true,
-      playerASets: 0,
-      playerBSets: 0,
-    }),
+    matchSetDisplay(
+      match({ id: "progress" }),
+      {
+        progress: {
+          activeSetIndex: 0,
+          matchId: "progress",
+          roomCode: "room",
+          sets: [{ playerAScore: 4, playerBScore: 2 }],
+        },
+      },
+      scoringRuleForFormat("FT2"),
+    ).setScore,
     "0:0",
   );
   assert.equal(
-    matchSetScoreText({
-      hasProgress: true,
-      playerASets: 2,
-      playerBSets: 1,
-    }),
-    "2:1",
+    matchSetDisplay(
+      match({
+        sets: [
+          { playerAScore: 11, playerBScore: 7 },
+          { playerAScore: 11, playerBScore: 8 },
+        ],
+        status: "completed",
+      }),
+      {},
+      scoringRuleForFormat("FT2"),
+    ).setScore,
+    "2:0",
   );
 });

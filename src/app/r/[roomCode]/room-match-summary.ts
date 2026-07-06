@@ -73,7 +73,7 @@ function matchSetWindowDisplay(setWindow: ReturnType<typeof validSetWindow>) {
   };
 }
 
-export function matchSetWindowStatus(
+function matchSetWindowStatus(
   setWindow: ReturnType<typeof validSetWindow>,
   scoringRule: ScoringRule,
 ): MatchStatus {
@@ -92,7 +92,7 @@ function matchSetCards(sets: SetScore[]) {
   }));
 }
 
-export function matchSetScoreText({
+function matchSetScoreText({
   hasProgress,
   playerASets,
   playerBSets,
