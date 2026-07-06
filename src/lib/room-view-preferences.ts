@@ -26,7 +26,7 @@ export function readRoomViewPreferences(roomCode: string): RoomViewPreferences {
   try {
     const raw = window.localStorage.getItem(storageKey(roomCode));
 
-    return raw ? normalizeRoomViewPreferences(JSON.parse(raw)) : {};
+    return parseRoomViewPreferencesJson(raw);
   } catch {
     return {};
   }
@@ -62,6 +62,12 @@ export function nextRoomViewPreferences(
       ...update.matchInputSwaps,
     },
   });
+}
+
+export function parseRoomViewPreferencesJson(
+  value: string | null,
+): RoomViewPreferences {
+  return value ? normalizeRoomViewPreferences(JSON.parse(value)) : {};
 }
 
 export function normalizeRoomViewPreferences(
