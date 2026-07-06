@@ -79,18 +79,19 @@ export function applyDraftScoreChange(
   }
 
   const scoreKey = input.player === "A" ? "playerAScore" : "playerBScore";
-  const currentScore = sets[setIndex]?.[scoreKey] ?? 0;
-  const nextScore =
-    typeof input.delta === "number"
-      ? currentScore + Math.trunc(input.delta)
-      : (input.score ?? currentScore);
 
   sets[setIndex] = {
     ...sets[setIndex],
-    [scoreKey]: nextScore,
+    [scoreKey]: nextDraftScore(sets[setIndex]?.[scoreKey] ?? 0, input),
   };
 
   return sanitizeDraftSets(sets, scoringRule);
+}
+
+function nextDraftScore(currentScore: number, input: DraftScoreChange) {
+  return typeof input.delta === "number"
+    ? currentScore + Math.trunc(input.delta)
+    : (input.score ?? currentScore);
 }
 
 export function clampDraftScore(value: unknown) {
