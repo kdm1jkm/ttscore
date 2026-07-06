@@ -104,32 +104,57 @@ function saveMatchDraftForMatch(
   });
 
   return withTransaction(() => {
-    if (decision.kind === "final") {
-      saveFinalMatchSets(match.id, decision.finalSets, match.status);
-      return { kind: "final", draft, matchId: match.id };
-    }
-
-    if (decision.kind === "clear") {
-      clearMatchProgress(match.id);
-      return {
-        kind: "clear",
-        matchId: match.id,
-        refreshRoom: match.status !== "scheduled",
-      };
-    }
-
-    saveInProgressDraft({
+    return persistMatchDraftDecision({
       activeSetIndex,
-      matchId: match.id,
+      decision,
+      draft,
+      match,
       sets,
       updatedAt,
     });
-    return {
-      kind: "draft",
-      draft,
-      refreshRoom: match.status !== "in_progress",
-    };
   });
+}
+
+function persistMatchDraftDecision({
+  activeSetIndex,
+  decision,
+  draft,
+  match,
+  sets,
+  updatedAt,
+}: {
+  activeSetIndex: number;
+  decision: ReturnType<typeof matchDraftPersistenceDecision>;
+  draft: MatchDraftSnapshot;
+  match: MatchRow;
+  sets: SetScore[];
+  updatedAt: string;
+}): MatchDraftSaveResult {
+  if (decision.kind === "final") {
+    saveFinalMatchSets(match.id, decision.finalSets, match.status);
+    return { kind: "final", draft, matchId: match.id };
+  }
+
+  if (decision.kind === "clear") {
+    clearMatchProgress(match.id);
+    return {
+      kind: "clear",
+      matchId: match.id,
+      refreshRoom: match.status !== "scheduled",
+    };
+  }
+
+  saveInProgressDraft({
+    activeSetIndex,
+    matchId: match.id,
+    sets,
+    updatedAt,
+  });
+  return {
+    kind: "draft",
+    draft,
+    refreshRoom: match.status !== "in_progress",
+  };
 }
 
 export async function changeMatchDraftScore(
