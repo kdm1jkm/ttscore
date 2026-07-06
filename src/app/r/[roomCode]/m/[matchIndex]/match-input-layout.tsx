@@ -2,7 +2,7 @@
 
 import { ArrowLeftRight, CornerUpLeft, Maximize2, Shrink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { hasScorePair, scorePairLabel } from "../../set-score-label";
+import { setScoreDisplay } from "../../set-score-label";
 import { ScoreStepButtons } from "./match-score-controls";
 
 export function MatchSetStrip({
@@ -33,7 +33,11 @@ export function MatchSetStrip({
       <div className="flex min-w-0 flex-wrap content-start gap-1">
         {sets.map((set) => {
           const active = set.index === activeSetIndex;
-          const hasScore = hasScorePair(set);
+          const score = setScoreDisplay({
+            leftScore: set.leftScore,
+            rightScore: set.rightScore,
+            separator: ":",
+          });
 
           return (
             <button
@@ -41,7 +45,7 @@ export function MatchSetStrip({
               className={`w-[4.35rem] rounded-md border px-1.5 py-1 text-left shadow-sm transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 [@media(max-height:520px)]:w-16 ${
                 active
                   ? "border-primary bg-primary text-primary-foreground"
-                  : hasScore
+                  : score.hasScore
                     ? "border-border bg-card text-foreground enabled:hover:border-primary/35 enabled:hover:bg-accent"
                     : "border-border bg-muted/55 text-muted-foreground enabled:hover:border-primary/30 enabled:hover:bg-accent"
               }`}
@@ -55,11 +59,7 @@ export function MatchSetStrip({
                   S{set.index + 1}
                 </span>
                 <strong className="font-mono text-sm font-extrabold leading-none [@media(max-height:520px)]:text-[13px]">
-                  {scorePairLabel({
-                    leftScore: set.leftScore,
-                    rightScore: set.rightScore,
-                    separator: ":",
-                  })}
+                  {score.label}
                 </strong>
               </div>
             </button>
