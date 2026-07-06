@@ -10,7 +10,7 @@ export type MatchInputNames = {
   player_b_name: string;
 };
 
-export function matchInputSetCards({
+function matchInputSetCards({
   scoringRule,
   sets,
   swapped,

@@ -4,7 +4,6 @@ import { displaySideScoreChangeInput } from "../src/app/r/[roomCode]/m/[matchInd
 import {
   type MatchInputNames,
   matchInputDisplay,
-  matchInputSetCards,
 } from "../src/app/r/[roomCode]/m/[matchIndex]/match-input-draft.ts";
 import { matchInputGuidance } from "../src/app/r/[roomCode]/m/[matchIndex]/match-input-validation.ts";
 import { scoringRuleForFormat } from "../src/server/tournament.ts";
@@ -34,21 +33,6 @@ test("match input display maps swapped sides and padded set cards", () => {
         { index: 2, leftScore: 0, rightScore: 0 },
       ],
     },
-  );
-});
-
-test("match input set cards pad and map display sides", () => {
-  assert.deepEqual(
-    matchInputSetCards({
-      scoringRule: scoringRuleForFormat("FT2"),
-      sets: [{ playerAScore: 3, playerBScore: 7 }],
-      swapped: true,
-    }),
-    [
-      { index: 0, leftScore: 7, rightScore: 3 },
-      { index: 1, leftScore: 0, rightScore: 0 },
-      { index: 2, leftScore: 0, rightScore: 0 },
-    ],
   );
 });
 
