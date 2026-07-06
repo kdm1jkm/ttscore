@@ -12,3 +12,7 @@ export function hasValidDisplayNameLength(displayName: string) {
     displayName.length <= maximumDisplayNameLength
   );
 }
+
+export function displayNameLengthMessage() {
+  return `참가자 이름을 ${minimumDisplayNameLength}-${maximumDisplayNameLength}자로 입력해 주세요.`;
+}

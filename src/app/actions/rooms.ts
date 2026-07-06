@@ -2,9 +2,8 @@
 
 import { redirect } from "next/navigation";
 import {
+  displayNameLengthMessage,
   hasValidDisplayNameLength,
-  maximumDisplayNameLength,
-  minimumDisplayNameLength,
 } from "@/lib/room-rules";
 import {
   addMember,
@@ -89,7 +88,7 @@ export async function addMemberAction(
 
   if (!hasValidDisplayNameLength(displayName)) {
     return {
-      message: `참가자 이름을 ${minimumDisplayNameLength}-${maximumDisplayNameLength}자로 입력해 주세요.`,
+      message: displayNameLengthMessage(),
     };
   }
 

@@ -1,8 +1,7 @@
 import { randomInt } from "node:crypto";
 import {
+  displayNameLengthMessage,
   hasValidDisplayNameLength,
-  maximumDisplayNameLength,
-  minimumDisplayNameLength,
 } from "../lib/room-rules.ts";
 import { getAll, getDb, getOne, withTransaction } from "./db.ts";
 import { createUuidV7String, isUuidV7String } from "./ids.ts";
@@ -31,9 +30,7 @@ export async function addMember(room: RoomRow, displayName: string) {
   const trimmedName = displayName.trim();
 
   if (!hasValidDisplayNameLength(trimmedName)) {
-    throw new Error(
-      `참가자 이름을 ${minimumDisplayNameLength}-${maximumDisplayNameLength}자로 입력해 주세요.`,
-    );
+    throw new Error(displayNameLengthMessage());
   }
 
   const existingByName = getOne<MemberRow>(
