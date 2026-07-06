@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { integerOrZero } from "@/lib/numbers";
 
+const keypadDigits = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
+
 export function ScoreSide({
   label,
   score,
@@ -135,7 +137,7 @@ function ScoreKeypad({
           {draftScore}
         </div>
         <div className="grid grid-cols-3 gap-2">
-          {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((digit) => (
+          {keypadDigits.map((digit) => (
             <KeypadButton key={digit} onClick={() => onDigit(digit)}>
               {digit}
             </KeypadButton>
