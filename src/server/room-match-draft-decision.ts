@@ -1,4 +1,9 @@
-import type { MatchFormat, ScoringRule, SetScore } from "./tournament.ts";
+import type {
+  MatchFormat,
+  MatchStatus,
+  ScoringRule,
+  SetScore,
+} from "./tournament.ts";
 import { validateResult, validSetWindow } from "./tournament.ts";
 
 export type MatchDraftPersistenceDecision =
@@ -31,4 +36,22 @@ export function matchDraftPersistenceDecision({
   }
 
   return setWindow.hasProgress ? { kind: "draft" } : { kind: "clear" };
+}
+
+export function matchDraftRoomRefreshNeeded({
+  currentStatus,
+  decisionKind,
+}: {
+  currentStatus: MatchStatus;
+  decisionKind: MatchDraftPersistenceDecision["kind"];
+}) {
+  if (decisionKind === "draft") {
+    return currentStatus !== "in_progress";
+  }
+
+  if (decisionKind === "clear") {
+    return currentStatus !== "scheduled";
+  }
+
+  return false;
 }

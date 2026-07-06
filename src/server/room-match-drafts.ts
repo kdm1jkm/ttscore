@@ -1,6 +1,9 @@
 import { nowIso, withTransaction } from "./db.ts";
 import { assertRoomIsOpen } from "./room-db-helpers.ts";
-import { matchDraftPersistenceDecision } from "./room-match-draft-decision.ts";
+import {
+  matchDraftPersistenceDecision,
+  matchDraftRoomRefreshNeeded,
+} from "./room-match-draft-decision.ts";
 import { createMatchDraftSnapshot } from "./room-match-draft-snapshot.ts";
 import {
   clearMatchProgress,
@@ -140,7 +143,10 @@ function persistMatchDraftDecision({
     return {
       kind: "clear",
       matchId: match.id,
-      refreshRoom: match.status !== "scheduled",
+      refreshRoom: matchDraftRoomRefreshNeeded({
+        currentStatus: match.status,
+        decisionKind: decision.kind,
+      }),
     };
   }
 
@@ -153,7 +159,10 @@ function persistMatchDraftDecision({
   return {
     kind: "draft",
     draft,
-    refreshRoom: match.status !== "in_progress",
+    refreshRoom: matchDraftRoomRefreshNeeded({
+      currentStatus: match.status,
+      decisionKind: decision.kind,
+    }),
   };
 }
 
