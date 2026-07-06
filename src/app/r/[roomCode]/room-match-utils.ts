@@ -51,12 +51,16 @@ export function isFinalMatch(status: MatchStatus) {
 
 export function matchDraftsFromSnapshot(snapshot: {
   matches: MatchWithDraft[];
-}) {
-  return Object.fromEntries(
-    snapshot.matches
-      .filter((match) => match.draft)
-      .map((match) => [match.id, match.draft as MatchDraft]),
-  );
+}): MatchDrafts {
+  const drafts: MatchDrafts = {};
+
+  for (const match of snapshot.matches) {
+    if (match.draft) {
+      drafts[match.id] = match.draft;
+    }
+  }
+
+  return drafts;
 }
 
 export function sourceSetsForMatch(
