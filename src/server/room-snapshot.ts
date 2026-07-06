@@ -47,7 +47,7 @@ function snapshotStandings({
   );
 }
 
-function snapshotRoomDetails({
+export function snapshotRoomDetails({
   origin,
   room,
   scoringRule,
