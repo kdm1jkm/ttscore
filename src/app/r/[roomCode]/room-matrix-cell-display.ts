@@ -130,10 +130,7 @@ function matrixCellScoreText({
     : "-";
 }
 
-export function hasMatrixCellScore(
-  displaySets: SetScore[],
-  draft?: MatchDraft,
-) {
+function hasMatrixCellScore(displaySets: SetScore[], draft?: MatchDraft) {
   return displaySets.length > 0 || Boolean(draft);
 }
 

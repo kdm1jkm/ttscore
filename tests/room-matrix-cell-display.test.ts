@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  hasMatrixCellScore,
-  matrixCellDisplay,
-} from "../src/app/r/[roomCode]/room-matrix-cell-display.ts";
+import { matrixCellDisplay } from "../src/app/r/[roomCode]/room-matrix-cell-display.ts";
 import {
   type MatchStatus,
   type SetScore,
@@ -74,17 +71,43 @@ test("matrix cell score text follows effective set visibility", () => {
 });
 
 test("matrix cell score is visible for completed sets or live drafts", () => {
-  const draft = {
-    activeSetIndex: 0,
-    matchId: "match",
-    roomCode: "room",
-    sets: [{ playerAScore: 1, playerBScore: 0 }],
-  };
+  const scoringRule = scoringRuleForFormat("FT2");
 
-  assert.equal(hasMatrixCellScore([]), false);
   assert.equal(
-    hasMatrixCellScore([{ playerAScore: 11, playerBScore: 7 }]),
-    true,
+    matrixCellDisplay({
+      match: match(),
+      matchDrafts: {},
+      rowMemberId: "a",
+      scoringRule,
+    }).scoreText,
+    "-",
   );
-  assert.equal(hasMatrixCellScore([], draft), true);
+  assert.equal(
+    matrixCellDisplay({
+      match: match({
+        sets: [{ playerAScore: 11, playerBScore: 7 }],
+        status: "completed",
+      }),
+      matchDrafts: {},
+      rowMemberId: "a",
+      scoringRule,
+    }).scoreText,
+    "1:0",
+  );
+  assert.equal(
+    matrixCellDisplay({
+      match: match(),
+      matchDrafts: {
+        match: {
+          activeSetIndex: 0,
+          matchId: "match",
+          roomCode: "room",
+          sets: [{ playerAScore: 1, playerBScore: 0 }],
+        },
+      },
+      rowMemberId: "a",
+      scoringRule,
+    }).scoreText,
+    "0:0",
+  );
 });
