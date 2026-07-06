@@ -10,7 +10,12 @@ import {
   sanitizeDraftSets,
 } from "./room-scoring.ts";
 import type { MatchDraftSnapshot, MatchRow, RoomRow } from "./room-types.ts";
-import { type SetScore, validateResult, validSetWindow } from "./tournament.ts";
+import {
+  type ScoringRule,
+  type SetScore,
+  validateResult,
+  validSetWindow,
+} from "./tournament.ts";
 
 type SaveMatchDraftInput = {
   activeSetIndex: number;
@@ -31,15 +36,35 @@ export async function saveMatchDraft(
 ) {
   assertRoomIsOpen(room);
 
-  const match = getMatch(room, input.matchId);
+  const match = requireMatch(room, input.matchId);
+  const scoringRule = parseScoringRule(room);
+  const sets = sanitizeDraftSets(input.sets, scoringRule);
 
+  return saveMatchDraftForMatch(room, match, scoringRule, {
+    activeSetIndex: input.activeSetIndex,
+    sets,
+  });
+}
+
+function requireMatch(room: RoomRow, matchId: string) {
+  const match = getMatch(room, matchId);
   if (!match) {
     throw new Error("경기를 찾을 수 없습니다.");
   }
 
-  const scoringRule = parseScoringRule(room);
-  const sets = sanitizeDraftSets(input.sets, scoringRule);
+  return match;
+}
 
+function saveMatchDraftForMatch(
+  room: RoomRow,
+  match: MatchRow,
+  scoringRule: ScoringRule,
+  input: {
+    activeSetIndex: number;
+    sets: SetScore[];
+  },
+) {
+  const sets = input.sets;
   if (sets.length === 0) {
     throw new Error("진행 점수를 찾을 수 없습니다.");
   }
@@ -102,12 +127,9 @@ async function changeMatchDraftScoreNow(
   room: RoomRow,
   input: ChangeMatchDraftScoreInput,
 ) {
-  const match = getMatch(room, input.matchId);
+  assertRoomIsOpen(room);
 
-  if (!match) {
-    throw new Error("경기를 찾을 수 없습니다.");
-  }
-
+  const match = requireMatch(room, input.matchId);
   const scoringRule = parseScoringRule(room);
   const sets = applyDraftScoreChange(
     currentMatchDraftSets(match.id),
@@ -116,8 +138,7 @@ async function changeMatchDraftScoreNow(
   );
   const activeSetIndex = activeDraftSetIndex(sets, scoringRule);
 
-  return saveMatchDraft(room, {
-    matchId: match.id,
+  return saveMatchDraftForMatch(room, match, scoringRule, {
     activeSetIndex,
     sets,
   });
