@@ -2,12 +2,18 @@
 
 import { useCallback, useState } from "react";
 import { activeDraftSetIndex, clampDraftIndex } from "@/server/room-scoring";
-import type { RoomSnapshot } from "@/server/rooms";
-import { emptySetScore, type SetScore } from "@/server/tournament";
+import {
+  emptySetScore,
+  type ScoringRule,
+  type SetScore,
+} from "@/server/tournament";
 import type { MatchDraft } from "../../room-match-utils";
 
-type Match = RoomSnapshot["matches"][number];
 type SetDraft = SetScore & { key: string };
+type MatchSetsSource = {
+  draft: MatchDraft | null;
+  sets: SetScore[];
+};
 
 let setDraftCounter = 0;
 
@@ -20,7 +26,7 @@ function createEmptySetDraft(): SetDraft {
   return { ...emptySetScore(), key: "pending-set" };
 }
 
-function initialMatchSets(match: Match, isFinal: boolean) {
+function initialMatchSets(match: MatchSetsSource, isFinal: boolean) {
   if (!isFinal && match.draft?.sets.length) {
     return match.draft.sets;
   }
@@ -31,7 +37,7 @@ function initialMatchSets(match: Match, isFinal: boolean) {
 function initialActiveSetIndex(
   sets: SetScore[],
   isFinal: boolean,
-  scoringRule: RoomSnapshot["room"]["scoringRule"],
+  scoringRule: ScoringRule,
 ) {
   if (isFinal) {
     return clampActiveSetIndex(sets.length - 1, scoringRule);
@@ -40,10 +46,7 @@ function initialActiveSetIndex(
   return activeDraftSetIndex(sets, scoringRule);
 }
 
-function clampActiveSetIndex(
-  value: unknown,
-  scoringRule: RoomSnapshot["room"]["scoringRule"],
-) {
+function clampActiveSetIndex(value: unknown, scoringRule: ScoringRule) {
   return clampDraftIndex(value, scoringRule.bestOfSets);
 }
 
@@ -53,8 +56,8 @@ export function useMatchInputSets({
   scoringRule,
 }: {
   isFinal: boolean;
-  match: Match;
-  scoringRule: RoomSnapshot["room"]["scoringRule"];
+  match: MatchSetsSource;
+  scoringRule: ScoringRule;
 }) {
   const initialDraftSets = initialMatchSets(match, isFinal);
   const [sets, setSets] = useState<SetDraft[]>(
