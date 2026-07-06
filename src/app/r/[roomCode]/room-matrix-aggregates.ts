@@ -1,4 +1,5 @@
 import type { WithId } from "../../../lib/id-index.ts";
+import { winnerMemberIdForSide } from "../../../server/room-standings.ts";
 import {
   calculateStandings,
   type ScoringRule,
@@ -16,7 +17,6 @@ import {
   type MatchPlayers,
   type MatchWithSets,
   sourceSetsForMatch,
-  winnerMemberIdForSide,
 } from "./room-match-utils.ts";
 
 export type AggregateTotals = Map<string, { won: number; lost: number }>;

@@ -61,21 +61,6 @@ export function matchOrderIndexById(matches: WithId[]) {
 
 export { isFinalMatchStatus as isFinalMatch };
 
-export function winnerMemberIdForSide(
-  match: MatchPlayers,
-  winnerSide: "A" | "B" | null,
-) {
-  if (winnerSide === "A") {
-    return match.player_a_member_id;
-  }
-
-  if (winnerSide === "B") {
-    return match.player_b_member_id;
-  }
-
-  return null;
-}
-
 export function matchDraftsFromSnapshot(
   snapshot: SnapshotWithMatchDrafts,
 ): MatchDrafts {

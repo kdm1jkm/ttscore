@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   standingInputFromMatch,
   standingInputsFromMatches,
+  winnerMemberIdForSide,
 } from "../src/server/room-standings.ts";
 import type { MatchStatus, SetScore } from "../src/server/tournament.ts";
 
@@ -77,4 +78,12 @@ test("standing input from match uses the set winner as match winner", () => {
       winnerId: "a",
     },
   );
+});
+
+test("winner member id follows the match player side", () => {
+  const players = { player_a_member_id: "left", player_b_member_id: "right" };
+
+  assert.equal(winnerMemberIdForSide(players, "A"), "left");
+  assert.equal(winnerMemberIdForSide(players, "B"), "right");
+  assert.equal(winnerMemberIdForSide(players, null), null);
 });

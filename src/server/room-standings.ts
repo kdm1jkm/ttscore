@@ -30,10 +30,26 @@ function isFinalMatchForStandings(match: MatchForStandings) {
   return isFinalMatchStatus(match.status);
 }
 
+export function winnerMemberIdForSide(
+  match: MatchPlayers,
+  winnerSide: "A" | "B" | null,
+) {
+  if (winnerSide === "A") {
+    return match.player_a_member_id;
+  }
+
+  if (winnerSide === "B") {
+    return match.player_b_member_id;
+  }
+
+  return null;
+}
+
 function winnerFromSets(match: MatchPlayers, sets: SetScore[]) {
   const counts = countSets(sets);
 
-  return counts.playerASets > counts.playerBSets
-    ? match.player_a_member_id
-    : match.player_b_member_id;
+  return winnerMemberIdForSide(
+    match,
+    counts.playerASets > counts.playerBSets ? "A" : "B",
+  );
 }

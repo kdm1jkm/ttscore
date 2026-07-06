@@ -1,3 +1,4 @@
+import { winnerMemberIdForSide } from "../../../server/room-standings.ts";
 import {
   type ScoringRule,
   type SetScore,
@@ -11,7 +12,6 @@ import {
   type MatchWithSets,
   sourceDraftForMatch,
   sourceSetsForMatch,
-  winnerMemberIdForSide,
 } from "./room-match-utils.ts";
 import {
   countSetsForMember,
