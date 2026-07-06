@@ -58,15 +58,22 @@ export function sortMembersForAggregate<Member extends MemberWithId>({
     }
 
     return (
-      (standingsByMemberId.get(left.id)?.rank ?? Number.MAX_SAFE_INTEGER) -
-        (standingsByMemberId.get(right.id)?.rank ?? Number.MAX_SAFE_INTEGER) ||
+      memberStandingRank(left, standingsByMemberId) -
+        memberStandingRank(right, standingsByMemberId) ||
       memberSortIndex(left, memberIndexById) -
         memberSortIndex(right, memberIndexById)
     );
   });
 }
 
-function memberSortIndex(
+export function memberStandingRank(
+  member: MemberWithId,
+  standingsByMemberId: RankedStandingsByMemberId,
+) {
+  return standingsByMemberId.get(member.id)?.rank ?? Number.MAX_SAFE_INTEGER;
+}
+
+export function memberSortIndex(
   member: MemberWithId,
   memberIndexById: MemberIndexById,
 ) {
