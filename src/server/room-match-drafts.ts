@@ -45,6 +45,14 @@ export type MatchDraftSaveResult =
       refreshRoom: boolean;
     };
 
+type MatchDraftSnapshotInput = {
+  activeSetIndex: number;
+  matchId: string;
+  roomCode: string;
+  sets: SetScore[];
+  updatedAt: string;
+};
+
 // ponytail: single-process SQLite app; replace with per-match locks if this becomes multi-process.
 let draftChangeQueue = Promise.resolve();
 
@@ -124,13 +132,7 @@ function saveMatchDraftForMatch(
   });
 }
 
-function createMatchDraftSnapshot(input: {
-  activeSetIndex: number;
-  matchId: string;
-  roomCode: string;
-  sets: SetScore[];
-  updatedAt: string;
-}) {
+function createMatchDraftSnapshot(input: MatchDraftSnapshotInput) {
   return {
     roomCode: input.roomCode,
     matchId: input.matchId,
