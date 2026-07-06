@@ -40,16 +40,13 @@ export function readChangeMatchDraftScoreInput(
   };
 }
 
-export function playerFromInput(
+function playerFromInput(
   value: unknown,
 ): ServerChangeMatchDraftScoreInput["player"] {
   return value === "B" ? "B" : "A";
 }
 
-export function readMatchWriteTarget(input: {
-  matchId: string;
-  roomCode: string;
-}) {
+function readMatchWriteTarget(input: { matchId: string; roomCode: string }) {
   const roomCode = String(input.roomCode ?? "");
   const matchId = String(input.matchId ?? "");
 
