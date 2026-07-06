@@ -14,6 +14,7 @@ import {
   shuffleMembers,
   updateRoomSettings,
 } from "@/server/rooms";
+import { roomActionMessages } from "./room-action-messages";
 import {
   mutateMatchDraft,
   mutateRoom,
@@ -72,7 +73,7 @@ export async function addMemberAction(
   const displayName = readDisplayName(formData);
 
   if (!isRoomCode(roomCode)) {
-    return { message: "방을 찾을 수 없습니다." };
+    return { message: roomActionMessages.roomNotFound };
   }
 
   const rateLimitMessage = await checkAddMemberRateLimit(roomCode);

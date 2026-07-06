@@ -4,6 +4,7 @@ import type {
   ChangeMatchDraftScoreInput as ServerChangeMatchDraftScoreInput,
   SaveMatchDraftInput as ServerSaveMatchDraftInput,
 } from "../../server/rooms.ts";
+import { roomActionMessages } from "./room-action-messages.ts";
 import { isRoomCode } from "./room-form.ts";
 
 export type SaveMatchDraftInput = ServerSaveMatchDraftInput & {
@@ -52,7 +53,7 @@ export function readMatchWriteTarget(input: {
   const matchId = String(input.matchId ?? "");
 
   if (!isRoomCode(roomCode)) {
-    throw new Error("방을 찾을 수 없습니다.");
+    throw new Error(roomActionMessages.roomNotFound);
   }
 
   if (!isUuidV7String(matchId)) {

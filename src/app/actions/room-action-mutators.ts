@@ -5,6 +5,7 @@ import {
   type MatchDraftSaveResult,
   type RoomRow,
 } from "@/server/rooms";
+import { roomActionMessages } from "./room-action-messages";
 import { type RoomFormState, readRoomCode } from "./room-form";
 import { assertMatchWriteRateLimit } from "./room-rate-limits";
 
@@ -31,7 +32,7 @@ export async function mutateRoomForm(
   const room = getRoomByCode(roomCode);
 
   if (!room) {
-    return { message: "방을 찾을 수 없습니다." };
+    return { message: roomActionMessages.roomNotFound };
   }
 
   try {
@@ -62,7 +63,7 @@ function requireRoom(roomCode: string) {
   const room = getRoomByCode(roomCode);
 
   if (!room) {
-    throw new Error("방을 찾을 수 없습니다.");
+    throw new Error(roomActionMessages.roomNotFound);
   }
 
   return room;
