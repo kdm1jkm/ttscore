@@ -1,5 +1,7 @@
 export type RoomTab = "status" | "matches";
 
+export const roomTabs = ["status", "matches"] as const satisfies RoomTab[];
+
 const roomTabSegments = {
   matches: "matches",
   status: "status",
@@ -17,15 +19,7 @@ export function roomTabLabel(tab: RoomTab) {
 export function roomTabFromSegment(
   segment: string | undefined,
 ): RoomTab | null {
-  if (segment === roomTabSegments.status) {
-    return "status";
-  }
-
-  if (segment === roomTabSegments.matches) {
-    return "matches";
-  }
-
-  return null;
+  return roomTabs.find((tab) => roomTabSegments[tab] === segment) ?? null;
 }
 
 export function roomTabHref({
