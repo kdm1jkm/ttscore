@@ -6,6 +6,8 @@ export type RankedStanding = Standing & {
   rank: number;
 };
 
+export type MemberIndexById = Map<string, number>;
+export type RankedStandingsByMemberId = Map<string, RankedStanding>;
 export type AggregateSortMode = "rank" | "index";
 
 export function rankedStandingsByMemberId(standings: Standing[]) {
@@ -34,8 +36,8 @@ export function sortMembersForAggregate<Member extends MemberWithId>({
   sortMode,
 }: {
   members: Member[];
-  memberIndexById: Map<string, number>;
-  standingsByMemberId: Map<string, RankedStanding>;
+  memberIndexById: MemberIndexById;
+  standingsByMemberId: RankedStandingsByMemberId;
   sortMode: AggregateSortMode;
 }) {
   return [...members].sort((left, right) => {
@@ -57,7 +59,7 @@ export function sortMembersForAggregate<Member extends MemberWithId>({
 
 function memberSortIndex(
   member: MemberWithId,
-  memberIndexById: Map<string, number>,
+  memberIndexById: MemberIndexById,
 ) {
   return memberIndexById.get(member.id) ?? Number.MAX_SAFE_INTEGER;
 }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import type { MatchStatus, ScoringRule, SetScore } from "@/server/tournament";
+import type { MemberIndexById } from "./room-aggregate-ranking";
 import { matchDisplayStatus, matchSetDisplay } from "./room-match-display";
 import {
   isFinalMatch,
@@ -24,7 +25,7 @@ export function MatchRow({
   match: MatchTableMatch;
   matchDrafts: MatchDrafts;
   matchIndex: number;
-  memberIndexById: Map<string, number>;
+  memberIndexById: MemberIndexById;
   onEditSet: (match: MatchTableMatch, setIndex: number) => void;
   roomCode: string;
   scoringRule: ScoringRule;

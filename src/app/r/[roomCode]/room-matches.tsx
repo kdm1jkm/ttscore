@@ -6,6 +6,7 @@ import {
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
 import type { ScoringRule } from "@/server/tournament";
+import type { MemberIndexById } from "./room-aggregate-ranking";
 import {
   type MatchSortMode,
   sortMatchesForDisplay,
@@ -36,7 +37,7 @@ export function MatchListSection({
   isCompleted: boolean;
   matches: MatchListMatch[];
   roomCode: string;
-  memberIndexById: Map<string, number>;
+  memberIndexById: MemberIndexById;
   matchDrafts: MatchDrafts;
   scoringRule: ScoringRule;
   embedded?: boolean;

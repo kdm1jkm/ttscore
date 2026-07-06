@@ -5,7 +5,7 @@ import {
   validSetWindow,
   winnerSideFromSets,
 } from "@/server/tournament";
-import type { RankedStanding } from "./room-aggregate-ranking";
+import type { RankedStandingsByMemberId } from "./room-aggregate-ranking";
 import {
   type MatchDrafts,
   type MatchWithSets,
@@ -98,7 +98,7 @@ export function aggregateValuesForMember({
 }: {
   memberId: string;
   pointTotals: AggregateTotals;
-  standingsByMemberId: Map<string, RankedStanding>;
+  standingsByMemberId: RankedStandingsByMemberId;
   setTotals: AggregateTotals;
 }) {
   const standing = standingsByMemberId.get(memberId);

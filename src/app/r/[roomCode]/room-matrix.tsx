@@ -10,7 +10,8 @@ import {
 } from "./room-aggregate-cells";
 import {
   type AggregateSortMode,
-  type RankedStanding,
+  type MemberIndexById,
+  type RankedStandingsByMemberId,
   rankedStandingsByMemberId,
   sortMembersForAggregate,
 } from "./room-aggregate-ranking";
@@ -54,7 +55,7 @@ export function RoundRobinMatrix({
 }: {
   snapshot: MatrixSnapshot;
   members: Member[];
-  memberIndexById: Map<string, number>;
+  memberIndexById: MemberIndexById;
   matchDrafts: MatchDrafts;
   sortMode: AggregateSortMode;
   showAggregateColumns?: boolean;
@@ -162,7 +163,7 @@ function RoundRobinMatrixHeader({
   showAggregateColumns,
   sortedMembers,
 }: {
-  memberIndexById: Map<string, number>;
+  memberIndexById: MemberIndexById;
   showAggregateColumns: boolean;
   sortedMembers: Member[];
 }) {
@@ -205,14 +206,14 @@ function RoundRobinMatrixRow({
   standingsByMemberId,
   setTotals,
 }: {
-  memberIndexById: Map<string, number>;
+  memberIndexById: MemberIndexById;
   matchDrafts: MatchDrafts;
   pointTotals: AggregateTotals;
   rowMember: Member;
   showAggregateColumns: boolean;
   snapshot: MatrixSnapshot;
   sortedMembers: Member[];
-  standingsByMemberId: Map<string, RankedStanding>;
+  standingsByMemberId: RankedStandingsByMemberId;
   setTotals: AggregateTotals;
 }) {
   return (
@@ -265,7 +266,7 @@ function RoundRobinAggregateCells({
 }: {
   member: Member;
   pointTotals: AggregateTotals;
-  standingsByMemberId: Map<string, RankedStanding>;
+  standingsByMemberId: RankedStandingsByMemberId;
   setTotals: AggregateTotals;
 }) {
   const aggregate = aggregateValuesForMember({

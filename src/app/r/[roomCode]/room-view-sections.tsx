@@ -1,7 +1,10 @@
 "use client";
 
 import type { ScoringRule } from "@/server/tournament";
-import type { AggregateSortMode } from "./room-aggregate-ranking";
+import type {
+  AggregateSortMode,
+  MemberIndexById,
+} from "./room-aggregate-ranking";
 import type { MatchSortMode } from "./room-match-display";
 import type { MatchDrafts, MatchTableMatch } from "./room-match-utils";
 import { MatchListSection } from "./room-matches";
@@ -39,7 +42,7 @@ export function RoomTabContent({
 }: {
   matchDrafts: MatchDrafts;
   matchSortMode: MatchSortMode;
-  memberIndexById: Map<string, number>;
+  memberIndexById: MemberIndexById;
   roomCode: string;
   snapshot: RoomTabContentSnapshot;
   statusSortMode: AggregateSortMode;

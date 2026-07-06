@@ -1,6 +1,7 @@
 "use client";
 
 import type { ScoringRule } from "@/server/tournament";
+import type { MemberIndexById } from "./room-aggregate-ranking";
 import { MatchRow } from "./room-match-row";
 import {
   type MatchDrafts,
@@ -21,7 +22,7 @@ export function MatchTable({
   allMatches: MatchTableMatch[];
   matchDrafts: MatchDrafts;
   matches: MatchTableMatch[];
-  memberIndexById: Map<string, number>;
+  memberIndexById: MemberIndexById;
   onEditSet: (match: MatchTableMatch, setIndex: number) => void;
   roomCode: string;
   scoringRule: ScoringRule;

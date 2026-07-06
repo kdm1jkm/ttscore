@@ -7,7 +7,8 @@ import {
 } from "./room-aggregate-cells";
 import {
   type AggregateSortMode,
-  type RankedStanding,
+  type MemberIndexById,
+  type RankedStandingsByMemberId,
   rankedStandingsByMemberId,
   sortMembersForAggregate,
 } from "./room-aggregate-ranking";
@@ -35,7 +36,7 @@ export function RoundRobinSummary({
 }: {
   matches: MatchWithSets[];
   members: SummaryMember[];
-  memberIndexById: Map<string, number>;
+  memberIndexById: MemberIndexById;
   matchDrafts: MatchDrafts;
   scoringRule: ScoringRule;
   sortMode: AggregateSortMode;
@@ -112,9 +113,9 @@ function RoundRobinAggregateRow({
   setTotals,
 }: {
   member: SummaryMember;
-  memberIndexById: Map<string, number>;
+  memberIndexById: MemberIndexById;
   pointTotals: AggregateTotals;
-  standingsByMemberId: Map<string, RankedStanding>;
+  standingsByMemberId: RankedStandingsByMemberId;
   setTotals: AggregateTotals;
 }) {
   const aggregate = aggregateValuesForMember({
