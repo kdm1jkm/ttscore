@@ -123,7 +123,9 @@ export function isMatchDraftClearFor(
     roomCode: string;
   },
 ): payload is MatchDraftClearPayload & { matchId: string } {
-  return payload.matchId === matchId && payload.roomCode === roomCode;
+  return (
+    payload.matchId === matchId && isRoomMatchDraftClear(payload, roomCode)
+  );
 }
 
 export function sourceSetsForMatch(
