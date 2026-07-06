@@ -1,5 +1,6 @@
 import { getAll, getOne } from "./db.ts";
 import { roomIdParam } from "./room-db-helpers.ts";
+import { createMatchDraftSnapshot } from "./room-match-draft-snapshot.ts";
 import { clampDraftIndex, parseDraftSetsJson } from "./room-scoring.ts";
 import type {
   MatchDraftSnapshot,
@@ -140,13 +141,13 @@ function matchDraftSnapshot(
     return null;
   }
 
-  return {
+  return createMatchDraftSnapshot({
     roomCode,
     matchId,
     activeSetIndex: clampDraftIndex(draft.active_set_index, sets.length),
     sets,
-    updatedAt: Date.parse(draft.updated_at),
-  } satisfies MatchDraftSnapshot;
+    updatedAt: draft.updated_at,
+  });
 }
 
 function setScoreFromRow(row: MatchSetRow) {

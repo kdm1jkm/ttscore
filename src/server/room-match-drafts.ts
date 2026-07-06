@@ -1,5 +1,6 @@
 import { getDb, nowIso, withTransaction } from "./db.ts";
 import { assertRoomIsOpen } from "./room-db-helpers.ts";
+import { createMatchDraftSnapshot } from "./room-match-draft-snapshot.ts";
 import { currentMatchDraftSets, getMatch } from "./room-match-queries.ts";
 import { parseScoringRule } from "./room-model.ts";
 import {
@@ -45,14 +46,6 @@ export type MatchDraftSaveResult =
       matchId: string;
       refreshRoom: boolean;
     };
-
-type MatchDraftSnapshotInput = {
-  activeSetIndex: number;
-  matchId: string;
-  roomCode: string;
-  sets: SetScore[];
-  updatedAt: string;
-};
 
 // ponytail: single-process SQLite app; replace with per-match locks if this becomes multi-process.
 let draftChangeQueue = Promise.resolve();
@@ -131,16 +124,6 @@ function saveMatchDraftForMatch(
       refreshRoom: match.status !== "in_progress",
     };
   });
-}
-
-function createMatchDraftSnapshot(input: MatchDraftSnapshotInput) {
-  return {
-    roomCode: input.roomCode,
-    matchId: input.matchId,
-    activeSetIndex: input.activeSetIndex,
-    sets: input.sets,
-    updatedAt: Date.parse(input.updatedAt),
-  } satisfies MatchDraftSnapshot;
 }
 
 export async function changeMatchDraftScore(
