@@ -391,7 +391,7 @@ test("custom scoring rule rejects matches beyond best-of set limit", () => {
   assert.equal(result.ok, false);
 });
 
-test("standings sort by wins, fewer losses, set diff, head-to-head, then point diff", () => {
+test("standings sort by wins, losses, set diff, head-to-head, then point diff", () => {
   const standings = calculateStandings(
     ["a", "b", "c"],
     [
@@ -463,7 +463,7 @@ test("standings sort by wins before losses", () => {
   );
 });
 
-test("standings sort match records by wins then fewer losses, not win-loss difference", () => {
+test("standings sort win-loss records by wins then losses, not win-loss difference", () => {
   const standings = calculateStandings(
     ["a", "b", "c", "d", "e", "f", "g", "h"],
     [
@@ -524,7 +524,7 @@ test("standings sort match records by wins then fewer losses, not win-loss diffe
   );
 });
 
-test("standings sort a win-loss record by wins first, then fewer losses", () => {
+test("standings sort a win-loss record by wins first, then losses", () => {
   const standings = calculateStandings(
     ["a", "b", "c", "d", "e", "f"],
     [
