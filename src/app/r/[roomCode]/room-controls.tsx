@@ -79,8 +79,9 @@ export function RoomControlPanel({
         </div>
         <RoomParticipantsControl
           canManageParticipants={canManageParticipants}
+          hasMatches={snapshot.matches.length > 0}
+          members={snapshot.members}
           roomCode={roomCode}
-          snapshot={snapshot}
         />
         {canChangeMatchSetup && scheduleOptions.length > 1 ? (
           <RoundRobinSchedulePicker

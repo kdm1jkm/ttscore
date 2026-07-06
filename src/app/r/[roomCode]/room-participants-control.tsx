@@ -7,20 +7,25 @@ import {
   shuffleMembersAction,
 } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
-import type { RoomSnapshot } from "@/server/rooms";
 import { AddMemberForm } from "./room-add-member-form";
 
+type Member = {
+  displayName: string;
+  id: string;
+};
+
 export function RoomParticipantsControl({
-  snapshot,
-  roomCode,
   canManageParticipants,
+  hasMatches,
+  members,
+  roomCode,
 }: {
-  snapshot: RoomSnapshot;
-  roomCode: string;
   canManageParticipants: boolean;
+  hasMatches: boolean;
+  members: Member[];
+  roomCode: string;
 }) {
-  const canDeleteMembers =
-    canManageParticipants && snapshot.matches.length === 0;
+  const canDeleteMembers = canManageParticipants && !hasMatches;
 
   return (
     <div className="m-0 grid list-none gap-3 p-0" id="participants">
@@ -33,7 +38,7 @@ export function RoomParticipantsControl({
           ) : null}
         </div>
         <span className="font-mono text-[13px] font-extrabold text-muted-foreground">
-          {snapshot.members.length}명
+          {members.length}명
         </span>
       </div>
       {canManageParticipants ? <AddMemberForm roomCode={roomCode} /> : null}
@@ -46,7 +51,7 @@ export function RoomParticipantsControl({
           </Button>
         </form>
       ) : null}
-      {snapshot.members.map((member, index) => (
+      {members.map((member, index) => (
         <div
           className="grid items-center gap-2 pt-2.5 grid-cols-[minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
           key={member.id}
@@ -69,7 +74,7 @@ export function RoomParticipantsControl({
                   roomCode={roomCode}
                 />
                 <MoveMemberForm
-                  disabled={index === snapshot.members.length - 1}
+                  disabled={index === members.length - 1}
                   direction="down"
                   member={member}
                   roomCode={roomCode}
@@ -97,7 +102,7 @@ function MoveMemberForm({
   direction,
   disabled,
 }: {
-  member: RoomSnapshot["members"][number];
+  member: Member;
   roomCode: string;
   direction: "up" | "down";
   disabled: boolean;
