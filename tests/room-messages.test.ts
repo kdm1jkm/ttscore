@@ -10,3 +10,15 @@ test("room domain messages keep lookup failures consistent", () => {
     "진행 점수를 찾을 수 없습니다.",
   );
 });
+
+test("room domain messages keep room state failures consistent", () => {
+  assert.equal(roomMessages.duplicateSchedule, "이미 대진이 생성되었습니다.");
+  assert.equal(
+    roomMessages.participantSetupClosed,
+    "대진 생성 후에는 참가자 관리를 변경할 수 없습니다.",
+  );
+  assert.equal(
+    roomMessages.roomClosed,
+    "종료된 방은 더 이상 변경할 수 없습니다.",
+  );
+});

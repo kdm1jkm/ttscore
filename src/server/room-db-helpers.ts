@@ -1,5 +1,6 @@
 import { getDb, getOne } from "./db.ts";
 import { createUuidV7String } from "./ids.ts";
+import { roomMessages } from "./room-messages.ts";
 import {
   isParticipantSetupClosedForChanges,
   isRoomClosedForChanges,
@@ -30,7 +31,7 @@ export function assertRoomIsOpen(room: RoomRow) {
   const current = getCurrentRoomState(room);
 
   if (isRoomClosedForChanges(room, current)) {
-    throw new Error("종료된 방은 더 이상 변경할 수 없습니다.");
+    throw new Error(roomMessages.roomClosed);
   }
 }
 
@@ -44,7 +45,7 @@ export function assertParticipantSetupOpen(room: RoomRow) {
       room,
     })
   ) {
-    throw new Error("대진 생성 후에는 참가자 관리를 변경할 수 없습니다.");
+    throw new Error(roomMessages.participantSetupClosed);
   }
 }
 

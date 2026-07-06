@@ -10,6 +10,7 @@ import {
   roomIdParam,
 } from "./room-db-helpers.ts";
 import { loadRoomMembers } from "./room-members.ts";
+import { roomMessages } from "./room-messages.ts";
 import type { RoomRow } from "./room-types.ts";
 import { generateRoundRobin } from "./tournament.ts";
 
@@ -22,7 +23,7 @@ export async function generateSchedule(
   assertRoomIsOpen(room);
 
   if (roomHasMatches(room)) {
-    throw new Error("이미 대진이 생성되었습니다.");
+    throw new Error(roomMessages.duplicateSchedule);
   }
 
   const members = loadRoomMembers(room);
