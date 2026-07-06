@@ -16,10 +16,14 @@ export function roomTabLabel(tab: RoomTab) {
   return roomTabLabels[tab];
 }
 
+export function roomTabSegment(tab: RoomTab) {
+  return roomTabSegments[tab];
+}
+
 export function roomTabFromSegment(
   segment: string | undefined,
 ): RoomTab | null {
-  return roomTabs.find((tab) => roomTabSegments[tab] === segment) ?? null;
+  return roomTabs.find((tab) => roomTabSegment(tab) === segment) ?? null;
 }
 
 export function roomTabHref({
@@ -29,7 +33,7 @@ export function roomTabHref({
   roomCode: string;
   tab: RoomTab;
 }) {
-  return `${roomHref(roomCode)}/${roomTabSegments[tab]}`;
+  return `${roomHref(roomCode)}/${roomTabSegment(tab)}`;
 }
 
 export function roomHref(roomCode: string) {
