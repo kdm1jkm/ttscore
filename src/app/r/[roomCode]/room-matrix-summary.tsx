@@ -54,7 +54,7 @@ export function RoundRobinSummary({
   );
 }
 
-export function RoundRobinAggregateSummary({
+function RoundRobinAggregateSummary({
   members,
   memberIndexById,
   pointTotals,
