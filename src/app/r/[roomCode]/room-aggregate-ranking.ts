@@ -1,20 +1,16 @@
-import type { RoomSnapshot } from "@/server/rooms";
-import { isSameStandingRank } from "@/server/tournament";
+import { isSameStandingRank, type Standing } from "@/server/tournament";
 
-export type RankedStanding = RoomSnapshot["standings"][number] & {
+type MemberWithId = { id: string };
+
+export type RankedStanding = Standing & {
   rank: number;
 };
 
 export type AggregateSortMode = "rank" | "index";
 
-export function rankedStandingsByMemberId(
-  standings: RoomSnapshot["standings"],
-) {
-  const ranked = new Map<
-    string,
-    RoomSnapshot["standings"][number] & { rank: number }
-  >();
-  let previous: RoomSnapshot["standings"][number] | null = null;
+export function rankedStandingsByMemberId(standings: Standing[]) {
+  const ranked = new Map<string, RankedStanding>();
+  let previous: Standing | null = null;
   let previousRank = 0;
 
   standings.forEach((standing, index) => {
@@ -31,13 +27,13 @@ export function rankedStandingsByMemberId(
   return ranked;
 }
 
-export function sortMembersForAggregate({
+export function sortMembersForAggregate<Member extends MemberWithId>({
   members,
   memberIndexById,
   standingsByMemberId,
   sortMode,
 }: {
-  members: RoomSnapshot["members"];
+  members: Member[];
   memberIndexById: Map<string, number>;
   standingsByMemberId: Map<string, RankedStanding>;
   sortMode: AggregateSortMode;
@@ -60,7 +56,7 @@ export function sortMembersForAggregate({
 }
 
 function memberSortIndex(
-  member: RoomSnapshot["members"][number],
+  member: MemberWithId,
   memberIndexById: Map<string, number>,
 ) {
   return memberIndexById.get(member.id) ?? Number.MAX_SAFE_INTEGER;
