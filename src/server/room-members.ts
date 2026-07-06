@@ -81,13 +81,9 @@ export async function moveMember(
   direction: MemberMoveDirection,
 ) {
   assertMemberSetupEditable(room);
-  requireMemberId(memberId);
+  assertMemberExists(room, memberId);
 
   const members = loadRoomMembers(room);
-
-  if (!members.some((member) => member.id === memberId)) {
-    throw new Error("참가자를 찾을 수 없습니다.");
-  }
 
   const swap = memberMoveSwap(members, memberId, direction);
 
