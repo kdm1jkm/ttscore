@@ -9,6 +9,13 @@ import type { RankedStanding } from "./room-aggregate-ranking";
 import { type MatchDraft, sourceSetsForMatch } from "./room-match-utils";
 
 export type AggregateTotals = Map<string, { won: number; lost: number }>;
+type MatchPlayers = {
+  player_a_member_id: string;
+  player_b_member_id: string;
+};
+type MatchSetsSource = MatchPlayers & {
+  sets: SetScore[];
+};
 
 export function effectiveStandings(
   snapshot: RoomSnapshot,
@@ -106,7 +113,7 @@ export function findMatrixMatch(
 }
 
 export function countSetsForMember(
-  match: RoomSnapshot["matches"][number],
+  match: MatchSetsSource,
   memberId: string,
   sets = match.sets,
 ) {
@@ -122,10 +129,7 @@ export function countSetsForMember(
 }
 
 export function setScoresForMember(
-  match: Pick<
-    RoomSnapshot["matches"][number],
-    "player_a_member_id" | "player_b_member_id"
-  >,
+  match: MatchPlayers,
   memberId: string,
   set: SetScore,
 ) {
