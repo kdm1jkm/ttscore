@@ -69,22 +69,20 @@ export function RoundRobinMatrix({
     );
   }
 
-  const tableSize = matrixTableSize(members.length, showAggregateColumns);
-  const aggregateSource = {
-    matches: snapshot.matches,
-    members: snapshot.members,
-    scoringRule: snapshot.room.scoringRule,
-  };
-  const { pointTotals, setTotals, standingsByMemberId } = matrixAggregateResult(
-    aggregateSource,
-    matchDrafts,
-  );
-  const findMatch = createMatrixMatchLookup(snapshot.matches);
-  const sortedMembers = sortMembersForAggregate({
-    memberIndexById,
-    members,
-    sortMode,
+  const {
+    findMatch,
+    pointTotals,
+    setTotals,
+    sortedMembers,
     standingsByMemberId,
+    tableSize,
+  } = matrixViewData({
+    matchDrafts,
+    members,
+    memberIndexById,
+    showAggregateColumns,
+    snapshot,
+    sortMode,
   });
 
   return (
@@ -122,6 +120,45 @@ export function RoundRobinMatrix({
       </table>
     </div>
   );
+}
+
+function matrixViewData({
+  matchDrafts,
+  memberIndexById,
+  members,
+  showAggregateColumns,
+  snapshot,
+  sortMode,
+}: {
+  matchDrafts: MatchDrafts;
+  memberIndexById: MemberIndexById;
+  members: Member[];
+  showAggregateColumns: boolean;
+  snapshot: MatrixSnapshot;
+  sortMode: AggregateSortMode;
+}) {
+  const { pointTotals, setTotals, standingsByMemberId } = matrixAggregateResult(
+    {
+      matches: snapshot.matches,
+      members: snapshot.members,
+      scoringRule: snapshot.room.scoringRule,
+    },
+    matchDrafts,
+  );
+
+  return {
+    findMatch: createMatrixMatchLookup(snapshot.matches),
+    pointTotals,
+    setTotals,
+    standingsByMemberId,
+    sortedMembers: sortMembersForAggregate({
+      memberIndexById,
+      members,
+      sortMode,
+      standingsByMemberId,
+    }),
+    tableSize: matrixTableSize(members.length, showAggregateColumns),
+  };
 }
 
 function RoundRobinMatrixColGroup({
