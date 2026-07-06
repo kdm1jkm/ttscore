@@ -109,7 +109,7 @@ function optimizeSingleRound({
   return beam[0]?.order ?? round;
 }
 
-function scheduleStepCost({
+export function scheduleStepCost({
   idealGap,
   lastPlayedAt,
   match,
