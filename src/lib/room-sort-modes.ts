@@ -4,6 +4,9 @@ export const matchSortModes = ["index", "status"] as const;
 export type AggregateSortMode = (typeof aggregateSortModes)[number];
 export type MatchSortMode = (typeof matchSortModes)[number];
 
+export const defaultAggregateSortMode = "index" satisfies AggregateSortMode;
+export const defaultMatchSortMode = "index" satisfies MatchSortMode;
+
 export function isAggregateSortMode(
   value: unknown,
 ): value is AggregateSortMode {
