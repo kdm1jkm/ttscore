@@ -5,12 +5,13 @@ const roomTabSegments = {
   status: "status",
 } as const satisfies Record<RoomTab, string>;
 
-export function roomTabLabel(tab: RoomTab) {
-  if (tab === "matches") {
-    return "경기";
-  }
+const roomTabLabels = {
+  matches: "경기",
+  status: "현황",
+} as const satisfies Record<RoomTab, string>;
 
-  return "현황";
+export function roomTabLabel(tab: RoomTab) {
+  return roomTabLabels[tab];
 }
 
 export function roomTabFromSegment(
