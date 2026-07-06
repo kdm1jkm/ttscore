@@ -1,16 +1,20 @@
 import type {
   MatchFormat,
+  MatchStatus,
   ScoringRule,
   SetScore,
   Standing,
 } from "./tournament.ts";
+
+export type RoomPhase = "setup" | "league" | "completed";
+export type RoomStatus = "setup" | "running" | "completed";
 
 export type RoomRow = {
   id: Uint8Array;
   code: string;
   name: string;
   match_format: MatchFormat;
-  phase: "setup" | "league" | "completed";
+  phase: RoomPhase;
   scoring_rule_json: string;
 };
 
@@ -28,7 +32,7 @@ export type MatchRow = {
   sequence_index: number;
   player_a_member_id: string;
   player_b_member_id: string;
-  status: "scheduled" | "in_progress" | "completed" | "corrected";
+  status: MatchStatus;
   player_a_name: string;
   player_b_name: string;
 };
@@ -52,9 +56,9 @@ export type RoomSnapshot = {
     name: string;
     shareUrl: string;
     matchFormat: MatchFormat;
-    phase: "setup" | "league" | "completed";
+    phase: RoomPhase;
     scoringRule: ScoringRule;
-    status: "setup" | "running" | "completed";
+    status: RoomStatus;
     isCompleted: boolean;
   };
   members: Array<{

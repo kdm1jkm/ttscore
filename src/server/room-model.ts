@@ -1,5 +1,9 @@
-import type { MatchRow, RoomRow } from "./room-types.ts";
-import { type ScoringRule, scoringRuleForFormat } from "./tournament.ts";
+import type { RoomPhase, RoomRow, RoomStatus } from "./room-types.ts";
+import {
+  type MatchStatus,
+  type ScoringRule,
+  scoringRuleForFormat,
+} from "./tournament.ts";
 
 export function defaultRoomName(date: Date) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -36,7 +40,7 @@ export function parseScoringRule(room: RoomRow): ScoringRule {
   return scoringRuleForFormat(room.match_format);
 }
 
-export function roomStatus(room: Pick<RoomRow, "phase">) {
+export function roomStatus(room: { phase: RoomPhase }): RoomStatus {
   if (room.phase === "setup") {
     return "setup";
   }
@@ -48,14 +52,14 @@ export function roomStatus(room: Pick<RoomRow, "phase">) {
   return "running";
 }
 
-export function isRoomCompleted(room: Pick<RoomRow, "phase">) {
+export function isRoomCompleted(room: { phase: RoomPhase }) {
   return room.phase === "completed";
 }
 
-export function isRoomStarted(room: Pick<RoomRow, "phase">) {
+export function isRoomStarted(room: { phase: RoomPhase }) {
   return room.phase !== "setup";
 }
 
-export function isFinalMatchStatus(status: MatchRow["status"]) {
+export function isFinalMatchStatus(status: MatchStatus) {
   return status === "completed" || status === "corrected";
 }
