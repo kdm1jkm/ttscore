@@ -75,7 +75,7 @@ export function matchDisplay(
   };
 }
 
-export function matchDisplayStatus(
+function matchDisplayStatus(
   match: MatchWithSets,
   matchDrafts: MatchDrafts,
   scoringRule: ScoringRule,
@@ -99,7 +99,7 @@ export function matchDisplayStatus(
   return setWindow.hasProgress ? "in_progress" : "scheduled";
 }
 
-export function matchSetDisplay(
+function matchSetDisplay(
   match: MatchWithSets,
   matchDrafts: MatchDrafts,
   scoringRule: ScoringRule,
