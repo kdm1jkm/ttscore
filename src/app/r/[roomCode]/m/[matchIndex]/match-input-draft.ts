@@ -13,7 +13,7 @@ import { displayName, displayScore } from "./match-display-side.ts";
 
 type Match = RoomSnapshot["matches"][number];
 
-export type SetDraft = SetScore & { key: string };
+type SetDraft = SetScore & { key: string };
 
 let setDraftCounter = 0;
 

@@ -9,10 +9,10 @@ import {
   createSetDraft,
   initialActiveSetIndex,
   initialMatchSets,
-  type SetDraft,
 } from "./match-input-draft";
 
 type Match = RoomSnapshot["matches"][number];
+type SetDraft = ReturnType<typeof createSetDraft>;
 
 export function useMatchInputSets({
   isFinal,
