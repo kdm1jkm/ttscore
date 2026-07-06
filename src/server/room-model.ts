@@ -80,7 +80,7 @@ export function roomSettingsUpdate({
   };
 }
 
-function isScoringRule(value: unknown): value is ScoringRule {
+export function isScoringRule(value: unknown): value is ScoringRule {
   if (!isRecord(value)) {
     return false;
   }

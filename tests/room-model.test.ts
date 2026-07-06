@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   isParticipantSetupLocked,
+  isScoringRule,
   parsePersistedScoringRule,
   roomCreateValues,
   roomNameOrDefault,
@@ -83,6 +84,22 @@ test("persisted scoring rule parsing accepts only complete odd best-of rules", (
     null,
   );
   assert.equal(parsePersistedScoringRule("not-json"), null);
+});
+
+test("scoring rule shape requires positive integer odd best-of rules", () => {
+  assert.equal(
+    isScoringRule({ bestOfSets: 3, targetPoints: 11, winBy: 2 }),
+    true,
+  );
+  assert.equal(
+    isScoringRule({ bestOfSets: 4, targetPoints: 11, winBy: 2 }),
+    false,
+  );
+  assert.equal(
+    isScoringRule({ bestOfSets: 3, targetPoints: 0, winBy: 2 }),
+    false,
+  );
+  assert.equal(isScoringRule(null), false);
 });
 
 test("participant setup locks after room starts or matches exist", () => {
