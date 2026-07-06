@@ -43,13 +43,10 @@ export function matchDisplayStatus(
     return "scheduled";
   }
 
-  const setWindow = validSetWindow(draft.sets, scoringRule);
-
-  if (winnerSideFromSets(setWindow.completedSets, scoringRule)) {
-    return "completed";
-  }
-
-  return setWindow.hasProgress ? "in_progress" : "scheduled";
+  return matchSetWindowStatus(
+    validSetWindow(draft.sets, scoringRule),
+    scoringRule,
+  );
 }
 
 export function matchSetDisplay(
@@ -73,6 +70,17 @@ function matchSetWindowDisplay(setWindow: ReturnType<typeof validSetWindow>) {
     }),
     sets: matchSetCards(setWindow.validSets),
   };
+}
+
+export function matchSetWindowStatus(
+  setWindow: ReturnType<typeof validSetWindow>,
+  scoringRule: ScoringRule,
+): MatchStatus {
+  if (winnerSideFromSets(setWindow.completedSets, scoringRule)) {
+    return "completed";
+  }
+
+  return setWindow.hasProgress ? "in_progress" : "scheduled";
 }
 
 function matchSetCards(sets: SetScore[]) {

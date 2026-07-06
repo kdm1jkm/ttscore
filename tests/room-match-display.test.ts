@@ -9,6 +9,7 @@ import {
 import {
   matchSetDisplay,
   matchSetScoreText,
+  matchSetWindowStatus,
 } from "../src/app/r/[roomCode]/room-match-summary.ts";
 import {
   matchOrderIndexById,
@@ -21,6 +22,7 @@ import {
   type MatchStatus,
   type SetScore,
   scoringRuleForFormat,
+  validSetWindow,
 } from "../src/server/tournament.ts";
 
 type Match = {
@@ -225,6 +227,35 @@ test("match set display uses completed sets plus the current progress set", () =
     { index: 0, playerAScore: 11, playerBScore: 7 },
     { index: 1, playerAScore: 4, playerBScore: 2 },
   ]);
+});
+
+test("match set window status follows visible set progress", () => {
+  const scoringRule = scoringRuleForFormat("FT2");
+
+  assert.equal(
+    matchSetWindowStatus(validSetWindow([], scoringRule), scoringRule),
+    "scheduled",
+  );
+  assert.equal(
+    matchSetWindowStatus(
+      validSetWindow([{ playerAScore: 4, playerBScore: 2 }], scoringRule),
+      scoringRule,
+    ),
+    "in_progress",
+  );
+  assert.equal(
+    matchSetWindowStatus(
+      validSetWindow(
+        [
+          { playerAScore: 11, playerBScore: 7 },
+          { playerAScore: 11, playerBScore: 8 },
+        ],
+        scoringRule,
+      ),
+      scoringRule,
+    ),
+    "completed",
+  );
 });
 
 test("match set score text separates empty, progress, and completed states", () => {
