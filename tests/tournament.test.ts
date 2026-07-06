@@ -15,7 +15,11 @@ import {
   winnerSideFromSets,
   winsRequiredForRule,
 } from "../src/server/tournament.ts";
-import { winningSetSide } from "../src/server/tournament-scoring.ts";
+import {
+  isDeuceSetWin,
+  isNormalSetWin,
+  winningSetSide,
+} from "../src/server/tournament-scoring.ts";
 
 test("round-robin creates each pair once for even player counts", () => {
   const matches = generateRoundRobin(["a", "b", "c", "d"]);
@@ -242,6 +246,27 @@ test("custom scoring rule enforces target points and win-by margin", () => {
 
   assert.equal(invalid.ok, false);
   assert.equal(valid.ok, true);
+});
+
+test("set win checks separate normal target wins from deuce wins", () => {
+  const rule = { bestOfSets: 3, targetPoints: 11, winBy: 2 };
+
+  assert.equal(
+    isNormalSetWin({ loserScore: 7, scoringRule: rule, winnerScore: 11 }),
+    true,
+  );
+  assert.equal(
+    isNormalSetWin({ loserScore: 10, scoringRule: rule, winnerScore: 11 }),
+    false,
+  );
+  assert.equal(
+    isDeuceSetWin({ loserScore: 10, scoringRule: rule, winnerScore: 12 }),
+    true,
+  );
+  assert.equal(
+    isDeuceSetWin({ loserScore: 9, scoringRule: rule, winnerScore: 11 }),
+    false,
+  );
 });
 
 test("result validation rejects impossible scores after a set should be over", () => {

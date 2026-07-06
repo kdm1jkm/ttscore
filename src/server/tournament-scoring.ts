@@ -40,14 +40,41 @@ export function isValidSetScore(set: SetScore, scoringRule: ScoringRule) {
 
   const winnerScore = Math.max(set.playerAScore, set.playerBScore);
   const loserScore = Math.min(set.playerAScore, set.playerBScore);
-  const normalWin =
-    winnerScore === scoringRule.targetPoints &&
-    winnerScore - loserScore >= scoringRule.winBy;
-  const deuceWin =
-    winnerScore === loserScore + scoringRule.winBy &&
-    loserScore >= scoringRule.targetPoints - scoringRule.winBy + 1;
 
-  return normalWin || deuceWin;
+  return (
+    isNormalSetWin({ loserScore, scoringRule, winnerScore }) ||
+    isDeuceSetWin({ loserScore, scoringRule, winnerScore })
+  );
+}
+
+export function isNormalSetWin({
+  loserScore,
+  scoringRule,
+  winnerScore,
+}: {
+  loserScore: number;
+  scoringRule: ScoringRule;
+  winnerScore: number;
+}) {
+  return (
+    winnerScore === scoringRule.targetPoints &&
+    winnerScore - loserScore >= scoringRule.winBy
+  );
+}
+
+export function isDeuceSetWin({
+  loserScore,
+  scoringRule,
+  winnerScore,
+}: {
+  loserScore: number;
+  scoringRule: ScoringRule;
+  winnerScore: number;
+}) {
+  return (
+    winnerScore === loserScore + scoringRule.winBy &&
+    loserScore >= scoringRule.targetPoints - scoringRule.winBy + 1
+  );
 }
 
 export function winningSetSide(set: SetScore) {
