@@ -66,10 +66,7 @@ export function RoundRobinMatrix({
     );
   }
 
-  const tableMinWidth = 44 + members.length * 72;
-  const aggregateMinWidth = showAggregateColumns ? 304 : 0;
-  const wideTableMinWidth = 48 + members.length * 112 + aggregateMinWidth;
-  const tableComfortWidth = 48 + members.length * 136 + aggregateMinWidth + 56;
+  const tableSize = matrixTableSize(members.length, showAggregateColumns);
   const aggregateSource = {
     matches: snapshot.matches,
     members: snapshot.members,
@@ -93,9 +90,9 @@ export function RoundRobinMatrix({
         className="round-robin-grid mx-auto w-[min(100%,var(--matrix-comfort-width))] table-auto border-separate border-spacing-0 bg-transparent text-sm [min-width:var(--matrix-min-width)] max-[620px]:text-xs min-[960px]:[min-width:var(--matrix-wide-min-width)]"
         style={
           {
-            "--matrix-comfort-width": `${tableComfortWidth}px`,
-            "--matrix-min-width": `${tableMinWidth}px`,
-            "--matrix-wide-min-width": `${wideTableMinWidth}px`,
+            "--matrix-comfort-width": `${tableSize.comfortWidth}px`,
+            "--matrix-min-width": `${tableSize.minWidth}px`,
+            "--matrix-wide-min-width": `${tableSize.wideMinWidth}px`,
           } as CSSProperties
         }
       >
@@ -128,6 +125,16 @@ export function RoundRobinMatrix({
       </table>
     </div>
   );
+}
+
+function matrixTableSize(memberCount: number, showAggregateColumns: boolean) {
+  const aggregateMinWidth = showAggregateColumns ? 304 : 0;
+
+  return {
+    comfortWidth: 48 + memberCount * 136 + aggregateMinWidth + 56,
+    minWidth: 44 + memberCount * 72,
+    wideMinWidth: 48 + memberCount * 112 + aggregateMinWidth,
+  };
 }
 
 function RoundRobinMatrixColGroup({
