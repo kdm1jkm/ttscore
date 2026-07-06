@@ -19,7 +19,7 @@ export function readSaveMatchDraftInput(input: SaveMatchDraftInput) {
 
   return {
     ...base,
-    activeSetIndex: integerFromInput(input.activeSetIndex),
+    activeSetIndex: integerOrZero(input.activeSetIndex),
     sets: Array.isArray(input.sets) ? input.sets : [],
   };
 }
@@ -34,7 +34,7 @@ export function readChangeMatchDraftScoreInput(
     delta: finiteNumberOrUndefined(input.delta),
     player: playerFromInput(input.player),
     score: finiteNumberOrUndefined(input.score),
-    setIndex: integerFromInput(input.setIndex),
+    setIndex: integerOrZero(input.setIndex),
   };
 }
 
@@ -63,8 +63,4 @@ function finiteNumberOrUndefined(value: unknown) {
   return typeof value === "number" && Number.isFinite(value)
     ? value
     : undefined;
-}
-
-function integerFromInput(value: unknown) {
-  return integerOrZero(value);
 }
