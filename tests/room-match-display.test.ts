@@ -1,21 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { sortMatchesForDisplay } from "../src/app/r/[roomCode]/room-match-display.ts";
-import type { RoomSnapshot } from "../src/server/rooms.ts";
-import { scoringRuleForFormat } from "../src/server/tournament.ts";
+import {
+  type MatchStatus,
+  scoringRuleForFormat,
+} from "../src/server/tournament.ts";
 
-type Match = RoomSnapshot["matches"][number];
+type Match = {
+  draft: null;
+  id: string;
+  sequence_index: number;
+  sets: [];
+  status: MatchStatus;
+};
 
-function match(input: Pick<Match, "id" | "sequence_index" | "status">): Match {
+function match(input: Omit<Match, "draft" | "sets">): Match {
   return {
     ...input,
     draft: null,
-    player_a_member_id: "a",
-    player_a_name: "A",
-    player_b_member_id: "b",
-    player_b_name: "B",
-    room_id: new Uint8Array(),
-    round_index: 0,
     sets: [],
   };
 }
