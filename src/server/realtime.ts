@@ -9,7 +9,7 @@ function roomName(roomCode: string) {
 }
 
 export function setRealtimeServer(io: Server) {
-  (globalThis as RealtimeGlobal).__ttscoreIo = io;
+  realtimeGlobal().__ttscoreIo = io;
 }
 
 export function broadcastRoom(
@@ -17,7 +17,7 @@ export function broadcastRoom(
   event: string,
   payload: unknown,
 ) {
-  const io = (globalThis as RealtimeGlobal).__ttscoreIo;
+  const io = realtimeGlobal().__ttscoreIo;
 
   if (!io) {
     return;
@@ -28,4 +28,8 @@ export function broadcastRoom(
 
 export function realtimeRoomName(roomCode: string) {
   return roomName(roomCode);
+}
+
+function realtimeGlobal() {
+  return globalThis as RealtimeGlobal;
 }
