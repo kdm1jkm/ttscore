@@ -10,6 +10,7 @@ import {
   generateSchedule,
   getRoomByCode,
   moveMember,
+  type RoomRow,
   saveMatchDraft,
   shuffleMembers,
   updateRoomSettings,
@@ -83,23 +84,9 @@ export async function addMemberAction(
     return { message: "참가자 이름을 2자 이상 입력해 주세요." };
   }
 
-  const room = getRoomByCode(roomCode);
-
-  if (!room) {
-    return { message: "방을 찾을 수 없습니다." };
-  }
-
-  try {
-    await addMember(room, displayName);
-  } catch (error) {
-    return {
-      message:
-        error instanceof Error ? error.message : "참가자를 추가할 수 없습니다.",
-    };
-  }
-
-  await refreshRoom(roomCode);
-  return { message: "" };
+  return mutateRoomForm(roomCode, (room) => addMember(room, displayName), {
+    fallbackMessage: "참가자를 추가할 수 없습니다.",
+  });
 }
 
 export async function updateSettingsAction(formData: FormData) {
@@ -166,4 +153,27 @@ export async function changeMatchDraftScoreAction(
 
 export async function completeRoomAction(formData: FormData) {
   await mutateRoom(formData, completeRoom);
+}
+
+async function mutateRoomForm(
+  roomCode: string,
+  mutation: (room: RoomRow) => Promise<void> | void,
+  { fallbackMessage }: { fallbackMessage: string },
+): Promise<RoomFormState> {
+  const room = getRoomByCode(roomCode);
+
+  if (!room) {
+    return { message: "방을 찾을 수 없습니다." };
+  }
+
+  try {
+    await mutation(room);
+  } catch (error) {
+    return {
+      message: error instanceof Error ? error.message : fallbackMessage,
+    };
+  }
+
+  await refreshRoom(roomCode);
+  return { message: "" };
 }
