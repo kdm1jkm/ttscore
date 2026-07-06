@@ -8,13 +8,13 @@ import { paddedSetSlots, type SetScore } from "@/server/tournament";
 import { type MatchDraft, sourceSetsForMatch } from "./room-match-utils";
 
 type Match = RoomSnapshot["matches"][number];
-export type EditPlayer = "A" | "B";
-export type SetEditTarget = {
+type EditPlayer = "A" | "B";
+type SetEditTarget = {
   match: Match;
   setIndex: number;
   sets: SetScore[];
 };
-export type KeypadTarget = {
+type KeypadTarget = {
   player: EditPlayer;
 };
 
