@@ -22,6 +22,8 @@ type MatchWithStatus = MatchWithId & {
 
 export type MatchWithSets = MatchWithStatus & {
   draft: MatchDraft | null;
+  player_a_member_id: string;
+  player_b_member_id: string;
   sets: SetScore[];
 };
 

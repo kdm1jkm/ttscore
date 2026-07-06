@@ -7,9 +7,14 @@ import {
   winnerSideFromSets,
 } from "@/server/tournament";
 import type { RankedStanding } from "./room-aggregate-ranking";
-import { type MatchDraft, sourceSetsForMatch } from "./room-match-utils";
+import {
+  type MatchDraft,
+  type MatchWithSets,
+  sourceSetsForMatch,
+} from "./room-match-utils";
 
 export type AggregateTotals = Map<string, { won: number; lost: number }>;
+type MemberWithId = { id: string };
 type MatchPlayers = {
   player_a_member_id: string;
   player_b_member_id: string;
@@ -17,19 +22,24 @@ type MatchPlayers = {
 type MatchSetsSource = MatchPlayers & {
   sets: SetScore[];
 };
+type MatrixAggregateSource = {
+  matches: MatchWithSets[];
+  members: MemberWithId[];
+  scoringRule: ScoringRule;
+};
 
 export function effectiveStandings(
-  snapshot: RoomSnapshot,
+  source: MatrixAggregateSource,
   matchDrafts: Record<string, MatchDraft>,
 ) {
   return calculateStandings(
-    snapshot.members.map((member) => member.id),
-    snapshot.matches
+    source.members.map((member) => member.id),
+    source.matches
       .map((match) => {
         const { sets, winnerId } = aggregateMatchResult(
           match,
           matchDrafts,
-          snapshot.room.scoringRule,
+          source.scoringRule,
         );
 
         return {
@@ -44,13 +54,13 @@ export function effectiveStandings(
 }
 
 export function memberAggregateTotals(
-  snapshot: RoomSnapshot,
+  source: MatrixAggregateSource,
   matchDrafts: Record<string, MatchDraft>,
 ) {
-  const setTotals = emptyMemberTotals(snapshot.members);
-  const pointTotals = emptyMemberTotals(snapshot.members);
+  const setTotals = emptyMemberTotals(source.members);
+  const pointTotals = emptyMemberTotals(source.members);
 
-  for (const match of snapshot.matches) {
+  for (const match of source.matches) {
     const playerASets = setTotals.get(match.player_a_member_id);
     const playerBSets = setTotals.get(match.player_b_member_id);
     const playerAPoints = pointTotals.get(match.player_a_member_id);
@@ -63,7 +73,7 @@ export function memberAggregateTotals(
     for (const set of aggregateMatchResult(
       match,
       matchDrafts,
-      snapshot.room.scoringRule,
+      source.scoringRule,
     ).sets) {
       addWonLost(playerAPoints, set.playerAScore, set.playerBScore);
       addWonLost(playerBPoints, set.playerBScore, set.playerAScore);
@@ -150,7 +160,7 @@ export function setScoresForMember(
 }
 
 function aggregateMatchResult(
-  match: RoomSnapshot["matches"][number],
+  match: MatchWithSets,
   matchDrafts: Record<string, MatchDraft>,
   scoringRule: ScoringRule,
 ) {
@@ -169,7 +179,7 @@ function aggregateMatchResult(
   return { sets, winnerId };
 }
 
-function emptyMemberTotals(members: RoomSnapshot["members"]) {
+function emptyMemberTotals(members: MemberWithId[]) {
   const totals: AggregateTotals = new Map();
 
   for (const member of members) {

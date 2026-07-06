@@ -54,12 +54,17 @@ export function RoundRobinMatrix({
   const aggregateMinWidth = showAggregateColumns ? 304 : 0;
   const wideTableMinWidth = 48 + members.length * 112 + aggregateMinWidth;
   const tableComfortWidth = 48 + members.length * 136 + aggregateMinWidth + 56;
+  const aggregateSource = {
+    matches: snapshot.matches,
+    members: snapshot.members,
+    scoringRule: snapshot.room.scoringRule,
+  };
   const { pointTotals, setTotals } = memberAggregateTotals(
-    snapshot,
+    aggregateSource,
     matchDrafts,
   );
   const standingsByMemberId = rankedStandingsByMemberId(
-    effectiveStandings(snapshot, matchDrafts),
+    effectiveStandings(aggregateSource, matchDrafts),
   );
   const sortedMembers = sortMembersForAggregate({
     memberIndexById,

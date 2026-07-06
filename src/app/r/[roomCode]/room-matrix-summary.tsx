@@ -41,12 +41,17 @@ export function RoundRobinSummary({
     );
   }
 
+  const aggregateSource = {
+    matches: snapshot.matches,
+    members: snapshot.members,
+    scoringRule: snapshot.room.scoringRule,
+  };
   const { pointTotals, setTotals } = memberAggregateTotals(
-    snapshot,
+    aggregateSource,
     matchDrafts,
   );
   const standingsByMemberId = rankedStandingsByMemberId(
-    effectiveStandings(snapshot, matchDrafts),
+    effectiveStandings(aggregateSource, matchDrafts),
   );
   const sortedMembers = sortMembersForAggregate({
     memberIndexById,
