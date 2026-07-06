@@ -5,7 +5,7 @@ import {
   type MatchDraftSaveResult,
   type RoomRow,
 } from "@/server/rooms";
-import { readRoomCode } from "./room-form";
+import { type RoomFormState, readRoomCode } from "./room-form";
 import { assertMatchWriteRateLimit } from "./room-rate-limits";
 
 export function refreshRoom(roomCode: string) {
@@ -21,6 +21,29 @@ export async function mutateRoom(
 
   await mutation(requireRoom(roomCode), roomCode);
   refreshRoom(roomCode);
+}
+
+export async function mutateRoomForm(
+  roomCode: string,
+  mutation: (room: RoomRow) => Promise<void> | void,
+  { fallbackMessage }: { fallbackMessage: string },
+): Promise<RoomFormState> {
+  const room = getRoomByCode(roomCode);
+
+  if (!room) {
+    return { message: "방을 찾을 수 없습니다." };
+  }
+
+  try {
+    await mutation(room);
+  } catch (error) {
+    return {
+      message: error instanceof Error ? error.message : fallbackMessage,
+    };
+  }
+
+  await refreshRoom(roomCode);
+  return { message: "" };
 }
 
 export async function mutateMatchDraft(

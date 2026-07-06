@@ -12,9 +12,7 @@ import {
   createRoom,
   deleteMember,
   generateSchedule,
-  getRoomByCode,
   moveMember,
-  type RoomRow,
   saveMatchDraft,
   shuffleMembers,
   updateRoomSettings,
@@ -22,7 +20,7 @@ import {
 import {
   mutateMatchDraft,
   mutateRoom,
-  refreshRoom,
+  mutateRoomForm,
 } from "./room-action-mutators";
 import {
   isRoomCode,
@@ -149,27 +147,4 @@ export async function changeMatchDraftScoreAction(
 
 export async function completeRoomAction(formData: FormData) {
   await mutateRoom(formData, completeRoom);
-}
-
-async function mutateRoomForm(
-  roomCode: string,
-  mutation: (room: RoomRow) => Promise<void> | void,
-  { fallbackMessage }: { fallbackMessage: string },
-): Promise<RoomFormState> {
-  const room = getRoomByCode(roomCode);
-
-  if (!room) {
-    return { message: "방을 찾을 수 없습니다." };
-  }
-
-  try {
-    await mutation(room);
-  } catch (error) {
-    return {
-      message: error instanceof Error ? error.message : fallbackMessage,
-    };
-  }
-
-  await refreshRoom(roomCode);
-  return { message: "" };
 }
