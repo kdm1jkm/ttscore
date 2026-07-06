@@ -8,7 +8,6 @@ import {
 } from "../src/app/r/[roomCode]/m/[matchIndex]/match-input-draft.ts";
 import {
   matchInputGuidance,
-  matchInputValidationMessages,
   validateLocalSets,
   validateSetCompletion,
 } from "../src/app/r/[roomCode]/m/[matchIndex]/match-input-validation.ts";
@@ -85,14 +84,14 @@ test("match input validation keeps guidance messages simple", () => {
     validateSetCompletion({ playerAScore: 10, playerBScore: 9 }, rule),
     {
       ok: false,
-      message: matchInputValidationMessages.incompleteSet,
+      message: "세트가 끝나지 않았습니다.",
     },
   );
   assert.deepEqual(
     validateSetCompletion({ playerAScore: 17, playerBScore: 13 }, rule),
     {
       ok: false,
-      message: matchInputValidationMessages.invalidScore,
+      message: "잘못된 점수입니다.",
     },
   );
   assert.deepEqual(
@@ -103,7 +102,7 @@ test("match input validation keeps guidance messages simple", () => {
       ],
       rule,
     ),
-    { ok: true, message: matchInputValidationMessages.ok },
+    { ok: true, message: "" },
   );
   assert.equal(
     matchInputGuidance({
@@ -111,7 +110,7 @@ test("match input validation keeps guidance messages simple", () => {
       rule,
       sets: [{ playerAScore: 10, playerBScore: 9 }],
     }),
-    matchInputValidationMessages.incompleteSet,
+    "세트가 끝나지 않았습니다.",
   );
   assert.equal(
     matchInputGuidance({

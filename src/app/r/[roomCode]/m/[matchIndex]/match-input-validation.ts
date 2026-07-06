@@ -6,7 +6,7 @@ import {
   winsRequiredForRule,
 } from "../../../../../server/tournament.ts";
 
-export const matchInputValidationMessages = {
+const matchInputValidationMessages = {
   invalidScore: "잘못된 점수입니다.",
   incompleteSet: "세트가 끝나지 않았습니다.",
   ok: "",
