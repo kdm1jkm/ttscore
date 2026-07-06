@@ -14,7 +14,6 @@ import {
   type DisplaySide,
   displaySideScoreChangeInput,
 } from "./match-display-side";
-import { savedMatchDraft } from "./match-save-result";
 
 type SaveDisplaySideScoreInput = {
   activeSetIndex: number;
@@ -43,10 +42,8 @@ export function useMatchScoreSync({
 }) {
   const applySavedMatchState = useCallback(
     (saved: MatchDraftSaveResult) => {
-      const draft = savedMatchDraft(saved);
-
-      if (draft) {
-        replaceWithRemote(draft);
+      if ("draft" in saved) {
+        replaceWithRemote(saved.draft);
         return;
       }
 
