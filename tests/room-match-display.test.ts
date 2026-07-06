@@ -12,6 +12,7 @@ import {
 } from "../src/app/r/[roomCode]/room-match-summary.ts";
 import {
   matchOrderIndexById,
+  shouldUseDraftSets,
   sourceDraftForMatch,
   withMatchDraft,
   withoutMatchDraft,
@@ -174,6 +175,16 @@ test("match source draft prefers live drafts and ignores final matches", () => {
       { match: liveDraft },
     ),
     null,
+  );
+});
+
+test("match source sets use empty drafts only when requested", () => {
+  assert.equal(shouldUseDraftSets(undefined, true), false);
+  assert.equal(shouldUseDraftSets([], true), true);
+  assert.equal(shouldUseDraftSets([], false), false);
+  assert.equal(
+    shouldUseDraftSets([{ playerAScore: 0, playerBScore: 0 }], false),
+    true,
   );
 });
 

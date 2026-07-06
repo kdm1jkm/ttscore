@@ -156,11 +156,18 @@ export function sourceSetsForMatch(
 
   const draftSets = sourceDraftForMatch(match, matchDrafts)?.sets;
 
-  if (draftSets && (preferEmptyDraft || draftSets.length > 0)) {
+  if (shouldUseDraftSets(draftSets, preferEmptyDraft)) {
     return draftSets;
   }
 
   return fallbackToMatchSets ? match.sets : [];
+}
+
+export function shouldUseDraftSets(
+  draftSets: SetScore[] | undefined,
+  preferEmptyDraft: boolean,
+): draftSets is SetScore[] {
+  return Boolean(draftSets && (preferEmptyDraft || draftSets.length > 0));
 }
 
 export function sourceDraftForMatch(
