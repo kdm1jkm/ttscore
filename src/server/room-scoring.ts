@@ -51,7 +51,7 @@ function isDraftSetInput(value: unknown): value is {
 }
 
 export function clampDraftIndex(value: unknown, setCount: number) {
-  const numberValue = parseDraftInteger(value);
+  const numberValue = integerOrZero(value);
 
   return Math.min(Math.max(0, setCount - 1), Math.max(0, numberValue));
 }
@@ -94,11 +94,7 @@ export function applyDraftScoreChange(
 }
 
 export function clampDraftScore(value: unknown) {
-  const numberValue = parseDraftInteger(value);
+  const numberValue = integerOrZero(value);
 
   return Math.min(99, Math.max(0, numberValue));
-}
-
-function parseDraftInteger(value: unknown) {
-  return integerOrZero(value);
 }
