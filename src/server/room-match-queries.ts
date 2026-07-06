@@ -1,7 +1,7 @@
 import { getAll, getOne } from "./db.ts";
 import { roomIdParam } from "./room-db-helpers.ts";
 import { createPersistedMatchDraftSnapshot } from "./room-match-draft-snapshot.ts";
-import { parseDraftSetsJson } from "./room-scoring.ts";
+import { draftSetsOrFallback } from "./room-scoring.ts";
 import type {
   MatchDraftSnapshot,
   MatchRow,
@@ -68,16 +68,7 @@ export function currentMatchDraftSets(matchId: string) {
     "SELECT sets_json FROM match_drafts WHERE match_id = ?",
     matchId,
   );
-
-  if (draft) {
-    const sets = parseDraftSetsJson(draft.sets_json);
-
-    if (sets) {
-      return sets;
-    }
-  }
-
-  return getMatchSets(matchId);
+  return draftSetsOrFallback(draft?.sets_json ?? null, getMatchSets(matchId));
 }
 
 export function loadMatchSnapshots(room: RoomRow): MatchSnapshot[] {

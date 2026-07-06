@@ -44,6 +44,21 @@ export function parseDraftSetsJson(value: string) {
   }
 }
 
+export function draftSetsOrFallback(
+  value: string | null,
+  fallback: SetScore[],
+) {
+  if (value) {
+    const sets = parseDraftSetsJson(value);
+
+    if (sets) {
+      return sets;
+    }
+  }
+
+  return fallback;
+}
+
 function isDraftSetInput(value: unknown): value is {
   playerAScore?: unknown;
   playerBScore?: unknown;

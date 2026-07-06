@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   applyDraftScoreChange,
   applyDraftScoreChangeResult,
+  draftSetsOrFallback,
   parseDraftSetsJson,
   sanitizeDraftSets,
 } from "../src/server/room-scoring.ts";
@@ -29,6 +30,17 @@ test("draft set JSON parsing rejects malformed or empty drafts", () => {
   );
   assert.equal(parseDraftSetsJson("[]"), null);
   assert.equal(parseDraftSetsJson("bad"), null);
+});
+
+test("draft sets prefer valid draft JSON before stored fallback sets", () => {
+  const fallback = [{ playerAScore: 11, playerBScore: 7 }];
+
+  assert.deepEqual(
+    draftSetsOrFallback('[{"playerAScore":3,"playerBScore":4}]', fallback),
+    [{ playerAScore: 3, playerBScore: 4 }],
+  );
+  assert.deepEqual(draftSetsOrFallback("bad", fallback), fallback);
+  assert.deepEqual(draftSetsOrFallback(null, fallback), fallback);
 });
 
 test("draft score changes extend sets and clamp scores", () => {
