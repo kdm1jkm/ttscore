@@ -8,6 +8,7 @@ import {
   Shell,
 } from "@/components/ttscore/app-chrome";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
+import type { RoomPhase, RoomStatus } from "@/server/room-types";
 import type { MatchFormat } from "@/server/tournament";
 import { memberIndexByIdFor } from "./room-aggregate-ranking";
 import { RoomControlPanel } from "./room-controls";
@@ -26,9 +27,9 @@ type RoomClientSnapshot = RoomTabContentSnapshot & {
   room: RoomTabContentSnapshot["room"] & {
     matchFormat: MatchFormat;
     name: string;
-    phase: string;
+    phase: RoomPhase;
     shareUrl: string;
-    status: string;
+    status: RoomStatus;
   };
 };
 

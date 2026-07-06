@@ -7,6 +7,7 @@ import {
   PanelBody,
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
+import type { RoomPhase, RoomStatus } from "@/server/room-types";
 import type { MatchFormat } from "@/server/tournament";
 import { RoomMatchFormatControl } from "./room-match-format-control";
 import { RoomParticipantsControl } from "./room-participants-control";
@@ -19,8 +20,8 @@ import { useRoomScheduleVariant } from "./use-room-schedule-variant";
 type ControlRoom = {
   isCompleted: boolean;
   matchFormat: MatchFormat;
-  phase: string;
-  status: string;
+  phase: RoomPhase;
+  status: RoomStatus;
 };
 
 type ControlMember = {

@@ -1,7 +1,9 @@
+import type { RoomPhase, RoomStatus } from "@/server/room-types";
+
 type RoomPhaseState = {
   isCompleted: boolean;
-  phase: string;
-  status: string;
+  phase: RoomPhase;
+  status: RoomStatus;
 };
 
 type RoomCompletionState = {
