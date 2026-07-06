@@ -80,8 +80,18 @@ export function currentMatchDraftSets(matchId: string) {
 }
 
 export function loadMatchSnapshots(room: RoomRow): MatchSnapshot[] {
+  const setsByMatchId = loadMatchSetsByMatchId(room);
+  const draftsByMatchId = loadMatchDraftsByMatchId(room);
+
+  return getMatches(room).map(({ room_id: _roomId, ...match }) => ({
+    ...match,
+    sets: setsByMatchId.get(match.id) ?? [],
+    draft: draftsByMatchId.get(match.id) ?? null,
+  }));
+}
+
+function loadMatchSetsByMatchId(room: RoomRow) {
   const setsByMatchId = new Map<string, SetScore[]>();
-  const draftsByMatchId = new Map<string, MatchDraftSnapshot>();
 
   for (const set of getAll<MatchSetWithIdRow>(
     `SELECT ms.match_id, ms.player_a_score, ms.player_b_score
@@ -95,6 +105,12 @@ export function loadMatchSnapshots(room: RoomRow): MatchSnapshot[] {
     sets.push(setScoreFromRow(set));
     setsByMatchId.set(set.match_id, sets);
   }
+
+  return setsByMatchId;
+}
+
+function loadMatchDraftsByMatchId(room: RoomRow) {
+  const draftsByMatchId = new Map<string, MatchDraftSnapshot>();
 
   for (const draft of getAll<MatchDraftRow>(
     `SELECT md.match_id, md.active_set_index, md.sets_json, md.updated_at
@@ -110,11 +126,7 @@ export function loadMatchSnapshots(room: RoomRow): MatchSnapshot[] {
     }
   }
 
-  return getMatches(room).map(({ room_id: _roomId, ...match }) => ({
-    ...match,
-    sets: setsByMatchId.get(match.id) ?? [],
-    draft: draftsByMatchId.get(match.id) ?? null,
-  }));
+  return draftsByMatchId;
 }
 
 function matchDraftSnapshot(
