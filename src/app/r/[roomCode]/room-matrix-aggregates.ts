@@ -12,6 +12,7 @@ import {
 } from "./room-aggregate-ranking.ts";
 import {
   type MatchDrafts,
+  type MatchPlayers,
   type MatchWithSets,
   sourceSetsForMatch,
   winnerMemberIdForSide,
@@ -24,10 +25,6 @@ type MatrixAggregateResult = {
   standingsByMemberId: RankedStandingsByMemberId;
 };
 type MemberWithId = { id: string };
-type MatchPlayers = {
-  player_a_member_id: string;
-  player_b_member_id: string;
-};
 type MatchSetsSource = MatchPlayers & {
   sets: SetScore[];
 };

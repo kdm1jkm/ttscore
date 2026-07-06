@@ -35,7 +35,7 @@ type MatchWithStatus = MatchWithId & {
   status: MatchStatus;
 };
 
-type MatchPlayers = {
+export type MatchPlayers = {
   player_a_member_id: string;
   player_b_member_id: string;
 };
