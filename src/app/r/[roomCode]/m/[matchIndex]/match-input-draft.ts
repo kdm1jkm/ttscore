@@ -10,6 +10,22 @@ export type MatchInputNames = {
   player_b_name: string;
 };
 
+export function matchInputSetCards({
+  scoringRule,
+  sets,
+  swapped,
+}: {
+  scoringRule: ScoringRule;
+  sets: SetScore[];
+  swapped: boolean;
+}) {
+  return paddedSetSlots(sets, scoringRule).map((set, index) => ({
+    index,
+    leftScore: displayScore(set, swapped, "left"),
+    rightScore: displayScore(set, swapped, "right"),
+  }));
+}
+
 export function matchInputDisplay({
   currentSet,
   match,
@@ -28,10 +44,6 @@ export function matchInputDisplay({
     leftScore: displayScore(currentSet, swapped, "left"),
     rightName: displayName(match, swapped, "right"),
     rightScore: displayScore(currentSet, swapped, "right"),
-    setCards: paddedSetSlots(sets, scoringRule).map((set, index) => ({
-      index,
-      leftScore: displayScore(set, swapped, "left"),
-      rightScore: displayScore(set, swapped, "right"),
-    })),
+    setCards: matchInputSetCards({ scoringRule, sets, swapped }),
   };
 }
