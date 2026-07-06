@@ -391,7 +391,7 @@ test("custom scoring rule rejects matches beyond best-of set limit", () => {
   assert.equal(result.ok, false);
 });
 
-test("standings sort by wins descending, losses ascending, set diff, head-to-head, then point diff", () => {
+test("standings sort by wins, losses, set diff, head-to-head, then point diff", () => {
   const standings = calculateStandings(
     ["a", "b", "c"],
     [
@@ -518,8 +518,10 @@ test("standings sort win-loss records by wins then losses, not win-loss differen
     ],
   );
 
-  assert.equal(standings[0]?.memberId, "a");
-  assert.equal(standings[1]?.memberId, "b");
+  assert.deepEqual(
+    standings.slice(0, 2).map((standing) => standing.memberId),
+    ["a", "b"],
+  );
 });
 
 test("standings sort a win-loss record by wins first, then fewer losses", () => {
