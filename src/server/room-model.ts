@@ -16,28 +16,35 @@ export function defaultRoomName(date: Date) {
 
 export function parseScoringRule(room: RoomRow): ScoringRule {
   try {
-    const parsed = JSON.parse(room.scoring_rule_json) as Partial<ScoringRule>;
+    const parsed = JSON.parse(room.scoring_rule_json);
 
-    if (
-      Number.isInteger(parsed.targetPoints) &&
-      Number.isInteger(parsed.winBy) &&
-      Number.isInteger(parsed.bestOfSets) &&
-      (parsed.targetPoints ?? 0) > 0 &&
-      (parsed.winBy ?? 0) > 0 &&
-      (parsed.bestOfSets ?? 0) > 0 &&
-      (parsed.bestOfSets ?? 0) % 2 === 1
-    ) {
-      return {
-        targetPoints: parsed.targetPoints as number,
-        winBy: parsed.winBy as number,
-        bestOfSets: parsed.bestOfSets as number,
-      };
+    if (isScoringRule(parsed)) {
+      return parsed;
     }
   } catch {
     // Ignore invalid persisted scoring config and fall back to format defaults.
   }
 
   return scoringRuleForFormat(room.match_format);
+}
+
+function isScoringRule(value: unknown): value is ScoringRule {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+
+  const rule = value as Record<keyof ScoringRule, unknown>;
+
+  return (
+    isPositiveInteger(rule.targetPoints) &&
+    isPositiveInteger(rule.winBy) &&
+    isPositiveInteger(rule.bestOfSets) &&
+    rule.bestOfSets % 2 === 1
+  );
+}
+
+function isPositiveInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value > 0;
 }
 
 export function roomStatus(room: { phase: RoomPhase }): RoomStatus {
