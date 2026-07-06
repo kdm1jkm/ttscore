@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   isParticipantSetupLocked,
+  parsePersistedScoringRule,
   roomCreateValues,
   roomNameOrDefault,
   roomSettingsUpdate,
@@ -66,6 +67,22 @@ test("room settings update keeps match setup after schedule exists", () => {
       scoringRuleJson: JSON.stringify(scoringRuleForFormat("FT3")),
     },
   );
+});
+
+test("persisted scoring rule parsing accepts only complete odd best-of rules", () => {
+  assert.deepEqual(
+    parsePersistedScoringRule(
+      JSON.stringify({ bestOfSets: 3, targetPoints: 11, winBy: 2 }),
+    ),
+    { bestOfSets: 3, targetPoints: 11, winBy: 2 },
+  );
+  assert.equal(
+    parsePersistedScoringRule(
+      JSON.stringify({ bestOfSets: 4, targetPoints: 11, winBy: 2 }),
+    ),
+    null,
+  );
+  assert.equal(parsePersistedScoringRule("not-json"), null);
 });
 
 test("participant setup locks after room starts or matches exist", () => {

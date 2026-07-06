@@ -22,7 +22,7 @@ export function parseScoringRule(room: RoomRow): ScoringRule {
   );
 }
 
-function parsePersistedScoringRule(value: string) {
+export function parsePersistedScoringRule(value: string) {
   try {
     const parsed = JSON.parse(value);
 
