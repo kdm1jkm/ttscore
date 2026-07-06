@@ -1,9 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isUuidV7String } from "@/server/ids";
-import { broadcastRoom } from "@/server/realtime";
 import type { DraftScoreChange } from "@/server/room-scoring";
 import {
   addMember,
@@ -14,12 +12,16 @@ import {
   generateSchedule,
   getRoomByCode,
   moveMember,
-  type RoomRow,
   saveMatchDraft,
   shuffleMembers,
   updateRoomSettings,
 } from "@/server/rooms";
 import type { SetScore } from "@/server/tournament";
+import {
+  mutateMatchDraft,
+  mutateRoom,
+  refreshRoom,
+} from "./room-action-mutators";
 import {
   type RoomFormState,
   readDisplayName,
@@ -29,7 +31,6 @@ import {
   roomCodePattern,
 } from "./room-form";
 import {
-  assertMatchWriteRateLimit,
   checkAddMemberRateLimit,
   checkRoomCreateRateLimit,
 } from "./room-rate-limits";
@@ -47,75 +48,6 @@ type ChangeMatchDraftScoreInput = DraftScoreChange & {
   matchId: string;
   roomCode: string;
 };
-
-function requireRoom(roomCode: string) {
-  const room = getRoomByCode(roomCode);
-
-  if (!room) {
-    throw new Error("방을 찾을 수 없습니다.");
-  }
-
-  return room;
-}
-
-function refreshRoom(roomCode: string) {
-  broadcastRoom(roomCode, "room:refresh", { roomCode });
-  revalidateRoom(roomCode);
-}
-
-function publishMatchDraftSave(
-  roomCode: string,
-  saved: Awaited<ReturnType<typeof saveMatchDraft>>,
-) {
-  if (saved.kind === "draft") {
-    broadcastRoom(roomCode, "room:match-draft", saved.draft);
-    if (saved.refreshRoom) {
-      broadcastRoom(roomCode, "room:refresh", { roomCode });
-    }
-    revalidateRoom(roomCode);
-    return;
-  }
-
-  if (saved.kind === "final") {
-    broadcastRoom(roomCode, "room:match-draft", saved.draft);
-  }
-  broadcastRoom(roomCode, "room:match-draft-clear", {
-    roomCode,
-    matchId: saved.matchId,
-  });
-  if (saved.kind === "final" || saved.refreshRoom) {
-    broadcastRoom(roomCode, "room:refresh", { roomCode });
-  }
-  revalidateRoom(roomCode);
-}
-
-function revalidateRoom(roomCode: string) {
-  revalidatePath(`/r/${roomCode}`);
-}
-
-async function mutateRoom(
-  formData: FormData,
-  mutation: (room: RoomRow, roomCode: string) => Promise<void> | void,
-) {
-  const roomCode = readRoomCode(formData);
-
-  await mutation(requireRoom(roomCode), roomCode);
-  await refreshRoom(roomCode);
-}
-
-async function mutateMatchDraft(
-  input: { matchId: string; roomCode: string },
-  mutation: (
-    room: RoomRow,
-  ) => Promise<Awaited<ReturnType<typeof saveMatchDraft>>>,
-) {
-  await assertMatchWriteRateLimit(input.roomCode, input.matchId);
-
-  const saved = await mutation(requireRoom(input.roomCode));
-
-  publishMatchDraftSave(input.roomCode, saved);
-  return saved;
-}
 
 function readScheduleVariant(formData: FormData) {
   const value = Number.parseInt(
