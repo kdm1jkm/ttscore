@@ -7,7 +7,3 @@ export function roomIsSetup(snapshot: RoomSnapshot) {
     snapshot.room.status === "setup"
   );
 }
-
-export function roomHasStarted(snapshot: RoomSnapshot) {
-  return !roomIsSetup(snapshot);
-}

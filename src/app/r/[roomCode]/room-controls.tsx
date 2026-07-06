@@ -10,7 +10,7 @@ import {
 import type { RoomSnapshot } from "@/server/rooms";
 import { RoomMatchFormatControl } from "./room-match-format-control";
 import { RoomParticipantsControl } from "./room-participants-control";
-import { roomHasStarted } from "./room-phase";
+import { roomIsSetup } from "./room-phase";
 import { RunControls } from "./room-run-controls";
 import { RoundRobinSchedulePicker } from "./room-schedule-picker";
 import { useRoomScheduleVariant } from "./use-room-schedule-variant";
@@ -52,8 +52,7 @@ export function RoomControlPanel({
     });
   }, [snapshot.room.matchFormat]);
 
-  const canManageParticipants =
-    !snapshot.room.isCompleted && !roomHasStarted(snapshot);
+  const canManageParticipants = roomIsSetup(snapshot);
   const canChangeMatchSetup =
     !snapshot.room.isCompleted && snapshot.matches.length === 0;
 
