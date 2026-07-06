@@ -35,40 +35,39 @@ type MatrixAggregateSource = {
   members: MemberWithId[];
   scoringRule: ScoringRule;
 };
+type EffectiveMatchResult = {
+  match: MatchWithSets;
+  sets: SetScore[];
+  winnerId: string | null;
+};
 
 function effectiveStandings(
-  source: MatrixAggregateSource,
-  matchDrafts: MatchDrafts,
+  memberIds: string[],
+  matchResults: EffectiveMatchResult[],
 ) {
   return calculateStandings(
-    source.members.map((member) => member.id),
-    source.matches
-      .map((match) => {
-        const { sets, winnerId } = aggregateMatchResult(
-          match,
-          matchDrafts,
-          source.scoringRule,
-        );
-
+    memberIds,
+    matchResults
+      .filter((result) => result.sets.length > 0 || result.winnerId)
+      .map(({ match, sets, winnerId }) => {
         return {
           playerAId: match.player_a_member_id,
           playerBId: match.player_b_member_id,
           sets,
           winnerId,
         };
-      })
-      .filter((input) => input.sets.length > 0 || input.winnerId),
+      }),
   );
 }
 
 function memberAggregateTotals(
-  source: MatrixAggregateSource,
-  matchDrafts: MatchDrafts,
+  members: MemberWithId[],
+  matchResults: EffectiveMatchResult[],
 ) {
-  const setTotals = emptyMemberTotals(source.members);
-  const pointTotals = emptyMemberTotals(source.members);
+  const setTotals = emptyMemberTotals(members);
+  const pointTotals = emptyMemberTotals(members);
 
-  for (const match of source.matches) {
+  for (const { match, sets } of matchResults) {
     const playerASets = setTotals.get(match.player_a_member_id);
     const playerBSets = setTotals.get(match.player_b_member_id);
     const playerAPoints = pointTotals.get(match.player_a_member_id);
@@ -78,11 +77,7 @@ function memberAggregateTotals(
       continue;
     }
 
-    for (const set of aggregateMatchResult(
-      match,
-      matchDrafts,
-      source.scoringRule,
-    ).sets) {
+    for (const set of sets) {
       addWonLost(playerAPoints, set.playerAScore, set.playerBScore);
       addWonLost(playerBPoints, set.playerBScore, set.playerAScore);
 
@@ -103,10 +98,15 @@ export function matrixAggregateResult(
   source: MatrixAggregateSource,
   matchDrafts: MatchDrafts,
 ): MatrixAggregateResult {
+  const matchResults = effectiveMatchResults(source, matchDrafts);
+
   return {
-    ...memberAggregateTotals(source, matchDrafts),
+    ...memberAggregateTotals(source.members, matchResults),
     standingsByMemberId: rankedStandingsByMemberId(
-      effectiveStandings(source, matchDrafts),
+      effectiveStandings(
+        source.members.map((member) => member.id),
+        matchResults,
+      ),
     ),
   };
 }
@@ -189,7 +189,17 @@ function setWonByMember(match: MatchPlayers, memberId: string, set: SetScore) {
   return memberScore > opponentScore;
 }
 
-function aggregateMatchResult(
+function effectiveMatchResults(
+  source: MatrixAggregateSource,
+  matchDrafts: MatchDrafts,
+) {
+  return source.matches.map((match) => ({
+    match,
+    ...effectiveMatchResult(match, matchDrafts, source.scoringRule),
+  }));
+}
+
+function effectiveMatchResult(
   match: MatchWithSets,
   matchDrafts: MatchDrafts,
   scoringRule: ScoringRule,
