@@ -1,6 +1,5 @@
 "use client";
 
-import type { CSSProperties } from "react";
 import type { AggregateSortMode } from "@/lib/room-sort-modes";
 import type { ScoringRule } from "@/server/tournament";
 import {
@@ -26,7 +25,7 @@ import {
   matrixAggregateResult,
 } from "./room-matrix-aggregates";
 import { RoundRobinCell } from "./room-matrix-cell";
-import { matrixTableSize } from "./room-matrix-layout";
+import { matrixTableSize, matrixTableStyle } from "./room-matrix-layout";
 import { RoomMemberLabel } from "./room-member-label";
 
 type Member = {
@@ -92,13 +91,7 @@ export function RoundRobinMatrix({
     <div className="w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain bg-transparent [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
       <table
         className="round-robin-grid mx-auto w-[min(100%,var(--matrix-comfort-width))] table-auto border-separate border-spacing-0 bg-transparent text-sm [min-width:var(--matrix-min-width)] max-[620px]:text-xs min-[960px]:[min-width:var(--matrix-wide-min-width)]"
-        style={
-          {
-            "--matrix-comfort-width": `${tableSize.comfortWidth}px`,
-            "--matrix-min-width": `${tableSize.minWidth}px`,
-            "--matrix-wide-min-width": `${tableSize.wideMinWidth}px`,
-          } as CSSProperties
-        }
+        style={matrixTableStyle(tableSize)}
       >
         <RoundRobinMatrixColGroup
           showAggregateColumns={showAggregateColumns}
