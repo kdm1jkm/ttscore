@@ -89,13 +89,13 @@ function saveMatchDraftForMatch(
 
   const activeSetIndex = clampDraftIndex(input.activeSetIndex, sets.length);
   const updatedAt = nowIso();
-  const draft = {
-    roomCode: room.code,
-    matchId: match.id,
+  const draft = createMatchDraftSnapshot({
     activeSetIndex,
+    matchId: match.id,
+    roomCode: room.code,
     sets,
-    updatedAt: Date.parse(updatedAt),
-  } satisfies MatchDraftSnapshot;
+    updatedAt,
+  });
   const setWindow = validSetWindow(sets, scoringRule);
   const finalSets = setWindow.completedSets;
   const validation = validateResult(room.match_format, finalSets, scoringRule);
@@ -122,6 +122,22 @@ function saveMatchDraftForMatch(
       refreshRoom: match.status !== "in_progress",
     };
   });
+}
+
+function createMatchDraftSnapshot(input: {
+  activeSetIndex: number;
+  matchId: string;
+  roomCode: string;
+  sets: SetScore[];
+  updatedAt: string;
+}) {
+  return {
+    roomCode: input.roomCode,
+    matchId: input.matchId,
+    activeSetIndex: input.activeSetIndex,
+    sets: input.sets,
+    updatedAt: Date.parse(input.updatedAt),
+  } satisfies MatchDraftSnapshot;
 }
 
 export async function changeMatchDraftScore(
