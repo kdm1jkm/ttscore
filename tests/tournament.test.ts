@@ -463,7 +463,7 @@ test("standings sort by wins before losses", () => {
   );
 });
 
-test("standings sort win-loss records by wins then losses, not win-loss diff", () => {
+test("standings sort win-loss pairs by wins descending, then losses ascending", () => {
   const standings = calculateStandings(
     ["a", "b", "c", "d", "e", "f", "g", "h"],
     [
