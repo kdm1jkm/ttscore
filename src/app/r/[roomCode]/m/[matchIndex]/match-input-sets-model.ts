@@ -13,11 +13,17 @@ export type MatchSetsSource = {
 };
 
 export function initialMatchSets(match: MatchSetsSource, isFinal: boolean) {
+  const sets = initialMatchSetSource(match, isFinal);
+
+  return sets.length > 0 ? sets : [emptySetScore()];
+}
+
+function initialMatchSetSource(match: MatchSetsSource, isFinal: boolean) {
   if (!isFinal && match.draft?.sets.length) {
     return match.draft.sets;
   }
 
-  return match.sets.length > 0 ? match.sets : [emptySetScore()];
+  return match.sets;
 }
 
 export function initialActiveSetIndex(
