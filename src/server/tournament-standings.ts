@@ -109,17 +109,15 @@ function addHeadToHeadWins(
 
 function compareStandings(left: Standing, right: Standing) {
   return (
-    compareWinLossTotals(left, right) ||
+    compareWinLossRecord(left, right) ||
     right.setDiff - left.setDiff ||
     (right.headToHeadWins ?? 0) - (left.headToHeadWins ?? 0) ||
     right.pointDiff - left.pointDiff
   );
 }
 
-function compareWinLossTotals(left: Standing, right: Standing) {
-  const winOrder = right.wins - left.wins;
-
-  return winOrder || left.losses - right.losses;
+function compareWinLossRecord(left: Standing, right: Standing) {
+  return right.wins - left.wins || left.losses - right.losses;
 }
 
 export function isSameStandingRank(left: Standing, right: Standing) {
