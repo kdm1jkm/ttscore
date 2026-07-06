@@ -20,3 +20,7 @@ export function normalizedDisplayName(displayName: string) {
 export function displayNameLengthMessage() {
   return `참가자 이름을 ${minimumDisplayNameLength}-${maximumDisplayNameLength}자로 입력해 주세요.`;
 }
+
+export function scheduleMemberCountMessage() {
+  return `참가자가 ${minimumScheduleMemberCount}명 이상 필요합니다.`;
+}
