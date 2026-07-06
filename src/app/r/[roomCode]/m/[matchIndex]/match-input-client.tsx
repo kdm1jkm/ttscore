@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
-import type { RoomSnapshot } from "@/server/rooms";
-import { isFinalMatch } from "../../room-match-utils";
+import type { ScoringRule } from "@/server/tournament";
+import { isFinalMatch, type MatchTableMatch } from "../../room-match-utils";
 import { matchInputDisplay } from "./match-input-draft";
 import { MatchSetStrip } from "./match-input-layout";
 import {
@@ -17,17 +17,17 @@ import { useMatchInputSets } from "./use-match-input-sets";
 import { useMatchInputSwapPreference } from "./use-match-input-swap-preference";
 import { useMatchScoreSync } from "./use-match-score-sync";
 
-type Match = RoomSnapshot["matches"][number];
-type MatchInputRoom = Pick<
-  RoomSnapshot["room"],
-  "code" | "isCompleted" | "scoringRule"
->;
+type MatchInputRoom = {
+  code: string;
+  isCompleted: boolean;
+  scoringRule: ScoringRule;
+};
 
 export function MatchInputClient({
   match,
   room,
 }: {
-  match: Match;
+  match: MatchTableMatch;
   room: MatchInputRoom;
 }) {
   const router = useRouter();
