@@ -1,6 +1,7 @@
 "use client";
 
 import type { AggregateSortMode } from "@/lib/room-sort-modes";
+import type { MemberSnapshot } from "@/server/room-types";
 import {
   AggregateDiffCell,
   AggregateHeaderCells,
@@ -22,11 +23,7 @@ import {
 } from "./room-matrix-aggregates";
 import { RoundRobinCell } from "./room-matrix-cell";
 import { matrixTableStyle } from "./room-matrix-layout";
-import {
-  type MatrixMember,
-  type MatrixSnapshot,
-  matrixViewData,
-} from "./room-matrix-view-data";
+import { type MatrixSnapshot, matrixViewData } from "./room-matrix-view-data";
 import { RoomMemberLabel } from "./room-member-label";
 
 const desktopAggregateCellClass =
@@ -41,7 +38,7 @@ export function RoundRobinMatrix({
   showAggregateColumns = true,
 }: {
   snapshot: MatrixSnapshot;
-  members: MatrixMember[];
+  members: MemberSnapshot[];
   memberIndexById: MemberIndexById;
   matchDrafts: MatchDrafts;
   sortMode: AggregateSortMode;
@@ -113,7 +110,7 @@ function RoundRobinMatrixColGroup({
   sortedMembers,
 }: {
   showAggregateColumns: boolean;
-  sortedMembers: MatrixMember[];
+  sortedMembers: MemberSnapshot[];
 }) {
   return (
     <colgroup>
@@ -140,7 +137,7 @@ function RoundRobinMatrixHeader({
 }: {
   memberIndexById: MemberIndexById;
   showAggregateColumns: boolean;
-  sortedMembers: MatrixMember[];
+  sortedMembers: MemberSnapshot[];
 }) {
   return (
     <thead className="bg-muted text-muted-foreground">
@@ -189,10 +186,10 @@ function RoundRobinMatrixRow({
     rowMemberId: string,
     columnMemberId: string,
   ) => MatchWithSets | undefined;
-  rowMember: MatrixMember;
   showAggregateColumns: boolean;
   snapshot: MatrixSnapshot;
-  sortedMembers: MatrixMember[];
+  rowMember: MemberSnapshot;
+  sortedMembers: MemberSnapshot[];
   standingsByMemberId: RankedStandingsByMemberId;
   setTotals: AggregateTotals;
 }) {
@@ -240,7 +237,7 @@ function RoundRobinAggregateCells({
   standingsByMemberId,
   setTotals,
 }: {
-  member: MatrixMember;
+  member: MemberSnapshot;
   pointTotals: AggregateTotals;
   standingsByMemberId: RankedStandingsByMemberId;
   setTotals: AggregateTotals;

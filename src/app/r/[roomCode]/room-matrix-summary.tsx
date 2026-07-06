@@ -20,8 +20,6 @@ import {
 } from "./room-matrix-aggregates";
 import { RoomMemberLabel } from "./room-member-label";
 
-type SummaryMember = MemberSnapshot;
-
 export function RoundRobinSummary({
   matches,
   members,
@@ -31,7 +29,7 @@ export function RoundRobinSummary({
   sortMode,
 }: {
   matches: MatchWithSets[];
-  members: SummaryMember[];
+  members: MemberSnapshot[];
   memberIndexById: MemberIndexById;
   matchDrafts: MatchDrafts;
   scoringRule: ScoringRule;
@@ -105,7 +103,7 @@ function RoundRobinAggregateRow({
   standingsByMemberId,
   setTotals,
 }: {
-  member: SummaryMember;
+  member: MemberSnapshot;
   memberIndexById: MemberIndexById;
   pointTotals: AggregateTotals;
   standingsByMemberId: RankedStandingsByMemberId;

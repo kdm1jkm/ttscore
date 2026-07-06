@@ -10,11 +10,9 @@ import {
 } from "./room-matrix-aggregates.ts";
 import { matrixTableSize } from "./room-matrix-layout.ts";
 
-export type MatrixMember = MemberSnapshot;
-
 export type MatrixSnapshot = {
   matches: MatchWithSets[];
-  members: MatrixMember[];
+  members: MemberSnapshot[];
   room: {
     code: string;
     isCompleted: boolean;
@@ -32,7 +30,7 @@ export function matrixViewData({
 }: {
   matchDrafts: MatchDrafts;
   memberIndexById: MemberIndexById;
-  members: MatrixMember[];
+  members: MemberSnapshot[];
   showAggregateColumns: boolean;
   snapshot: MatrixSnapshot;
   sortMode: AggregateSortMode;
