@@ -13,13 +13,9 @@ export const scoreKeypadDigits = [
 ] as const;
 
 export const defaultScoreText = "0";
-export const maximumScoreTextLength = 3;
+const maximumScoreTextLength = 3;
 
-export function appendScoreDigit(
-  current: string,
-  digit: string,
-  maxLength: number,
-) {
+function appendScoreDigit(current: string, digit: string, maxLength: number) {
   const next = current === "0" ? digit : `${current}${digit}`;
 
   return next.slice(0, maxLength);
