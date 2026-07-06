@@ -110,7 +110,7 @@ function useScreenWakeLock(isFullscreen: boolean) {
         return;
       }
 
-      const wakeLock = (navigator as NavigatorWithWakeLock).wakeLock;
+      const wakeLock = screenWakeLock();
 
       if (!wakeLock) {
         return;
@@ -157,4 +157,8 @@ function useScreenWakeLock(isFullscreen: boolean) {
       void releaseWakeLock();
     };
   }, [isFullscreen]);
+}
+
+function screenWakeLock() {
+  return (navigator as NavigatorWithWakeLock).wakeLock;
 }
