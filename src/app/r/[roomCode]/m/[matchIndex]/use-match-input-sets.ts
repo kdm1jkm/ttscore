@@ -9,8 +9,7 @@ import {
 import type { MatchDraft } from "../../room-match-utils";
 import {
   clampActiveSetIndex,
-  initialActiveSetIndex,
-  initialMatchSets,
+  initialMatchInputState,
   type MatchSetsSource,
 } from "./match-input-sets-model";
 
@@ -40,12 +39,12 @@ export function useMatchInputSets({
   match: MatchSetsSource;
   scoringRule: ScoringRule;
 }) {
-  const initialDraftSets = initialMatchSets(match, isFinal);
+  const initialState = initialMatchInputState(match, isFinal, scoringRule);
   const [sets, setSets] = useState<SetDraft[]>(() =>
-    createSetDrafts(initialDraftSets),
+    createSetDrafts(initialState.sets),
   );
-  const [activeSetIndex, setActiveSetIndex] = useState(() =>
-    initialActiveSetIndex(initialDraftSets, isFinal, scoringRule),
+  const [activeSetIndex, setActiveSetIndex] = useState(
+    () => initialState.activeSetIndex,
   );
   const currentSet = sets[activeSetIndex] ?? createEmptySetDraft();
 

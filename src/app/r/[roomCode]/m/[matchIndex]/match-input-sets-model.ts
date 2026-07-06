@@ -12,6 +12,19 @@ export type MatchSetsSource = {
   sets: SetScore[];
 };
 
+export function initialMatchInputState(
+  match: MatchSetsSource,
+  isFinal: boolean,
+  scoringRule: ScoringRule,
+) {
+  const sets = initialMatchSets(match, isFinal);
+
+  return {
+    activeSetIndex: initialActiveSetIndex(sets, isFinal, scoringRule),
+    sets,
+  };
+}
+
 export function initialMatchSets(match: MatchSetsSource, isFinal: boolean) {
   const sets = initialMatchSetSource(match, isFinal);
 

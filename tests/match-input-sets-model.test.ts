@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   initialActiveSetIndex,
+  initialMatchInputState,
   initialMatchSets,
 } from "../src/app/r/[roomCode]/m/[matchIndex]/match-input-sets-model.ts";
 import {
@@ -33,6 +34,22 @@ test("initial match input sets prefer live draft before final result", () => {
   assert.deepEqual(initialMatchSets({ draft: null, sets: [] }, false), [
     { playerAScore: 0, playerBScore: 0 },
   ]);
+});
+
+test("initial match input state keeps sets and active index together", () => {
+  const draftSet = { playerAScore: 11, playerBScore: 7 };
+
+  assert.deepEqual(
+    initialMatchInputState(
+      { draft: draft([draftSet]), sets: [] },
+      false,
+      scoringRuleForFormat("FT2"),
+    ),
+    {
+      activeSetIndex: 1,
+      sets: [draftSet],
+    },
+  );
 });
 
 test("initial active set index follows final and draft state", () => {
