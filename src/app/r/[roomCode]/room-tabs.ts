@@ -13,10 +13,6 @@ export function roomTabLabel(tab: RoomTab) {
   return "현황";
 }
 
-function roomTabSegment(tab: RoomTab) {
-  return roomTabSegments[tab];
-}
-
 export function roomTabFromSegment(
   segment: string | undefined,
 ): RoomTab | null {
@@ -38,5 +34,5 @@ export function roomTabHref({
   roomCode: string;
   tab: RoomTab;
 }) {
-  return `/r/${roomCode}/${roomTabSegment(tab)}`;
+  return `/r/${roomCode}/${roomTabSegments[tab]}`;
 }
