@@ -7,9 +7,11 @@ import type { MatchFormat, ScoringRule, SetScore } from "./tournament-types.ts";
 export function countSets(sets: SetScore[]) {
   return sets.reduce(
     (acc, set) => {
-      if (set.playerAScore > set.playerBScore) {
+      const winner = winningSetSide(set);
+
+      if (winner === "A") {
         acc.playerASets += 1;
-      } else if (set.playerBScore > set.playerAScore) {
+      } else if (winner === "B") {
         acc.playerBSets += 1;
       }
 
@@ -180,12 +182,14 @@ function completedMatchPrefix(sets: SetScore[], scoringRule: ScoringRule) {
   let playerBSets = 0;
 
   for (let index = 0; index < sets.length; index += 1) {
-    const set = sets[index];
+    const winner = winningSetSide(sets[index]);
 
-    if (set.playerAScore > set.playerBScore) {
+    if (winner === "A") {
       playerASets += 1;
-    } else {
+    } else if (winner === "B") {
       playerBSets += 1;
+    } else {
+      return sets.slice(0, index);
     }
 
     if (playerASets >= target || playerBSets >= target) {
@@ -194,6 +198,18 @@ function completedMatchPrefix(sets: SetScore[], scoringRule: ScoringRule) {
   }
 
   return sets;
+}
+
+function winningSetSide(set: SetScore) {
+  if (set.playerAScore > set.playerBScore) {
+    return "A";
+  }
+
+  if (set.playerBScore > set.playerAScore) {
+    return "B";
+  }
+
+  return null;
 }
 
 function normalizeScore(score: unknown) {
