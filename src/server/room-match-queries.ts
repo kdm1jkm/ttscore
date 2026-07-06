@@ -9,6 +9,22 @@ import type {
 } from "./room-types.ts";
 import type { SetScore } from "./tournament.ts";
 
+type MatchSetRow = {
+  player_a_score: number;
+  player_b_score: number;
+};
+
+type MatchSetWithIdRow = MatchSetRow & {
+  match_id: string;
+};
+
+type MatchDraftRow = {
+  active_set_index: number;
+  match_id: string;
+  sets_json: string;
+  updated_at: string;
+};
+
 const matchSelect = `SELECT m.*, a.display_name AS player_a_name, b.display_name AS player_b_name
  FROM matches m
  JOIN room_members a ON a.id = m.player_a_member_id
@@ -33,10 +49,7 @@ function getMatches(room: RoomRow) {
 }
 
 function getMatchSets(matchId: string) {
-  return getAll<{
-    player_a_score: number;
-    player_b_score: number;
-  }>(
+  return getAll<MatchSetRow>(
     `SELECT player_a_score, player_b_score
      FROM match_sets
      WHERE match_id = ?
@@ -66,11 +79,7 @@ export function loadMatchSnapshots(room: RoomRow): MatchSnapshot[] {
   const setsByMatchId = new Map<string, SetScore[]>();
   const draftsByMatchId = new Map<string, MatchDraftSnapshot>();
 
-  for (const set of getAll<{
-    match_id: string;
-    player_a_score: number;
-    player_b_score: number;
-  }>(
+  for (const set of getAll<MatchSetWithIdRow>(
     `SELECT ms.match_id, ms.player_a_score, ms.player_b_score
      FROM match_sets ms
      JOIN matches m ON m.id = ms.match_id
@@ -83,12 +92,7 @@ export function loadMatchSnapshots(room: RoomRow): MatchSnapshot[] {
     setsByMatchId.set(set.match_id, sets);
   }
 
-  for (const draft of getAll<{
-    match_id: string;
-    active_set_index: number;
-    sets_json: string;
-    updated_at: string;
-  }>(
+  for (const draft of getAll<MatchDraftRow>(
     `SELECT md.match_id, md.active_set_index, md.sets_json, md.updated_at
      FROM match_drafts md
      JOIN matches m ON m.id = md.match_id
@@ -112,11 +116,7 @@ export function loadMatchSnapshots(room: RoomRow): MatchSnapshot[] {
 function matchDraftSnapshot(
   roomCode: string,
   matchId: string,
-  draft: {
-    active_set_index: number;
-    sets_json: string;
-    updated_at: string;
-  },
+  draft: MatchDraftRow,
 ) {
   const sets = parseDraftSetsJson(draft.sets_json);
 
@@ -133,10 +133,7 @@ function matchDraftSnapshot(
   } satisfies MatchDraftSnapshot;
 }
 
-function setScoreFromRow(row: {
-  player_a_score: number;
-  player_b_score: number;
-}) {
+function setScoreFromRow(row: MatchSetRow) {
   return {
     playerAScore: row.player_a_score,
     playerBScore: row.player_b_score,
