@@ -19,13 +19,19 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
   const standings = snapshotStandings({ matches, members });
   return {
     room: snapshotRoomDetails({ origin, room, scoringRule }),
-    members: members.map((candidate) => ({
-      id: candidate.id,
-      displayName: candidate.display_name,
-    })),
+    members: snapshotMembers(members),
     matches,
     standings,
   } satisfies RoomSnapshot;
+}
+
+export function snapshotMembers(
+  members: Array<{ display_name: string; id: string }>,
+) {
+  return members.map((candidate) => ({
+    id: candidate.id,
+    displayName: candidate.display_name,
+  }));
 }
 
 function snapshotStandings({
