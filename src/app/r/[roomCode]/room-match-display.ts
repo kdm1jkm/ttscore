@@ -18,6 +18,10 @@ const matchStatusSortValue = {
   scheduled: 1,
 } satisfies Record<MatchStatus, number>;
 
+export function matchStatusDisplaySortValue(status: MatchStatus) {
+  return matchStatusSortValue[status];
+}
+
 function matchSortValue(
   sortMode: MatchSortMode,
   match: MatchWithSets,
@@ -30,7 +34,7 @@ function matchSortValue(
 
   const status = matchDisplayStatus(match, matchDrafts, scoringRule);
 
-  return matchStatusSortValue[status];
+  return matchStatusDisplaySortValue(status);
 }
 
 export function sortMatchesForDisplay<T extends SortableMatch>({

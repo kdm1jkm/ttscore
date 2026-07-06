@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   displayMatches,
+  matchStatusDisplaySortValue,
   matchVisibleForRoomCompletion,
   sortMatchesForDisplay,
 } from "../src/app/r/[roomCode]/room-match-display.ts";
@@ -70,6 +71,15 @@ test("match display sorting keeps status order before match order", () => {
   assert.deepEqual(
     matches.map((candidate) => candidate.id),
     ["active", "scheduled", "done"],
+  );
+});
+
+test("match status display sort value prioritizes active matches", () => {
+  assert.deepEqual(
+    ["in_progress", "scheduled", "completed", "corrected"].map((status) =>
+      matchStatusDisplaySortValue(status as MatchStatus),
+    ),
+    [0, 1, 2, 2],
   );
 });
 
