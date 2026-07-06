@@ -11,6 +11,10 @@ export function defaultRoomName(date: Date) {
   return `시합: ${month}/${day} ${hours}:${minutes}`;
 }
 
+export function roomNameOrDefault(name: string, date = new Date()) {
+  return name.trim() || defaultRoomName(date);
+}
+
 export function parseScoringRule(room: RoomRow): ScoringRule {
   try {
     const parsed = JSON.parse(room.scoring_rule_json);
