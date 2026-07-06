@@ -1,6 +1,7 @@
 import type { RoomSnapshot } from "@/server/rooms";
 import {
   calculateStandings,
+  type ScoringRule,
   type SetScore,
   validSetWindow,
   winnerSideFromSets,
@@ -28,7 +29,7 @@ export function effectiveStandings(
         const { sets, winnerId } = aggregateMatchResult(
           match,
           matchDrafts,
-          snapshot,
+          snapshot.room.scoringRule,
         );
 
         return {
@@ -59,7 +60,11 @@ export function memberAggregateTotals(
       continue;
     }
 
-    for (const set of aggregateMatchResult(match, matchDrafts, snapshot).sets) {
+    for (const set of aggregateMatchResult(
+      match,
+      matchDrafts,
+      snapshot.room.scoringRule,
+    ).sets) {
       addWonLost(playerAPoints, set.playerAScore, set.playerBScore);
       addWonLost(playerBPoints, set.playerBScore, set.playerAScore);
 
@@ -147,13 +152,13 @@ export function setScoresForMember(
 function aggregateMatchResult(
   match: RoomSnapshot["matches"][number],
   matchDrafts: Record<string, MatchDraft>,
-  snapshot: RoomSnapshot,
+  scoringRule: ScoringRule,
 ) {
   const sets = validSetWindow(
     sourceSetsForMatch(match, matchDrafts, { fallbackToMatchSets: false }),
-    snapshot.room.scoringRule,
+    scoringRule,
   ).completedSets;
-  const winnerSide = winnerSideFromSets(sets, snapshot.room.scoringRule);
+  const winnerSide = winnerSideFromSets(sets, scoringRule);
   const winnerId =
     winnerSide === "A"
       ? match.player_a_member_id
