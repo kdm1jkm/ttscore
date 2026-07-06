@@ -1,4 +1,5 @@
 import { integerOrZero } from "../lib/numbers.ts";
+import { clampScoreValue } from "../lib/score-values.ts";
 import { isRecord } from "../lib/type-guards.ts";
 import {
   emptySetScore,
@@ -95,7 +96,5 @@ function nextDraftScore(currentScore: number, input: DraftScoreChange) {
 }
 
 export function clampDraftScore(value: unknown) {
-  const numberValue = integerOrZero(value);
-
-  return Math.min(99, Math.max(0, numberValue));
+  return clampScoreValue(value);
 }

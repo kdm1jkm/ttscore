@@ -1,4 +1,4 @@
-import { clampDraftScore } from "../../../server/room-scoring.ts";
+import { clampScoreValue } from "../../../lib/score-values.ts";
 import type { SetScore } from "../../../server/tournament.ts";
 
 export type MatchSetEditPlayer = "A" | "B";
@@ -23,13 +23,13 @@ export function updateSetScore(
     if (player === "A") {
       return {
         ...set,
-        playerAScore: clampDraftScore(nextValue(set.playerAScore)),
+        playerAScore: clampScoreValue(nextValue(set.playerAScore)),
       };
     }
 
     return {
       ...set,
-      playerBScore: clampDraftScore(nextValue(set.playerBScore)),
+      playerBScore: clampScoreValue(nextValue(set.playerBScore)),
     };
   });
 }
