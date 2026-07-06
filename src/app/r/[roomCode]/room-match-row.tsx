@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import type { MatchStatus, ScoringRule, SetScore } from "@/server/tournament";
 import type { MemberIndexById } from "./room-aggregate-ranking";
-import { matchDisplayStatus, matchSetDisplay } from "./room-match-display";
+import { matchDisplay } from "./room-match-display";
 import {
   isFinalMatch,
   type MatchDrafts,
@@ -32,10 +32,8 @@ export function MatchRow({
   scoringRule: ScoringRule;
   showInput: boolean;
 }) {
-  const displayStatus = matchDisplayStatus(match, matchDrafts, scoringRule);
-  const isDone = isFinalMatch(displayStatus);
-  const setDisplay = matchSetDisplay(match, matchDrafts, scoringRule);
-  const tone = matchTone(displayStatus);
+  const display = matchDisplay(match, matchDrafts, scoringRule);
+  const tone = matchTone(display.status);
 
   return (
     <tr className={`group ${tone.rowClass}`}>
@@ -68,12 +66,12 @@ export function MatchRow({
           <strong
             className={`inline-flex min-w-10 justify-center rounded-md border border-border bg-background px-1 py-0.5 font-mono text-[13px] font-extrabold ${tone.scoreClass}`}
           >
-            {setDisplay.setScore}
+            {display.setDisplay.setScore}
           </strong>
           <MatchSetMiniCards
             canEdit={showInput}
             onEdit={(setIndex) => onEditSet(match, setIndex)}
-            sets={setDisplay.sets}
+            sets={display.setDisplay.sets}
           />
         </div>
       </td>
@@ -83,7 +81,7 @@ export function MatchRow({
             asChild
             className="h-6 shrink-0 px-1.5 text-[13px]"
             size="sm"
-            variant={isDone ? "outline" : "default"}
+            variant={display.isDone ? "outline" : "default"}
           >
             <Link href={roomMatchHref({ matchIndex, roomCode })}>진행</Link>
           </Button>

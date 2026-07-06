@@ -61,6 +61,20 @@ export function sortMatchesForDisplay<T extends SortableMatch>({
   );
 }
 
+export function matchDisplay(
+  match: MatchWithSets,
+  matchDrafts: MatchDrafts,
+  scoringRule: ScoringRule,
+) {
+  const status = matchDisplayStatus(match, matchDrafts, scoringRule);
+
+  return {
+    isDone: isFinalMatch(status),
+    setDisplay: matchSetDisplay(match, matchDrafts, scoringRule),
+    status,
+  };
+}
+
 export function matchDisplayStatus(
   match: MatchWithSets,
   matchDrafts: MatchDrafts,
