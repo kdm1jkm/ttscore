@@ -8,6 +8,8 @@ type ScheduleState = {
   remaining: GeneratedMatch[];
 };
 
+const scheduleBeamWidth = 48;
+
 export function optimizeRoundOrder(
   rounds: GeneratedMatch[][],
   memberOrder: Map<string, number>,
@@ -56,7 +58,6 @@ function optimizeSingleRound({
   previousMatch?: GeneratedMatch;
   round: GeneratedMatch[];
 }) {
-  const beamWidth = 48;
   let beam: ScheduleState[] = [
     {
       cost: 0,
@@ -102,7 +103,7 @@ function optimizeSingleRound({
         (left, right) =>
           left.cost - right.cost || tieBreak(left, right, memberOrder),
       )
-      .slice(0, beamWidth);
+      .slice(0, scheduleBeamWidth);
   }
 
   return beam[0]?.order ?? round;
