@@ -1,6 +1,8 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { broadcastRoom } from "@/server/realtime";
 import {
   addMember,
   changeMatchDraftScore,
@@ -34,7 +36,6 @@ import {
   checkAddMemberRateLimit,
   checkRoomCreateRateLimit,
 } from "./room-rate-limits";
-import { publishMatchDraftSave, refreshRoom } from "./room-realtime";
 
 export type { RoomFormState } from "./room-form";
 
@@ -46,6 +47,41 @@ function requireRoom(roomCode: string) {
   }
 
   return room;
+}
+
+function refreshRoom(roomCode: string) {
+  broadcastRoom(roomCode, "room:refresh", { roomCode });
+  revalidateRoom(roomCode);
+}
+
+function publishMatchDraftSave(
+  roomCode: string,
+  saved: Awaited<ReturnType<typeof saveMatchDraft>>,
+) {
+  if (saved.kind === "draft") {
+    broadcastRoom(roomCode, "room:match-draft", saved.draft);
+    if (saved.refreshRoom) {
+      broadcastRoom(roomCode, "room:refresh", { roomCode });
+    }
+    revalidateRoom(roomCode);
+    return;
+  }
+
+  if (saved.kind === "final") {
+    broadcastRoom(roomCode, "room:match-draft", saved.draft);
+  }
+  broadcastRoom(roomCode, "room:match-draft-clear", {
+    roomCode,
+    matchId: saved.matchId,
+  });
+  if (saved.kind === "final" || saved.refreshRoom) {
+    broadcastRoom(roomCode, "room:refresh", { roomCode });
+  }
+  revalidateRoom(roomCode);
+}
+
+function revalidateRoom(roomCode: string) {
+  revalidatePath(`/r/${roomCode}`);
 }
 
 async function mutateRoom(
