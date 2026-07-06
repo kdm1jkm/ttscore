@@ -2,42 +2,11 @@ import Link from "next/link";
 import type { ScoringRule } from "@/server/tournament";
 import type { MatchDrafts, MatchWithSets } from "./room-match-utils";
 import { matrixCellDisplay } from "./room-matrix-cell-display";
+import { matrixCellTone } from "./room-matrix-cell-tone";
 import { roomMatchHref } from "./room-tabs";
-
-const matrixCellTones = {
-  "completed-loss": {
-    label: "실시(패)",
-    markerClass: "h-1.5 w-5 rounded-full bg-ui-danger",
-    scoreClass: "text-ui-danger",
-    toneClass: "bg-ui-danger-soft text-foreground",
-  },
-  "completed-win": {
-    label: "실시(승)",
-    markerClass: "h-1.5 w-5 rounded-full bg-primary",
-    scoreClass: "text-primary",
-    toneClass: "bg-ui-accent-soft text-foreground",
-  },
-  "in-progress": {
-    label: "실시 중",
-    markerClass: "h-1.5 w-5 rounded-full bg-score",
-    scoreClass: "text-score",
-    toneClass: "bg-ui-warning-soft text-foreground",
-  },
-  "not-played": {
-    label: "미실시",
-    markerClass:
-      "h-2 w-2 rounded-full border border-muted-foreground/45 bg-transparent",
-    scoreClass: "text-muted-foreground/55",
-    toneClass: "bg-card text-foreground",
-  },
-};
 
 const matrixCellSizeClass =
   "h-[96px] px-2 py-1.5 max-[620px]:h-[56px] max-[620px]:px-1 max-[620px]:py-0.5";
-
-function matrixCellTone(state: keyof typeof matrixCellTones) {
-  return matrixCellTones[state];
-}
 
 type MatrixMember = {
   id: string;

@@ -19,7 +19,7 @@ import {
   setScoresForMember,
 } from "./room-matrix-aggregates.ts";
 
-type MatrixCellState =
+export type MatrixCellState =
   | "not-played"
   | "in-progress"
   | "completed-win"
