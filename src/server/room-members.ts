@@ -11,6 +11,7 @@ import {
   assertRoomIsOpen,
   roomIdParam,
 } from "./room-db-helpers.ts";
+import { shuffledMemberOrder } from "./room-member-order.ts";
 import type { MemberRow, RoomRow } from "./room-types.ts";
 
 type NextSortOrderRow = { nextSortOrder: number };
@@ -104,26 +105,7 @@ export async function shuffleMembers(room: RoomRow) {
     return;
   }
 
-  const shuffled = [...members];
-
-  for (let index = shuffled.length - 1; index > 0; index -= 1) {
-    const targetIndex = randomInt(index + 1);
-    const current = shuffled[index];
-    const target = shuffled[targetIndex];
-
-    if (current && target) {
-      shuffled[index] = target;
-      shuffled[targetIndex] = current;
-    }
-  }
-
-  if (shuffled.every((member, index) => member.id === members[index]?.id)) {
-    const first = shuffled.shift();
-
-    if (first) {
-      shuffled.push(first);
-    }
-  }
+  const shuffled = shuffledMemberOrder(members, randomInt);
 
   withTransaction(() => {
     shuffled.forEach((member, index) => {
