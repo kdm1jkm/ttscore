@@ -13,7 +13,6 @@ import { RoomSortSwitcher, RoomTabSwitcher } from "./room-view-switchers";
 
 export function StatusOnlyView({
   snapshot,
-  members,
   memberIndexById,
   matchDrafts,
   matchSortMode,
@@ -26,7 +25,6 @@ export function StatusOnlyView({
   statusSortMode,
 }: {
   snapshot: RoomSnapshot;
-  members: RoomSnapshot["members"];
   memberIndexById: Map<string, number>;
   matchDrafts: Record<string, MatchDraft>;
   matchSortMode: MatchSortMode;
@@ -83,7 +81,6 @@ export function StatusOnlyView({
               matchDrafts={matchDrafts}
               matchSortMode={matchSortMode}
               memberIndexById={memberIndexById}
-              members={members}
               roomCode={roomCode}
               snapshot={snapshot}
               statusSortMode={statusSortMode}

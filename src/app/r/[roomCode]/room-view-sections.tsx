@@ -13,7 +13,6 @@ export function RoomTabContent({
   matchDrafts,
   matchSortMode,
   memberIndexById,
-  members,
   roomCode,
   snapshot,
   statusSortMode,
@@ -22,7 +21,6 @@ export function RoomTabContent({
   matchDrafts: Record<string, MatchDraft>;
   matchSortMode: MatchSortMode;
   memberIndexById: Map<string, number>;
-  members: RoomSnapshot["members"];
   roomCode: string;
   snapshot: RoomSnapshot;
   statusSortMode: AggregateSortMode;
@@ -46,7 +44,7 @@ export function RoomTabContent({
       <RoundRobinMatrix
         matchDrafts={matchDrafts}
         memberIndexById={memberIndexById}
-        members={members}
+        members={snapshot.members}
         sortMode={statusSortMode}
         snapshot={snapshot}
       />
@@ -54,7 +52,7 @@ export function RoomTabContent({
         <RoundRobinSummary
           matchDrafts={matchDrafts}
           memberIndexById={memberIndexById}
-          members={members}
+          members={snapshot.members}
           sortMode={statusSortMode}
           snapshot={snapshot}
         />
