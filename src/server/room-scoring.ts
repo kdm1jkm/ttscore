@@ -13,11 +13,14 @@ export type DraftScoreChange = {
 };
 
 export function sanitizeDraftSets(sets: unknown[], scoringRule: ScoringRule) {
+  return sanitizeDraftSetValues(sets, scoringRule.bestOfSets);
+}
+
+function sanitizeDraftSetValues(sets: unknown[], maxSetCount: number) {
   return sets
-    .slice(0, scoringRule.bestOfSets)
+    .slice(0, maxSetCount)
     .map((set) => {
-      const value =
-        set && typeof set === "object" ? (set as Partial<SetScore>) : {};
+      const value = isDraftSetInput(set) ? set : {};
 
       return {
         playerAScore: clampDraftScore(value.playerAScore),
@@ -32,12 +35,23 @@ export function sanitizeDraftSets(sets: unknown[], scoringRule: ScoringRule) {
 
 export function parseDraftSetsJson(value: string) {
   try {
-    const sets = JSON.parse(value) as SetScore[];
+    const sets = JSON.parse(value);
 
-    return Array.isArray(sets) && sets.length > 0 ? sets : null;
+    if (!Array.isArray(sets) || sets.length === 0) {
+      return null;
+    }
+
+    return sanitizeDraftSetValues(sets, sets.length);
   } catch {
     return null;
   }
+}
+
+function isDraftSetInput(value: unknown): value is {
+  playerAScore?: unknown;
+  playerBScore?: unknown;
+} {
+  return Boolean(value) && typeof value === "object";
 }
 
 export function clampDraftIndex(value: unknown, setCount: number) {
