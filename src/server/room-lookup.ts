@@ -1,8 +1,17 @@
 import { getOne } from "./db.ts";
 import { base64UrlToUuidBytes, uuidBytesToBase64Url } from "./ids.ts";
-import type { RoomRow } from "./room-types.ts";
+import type { RoomPhase, RoomRow } from "./room-types.ts";
+import type { MatchFormat } from "./tournament.ts";
 
-export function getRoomByCode(roomCode: string) {
+type StoredRoomRow = {
+  id: Uint8Array;
+  name: string;
+  match_format: MatchFormat;
+  phase: RoomPhase;
+  scoring_rule_json: string;
+};
+
+export function getRoomByCode(roomCode: string): RoomRow | undefined {
   let roomId: Uint8Array;
 
   try {
@@ -11,7 +20,7 @@ export function getRoomByCode(roomCode: string) {
     return undefined;
   }
 
-  const room = getOne<Omit<RoomRow, "code">>(
+  const room = getOne<StoredRoomRow>(
     `SELECT id, name, match_format, phase, scoring_rule_json
      FROM rooms
      WHERE id = ?`,
