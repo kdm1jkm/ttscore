@@ -1,7 +1,7 @@
 import { getDb, getOne } from "./db.ts";
 import { createUuidV7String } from "./ids.ts";
 import { isRoomCompleted, isRoomStarted } from "./room-model.ts";
-import type { RoomRow } from "./room-types.ts";
+import type { RoomPhase, RoomRow } from "./room-types.ts";
 
 export function roomIdParam(room: RoomRow) {
   return Buffer.from(room.id);
@@ -64,6 +64,6 @@ export function insertScheduledMatch(
 
 function getCurrentRoomState(room: RoomRow) {
   return getOne<{
-    phase: RoomRow["phase"];
+    phase: RoomPhase;
   }>("SELECT phase FROM rooms WHERE id = ?", roomIdParam(room));
 }

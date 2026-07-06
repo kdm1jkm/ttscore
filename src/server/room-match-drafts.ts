@@ -11,6 +11,7 @@ import {
 } from "./room-scoring.ts";
 import type { MatchDraftSnapshot, MatchRow, RoomRow } from "./room-types.ts";
 import {
+  type MatchStatus,
   type ScoringRule,
   type SetScore,
   validateResult,
@@ -164,7 +165,7 @@ async function changeMatchDraftScoreNow(
 function saveFinalMatchSets(
   matchId: string,
   finalSets: SetScore[],
-  currentStatus: MatchRow["status"],
+  currentStatus: MatchStatus,
 ) {
   replaceSavedMatchResult(matchId, finalSets);
   getDb()
