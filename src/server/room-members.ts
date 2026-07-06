@@ -39,17 +39,7 @@ export async function addMember(room: RoomRow, displayName: string) {
     throw new Error(displayNameLengthMessage());
   }
 
-  const existingByName = getOne<MemberRow>(
-    `SELECT * FROM room_members
-     WHERE room_id = ? AND display_name = ?
-     ORDER BY sort_order ASC, id ASC`,
-    roomIdParam(room),
-    trimmedName,
-  );
-
-  if (existingByName) {
-    throw new Error("이미 같은 이름의 참가자가 있습니다.");
-  }
+  assertDisplayNameAvailable(room, trimmedName);
 
   getDb()
     .prepare(
@@ -63,6 +53,20 @@ export async function addMember(room: RoomRow, displayName: string) {
       trimmedName,
       nextMemberSortOrder(room),
     );
+}
+
+function assertDisplayNameAvailable(room: RoomRow, displayName: string) {
+  const existingByName = getOne<MemberRow>(
+    `SELECT * FROM room_members
+     WHERE room_id = ? AND display_name = ?
+     ORDER BY sort_order ASC, id ASC`,
+    roomIdParam(room),
+    displayName,
+  );
+
+  if (existingByName) {
+    throw new Error("이미 같은 이름의 참가자가 있습니다.");
+  }
 }
 
 export async function deleteMember(room: RoomRow, memberId: string) {
