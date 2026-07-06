@@ -11,8 +11,7 @@ export function validateSetCompletion(set: SetScore, rule: ScoringRule) {
     return { ok: false, message: "세트가 끝나지 않았습니다." };
   }
 
-  const winner = Math.max(set.playerAScore, set.playerBScore);
-  const loser = Math.min(set.playerAScore, set.playerBScore);
+  const { loser, winner } = sortedScores(set.playerAScore, set.playerBScore);
 
   if (winner < rule.targetPoints || winner - loser < rule.winBy) {
     return { ok: false, message: "세트가 끝나지 않았습니다." };
@@ -28,8 +27,10 @@ export function validateSetCompletion(set: SetScore, rule: ScoringRule) {
 export function validateLocalSets(sets: SetScore[], rule: ScoringRule) {
   const winsRequired = winsRequiredForRule(rule);
   const counts = countSets(sets);
-  const winnerSets = Math.max(counts.playerASets, counts.playerBSets);
-  const loserSets = Math.min(counts.playerASets, counts.playerBSets);
+  const { loser: loserSets, winner: winnerSets } = sortedScores(
+    counts.playerASets,
+    counts.playerBSets,
+  );
   const invalidSet = sets
     .map((set) => validateSetCompletion(set, rule))
     .find((result) => !result.ok);
@@ -47,4 +48,11 @@ export function validateLocalSets(sets: SetScore[], rule: ScoringRule) {
   }
 
   return { ok: true, message: "" };
+}
+
+function sortedScores(left: number, right: number) {
+  return {
+    loser: Math.min(left, right),
+    winner: Math.max(left, right),
+  };
 }
