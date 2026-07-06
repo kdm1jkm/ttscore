@@ -24,7 +24,7 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
     room: {
       code: room.code,
       name: room.name,
-      shareUrl: `${origin.replace(/\/+$/, "")}/r/${room.code}`,
+      shareUrl: roomShareUrl(origin, room.code),
       matchFormat: room.match_format,
       phase: room.phase,
       scoringRule,
@@ -38,4 +38,8 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
     matches,
     standings,
   } satisfies RoomSnapshot;
+}
+
+export function roomShareUrl(origin: string, roomCode: string) {
+  return `${origin.replace(/\/+$/, "")}/r/${roomCode}`;
 }
