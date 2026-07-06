@@ -6,7 +6,7 @@ export function isAllowedOrigin(
     return true;
   }
 
-  const originHost = parseHost(origin);
+  const originHost = originHostFromUrl(origin);
 
   if (!originHost) {
     return false;
@@ -15,7 +15,7 @@ export function isAllowedOrigin(
   return originHost === host?.toLowerCase();
 }
 
-function parseHost(value: string) {
+export function originHostFromUrl(value: string) {
   try {
     return value.trim() ? new URL(value).host : "";
   } catch {
