@@ -1,9 +1,8 @@
 import { getOne } from "./db.ts";
 import { base64UrlToUuidBytes } from "./ids.ts";
+import type { RoomRow } from "./room-types.ts";
 
-type RoomAuthRow = {
-  id: Uint8Array;
-};
+type RoomAuthRow = Pick<RoomRow, "id">;
 
 export function canJoinRealtimeRoom(roomCode: string) {
   try {
