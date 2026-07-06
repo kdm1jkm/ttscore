@@ -6,14 +6,14 @@ export function hasEnoughMembersForSchedule(memberCount: number) {
   return memberCount >= minimumScheduleMemberCount;
 }
 
-export function hasValidDisplayNameLength(displayName: string) {
+function hasValidDisplayNameLength(displayName: string) {
   return (
     displayName.length >= minimumDisplayNameLength &&
     displayName.length <= maximumDisplayNameLength
   );
 }
 
-export function normalizedDisplayName(displayName: string) {
+function normalizedDisplayName(displayName: string) {
   return displayName.trim();
 }
 
