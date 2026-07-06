@@ -1,3 +1,4 @@
+import { idIndexById } from "../../../lib/id-index.ts";
 import type { AggregateSortMode } from "../../../lib/room-sort-modes.ts";
 import {
   isSameStandingRank,
@@ -16,7 +17,7 @@ export type RankedStandingsByMemberId = Map<string, RankedStanding>;
 export function memberIndexByIdFor<Member extends MemberWithId>(
   members: Member[],
 ) {
-  return new Map(members.map((member, index) => [member.id, index + 1]));
+  return idIndexById(members);
 }
 
 export function rankedStandingsByMemberId(standings: Standing[]) {

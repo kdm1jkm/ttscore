@@ -1,3 +1,4 @@
+import { idIndexById } from "../../../lib/id-index.ts";
 import {
   isFinalMatchStatus,
   type MatchStatus,
@@ -63,7 +64,7 @@ export function matchOrderIndex(
 }
 
 export function matchOrderIndexById(matches: MatchWithId[]) {
-  return new Map(matches.map((match, index) => [match.id, index + 1]));
+  return idIndexById(matches);
 }
 
 export { isFinalMatchStatus as isFinalMatch };
