@@ -8,6 +8,8 @@ import {
 } from "./room-db-helpers.ts";
 import type { MemberRow, RoomRow } from "./room-types.ts";
 
+type NextSortOrderRow = { nextSortOrder: number };
+
 export function loadRoomMembers(room: RoomRow) {
   return getAll<MemberRow>(
     `SELECT * FROM room_members
@@ -39,7 +41,7 @@ export async function addMember(room: RoomRow, displayName: string) {
   }
 
   const nextSortOrder =
-    getOne<{ nextSortOrder: number }>(
+    getOne<NextSortOrderRow>(
       "SELECT COALESCE(MAX(sort_order), 0) + 1 AS nextSortOrder FROM room_members WHERE room_id = ?",
       roomIdParam(room),
     )?.nextSortOrder ?? 1;

@@ -25,6 +25,10 @@ type MatchDraftRow = {
   updated_at: string;
 };
 
+type DraftSetsRow = {
+  sets_json: string;
+};
+
 const matchSelect = `SELECT m.*, a.display_name AS player_a_name, b.display_name AS player_b_name
  FROM matches m
  JOIN room_members a ON a.id = m.player_a_member_id
@@ -59,7 +63,7 @@ function getMatchSets(matchId: string) {
 }
 
 export function currentMatchDraftSets(matchId: string) {
-  const draft = getOne<{ sets_json: string }>(
+  const draft = getOne<DraftSetsRow>(
     "SELECT sets_json FROM match_drafts WHERE match_id = ?",
     matchId,
   );

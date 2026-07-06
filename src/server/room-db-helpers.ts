@@ -3,13 +3,16 @@ import { createUuidV7String } from "./ids.ts";
 import { isRoomCompleted, isRoomStarted } from "./room-model.ts";
 import type { RoomPhase, RoomRow } from "./room-types.ts";
 
+type CountRow = { count: number };
+type CurrentRoomStateRow = { phase: RoomPhase };
+
 export function roomIdParam(room: RoomRow) {
   return Buffer.from(room.id);
 }
 
 export function roomMatchCount(room: RoomRow) {
   return (
-    getOne<{ count: number }>(
+    getOne<CountRow>(
       "SELECT COUNT(*) AS count FROM matches WHERE room_id = ?",
       roomIdParam(room),
     )?.count ?? 0
@@ -63,7 +66,8 @@ export function insertScheduledMatch(
 }
 
 function getCurrentRoomState(room: RoomRow) {
-  return getOne<{
-    phase: RoomPhase;
-  }>("SELECT phase FROM rooms WHERE id = ?", roomIdParam(room));
+  return getOne<CurrentRoomStateRow>(
+    "SELECT phase FROM rooms WHERE id = ?",
+    roomIdParam(room),
+  );
 }
