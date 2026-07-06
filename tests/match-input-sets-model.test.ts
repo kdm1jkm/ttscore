@@ -2,9 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   clampActiveSetIndex,
-  initialActiveSetIndex,
   initialMatchInputState,
-  initialMatchSets,
 } from "../src/app/r/[roomCode]/m/[matchIndex]/match-input-sets-model.ts";
 import {
   type SetScore,
@@ -23,18 +21,28 @@ function draft(sets: SetScore[]) {
 test("initial match input sets prefer live draft before final result", () => {
   const savedSet = { playerAScore: 11, playerBScore: 7 };
   const draftSet = { playerAScore: 4, playerBScore: 2 };
+  const scoringRule = scoringRuleForFormat("FT2");
 
   assert.deepEqual(
-    initialMatchSets({ draft: draft([draftSet]), sets: [savedSet] }, false),
+    initialMatchInputState(
+      { draft: draft([draftSet]), sets: [savedSet] },
+      false,
+      scoringRule,
+    ).sets,
     [draftSet],
   );
   assert.deepEqual(
-    initialMatchSets({ draft: draft([draftSet]), sets: [savedSet] }, true),
+    initialMatchInputState(
+      { draft: draft([draftSet]), sets: [savedSet] },
+      true,
+      scoringRule,
+    ).sets,
     [savedSet],
   );
-  assert.deepEqual(initialMatchSets({ draft: null, sets: [] }, false), [
-    { playerAScore: 0, playerBScore: 0 },
-  ]);
+  assert.deepEqual(
+    initialMatchInputState({ draft: null, sets: [] }, false, scoringRule).sets,
+    [{ playerAScore: 0, playerBScore: 0 }],
+  );
 });
 
 test("initial match input state keeps sets and active index together", () => {
@@ -53,29 +61,35 @@ test("initial match input state keeps sets and active index together", () => {
   );
 });
 
-test("initial active set index follows final and draft state", () => {
+test("initial match input state follows final and draft active set", () => {
   const scoringRule = scoringRuleForFormat("FT2");
 
   assert.equal(
-    initialActiveSetIndex(
-      [
-        { playerAScore: 11, playerBScore: 7 },
-        { playerAScore: 0, playerBScore: 0 },
-      ],
+    initialMatchInputState(
+      {
+        draft: null,
+        sets: [
+          { playerAScore: 11, playerBScore: 7 },
+          { playerAScore: 0, playerBScore: 0 },
+        ],
+      },
       true,
       scoringRule,
-    ),
+    ).activeSetIndex,
     1,
   );
   assert.equal(
-    initialActiveSetIndex(
-      [
-        { playerAScore: 11, playerBScore: 7 },
-        { playerAScore: 4, playerBScore: 2 },
-      ],
+    initialMatchInputState(
+      {
+        draft: draft([
+          { playerAScore: 11, playerBScore: 7 },
+          { playerAScore: 4, playerBScore: 2 },
+        ]),
+        sets: [],
+      },
       false,
       scoringRule,
-    ),
+    ).activeSetIndex,
     1,
   );
 });

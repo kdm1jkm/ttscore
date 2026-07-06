@@ -27,7 +27,7 @@ export function initialMatchInputState(
   };
 }
 
-export function initialMatchSets(match: MatchSetsSource, isFinal: boolean) {
+function initialMatchSets(match: MatchSetsSource, isFinal: boolean) {
   const sets = initialMatchSetSource(match, isFinal);
 
   return sets.length > 0 ? sets : [emptySetScore()];
@@ -41,7 +41,7 @@ function initialMatchSetSource(match: MatchSetsSource, isFinal: boolean) {
   return match.sets;
 }
 
-export function initialActiveSetIndex(
+function initialActiveSetIndex(
   sets: SetScore[],
   isFinal: boolean,
   scoringRule: ScoringRule,
