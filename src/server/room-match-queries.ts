@@ -18,7 +18,7 @@ export function getMatch(room: RoomRow, matchId: string) {
   );
 }
 
-export function getMatches(room: RoomRow) {
+function getMatches(room: RoomRow) {
   return getAll<MatchRow>(
     `${matchSelect}
      WHERE m.room_id = ?
@@ -27,7 +27,7 @@ export function getMatches(room: RoomRow) {
   );
 }
 
-export function getMatchSets(matchId: string) {
+function getMatchSets(matchId: string) {
   return getAll<{
     player_a_score: number;
     player_b_score: number;
