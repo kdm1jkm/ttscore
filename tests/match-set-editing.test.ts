@@ -5,34 +5,17 @@ import {
   keptEditedTargetAfterSave,
   matchDraftSaveInput,
   updatedEditedSetTargetScore,
-  updateSetScore,
 } from "../src/app/r/[roomCode]/match-set-editing.ts";
 import { scoringRuleForFormat } from "../src/server/tournament.ts";
-
-test("match set editing updates one side of one set and clamps the score", () => {
-  const sets = [
-    { playerAScore: 10, playerBScore: 8 },
-    { playerAScore: 2, playerBScore: 3 },
-  ];
-
-  assert.deepEqual(
-    updateSetScore(sets, {
-      nextValue: (current) => current + 120,
-      player: "B",
-      setIndex: 1,
-    }),
-    [
-      { playerAScore: 10, playerBScore: 8 },
-      { playerAScore: 2, playerBScore: 99 },
-    ],
-  );
-});
 
 test("match set editing updates the open edit target score", () => {
   const target = {
     match: { id: "match" },
-    setIndex: 0,
-    sets: [{ playerAScore: 1, playerBScore: 2 }],
+    setIndex: 1,
+    sets: [
+      { playerAScore: 10, playerBScore: 8 },
+      { playerAScore: 2, playerBScore: 3 },
+    ],
     value: "kept",
   };
 
@@ -41,11 +24,14 @@ test("match set editing updates the open edit target score", () => {
     null,
   );
   assert.deepEqual(
-    updatedEditedSetTargetScore(target, "A", (current) => current + 5),
+    updatedEditedSetTargetScore(target, "B", (current) => current + 120),
     {
       match: { id: "match" },
-      setIndex: 0,
-      sets: [{ playerAScore: 6, playerBScore: 2 }],
+      setIndex: 1,
+      sets: [
+        { playerAScore: 10, playerBScore: 8 },
+        { playerAScore: 2, playerBScore: 99 },
+      ],
       value: "kept",
     },
   );

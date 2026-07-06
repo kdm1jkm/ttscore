@@ -32,7 +32,7 @@ export function editableSetsForMatch(
   );
 }
 
-export function updateSetScore(
+function updateSetScore(
   sets: SetScore[],
   {
     player,
