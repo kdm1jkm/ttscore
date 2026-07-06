@@ -1,7 +1,12 @@
-import { getDb, nowIso, withTransaction } from "./db.ts";
+import { nowIso, withTransaction } from "./db.ts";
 import { assertRoomIsOpen } from "./room-db-helpers.ts";
 import { matchDraftPersistenceDecision } from "./room-match-draft-decision.ts";
 import { createMatchDraftSnapshot } from "./room-match-draft-snapshot.ts";
+import {
+  clearMatchProgress,
+  saveFinalMatchSets,
+  saveInProgressDraft,
+} from "./room-match-draft-storage.ts";
 import { currentMatchDraftSets, getMatch } from "./room-match-queries.ts";
 import { parseScoringRule } from "./room-model.ts";
 import {
@@ -12,12 +17,7 @@ import {
   sanitizeDraftSets,
 } from "./room-scoring.ts";
 import type { MatchDraftSnapshot, MatchRow, RoomRow } from "./room-types.ts";
-import {
-  isFinalMatchStatus,
-  type MatchStatus,
-  type ScoringRule,
-  type SetScore,
-} from "./tournament.ts";
+import type { ScoringRule, SetScore } from "./tournament.ts";
 
 export type SaveMatchDraftInput = {
   activeSetIndex: number;
@@ -118,7 +118,12 @@ function saveMatchDraftForMatch(
       };
     }
 
-    saveInProgressDraft(match.id, activeSetIndex, sets, updatedAt);
+    saveInProgressDraft({
+      activeSetIndex,
+      matchId: match.id,
+      sets,
+      updatedAt,
+    });
     return {
       kind: "draft",
       draft,
@@ -163,71 +168,4 @@ async function changeMatchDraftScoreNow(
     activeSetIndex,
     sets,
   });
-}
-
-function saveFinalMatchSets(
-  matchId: string,
-  finalSets: SetScore[],
-  currentStatus: MatchStatus,
-) {
-  replaceSavedMatchResult(matchId, finalSets);
-  updateMatchStatus(
-    matchId,
-    isFinalMatchStatus(currentStatus) ? "corrected" : "completed",
-  );
-}
-
-function clearMatchProgress(matchId: string) {
-  replaceSavedMatchResult(matchId, []);
-  updateMatchStatus(matchId, "scheduled");
-}
-
-function saveInProgressDraft(
-  matchId: string,
-  activeSetIndex: number,
-  sets: SetScore[],
-  updatedAt: string,
-) {
-  replaceConfirmedSets(matchId, []);
-  getDb()
-    .prepare(
-      `INSERT INTO match_drafts (
-        match_id, active_set_index, sets_json, updated_at
-      ) VALUES (?, ?, ?, ?)
-      ON CONFLICT(match_id) DO UPDATE SET
-        active_set_index = excluded.active_set_index,
-        sets_json = excluded.sets_json,
-        updated_at = excluded.updated_at`,
-    )
-    .run(matchId, activeSetIndex, JSON.stringify(sets), updatedAt);
-  updateMatchStatus(matchId, "in_progress");
-}
-
-function updateMatchStatus(matchId: string, status: MatchStatus) {
-  getDb()
-    .prepare("UPDATE matches SET status = ? WHERE id = ?")
-    .run(status, matchId);
-}
-
-function replaceSavedMatchResult(matchId: string, sets: SetScore[]) {
-  replaceConfirmedSets(matchId, sets);
-  deleteMatchDraft(matchId);
-}
-
-function replaceConfirmedSets(matchId: string, sets: SetScore[]) {
-  getDb().prepare("DELETE FROM match_sets WHERE match_id = ?").run(matchId);
-
-  const insertSet = getDb().prepare(
-    `INSERT INTO match_sets (
-      match_id, set_index, player_a_score, player_b_score
-    ) VALUES (?, ?, ?, ?)`,
-  );
-
-  sets.forEach((set, index) => {
-    insertSet.run(matchId, index + 1, set.playerAScore, set.playerBScore);
-  });
-}
-
-function deleteMatchDraft(matchId: string) {
-  getDb().prepare("DELETE FROM match_drafts WHERE match_id = ?").run(matchId);
 }
