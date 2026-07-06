@@ -2,6 +2,7 @@
 
 import { ArrowLeftRight, CornerUpLeft, Maximize2, Shrink } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { hasScorePair, scorePairLabel } from "../../set-score-label";
 import { ScoreStepButtons } from "./match-score-controls";
 
 export function MatchSetStrip({
@@ -32,9 +33,7 @@ export function MatchSetStrip({
       <div className="flex min-w-0 flex-wrap content-start gap-1">
         {sets.map((set) => {
           const active = set.index === activeSetIndex;
-          const hasScore =
-            typeof set.leftScore === "number" &&
-            typeof set.rightScore === "number";
+          const hasScore = hasScorePair(set);
 
           return (
             <button
@@ -56,7 +55,11 @@ export function MatchSetStrip({
                   S{set.index + 1}
                 </span>
                 <strong className="font-mono text-sm font-extrabold leading-none [@media(max-height:520px)]:text-[13px]">
-                  {hasScore ? `${set.leftScore}:${set.rightScore}` : "-:-"}
+                  {scorePairLabel({
+                    leftScore: set.leftScore,
+                    rightScore: set.rightScore,
+                    separator: ":",
+                  })}
                 </strong>
               </div>
             </button>

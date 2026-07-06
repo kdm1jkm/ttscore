@@ -1,4 +1,5 @@
 import type { SetScore } from "@/server/tournament";
+import { hasScorePair, scorePairLabel } from "./set-score-label";
 
 export function MatchSetMiniCards({
   canEdit,
@@ -34,14 +35,20 @@ function MatchSetMiniCard({
 }) {
   const playerAScore = set.playerAScore;
   const playerBScore = set.playerBScore;
-  const hasScore =
-    typeof playerAScore === "number" && typeof playerBScore === "number";
+  const hasScore = hasScorePair({
+    leftScore: playerAScore,
+    rightScore: playerBScore,
+  });
   const className = `rounded-md px-1 py-0.5 font-mono text-[11px] font-extrabold ${
     hasScore
       ? "bg-muted text-muted-foreground"
       : "bg-muted/55 text-muted-foreground/60"
   }`;
-  const label = hasScore ? `${playerAScore}-${playerBScore}` : "-:-";
+  const label = scorePairLabel({
+    leftScore: playerAScore,
+    rightScore: playerBScore,
+    separator: "-",
+  });
 
   if (canEdit) {
     return (
