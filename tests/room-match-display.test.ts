@@ -11,6 +11,8 @@ import {
 import {
   matchOrderIndexById,
   sourceDraftForMatch,
+  withMatchDraft,
+  withoutMatchDraft,
 } from "../src/app/r/[roomCode]/room-match-utils.ts";
 import {
   type MatchStatus,
@@ -138,6 +140,21 @@ test("match source draft prefers live drafts and ignores final matches", () => {
     ),
     null,
   );
+});
+
+test("match draft map helpers add and remove drafts immutably", () => {
+  const draft = {
+    activeSetIndex: 0,
+    matchId: "match",
+    roomCode: "room",
+    sets: [{ playerAScore: 1, playerBScore: 0 }],
+  };
+  const current = {};
+  const added = withMatchDraft(current, draft);
+
+  assert.deepEqual(current, {});
+  assert.deepEqual(added, { match: draft });
+  assert.deepEqual(withoutMatchDraft(added, "match"), {});
 });
 
 test("match set display uses completed sets plus the current progress set", () => {

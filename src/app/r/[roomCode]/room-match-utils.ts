@@ -93,6 +93,19 @@ export function matchDraftsFromSnapshot(
   return drafts;
 }
 
+export function withMatchDraft(drafts: MatchDrafts, draft: MatchDraft) {
+  return {
+    ...drafts,
+    [draft.matchId]: draft,
+  };
+}
+
+export function withoutMatchDraft(drafts: MatchDrafts, matchId: string) {
+  const next = { ...drafts };
+  delete next[matchId];
+  return next;
+}
+
 export function isRoomMatchDraft(draft: MatchDraft, roomCode: string) {
   return draft.roomCode === roomCode;
 }

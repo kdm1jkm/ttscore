@@ -11,6 +11,8 @@ import {
   type MatchDrafts,
   matchDraftsFromSnapshot,
   type SnapshotWithMatchDrafts,
+  withMatchDraft,
+  withoutMatchDraft,
 } from "./room-match-utils";
 
 type LiveSnapshot = SnapshotWithMatchDrafts & {
@@ -43,10 +45,7 @@ export function useRoomLiveState<Snapshot extends LiveSnapshot>(
         return;
       }
 
-      setMatchDrafts((current) => ({
-        ...current,
-        [draft.matchId]: draft,
-      }));
+      setMatchDrafts((current) => withMatchDraft(current, draft));
     });
     socket.on("room:match-draft-clear", (payload: MatchDraftClearPayload) => {
       if (!isRoomMatchDraftClear(payload, roomCode)) {
@@ -55,11 +54,7 @@ export function useRoomLiveState<Snapshot extends LiveSnapshot>(
 
       const { matchId } = payload;
 
-      setMatchDrafts((current) => {
-        const next = { ...current };
-        delete next[matchId];
-        return next;
-      });
+      setMatchDrafts((current) => withoutMatchDraft(current, matchId));
     });
 
     return () => {
