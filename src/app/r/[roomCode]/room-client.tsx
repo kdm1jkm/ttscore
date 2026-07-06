@@ -8,19 +8,32 @@ import {
   Shell,
 } from "@/components/ttscore/app-chrome";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
-import type { RoomSnapshot } from "@/server/rooms";
+import type { MatchFormat } from "@/server/tournament";
 import { RoomControlPanel } from "./room-controls";
 import { useRoomLiveState } from "./room-live-state";
 import { RoomPageHeader } from "./room-page-header";
 import { roomIsSetup } from "./room-phase";
 import { StatusOnlyView } from "./room-status-view";
 import type { RoomTab } from "./room-tabs";
-import { RoomTabContent } from "./room-view-sections";
+import {
+  RoomTabContent,
+  type RoomTabContentSnapshot,
+} from "./room-view-sections";
 import { useRoomSortPreferences } from "./use-room-sort-preferences";
+
+type RoomClientSnapshot = RoomTabContentSnapshot & {
+  room: RoomTabContentSnapshot["room"] & {
+    matchFormat: MatchFormat;
+    name: string;
+    phase: string;
+    shareUrl: string;
+    status: string;
+  };
+};
 
 type Props = {
   activeTab?: RoomTab;
-  initialSnapshot: RoomSnapshot;
+  initialSnapshot: RoomClientSnapshot;
 };
 
 export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
