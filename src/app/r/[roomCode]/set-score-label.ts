@@ -17,7 +17,7 @@ export function scorePairLabel({
     : `-${separator}-`;
 }
 
-export function hasScorePair({ leftScore, rightScore }: ScorePair) {
+function hasScorePair({ leftScore, rightScore }: ScorePair) {
   return typeof leftScore === "number" && typeof rightScore === "number";
 }
 
