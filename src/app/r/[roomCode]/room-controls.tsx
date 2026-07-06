@@ -7,7 +7,11 @@ import {
   PanelBody,
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
-import type { RoomPhase, RoomStatus } from "@/server/room-types";
+import type {
+  MemberSnapshot,
+  RoomPhase,
+  RoomStatus,
+} from "@/server/room-types";
 import type { MatchFormat } from "@/server/tournament";
 import { RoomMatchFormatControl } from "./room-match-format-control";
 import { RoomParticipantsControl } from "./room-participants-control";
@@ -24,11 +28,6 @@ type ControlRoom = {
   status: RoomStatus;
 };
 
-type ControlMember = {
-  displayName: string;
-  id: string;
-};
-
 export function RoomControlPanel({
   hasMatches,
   members,
@@ -36,7 +35,7 @@ export function RoomControlPanel({
   roomCode,
 }: {
   hasMatches: boolean;
-  members: ControlMember[];
+  members: MemberSnapshot[];
   room: ControlRoom;
   roomCode: string;
 }) {

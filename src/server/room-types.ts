@@ -55,6 +55,11 @@ export type MatchSnapshot = Omit<MatchRow, "room_id"> & {
   draft: MatchDraftSnapshot | null;
 };
 
+export type MemberSnapshot = {
+  id: string;
+  displayName: string;
+};
+
 export type RoomSnapshot = {
   room: {
     code: string;
@@ -66,10 +71,7 @@ export type RoomSnapshot = {
     status: RoomStatus;
     isCompleted: boolean;
   };
-  members: Array<{
-    id: string;
-    displayName: string;
-  }>;
+  members: MemberSnapshot[];
   matches: MatchSnapshot[];
   standings: Standing[];
 };

@@ -7,16 +7,12 @@ import {
   shuffleMembersAction,
 } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
+import type { MemberSnapshot } from "@/server/room-types";
 import { AddMemberForm } from "./room-add-member-form";
 import {
   participantDeleteAllowed,
   participantMoveDisabled,
 } from "./room-participants-control-state";
-
-type Member = {
-  displayName: string;
-  id: string;
-};
 
 export function RoomParticipantsControl({
   canManageParticipants,
@@ -26,7 +22,7 @@ export function RoomParticipantsControl({
 }: {
   canManageParticipants: boolean;
   hasMatches: boolean;
-  members: Member[];
+  members: MemberSnapshot[];
   roomCode: string;
 }) {
   const canDeleteMembers = participantDeleteAllowed({
@@ -108,7 +104,7 @@ function DeleteMemberForm({
   member,
   roomCode,
 }: {
-  member: Member;
+  member: MemberSnapshot;
   roomCode: string;
 }) {
   return (
@@ -129,7 +125,7 @@ function MoveMemberForm({
   direction,
   disabled,
 }: {
-  member: Member;
+  member: MemberSnapshot;
   roomCode: string;
   direction: "up" | "down";
   disabled: boolean;

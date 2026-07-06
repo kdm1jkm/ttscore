@@ -1,4 +1,5 @@
 import type { AggregateSortMode } from "@/lib/room-sort-modes";
+import type { MemberSnapshot } from "@/server/room-types";
 import type { ScoringRule } from "@/server/tournament";
 import type { MemberIndexById } from "./room-aggregate-ranking.ts";
 import { sortMembersForAggregate } from "./room-aggregate-ranking.ts";
@@ -9,10 +10,7 @@ import {
 } from "./room-matrix-aggregates.ts";
 import { matrixTableSize } from "./room-matrix-layout.ts";
 
-export type MatrixMember = {
-  displayName: string;
-  id: string;
-};
+export type MatrixMember = MemberSnapshot;
 
 export type MatrixSnapshot = {
   matches: MatchWithSets[];

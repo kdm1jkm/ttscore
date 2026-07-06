@@ -1,4 +1,5 @@
 import type { AggregateSortMode } from "@/lib/room-sort-modes";
+import type { MemberSnapshot } from "@/server/room-types";
 import type { ScoringRule } from "@/server/tournament";
 import {
   AggregateDiffCell,
@@ -19,10 +20,7 @@ import {
 } from "./room-matrix-aggregates";
 import { RoomMemberLabel } from "./room-member-label";
 
-type SummaryMember = {
-  id: string;
-  displayName: string;
-};
+type SummaryMember = MemberSnapshot;
 
 export function RoundRobinSummary({
   matches,
