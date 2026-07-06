@@ -29,6 +29,10 @@ export function parseScoringRule(room: RoomRow): ScoringRule {
   return scoringRuleForFormat(room.match_format);
 }
 
+export function stringifyScoringRule(rule: ScoringRule) {
+  return JSON.stringify(rule);
+}
+
 function isScoringRule(value: unknown): value is ScoringRule {
   if (!isRecord(value)) {
     return false;

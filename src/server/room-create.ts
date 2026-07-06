@@ -1,6 +1,6 @@
 import { getDb, withTransaction } from "./db.ts";
 import { createUuidV7Bytes, uuidBytesToBase64Url } from "./ids.ts";
-import { defaultRoomName } from "./room-model.ts";
+import { defaultRoomName, stringifyScoringRule } from "./room-model.ts";
 import type { MatchFormat, ScoringRule } from "./tournament.ts";
 
 export async function createRoom(input: {
@@ -23,7 +23,7 @@ export async function createRoom(input: {
         roomId,
         roomName,
         input.matchFormat,
-        JSON.stringify(input.scoringRule),
+        stringifyScoringRule(input.scoringRule),
       );
   });
 
