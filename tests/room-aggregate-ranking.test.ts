@@ -1,23 +1,22 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  memberSortIndex,
-  memberStandingRank,
   type RankedStandingsByMemberId,
+  sortMembersForAggregate,
 } from "../src/app/r/[roomCode]/room-aggregate-ranking.ts";
 
 test("aggregate ranking lookups fall back after known members and standings", () => {
-  const member = { id: "a" };
+  const members = [{ id: "a" }, { id: "b" }];
   const standingsByMemberId: RankedStandingsByMemberId = new Map([
     [
-      "a",
+      "b",
       {
         losses: 0,
-        memberId: "a",
+        memberId: "b",
         pointDiff: 0,
         pointsAgainst: 0,
         pointsFor: 0,
-        rank: 2,
+        rank: 1,
         setDiff: 0,
         setsAgainst: 0,
         setsFor: 0,
@@ -26,14 +25,28 @@ test("aggregate ranking lookups fall back after known members and standings", ()
     ],
   ]);
 
-  assert.equal(memberSortIndex(member, new Map([["a", 3]])), 3);
-  assert.equal(memberStandingRank(member, standingsByMemberId), 2);
-  assert.equal(
-    memberSortIndex({ id: "missing" }, new Map()),
-    Number.MAX_SAFE_INTEGER,
+  assert.deepEqual(
+    sortMembersForAggregate({
+      memberIndexById: new Map([
+        ["a", 2],
+        ["b", 1],
+      ]),
+      members,
+      sortMode: "index",
+      standingsByMemberId,
+    }).map((member) => member.id),
+    ["b", "a"],
   );
-  assert.equal(
-    memberStandingRank({ id: "missing" }, standingsByMemberId),
-    Number.MAX_SAFE_INTEGER,
+  assert.deepEqual(
+    sortMembersForAggregate({
+      memberIndexById: new Map([
+        ["a", 1],
+        ["b", 2],
+      ]),
+      members,
+      sortMode: "rank",
+      standingsByMemberId,
+    }).map((member) => member.id),
+    ["b", "a"],
   );
 });

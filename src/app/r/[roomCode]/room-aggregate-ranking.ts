@@ -59,17 +59,14 @@ export function sortMembersForAggregate<Member extends WithId>({
   });
 }
 
-export function memberStandingRank(
+function memberStandingRank(
   member: WithId,
   standingsByMemberId: RankedStandingsByMemberId,
 ) {
   return sortValueOrLast(standingsByMemberId.get(member.id)?.rank);
 }
 
-export function memberSortIndex(
-  member: WithId,
-  memberIndexById: MemberIndexById,
-) {
+function memberSortIndex(member: WithId, memberIndexById: MemberIndexById) {
   return sortValueOrLast(memberIndexById.get(member.id));
 }
 
