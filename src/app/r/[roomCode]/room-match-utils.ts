@@ -27,6 +27,11 @@ export type MatchWithSets = MatchWithStatus & {
   sets: SetScore[];
 };
 
+export type MatchTableMatch = MatchWithSets & {
+  player_a_name: string;
+  player_b_name: string;
+};
+
 export function matchOrderIndex(
   snapshot: { matches: MatchWithId[] },
   match: MatchWithId,

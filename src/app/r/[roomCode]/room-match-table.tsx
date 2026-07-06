@@ -1,11 +1,12 @@
 "use client";
 
-import type { RoomSnapshot } from "@/server/rooms";
 import type { ScoringRule } from "@/server/tournament";
 import { MatchRow } from "./room-match-row";
-import { type MatchDraft, matchOrderIndex } from "./room-match-utils";
-
-type Match = RoomSnapshot["matches"][number];
+import {
+  type MatchDraft,
+  type MatchTableMatch,
+  matchOrderIndex,
+} from "./room-match-utils";
 
 export function MatchTable({
   allMatches,
@@ -17,11 +18,11 @@ export function MatchTable({
   scoringRule,
   showInput,
 }: {
-  allMatches: Match[];
+  allMatches: MatchTableMatch[];
   matchDrafts: Record<string, MatchDraft>;
-  matches: Match[];
+  matches: MatchTableMatch[];
   memberIndexById: Map<string, number>;
-  onEditSet: (match: Match, setIndex: number) => void;
+  onEditSet: (match: MatchTableMatch, setIndex: number) => void;
   roomCode: string;
   scoringRule: ScoringRule;
   showInput: boolean;

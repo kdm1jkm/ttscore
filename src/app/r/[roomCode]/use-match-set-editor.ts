@@ -3,18 +3,20 @@
 import { useState } from "react";
 import { saveMatchDraftAction } from "@/app/actions/rooms";
 import { activeDraftSetIndex, clampDraftScore } from "@/server/room-scoring";
-import type { RoomSnapshot } from "@/server/rooms";
 import {
   paddedSetSlots,
   type ScoringRule,
   type SetScore,
 } from "@/server/tournament";
-import { type MatchDraft, sourceSetsForMatch } from "./room-match-utils";
+import {
+  type MatchDraft,
+  type MatchTableMatch,
+  sourceSetsForMatch,
+} from "./room-match-utils";
 
-type Match = RoomSnapshot["matches"][number];
 export type MatchSetEditPlayer = "A" | "B";
 export type MatchSetEditTarget = {
-  match: Match;
+  match: MatchTableMatch;
   setIndex: number;
   sets: SetScore[];
 };
@@ -23,7 +25,7 @@ export type MatchSetKeypadTarget = {
 };
 
 function editableSetsForMatch(
-  match: Match,
+  match: MatchTableMatch,
   matchDrafts: Record<string, MatchDraft>,
   scoringRule: ScoringRule,
 ) {
@@ -49,7 +51,7 @@ export function useMatchSetEditor({
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  function openSetEditor(match: Match, setIndex: number) {
+  function openSetEditor(match: MatchTableMatch, setIndex: number) {
     setEditTarget({
       match,
       setIndex,

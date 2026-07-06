@@ -15,13 +15,13 @@ import {
 
 export type MatchSortMode = "index" | "status";
 
-type Match = MatchWithSets & {
+type SortableMatch = MatchWithSets & {
   sequence_index: number;
 };
 
 function matchSortValue(
   sortMode: MatchSortMode,
-  match: Match,
+  match: MatchWithSets,
   matchDrafts: Record<string, MatchDraft>,
   scoringRule: ScoringRule,
 ) {
@@ -42,7 +42,7 @@ function matchSortValue(
   return 1;
 }
 
-export function sortMatchesForDisplay<T extends Match>({
+export function sortMatchesForDisplay<T extends SortableMatch>({
   matchDrafts,
   matches,
   scoringRule,
@@ -62,7 +62,7 @@ export function sortMatchesForDisplay<T extends Match>({
 }
 
 export function matchDisplayStatus(
-  match: Match,
+  match: MatchWithSets,
   matchDrafts: Record<string, MatchDraft>,
   scoringRule: ScoringRule,
 ): MatchStatus {
@@ -86,7 +86,7 @@ export function matchDisplayStatus(
 }
 
 export function matchSetDisplay(
-  match: Match,
+  match: MatchWithSets,
   matchDrafts: Record<string, MatchDraft>,
   scoringRule: ScoringRule,
 ) {
