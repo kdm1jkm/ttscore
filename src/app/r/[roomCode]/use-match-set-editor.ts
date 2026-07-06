@@ -82,17 +82,14 @@ export function useMatchSetEditor({
     }
 
     updateEditingScore(keypadTarget.player, (current) => {
-      const currentText = String(current);
-      const nextText = currentText === "0" ? digit : `${currentText}${digit}`;
-
-      return Number.parseInt(nextText.slice(0, 2), 10);
+      return keypadScoreFromText(appendKeypadDigit(String(current), digit));
     });
   }
 
   function backspaceKeypad() {
     if (keypadTarget) {
       updateEditingScore(keypadTarget.player, (current) =>
-        Number.parseInt(String(current).slice(0, -1) || "0", 10),
+        keypadScoreFromText(backspaceKeypadText(String(current))),
       );
     }
   }
@@ -187,4 +184,18 @@ export function useMatchSetEditor({
     saveError,
     saving,
   };
+}
+
+function appendKeypadDigit(current: string, digit: string) {
+  const next = current === "0" ? digit : `${current}${digit}`;
+
+  return next.slice(0, 2);
+}
+
+function backspaceKeypadText(current: string) {
+  return current.slice(0, -1) || "0";
+}
+
+function keypadScoreFromText(value: string) {
+  return Number.parseInt(value, 10);
 }
