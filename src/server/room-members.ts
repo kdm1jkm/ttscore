@@ -40,19 +40,18 @@ export async function addMember(room: RoomRow, displayName: string) {
     throw new Error("이미 같은 이름의 참가자가 있습니다.");
   }
 
-  const nextSortOrder =
-    getOne<NextSortOrderRow>(
-      "SELECT COALESCE(MAX(sort_order), 0) + 1 AS nextSortOrder FROM room_members WHERE room_id = ?",
-      roomIdParam(room),
-    )?.nextSortOrder ?? 1;
-
   getDb()
     .prepare(
       `INSERT INTO room_members (
         id, room_id, display_name, sort_order
       ) VALUES (?, ?, ?, ?)`,
     )
-    .run(createUuidV7String(), roomIdParam(room), trimmedName, nextSortOrder);
+    .run(
+      createUuidV7String(),
+      roomIdParam(room),
+      trimmedName,
+      nextMemberSortOrder(room),
+    );
 }
 
 export async function deleteMember(room: RoomRow, memberId: string) {
@@ -129,6 +128,15 @@ export async function shuffleMembers(room: RoomRow) {
 function assertMemberSetupEditable(room: RoomRow) {
   assertRoomIsOpen(room);
   assertParticipantSetupOpen(room);
+}
+
+function nextMemberSortOrder(room: RoomRow) {
+  return (
+    getOne<NextSortOrderRow>(
+      "SELECT COALESCE(MAX(sort_order), 0) + 1 AS nextSortOrder FROM room_members WHERE room_id = ?",
+      roomIdParam(room),
+    )?.nextSortOrder ?? 1
+  );
 }
 
 function assertMemberExists(room: RoomRow, memberId: string) {
