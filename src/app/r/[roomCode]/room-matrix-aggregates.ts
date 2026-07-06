@@ -1,3 +1,4 @@
+import type { WithId } from "../../../lib/id-index.ts";
 import {
   calculateStandings,
   type ScoringRule,
@@ -24,13 +25,12 @@ type MatrixAggregateResult = {
   setTotals: AggregateTotals;
   standingsByMemberId: RankedStandingsByMemberId;
 };
-type MemberWithId = { id: string };
 type MatchSetsSource = MatchPlayers & {
   sets: SetScore[];
 };
 type MatrixAggregateSource = {
   matches: MatchWithSets[];
-  members: MemberWithId[];
+  members: WithId[];
   scoringRule: ScoringRule;
 };
 type EffectiveMatchResult = {
@@ -59,7 +59,7 @@ function effectiveStandings(
 }
 
 function memberAggregateTotals(
-  members: MemberWithId[],
+  members: WithId[],
   matchResults: EffectiveMatchResult[],
 ) {
   const setTotals = emptyMemberTotals(members);
@@ -223,7 +223,7 @@ function effectiveMatchResult(
   return { sets, winnerId };
 }
 
-function emptyMemberTotals(members: MemberWithId[]) {
+function emptyMemberTotals(members: WithId[]) {
   const totals: AggregateTotals = new Map();
 
   for (const member of members) {

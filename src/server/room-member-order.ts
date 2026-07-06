@@ -1,8 +1,8 @@
-type MemberWithId = { id: string };
+import type { WithId } from "../lib/id-index.ts";
 
 export type MemberMoveDirection = "up" | "down";
 
-export function memberSortOrderUpdates<Member extends MemberWithId>(
+export function memberSortOrderUpdates<Member extends WithId>(
   members: Member[],
 ) {
   return members.map((member, index) => ({
@@ -11,7 +11,7 @@ export function memberSortOrderUpdates<Member extends MemberWithId>(
   }));
 }
 
-export function memberMoveSwap<Member extends MemberWithId>(
+export function memberMoveSwap<Member extends WithId>(
   members: Member[],
   memberId: string,
   direction: MemberMoveDirection,
@@ -30,7 +30,7 @@ export function memberMoveSwap<Member extends MemberWithId>(
 }
 
 export function memberMoveSortOrderUpdates<
-  Member extends MemberWithId & { sort_order: number },
+  Member extends WithId & { sort_order: number },
 >(members: Member[], memberId: string, direction: MemberMoveDirection) {
   const swap = memberMoveSwap(members, memberId, direction);
 
@@ -42,7 +42,7 @@ export function memberMoveSortOrderUpdates<
     : [];
 }
 
-export function shuffledMemberOrder<Member extends MemberWithId>(
+export function shuffledMemberOrder<Member extends WithId>(
   members: Member[],
   randomIndex: (exclusiveMax: number) => number,
 ) {

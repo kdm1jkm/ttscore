@@ -1,11 +1,9 @@
-import { idIndexById } from "../../../lib/id-index.ts";
+import { idIndexById, type WithId } from "../../../lib/id-index.ts";
 import type { AggregateSortMode } from "../../../lib/room-sort-modes.ts";
 import {
   isSameStandingRank,
   type Standing,
 } from "../../../server/tournament.ts";
-
-type MemberWithId = { id: string };
 
 export type RankedStanding = Standing & {
   rank: number;
@@ -14,9 +12,7 @@ export type RankedStanding = Standing & {
 export type MemberIndexById = Map<string, number>;
 export type RankedStandingsByMemberId = Map<string, RankedStanding>;
 
-export function memberIndexByIdFor<Member extends MemberWithId>(
-  members: Member[],
-) {
+export function memberIndexByIdFor<Member extends WithId>(members: Member[]) {
   return idIndexById(members);
 }
 
@@ -39,7 +35,7 @@ export function rankedStandingsByMemberId(standings: Standing[]) {
   return ranked;
 }
 
-export function sortMembersForAggregate<Member extends MemberWithId>({
+export function sortMembersForAggregate<Member extends WithId>({
   members,
   memberIndexById,
   standingsByMemberId,
@@ -68,14 +64,14 @@ export function sortMembersForAggregate<Member extends MemberWithId>({
 }
 
 export function memberStandingRank(
-  member: MemberWithId,
+  member: WithId,
   standingsByMemberId: RankedStandingsByMemberId,
 ) {
   return sortValueOrLast(standingsByMemberId.get(member.id)?.rank);
 }
 
 export function memberSortIndex(
-  member: MemberWithId,
+  member: WithId,
   memberIndexById: MemberIndexById,
 ) {
   return sortValueOrLast(memberIndexById.get(member.id));
