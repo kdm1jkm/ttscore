@@ -108,6 +108,6 @@ export function matchSetScoreText({
         separator: ":",
       })
     : hasProgress
-      ? "0:0"
+      ? scorePairLabel({ leftScore: 0, rightScore: 0, separator: ":" })
       : "-";
 }
