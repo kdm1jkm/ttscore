@@ -1,3 +1,4 @@
+import { matchFormatOptions } from "@/lib/match-formats";
 import type { MatchFormat } from "@/server/tournament";
 
 const optionBase =
@@ -6,13 +7,6 @@ const optionIdle =
   "border-border bg-card text-foreground hover:border-primary/40 hover:bg-accent";
 const optionActive =
   "border-primary bg-primary text-primary-foreground shadow-sm";
-
-const matchFormatOptions = [
-  { value: "FT1", label: "단판" },
-  { value: "FT2", label: "3판 2선승" },
-  { value: "FT3", label: "5판 3선승" },
-  { value: "FT4", label: "7판 4선승" },
-] as const;
 
 export function RoomMatchFormatControl({
   canChangeMatchSetup,

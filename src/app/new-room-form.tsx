@@ -6,14 +6,9 @@ import { Panel, PanelBody } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { defaultMatchFormat, matchFormatOptions } from "@/lib/match-formats";
 
 const initialState: RoomFormState = { message: "" };
-const matchFormatOptions = [
-  { value: "FT1", label: "단판" },
-  { value: "FT2", label: "3판 2선승" },
-  { value: "FT3", label: "5판 3선승" },
-  { value: "FT4", label: "7판 4선승" },
-] as const;
 
 export function NewRoomForm() {
   const [state, action, pending] = useActionState(
@@ -47,7 +42,7 @@ export function NewRoomForm() {
                   >
                     <input
                       className="sr-only"
-                      defaultChecked={option.value === "FT2"}
+                      defaultChecked={option.value === defaultMatchFormat}
                       name="matchFormat"
                       type="radio"
                       value={option.value}

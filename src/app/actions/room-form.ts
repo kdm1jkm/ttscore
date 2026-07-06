@@ -1,3 +1,4 @@
+import { defaultMatchFormat, isMatchFormat } from "@/lib/match-formats";
 import { integerOrZero } from "@/lib/numbers";
 import { type MatchFormat, scoringRuleForFormat } from "@/server/tournament";
 
@@ -62,11 +63,11 @@ function sanitizeShortText(value: unknown, maxLength: number) {
 }
 
 function readMatchFormat(formData: FormData): MatchFormat {
-  const value = String(formData.get("matchFormat") ?? "FT2");
+  const value = formData.get("matchFormat");
 
-  if (value === "FT1" || value === "FT3" || value === "FT4") {
+  if (isMatchFormat(value)) {
     return value;
   }
 
-  return "FT2";
+  return defaultMatchFormat;
 }
