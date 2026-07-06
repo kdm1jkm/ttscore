@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sortMatchesForDisplay } from "../src/app/r/[roomCode]/room-match-display.ts";
+import {
+  displayMatches,
+  sortMatchesForDisplay,
+} from "../src/app/r/[roomCode]/room-match-display.ts";
 import { matchSetDisplay } from "../src/app/r/[roomCode]/room-match-summary.ts";
 import {
   type MatchStatus,
@@ -52,6 +55,26 @@ test("match display sorting keeps status order before match order", () => {
   assert.deepEqual(
     matches.map((candidate) => candidate.id),
     ["active", "scheduled", "done"],
+  );
+});
+
+test("match display hides unfinished matches after room completion", () => {
+  const matches = displayMatches({
+    isCompleted: true,
+    matchDrafts: {},
+    matches: [
+      match({ id: "done", sequence_index: 1, status: "completed" }),
+      match({ id: "corrected", sequence_index: 2, status: "corrected" }),
+      match({ id: "active", sequence_index: 3, status: "in_progress" }),
+      match({ id: "scheduled", sequence_index: 4, status: "scheduled" }),
+    ],
+    scoringRule: scoringRuleForFormat("FT2"),
+    sortMode: "index",
+  });
+
+  assert.deepEqual(
+    matches.map((candidate) => candidate.id),
+    ["done", "corrected"],
   );
 });
 

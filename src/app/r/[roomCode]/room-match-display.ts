@@ -1,7 +1,11 @@
 import type { MatchSortMode } from "@/lib/room-sort-modes";
 import type { MatchStatus, ScoringRule } from "../../../server/tournament.ts";
 import { matchDisplayStatus } from "./room-match-summary.ts";
-import type { MatchDrafts, MatchWithSets } from "./room-match-utils.ts";
+import {
+  isFinalMatch,
+  type MatchDrafts,
+  type MatchWithSets,
+} from "./room-match-utils.ts";
 
 type SortableMatch = MatchWithSets & {
   sequence_index: number;
@@ -49,6 +53,29 @@ export function sortMatchesForDisplay<T extends SortableMatch>({
       sortMode,
     }),
   );
+}
+
+export function displayMatches<T extends SortableMatch>({
+  isCompleted,
+  matchDrafts,
+  matches,
+  scoringRule,
+  sortMode,
+}: {
+  isCompleted: boolean;
+  matchDrafts: MatchDrafts;
+  matches: T[];
+  scoringRule: ScoringRule;
+  sortMode: MatchSortMode;
+}) {
+  return sortMatchesForDisplay({
+    matchDrafts,
+    matches: matches.filter(
+      (match) => !isCompleted || isFinalMatch(match.status),
+    ),
+    scoringRule,
+    sortMode,
+  });
 }
 
 function compareMatchesForDisplay({

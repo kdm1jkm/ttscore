@@ -8,14 +8,10 @@ import {
 import type { MatchSortMode } from "@/lib/room-sort-modes";
 import type { ScoringRule } from "@/server/tournament";
 import type { MemberIndexById } from "./room-aggregate-ranking";
-import { sortMatchesForDisplay } from "./room-match-display";
+import { displayMatches } from "./room-match-display";
 import { MatchSetEditModal } from "./room-match-set-editor";
 import { MatchTable } from "./room-match-table";
-import {
-  isFinalMatch,
-  type MatchDrafts,
-  type MatchTableMatch,
-} from "./room-match-utils";
+import type { MatchDrafts, MatchTableMatch } from "./room-match-utils";
 import { useMatchSetEditor } from "./use-match-set-editor";
 
 type MatchListMatch = MatchTableMatch & {
@@ -42,9 +38,9 @@ export function MatchListSection({
   sortMode?: MatchSortMode;
 }) {
   const matches = displayMatches({
-    allMatches,
     isCompleted,
     matchDrafts,
+    matches: allMatches,
     scoringRule,
     sortMode,
   });
@@ -108,27 +104,4 @@ export function MatchListSection({
       </Panel>
     </section>
   );
-}
-
-function displayMatches({
-  allMatches,
-  isCompleted,
-  matchDrafts,
-  scoringRule,
-  sortMode,
-}: {
-  allMatches: MatchListMatch[];
-  isCompleted: boolean;
-  matchDrafts: MatchDrafts;
-  scoringRule: ScoringRule;
-  sortMode: MatchSortMode;
-}) {
-  return sortMatchesForDisplay({
-    matchDrafts,
-    matches: allMatches.filter(
-      (match) => !isCompleted || isFinalMatch(match.status),
-    ),
-    scoringRule,
-    sortMode,
-  });
 }
