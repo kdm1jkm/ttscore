@@ -5,6 +5,7 @@ import {
   readRoomViewPreferences,
   updateRoomViewPreferences,
 } from "@/lib/room-view-preferences";
+import { matchInputSwapPreferenceKey } from "./match-input-swap-preference-key";
 
 export function useMatchInputSwapPreference({
   matchId,
@@ -35,8 +36,4 @@ export function useMatchInputSwapPreference({
   }, [loadedKey, matchId, preferenceKey, roomCode, swapped]);
 
   return { setSwapped, swapped };
-}
-
-function matchInputSwapPreferenceKey(roomCode: string, matchId: string) {
-  return `${roomCode}:${matchId}`;
 }
