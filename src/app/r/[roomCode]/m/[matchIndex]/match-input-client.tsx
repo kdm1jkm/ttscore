@@ -6,17 +6,13 @@ import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { RoomSnapshot } from "@/server/rooms";
 import { isFinalMatch } from "../../room-match-utils";
 import { matchInputDisplay } from "./match-input-draft";
-import {
-  MatchInputFooter,
-  MatchInputGuidance,
-  MatchSetStrip,
-} from "./match-input-layout";
+import { MatchSetStrip } from "./match-input-layout";
 import {
   validateLocalSets,
   validateSetCompletion,
 } from "./match-input-validation";
 import { MatchReadOnlyScreen } from "./match-read-only-screen";
-import { ScoreSide } from "./match-score-controls";
+import { ScoreSide, ScoreStepButtons } from "./match-score-controls";
 import { useMatchInputSets } from "./use-match-input-sets";
 import { useMatchInputSwapPreference } from "./use-match-input-swap-preference";
 import { useMatchScoreSync } from "./use-match-score-sync";
@@ -150,5 +146,51 @@ export function MatchInputClient({
         />
       </div>
     </main>
+  );
+}
+
+function MatchInputGuidance({ guidance }: { guidance: string }) {
+  return (
+    <p
+      className={`m-0 min-h-5 overflow-hidden text-ellipsis whitespace-nowrap px-1 text-[13px] font-extrabold text-foreground [@media(max-height:520px)]:min-h-4 [@media(max-height:520px)]:text-xs ${
+        guidance ? "" : "invisible"
+      }`}
+    >
+      {guidance || "안내"}
+    </p>
+  );
+}
+
+function MatchInputFooter({
+  leftName,
+  rightName,
+  onLeftMinus,
+  onLeftPlus,
+  onRightMinus,
+  onRightPlus,
+}: {
+  leftName: string;
+  rightName: string;
+  onLeftMinus: () => void;
+  onLeftPlus: () => void;
+  onRightMinus: () => void;
+  onRightPlus: () => void;
+}) {
+  return (
+    <footer className="grid min-h-0">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2">
+        <ScoreStepButtons
+          label={leftName}
+          onMinus={onLeftMinus}
+          onPlus={onLeftPlus}
+        />
+        <span className="w-3" aria-hidden="true" />
+        <ScoreStepButtons
+          label={rightName}
+          onMinus={onRightMinus}
+          onPlus={onRightPlus}
+        />
+      </div>
+    </footer>
   );
 }
