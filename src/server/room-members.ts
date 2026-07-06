@@ -5,7 +5,6 @@ import {
   assertParticipantSetupOpen,
   assertRoomIsOpen,
   roomIdParam,
-  roomMatchCount,
 } from "./room-db-helpers.ts";
 import type { MemberRow, RoomRow } from "./room-types.ts";
 
@@ -59,10 +58,6 @@ export async function deleteMember(room: RoomRow, memberId: string) {
 
   if (!isUuidV7String(memberId)) {
     throw new Error("참가자를 찾을 수 없습니다.");
-  }
-
-  if (roomMatchCount(room)) {
-    throw new Error("대진 생성 후에는 참가자를 삭제할 수 없습니다.");
   }
 
   const member = getOne<MemberRow>(
