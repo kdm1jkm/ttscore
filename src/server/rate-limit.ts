@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { normalizeRateLimitKey } from "./rate-limit-key.ts";
+import { rateLimitBucketKey } from "./rate-limit-key.ts";
 
 type Bucket = {
   count: number;
@@ -13,8 +13,10 @@ export async function assertRateLimit(
   scope: string,
   options: { max: number; windowMs: number; key?: string },
 ) {
-  const key = normalizeRateLimitKey(options.key ?? (await requestIp()));
-  const bucketKey = `${scope}:${key}`;
+  const bucketKey = rateLimitBucketKey(
+    scope,
+    options.key ?? (await requestIp()),
+  );
   const now = Date.now();
 
   sweepExpiredBuckets(now);
