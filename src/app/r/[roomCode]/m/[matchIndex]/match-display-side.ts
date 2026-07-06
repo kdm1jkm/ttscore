@@ -18,10 +18,7 @@ type DisplaySideScoreChangeInput = {
   swapped: boolean;
 };
 
-export function playerForDisplaySide(
-  swapped: boolean,
-  side: DisplaySide,
-): PlayerKey {
+function playerForDisplaySide(swapped: boolean, side: DisplaySide): PlayerKey {
   if (swapped) {
     return side === "left" ? "B" : "A";
   }
