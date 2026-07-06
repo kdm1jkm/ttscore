@@ -6,7 +6,7 @@ import type {
   EditPlayer,
   KeypadTarget,
   SetEditTarget,
-} from "./room-match-set-editor-types";
+} from "./use-match-set-editor";
 
 export function MatchSetEditModal({
   target,

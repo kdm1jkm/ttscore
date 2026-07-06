@@ -5,14 +5,18 @@ import { saveMatchDraftAction } from "@/app/actions/rooms";
 import { activeDraftSetIndex, clampDraftScore } from "@/server/room-scoring";
 import type { RoomSnapshot } from "@/server/rooms";
 import { paddedSetSlots, type SetScore } from "@/server/tournament";
-import type {
-  EditPlayer,
-  KeypadTarget,
-  SetEditTarget,
-} from "./room-match-set-editor-types";
 import { type MatchDraft, sourceSetsForMatch } from "./room-match-utils";
 
 type Match = RoomSnapshot["matches"][number];
+export type EditPlayer = "A" | "B";
+export type SetEditTarget = {
+  match: Match;
+  setIndex: number;
+  sets: SetScore[];
+};
+export type KeypadTarget = {
+  player: EditPlayer;
+};
 
 function editableSetsForMatch(
   match: Match,
