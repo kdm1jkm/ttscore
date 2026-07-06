@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   isParticipantSetupLocked,
+  roomCreateValues,
   roomNameOrDefault,
   roomSettingsUpdate,
 } from "../src/server/room-model.ts";
@@ -12,6 +13,25 @@ test("room name falls back to timestamp default when blank", () => {
 
   assert.equal(roomNameOrDefault("  ", date), "시합: 07/06 12:34");
   assert.equal(roomNameOrDefault("  클럽전  ", date), "클럽전");
+});
+
+test("room create values normalize name and scoring rule", () => {
+  const date = new Date("2026-07-06T12:34:00+09:00");
+  const scoringRule = scoringRuleForFormat("FT1");
+
+  assert.deepEqual(
+    roomCreateValues({
+      date,
+      matchFormat: "FT1",
+      name: "  ",
+      scoringRule,
+    }),
+    {
+      matchFormat: "FT1",
+      name: "시합: 07/06 12:34",
+      scoringRuleJson: JSON.stringify(scoringRule),
+    },
+  );
 });
 
 test("room settings update keeps match setup after schedule exists", () => {

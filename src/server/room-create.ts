@@ -1,6 +1,6 @@
 import { getDb, withTransaction } from "./db.ts";
 import { createUuidV7Bytes, uuidBytesToBase64Url } from "./ids.ts";
-import { roomNameOrDefault, stringifyScoringRule } from "./room-model.ts";
+import { roomCreateValues } from "./room-model.ts";
 import type { MatchFormat, ScoringRule } from "./tournament.ts";
 
 export async function createRoom(input: {
@@ -10,7 +10,7 @@ export async function createRoom(input: {
 }) {
   const roomId = createUuidV7Bytes();
   const code = uuidBytesToBase64Url(roomId);
-  const roomName = roomNameOrDefault(input.name);
+  const values = roomCreateValues(input);
 
   withTransaction(() => {
     getDb()
@@ -19,12 +19,7 @@ export async function createRoom(input: {
           id, name, match_format, scoring_rule_json
         ) VALUES (?, ?, ?, ?)`,
       )
-      .run(
-        roomId,
-        roomName,
-        input.matchFormat,
-        stringifyScoringRule(input.scoringRule),
-      );
+      .run(roomId, values.name, values.matchFormat, values.scoringRuleJson);
   });
 
   return code;

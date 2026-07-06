@@ -33,6 +33,24 @@ export function stringifyScoringRule(rule: ScoringRule) {
   return JSON.stringify(rule);
 }
 
+export function roomCreateValues({
+  date = new Date(),
+  matchFormat,
+  name,
+  scoringRule,
+}: {
+  date?: Date;
+  matchFormat: RoomRow["match_format"];
+  name: string;
+  scoringRule: ScoringRule;
+}) {
+  return {
+    matchFormat,
+    name: roomNameOrDefault(name, date),
+    scoringRuleJson: stringifyScoringRule(scoringRule),
+  };
+}
+
 export function roomSettingsUpdate({
   canChangeMatchSetup,
   current,
