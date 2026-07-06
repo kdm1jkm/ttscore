@@ -6,7 +6,7 @@ import { MatchRow } from "./room-match-row";
 import {
   type MatchDrafts,
   type MatchTableMatch,
-  matchOrderIndex,
+  matchOrderIndexById,
 } from "./room-match-utils";
 
 export function MatchTable({
@@ -28,6 +28,8 @@ export function MatchTable({
   scoringRule: ScoringRule;
   showInput: boolean;
 }) {
+  const matchIndexById = matchOrderIndexById(allMatches);
+
   return (
     <div className="isolate w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
       <table className="isolate mx-auto w-[min(100%,48rem)] table-auto border-separate border-spacing-0 bg-transparent text-sm [&_tbody_td]:border-b [&_tbody_td]:border-border/55 [&_tbody_tr:last-child>td]:border-b-0 [&_thead_th]:border-b [&_thead_th]:border-border/70">
@@ -52,7 +54,7 @@ export function MatchTable({
               key={match.id}
               match={match}
               matchDrafts={matchDrafts}
-              matchIndex={matchOrderIndex({ matches: allMatches }, match)}
+              matchIndex={matchIndexById.get(match.id) ?? 1}
               memberIndexById={memberIndexById}
               onEditSet={onEditSet}
               roomCode={roomCode}

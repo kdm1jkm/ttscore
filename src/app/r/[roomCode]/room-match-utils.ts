@@ -58,6 +58,10 @@ export function matchOrderIndex(
   return index >= 0 ? index + 1 : 1;
 }
 
+export function matchOrderIndexById(matches: MatchWithId[]) {
+  return new Map(matches.map((match, index) => [match.id, index + 1]));
+}
+
 export { isFinalMatchStatus as isFinalMatch };
 
 export function winnerMemberIdForSide(

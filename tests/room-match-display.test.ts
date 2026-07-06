@@ -5,6 +5,7 @@ import {
   sortMatchesForDisplay,
 } from "../src/app/r/[roomCode]/room-match-display.ts";
 import { matchSetDisplay } from "../src/app/r/[roomCode]/room-match-summary.ts";
+import { matchOrderIndexById } from "../src/app/r/[roomCode]/room-match-utils.ts";
 import {
   type MatchStatus,
   type SetScore,
@@ -75,6 +76,16 @@ test("match display hides unfinished matches after room completion", () => {
   assert.deepEqual(
     matches.map((candidate) => candidate.id),
     ["done", "corrected"],
+  );
+});
+
+test("match order index map uses one-based match order", () => {
+  assert.deepEqual(
+    [...matchOrderIndexById([{ id: "first" }, { id: "second" }])],
+    [
+      ["first", 1],
+      ["second", 2],
+    ],
   );
 });
 
