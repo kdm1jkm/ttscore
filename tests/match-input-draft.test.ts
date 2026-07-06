@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { matchInputDisplay } from "../src/app/r/[roomCode]/m/[matchIndex]/match-input-draft.ts";
+import {
+  validateLocalSets,
+  validateSetCompletion,
+} from "../src/app/r/[roomCode]/m/[matchIndex]/match-input-validation.ts";
 import { scoringRuleForFormat } from "../src/server/tournament.ts";
 
 const match = {
@@ -28,5 +32,34 @@ test("match input display maps swapped sides and padded set cards", () => {
         { index: 2, leftScore: 0, rightScore: 0 },
       ],
     },
+  );
+});
+
+test("match input validation keeps guidance messages simple", () => {
+  const rule = scoringRuleForFormat("FT2");
+
+  assert.deepEqual(
+    validateSetCompletion({ playerAScore: 10, playerBScore: 9 }, rule),
+    {
+      ok: false,
+      message: "세트가 끝나지 않았습니다.",
+    },
+  );
+  assert.deepEqual(
+    validateSetCompletion({ playerAScore: 17, playerBScore: 13 }, rule),
+    {
+      ok: false,
+      message: "잘못된 점수입니다.",
+    },
+  );
+  assert.deepEqual(
+    validateLocalSets(
+      [
+        { playerAScore: 11, playerBScore: 8 },
+        { playerAScore: 11, playerBScore: 9 },
+      ],
+      rule,
+    ),
+    { ok: true, message: "" },
   );
 });
