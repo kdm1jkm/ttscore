@@ -1,3 +1,4 @@
+import type { WithId } from "../lib/id-index.ts";
 import {
   hasEnoughMembersForSchedule,
   scheduleMemberCountMessage,
@@ -13,8 +14,6 @@ import { loadRoomMembers } from "./room-members.ts";
 import { roomMessages } from "./room-messages.ts";
 import type { RoomRow } from "./room-types.ts";
 import { generateRoundRobin } from "./tournament.ts";
-
-type ScheduleMember = { id: string };
 
 export async function generateSchedule(
   room: RoomRow,
@@ -55,7 +54,7 @@ export async function generateSchedule(
 }
 
 export function scheduledMatchesForMembers(
-  members: ScheduleMember[],
+  members: WithId[],
   scheduleVariant?: number,
 ) {
   return generateRoundRobin(

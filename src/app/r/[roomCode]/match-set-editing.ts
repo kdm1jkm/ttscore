@@ -1,3 +1,4 @@
+import type { WithId } from "../../../lib/id-index.ts";
 import {
   appendScoreDigit,
   backspaceScoreText,
@@ -17,9 +18,8 @@ import {
 } from "./room-match-utils.ts";
 
 export type MatchSetEditPlayer = "A" | "B";
-type MatchWithId = { id: string };
 type MatchSetTarget = {
-  match: MatchWithId;
+  match: WithId;
   setIndex: number;
 };
 type MatchSetEditState = MatchSetTarget & {
@@ -99,7 +99,7 @@ export function matchDraftSaveInput({
   scoringRule,
   sets,
 }: {
-  match: MatchWithId;
+  match: WithId;
   roomCode: string;
   scoringRule: ScoringRule;
   sets: SetScore[];

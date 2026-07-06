@@ -1,3 +1,4 @@
+import type { WithId } from "../lib/id-index.ts";
 import { getRoomByCode } from "./room-lookup.ts";
 import { loadMatchSnapshots } from "./room-match-queries.ts";
 import { loadRoomMembers } from "./room-members.ts";
@@ -39,7 +40,7 @@ function snapshotStandings({
   members,
 }: {
   matches: RoomSnapshot["matches"];
-  members: Array<{ id: string }>;
+  members: WithId[];
 }) {
   return calculateStandings(
     members.map((candidate) => candidate.id),
