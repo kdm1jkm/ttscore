@@ -3,8 +3,8 @@ import {
   isAggregateSortMode,
   isMatchSortMode,
   type MatchSortMode,
-} from "./room-sort-modes";
-import { isRecord } from "./type-guards";
+} from "./room-sort-modes.ts";
+import { isRecord } from "./type-guards.ts";
 
 export type RoomViewPreferences = {
   matchInputSwaps?: Record<string, boolean>;
@@ -58,7 +58,9 @@ export function updateRoomViewPreferences(
   } catch {}
 }
 
-function normalizeRoomViewPreferences(value: unknown): RoomViewPreferences {
+export function normalizeRoomViewPreferences(
+  value: unknown,
+): RoomViewPreferences {
   if (!isRecord(value)) {
     return {};
   }
