@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  createEmptySetDraft,
-  matchInputDisplay,
-} from "../src/app/r/[roomCode]/m/[matchIndex]/match-input-draft.ts";
+import { matchInputDisplay } from "../src/app/r/[roomCode]/m/[matchIndex]/match-input-draft.ts";
 import { scoringRuleForFormat } from "../src/server/tournament.ts";
 
 const match = {
@@ -32,12 +29,4 @@ test("match input display maps swapped sides and padded set cards", () => {
       ],
     },
   );
-});
-
-test("empty set draft uses a stable pending key", () => {
-  assert.deepEqual(createEmptySetDraft(), {
-    key: "pending-set",
-    playerAScore: 0,
-    playerBScore: 0,
-  });
 });

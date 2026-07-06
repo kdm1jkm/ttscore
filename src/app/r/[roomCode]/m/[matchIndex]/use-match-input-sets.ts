@@ -5,7 +5,6 @@ import { activeDraftSetIndex, clampDraftIndex } from "@/server/room-scoring";
 import type { RoomSnapshot } from "@/server/rooms";
 import { emptySetScore, type SetScore } from "@/server/tournament";
 import type { MatchDraft } from "../../room-match-utils";
-import { createEmptySetDraft } from "./match-input-draft";
 
 type Match = RoomSnapshot["matches"][number];
 type SetDraft = SetScore & { key: string };
@@ -15,6 +14,10 @@ let setDraftCounter = 0;
 function createSetDraft(set: SetScore): SetDraft {
   setDraftCounter += 1;
   return { ...set, key: `set-${setDraftCounter}` };
+}
+
+function createEmptySetDraft(): SetDraft {
+  return { ...emptySetScore(), key: "pending-set" };
 }
 
 function initialMatchSets(match: Match, isFinal: boolean) {

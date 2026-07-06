@@ -1,6 +1,5 @@
 import type { RoomSnapshot } from "../../../../../server/rooms.ts";
 import {
-  emptySetScore,
   paddedSetSlots,
   type ScoringRule,
   type SetScore,
@@ -8,12 +7,6 @@ import {
 import { displayName, displayScore } from "./match-display-side.ts";
 
 type Match = RoomSnapshot["matches"][number];
-
-type SetDraft = SetScore & { key: string };
-
-export function createEmptySetDraft(): SetDraft {
-  return { ...emptySetScore(), key: "pending-set" };
-}
 
 export function matchInputDisplay({
   currentSet,
