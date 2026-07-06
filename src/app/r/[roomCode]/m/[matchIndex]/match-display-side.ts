@@ -34,9 +34,7 @@ export function displayScore(
   swapped: boolean,
   side: DisplaySide,
 ) {
-  const player = playerForDisplaySide(swapped, side);
-
-  return player === "A" ? set.playerAScore : set.playerBScore;
+  return scoreForPlayer(set, playerForDisplaySide(swapped, side));
 }
 
 export function displayName(
@@ -44,8 +42,14 @@ export function displayName(
   swapped: boolean,
   side: DisplaySide,
 ) {
-  const player = playerForDisplaySide(swapped, side);
+  return nameForPlayer(match, playerForDisplaySide(swapped, side));
+}
 
+function scoreForPlayer(set: SetScore, player: PlayerKey) {
+  return player === "A" ? set.playerAScore : set.playerBScore;
+}
+
+function nameForPlayer(match: MatchPlayerNames, player: PlayerKey) {
   return player === "A" ? match.player_a_name : match.player_b_name;
 }
 
