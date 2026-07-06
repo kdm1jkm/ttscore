@@ -46,7 +46,7 @@ export function RoomControlPanel({
     settingsDraftFromMatchFormat(snapshot.room.matchFormat),
   );
   const { scheduleOptions, scheduleVariant, setScheduleVariant } =
-    useRoomScheduleVariant(snapshot.members);
+    useRoomScheduleVariant(snapshot.members.length);
   const [, startTransition] = useTransition();
 
   useEffect(() => {

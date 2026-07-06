@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { RoomSnapshot } from "@/server/rooms";
 import { generateRoundRobinVariants } from "@/server/tournament";
 
-export function useRoomScheduleVariant(members: RoomSnapshot["members"]) {
+export function useRoomScheduleVariant(memberCount: number) {
   const [scheduleVariant, setScheduleVariant] = useState(0);
   const scheduleOptions = useMemo(
     () =>
-      generateRoundRobinVariants(members.map((_, index) => String(index + 1))),
-    [members],
+      generateRoundRobinVariants(
+        Array.from({ length: memberCount }, (_, index) => String(index + 1)),
+      ),
+    [memberCount],
   );
 
   useEffect(() => {
