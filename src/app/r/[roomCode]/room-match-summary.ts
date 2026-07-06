@@ -67,12 +67,27 @@ export function matchSetDisplay(
   }));
 
   return {
-    setScore:
-      completedSets.length > 0
-        ? `${setCounts.playerASets}:${setCounts.playerBSets}`
-        : setWindow.hasProgress
-          ? "0:0"
-          : "-",
+    setScore: matchSetScoreText({
+      hasProgress: setWindow.hasProgress,
+      playerASets: setCounts.playerASets,
+      playerBSets: setCounts.playerBSets,
+    }),
     sets: setCards,
   };
+}
+
+function matchSetScoreText({
+  hasProgress,
+  playerASets,
+  playerBSets,
+}: {
+  hasProgress: boolean;
+  playerASets: number;
+  playerBSets: number;
+}) {
+  return playerASets + playerBSets > 0
+    ? `${playerASets}:${playerBSets}`
+    : hasProgress
+      ? "0:0"
+      : "-";
 }
