@@ -7,6 +7,16 @@ import type { MatchDraftSaveResult } from "@/server/rooms";
 import type { MatchDraft } from "../../room-match-utils";
 import { type DisplaySide, playerForDisplaySide } from "./match-display-side";
 
+type SaveDisplaySideScoreInput = {
+  activeSetIndex: number;
+  delta?: number;
+  matchId: string;
+  roomCode: string;
+  score?: number;
+  side: DisplaySide;
+  swapped: boolean;
+};
+
 export function useMatchScoreSync({
   activeSetIndex,
   clearRemoteDraft,
@@ -99,15 +109,7 @@ function saveDisplaySideScore({
   score,
   side,
   swapped,
-}: {
-  activeSetIndex: number;
-  delta?: number;
-  matchId: string;
-  roomCode: string;
-  score?: number;
-  side: DisplaySide;
-  swapped: boolean;
-}) {
+}: SaveDisplaySideScoreInput) {
   return changeMatchDraftScoreAction({
     delta,
     matchId,
