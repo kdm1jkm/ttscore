@@ -10,6 +10,12 @@ export type MemberIndexById = Map<string, number>;
 export type RankedStandingsByMemberId = Map<string, RankedStanding>;
 export type AggregateSortMode = "rank" | "index";
 
+export function memberIndexByIdFor<Member extends MemberWithId>(
+  members: Member[],
+) {
+  return new Map(members.map((member, index) => [member.id, index + 1]));
+}
+
 export function rankedStandingsByMemberId(standings: Standing[]) {
   const ranked = new Map<string, RankedStanding>();
   let previous: Standing | null = null;

@@ -9,6 +9,7 @@ import {
 } from "@/components/ttscore/app-chrome";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { MatchFormat } from "@/server/tournament";
+import { memberIndexByIdFor } from "./room-aggregate-ranking";
 import { RoomControlPanel } from "./room-controls";
 import { useRoomLiveState } from "./room-live-state";
 import { RoomPageHeader } from "./room-page-header";
@@ -51,11 +52,7 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
   const isSetupPhase = roomIsSetup(snapshot.room);
 
   const members = snapshot.members;
-  const memberIndexById = useMemo(
-    () =>
-      new Map(members.map((member, index) => [member.id, index + 1] as const)),
-    [members],
-  );
+  const memberIndexById = useMemo(() => memberIndexByIdFor(members), [members]);
 
   if (isFullscreen) {
     return (
