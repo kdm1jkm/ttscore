@@ -5,6 +5,7 @@ import {
   validSetWindow,
   winnerSideFromSets,
 } from "../../../server/tournament.ts";
+import { winningSetSide } from "../../../server/tournament-scoring.ts";
 import {
   type RankedStandingsByMemberId,
   rankedStandingsByMemberId,
@@ -197,15 +198,7 @@ export function opponentMemberIdFor(match: MatchPlayers, memberId: string) {
 }
 
 export function setWinnerMemberId(match: MatchPlayers, set: SetScore) {
-  if (set.playerAScore > set.playerBScore) {
-    return match.player_a_member_id;
-  }
-
-  if (set.playerBScore > set.playerAScore) {
-    return match.player_b_member_id;
-  }
-
-  return null;
+  return winnerMemberIdForSide(match, winningSetSide(set));
 }
 
 function effectiveMatchResults(

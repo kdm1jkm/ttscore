@@ -35,12 +35,16 @@ type MatchWithStatus = MatchWithId & {
   status: MatchStatus;
 };
 
-export type MatchWithSets = MatchWithStatus & {
-  draft: MatchDraft | null;
+type MatchPlayers = {
   player_a_member_id: string;
   player_b_member_id: string;
-  sets: SetScore[];
 };
+
+export type MatchWithSets = MatchWithStatus &
+  MatchPlayers & {
+    draft: MatchDraft | null;
+    sets: SetScore[];
+  };
 
 export type MatchTableMatch = MatchWithSets & {
   player_a_name: string;
@@ -65,7 +69,7 @@ export function matchOrderIndexById(matches: MatchWithId[]) {
 export { isFinalMatchStatus as isFinalMatch };
 
 export function winnerMemberIdForSide(
-  match: MatchWithSets,
+  match: MatchPlayers,
   winnerSide: "A" | "B" | null,
 ) {
   if (winnerSide === "A") {
