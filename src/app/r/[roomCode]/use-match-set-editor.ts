@@ -7,11 +7,11 @@ import {
   backspaceScoreText,
   scoreTextValue,
 } from "@/lib/score-keypad";
-import { activeDraftSetIndex } from "@/server/room-scoring";
 import type { ScoringRule, SetScore } from "@/server/tournament";
 import {
   editableSetsForMatch,
   type MatchSetEditPlayer,
+  matchDraftSaveInput,
   updateSetScore,
 } from "./match-set-editing";
 import type { MatchDrafts, MatchTableMatch } from "./room-match-utils";
@@ -129,12 +129,14 @@ export function useMatchSetEditor({
     setSaveError("");
 
     try {
-      await saveMatchDraftAction({
-        roomCode,
-        matchId: target.match.id,
-        activeSetIndex: activeDraftSetIndex(sets, scoringRule),
-        sets,
-      });
+      await saveMatchDraftAction(
+        matchDraftSaveInput({
+          match: target.match,
+          roomCode,
+          scoringRule,
+          sets,
+        }),
+      );
       setEditTarget((current) =>
         current?.match.id === target.match.id &&
         current.setIndex === target.setIndex

@@ -1,4 +1,5 @@
 import { clampScoreValue } from "../../../lib/score-values.ts";
+import { activeDraftSetIndex } from "../../../server/room-scoring.ts";
 import {
   paddedSetSlots,
   type ScoringRule,
@@ -11,6 +12,7 @@ import {
 } from "./room-match-utils.ts";
 
 export type MatchSetEditPlayer = "A" | "B";
+type MatchWithId = { id: string };
 
 export function editableSetsForMatch(
   match: MatchTableMatch,
@@ -52,4 +54,23 @@ export function updateSetScore(
       playerBScore: clampScoreValue(nextValue(set.playerBScore)),
     };
   });
+}
+
+export function matchDraftSaveInput({
+  match,
+  roomCode,
+  scoringRule,
+  sets,
+}: {
+  match: MatchWithId;
+  roomCode: string;
+  scoringRule: ScoringRule;
+  sets: SetScore[];
+}) {
+  return {
+    roomCode,
+    matchId: match.id,
+    activeSetIndex: activeDraftSetIndex(sets, scoringRule),
+    sets,
+  };
 }

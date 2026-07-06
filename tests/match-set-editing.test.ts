@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   editableSetsForMatch,
+  matchDraftSaveInput,
   updateSetScore,
 } from "../src/app/r/[roomCode]/match-set-editing.ts";
 import { scoringRuleForFormat } from "../src/server/tournament.ts";
@@ -55,5 +56,28 @@ test("match set editing pads editable sets from a draft", () => {
       { playerAScore: 0, playerBScore: 0 },
       { playerAScore: 0, playerBScore: 0 },
     ],
+  );
+});
+
+test("match set editing builds draft save input with active set", () => {
+  assert.deepEqual(
+    matchDraftSaveInput({
+      match: { id: "match" },
+      roomCode: "room",
+      scoringRule: scoringRuleForFormat("FT2"),
+      sets: [
+        { playerAScore: 11, playerBScore: 7 },
+        { playerAScore: 4, playerBScore: 2 },
+      ],
+    }),
+    {
+      activeSetIndex: 1,
+      matchId: "match",
+      roomCode: "room",
+      sets: [
+        { playerAScore: 11, playerBScore: 7 },
+        { playerAScore: 4, playerBScore: 2 },
+      ],
+    },
   );
 });
