@@ -4,7 +4,7 @@ type RealtimeGlobal = typeof globalThis & {
   __ttscoreIo?: Server;
 };
 
-function roomName(roomCode: string) {
+export function realtimeRoomName(roomCode: string) {
   return `room:${roomCode}`;
 }
 
@@ -23,11 +23,7 @@ export function broadcastRoom(
     return;
   }
 
-  io.to(roomName(roomCode)).emit(event, payload);
-}
-
-export function realtimeRoomName(roomCode: string) {
-  return roomName(roomCode);
+  io.to(realtimeRoomName(roomCode)).emit(event, payload);
 }
 
 function realtimeGlobal() {
