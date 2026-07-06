@@ -58,19 +58,7 @@ export async function addMember(room: RoomRow, displayName: string) {
 export async function deleteMember(room: RoomRow, memberId: string) {
   assertMemberSetupEditable(room);
 
-  if (!isUuidV7String(memberId)) {
-    throw new Error("참가자를 찾을 수 없습니다.");
-  }
-
-  const member = getOne<MemberRow>(
-    "SELECT * FROM room_members WHERE room_id = ? AND id = ?",
-    roomIdParam(room),
-    memberId,
-  );
-
-  if (!member) {
-    throw new Error("참가자를 찾을 수 없습니다.");
-  }
+  assertMemberExists(room, memberId);
 
   getDb()
     .prepare("DELETE FROM room_members WHERE room_id = ? AND id = ?")
@@ -84,16 +72,8 @@ export async function moveMember(
 ) {
   assertMemberSetupEditable(room);
 
-  if (!isUuidV7String(memberId)) {
-    throw new Error("참가자를 찾을 수 없습니다.");
-  }
-
   const members = loadRoomMembers(room);
-  const currentIndex = members.findIndex((member) => member.id === memberId);
-
-  if (currentIndex < 0) {
-    throw new Error("참가자를 찾을 수 없습니다.");
-  }
+  const currentIndex = memberIndexById(members, memberId);
 
   const targetIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
   const current = members[currentIndex];
@@ -149,6 +129,38 @@ export async function shuffleMembers(room: RoomRow) {
 function assertMemberSetupEditable(room: RoomRow) {
   assertRoomIsOpen(room);
   assertParticipantSetupOpen(room);
+}
+
+function assertMemberExists(room: RoomRow, memberId: string) {
+  requireMemberId(memberId);
+
+  const member = getOne<MemberRow>(
+    "SELECT * FROM room_members WHERE room_id = ? AND id = ?",
+    roomIdParam(room),
+    memberId,
+  );
+
+  if (!member) {
+    throw new Error("참가자를 찾을 수 없습니다.");
+  }
+}
+
+function memberIndexById(members: MemberRow[], memberId: string) {
+  requireMemberId(memberId);
+
+  const currentIndex = members.findIndex((member) => member.id === memberId);
+
+  if (currentIndex < 0) {
+    throw new Error("참가자를 찾을 수 없습니다.");
+  }
+
+  return currentIndex;
+}
+
+function requireMemberId(memberId: string) {
+  if (!isUuidV7String(memberId)) {
+    throw new Error("참가자를 찾을 수 없습니다.");
+  }
 }
 
 function updateMemberSortOrder(
