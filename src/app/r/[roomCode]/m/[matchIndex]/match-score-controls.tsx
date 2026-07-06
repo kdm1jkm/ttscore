@@ -68,7 +68,7 @@ export function ScoreSide({
   );
 }
 
-export function ScoreStepButton({
+function ScoreStepButton({
   label,
   sign,
   onClick,
