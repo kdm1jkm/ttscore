@@ -10,7 +10,7 @@ import { assertMatchWriteRateLimit } from "./room-rate-limits";
 
 export function refreshRoom(roomCode: string) {
   broadcastRoom(roomCode, "room:refresh", { roomCode });
-  revalidatePath(`/r/${roomCode}`);
+  revalidateRoom(roomCode);
 }
 
 export async function mutateRoom(
@@ -48,10 +48,7 @@ function requireRoom(roomCode: string) {
 function publishMatchDraftSave(roomCode: string, saved: MatchDraftSaveResult) {
   if (saved.kind === "draft") {
     broadcastRoom(roomCode, "room:match-draft", saved.draft);
-    if (saved.refreshRoom) {
-      broadcastRoom(roomCode, "room:refresh", { roomCode });
-    }
-    revalidatePath(`/r/${roomCode}`);
+    finishMatchDraftMutation(roomCode, saved.refreshRoom);
     return;
   }
 
@@ -62,8 +59,24 @@ function publishMatchDraftSave(roomCode: string, saved: MatchDraftSaveResult) {
     roomCode,
     matchId: saved.matchId,
   });
-  if (saved.kind === "final" || saved.refreshRoom) {
-    broadcastRoom(roomCode, "room:refresh", { roomCode });
+  finishMatchDraftMutation(
+    roomCode,
+    saved.kind === "final" || saved.refreshRoom,
+  );
+}
+
+function finishMatchDraftMutation(
+  roomCode: string,
+  shouldRefreshRoom: boolean,
+) {
+  if (shouldRefreshRoom) {
+    refreshRoom(roomCode);
+    return;
   }
+
+  revalidateRoom(roomCode);
+}
+
+function revalidateRoom(roomCode: string) {
   revalidatePath(`/r/${roomCode}`);
 }
