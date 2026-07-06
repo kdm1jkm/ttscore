@@ -1,5 +1,12 @@
 import type { MatchFormat, ScoringRule } from "./tournament-types.ts";
 
+const bestOfSetsByFormat = {
+  FT1: 1,
+  FT2: 3,
+  FT3: 5,
+  FT4: 7,
+} as const satisfies Record<MatchFormat, number>;
+
 export function scoringRuleForFormat(format: MatchFormat): ScoringRule {
   return {
     targetPoints: 11,
@@ -13,13 +20,5 @@ export function winsRequiredForRule(rule: ScoringRule) {
 }
 
 function bestOfSetsForFormat(format: MatchFormat) {
-  if (format === "FT1") {
-    return 1;
-  }
-
-  if (format === "FT4") {
-    return 7;
-  }
-
-  return format === "FT3" ? 5 : 3;
+  return bestOfSetsByFormat[format];
 }
