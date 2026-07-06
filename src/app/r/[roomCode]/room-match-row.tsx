@@ -4,11 +4,11 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import type { ScoringRule } from "@/server/tournament";
 import type { MemberIndexById } from "./room-aggregate-ranking";
+import { MatchMemberPair } from "./room-match-member-pair";
 import { MatchSetMiniCards } from "./room-match-set-mini-cards";
 import { matchDisplay } from "./room-match-summary";
 import { matchTone } from "./room-match-tone";
 import type { MatchDrafts, MatchTableMatch } from "./room-match-utils";
-import { RoomMemberLabel } from "./room-member-label";
 import { roomMatchHref } from "./room-tabs";
 
 export function MatchRow({
@@ -42,21 +42,7 @@ export function MatchRow({
           <span className="shrink-0 font-mono text-[13px] text-muted-foreground">
             M{matchIndex}
           </span>
-          <span className="flex min-w-0 items-baseline gap-1.5 truncate">
-            <RoomMemberLabel
-              className="inline-flex min-w-0 max-w-[8rem] items-baseline gap-1 whitespace-nowrap align-bottom"
-              index={memberIndexById.get(match.player_a_member_id)}
-              name={match.player_a_name}
-              nameClassName="truncate"
-            />
-            <span className="text-muted-foreground">vs</span>
-            <RoomMemberLabel
-              className="inline-flex min-w-0 max-w-[8rem] items-baseline gap-1 whitespace-nowrap align-bottom"
-              index={memberIndexById.get(match.player_b_member_id)}
-              name={match.player_b_name}
-              nameClassName="truncate"
-            />
-          </span>
+          <MatchMemberPair match={match} memberIndexById={memberIndexById} />
         </span>
       </td>
       <td className="relative z-0 whitespace-nowrap px-1.5 py-2 align-middle">
