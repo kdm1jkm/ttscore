@@ -6,22 +6,28 @@ import {
   winsRequiredForRule,
 } from "../../../../../server/tournament.ts";
 
+export const matchInputValidationMessages = {
+  invalidScore: "잘못된 점수입니다.",
+  incompleteSet: "세트가 끝나지 않았습니다.",
+  ok: "",
+} as const;
+
 export function validateSetCompletion(set: SetScore, rule: ScoringRule) {
   if (set.playerAScore === set.playerBScore) {
-    return { ok: false, message: "세트가 끝나지 않았습니다." };
+    return { ok: false, message: matchInputValidationMessages.incompleteSet };
   }
 
   const { loser, winner } = sortedScores(set.playerAScore, set.playerBScore);
 
   if (winner < rule.targetPoints || winner - loser < rule.winBy) {
-    return { ok: false, message: "세트가 끝나지 않았습니다." };
+    return { ok: false, message: matchInputValidationMessages.incompleteSet };
   }
 
   if (!isValidSetScore(set, rule)) {
-    return { ok: false, message: "잘못된 점수입니다." };
+    return { ok: false, message: matchInputValidationMessages.invalidScore };
   }
 
-  return { ok: true, message: "" };
+  return { ok: true, message: matchInputValidationMessages.ok };
 }
 
 export function validateLocalSets(sets: SetScore[], rule: ScoringRule) {
@@ -40,14 +46,14 @@ export function validateLocalSets(sets: SetScore[], rule: ScoringRule) {
   }
 
   if (sets.length > rule.bestOfSets) {
-    return { ok: false, message: "잘못된 점수입니다." };
+    return { ok: false, message: matchInputValidationMessages.invalidScore };
   }
 
   if (winnerSets !== winsRequired || loserSets >= winsRequired) {
-    return { ok: false, message: "세트가 끝나지 않았습니다." };
+    return { ok: false, message: matchInputValidationMessages.incompleteSet };
   }
 
-  return { ok: true, message: "" };
+  return { ok: true, message: matchInputValidationMessages.ok };
 }
 
 export function matchInputGuidance({
