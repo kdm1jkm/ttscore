@@ -60,11 +60,6 @@ export function matchSetDisplay(
   const setWindow = validSetWindow(sourceSets, scoringRule);
   const completedSets = setWindow.completedSets;
   const setCounts = countSets(completedSets);
-  const setCards = setWindow.validSets.map((set: SetScore, index: number) => ({
-    index,
-    playerAScore: set.playerAScore,
-    playerBScore: set.playerBScore,
-  }));
 
   return {
     setScore: matchSetScoreText({
@@ -72,8 +67,16 @@ export function matchSetDisplay(
       playerASets: setCounts.playerASets,
       playerBSets: setCounts.playerBSets,
     }),
-    sets: setCards,
+    sets: matchSetCards(setWindow.validSets),
   };
+}
+
+function matchSetCards(sets: SetScore[]) {
+  return sets.map((set, index) => ({
+    index,
+    playerAScore: set.playerAScore,
+    playerBScore: set.playerBScore,
+  }));
 }
 
 function matchSetScoreText({
