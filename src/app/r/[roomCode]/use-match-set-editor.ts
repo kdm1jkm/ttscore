@@ -10,7 +10,7 @@ import {
   type MatchSetEditPlayer,
   matchDraftSaveInput,
   pushedScoreDigit,
-  updateSetScore,
+  updatedEditedSetTargetScore,
 } from "./match-set-editing";
 import type { MatchDrafts, MatchTableMatch } from "./room-match-utils";
 
@@ -102,18 +102,7 @@ export function useMatchSetEditor({
     nextValue: (current: number) => number,
   ) {
     setEditTarget((current) => {
-      if (!current) {
-        return current;
-      }
-
-      return {
-        ...current,
-        sets: updateSetScore(current.sets, {
-          player,
-          setIndex: current.setIndex,
-          nextValue,
-        }),
-      };
+      return updatedEditedSetTargetScore(current, player, nextValue);
     });
   }
 

@@ -22,6 +22,9 @@ type MatchSetTarget = {
   match: MatchWithId;
   setIndex: number;
 };
+type MatchSetEditState = MatchSetTarget & {
+  sets: SetScore[];
+};
 
 export function editableSetsForMatch(
   match: MatchTableMatch,
@@ -53,6 +56,23 @@ export function updateSetScore(
 
     return updatePlayerSetScore(set, player, nextValue);
   });
+}
+
+export function updatedEditedSetTargetScore<Target extends MatchSetEditState>(
+  current: Target | null,
+  player: MatchSetEditPlayer,
+  nextValue: (current: number) => number,
+) {
+  return current
+    ? {
+        ...current,
+        sets: updateSetScore(current.sets, {
+          nextValue,
+          player,
+          setIndex: current.setIndex,
+        }),
+      }
+    : current;
 }
 
 function updatePlayerSetScore(
