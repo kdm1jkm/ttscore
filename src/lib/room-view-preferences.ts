@@ -51,28 +51,31 @@ export function updateRoomViewPreferences(
 }
 
 function normalizeRoomViewPreferences(value: unknown): RoomViewPreferences {
-  if (!value || typeof value !== "object") {
+  if (!isRecord(value)) {
     return {};
   }
 
-  const record = value as Record<string, unknown>;
   const preferences: RoomViewPreferences = {};
 
-  if (record.statusSortMode === "index" || record.statusSortMode === "rank") {
-    preferences.statusSortMode = record.statusSortMode;
+  if (value.statusSortMode === "index" || value.statusSortMode === "rank") {
+    preferences.statusSortMode = value.statusSortMode;
   }
 
-  if (record.matchSortMode === "index" || record.matchSortMode === "status") {
-    preferences.matchSortMode = record.matchSortMode;
+  if (value.matchSortMode === "index" || value.matchSortMode === "status") {
+    preferences.matchSortMode = value.matchSortMode;
   }
 
-  if (record.matchInputSwaps && typeof record.matchInputSwaps === "object") {
+  if (isRecord(value.matchInputSwaps)) {
     preferences.matchInputSwaps = Object.fromEntries(
-      Object.entries(record.matchInputSwaps).filter(
+      Object.entries(value.matchInputSwaps).filter(
         (entry): entry is [string, boolean] => typeof entry[1] === "boolean",
       ),
     );
   }
 
   return preferences;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object";
 }
