@@ -51,23 +51,12 @@ function validateLocalSets(
   const counts = countSets(sets);
   const winnerSets = Math.max(counts.playerASets, counts.playerBSets);
   const loserSets = Math.min(counts.playerASets, counts.playerBSets);
+  const invalidSet = sets
+    .map((set) => validateSetCompletion(set, rule))
+    .find((result) => !result.ok);
 
-  if (sets.some((set) => set.playerAScore === set.playerBScore)) {
-    return { ok: false, message: "세트가 끝나지 않았습니다." };
-  }
-
-  if (
-    sets.some((set) => {
-      const winner = Math.max(set.playerAScore, set.playerBScore);
-      const loser = Math.min(set.playerAScore, set.playerBScore);
-      return winner < rule.targetPoints || winner - loser < rule.winBy;
-    })
-  ) {
-    return { ok: false, message: "세트가 끝나지 않았습니다." };
-  }
-
-  if (sets.some((set) => !isValidSetScore(set, rule))) {
-    return { ok: false, message: "잘못된 점수입니다." };
+  if (invalidSet) {
+    return invalidSet;
   }
 
   if (sets.length > rule.bestOfSets) {
