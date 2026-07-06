@@ -67,13 +67,14 @@ export function matrixCellDisplay({
     opponentMemberIdFor(match, rowMemberId),
     displaySets,
   );
-  const state: MatrixCellState = effectivelyCompleted
-    ? winnerId === rowMemberId || (!winnerId && rowSets > columnSets)
-      ? "completed-win"
-      : "completed-loss"
-    : hasProgress
-      ? "in-progress"
-      : "not-played";
+  const state = matrixCellState({
+    columnSets,
+    effectivelyCompleted,
+    hasProgress,
+    rowMemberId,
+    rowSets,
+    winnerId,
+  });
 
   return {
     state,
@@ -87,6 +88,30 @@ export function matrixCellDisplay({
     rowSets,
     columnSets,
   };
+}
+
+function matrixCellState({
+  columnSets,
+  effectivelyCompleted,
+  hasProgress,
+  rowMemberId,
+  rowSets,
+  winnerId,
+}: {
+  columnSets: number;
+  effectivelyCompleted: boolean;
+  hasProgress: boolean;
+  rowMemberId: string;
+  rowSets: number;
+  winnerId: string | null;
+}): MatrixCellState {
+  if (!effectivelyCompleted) {
+    return hasProgress ? "in-progress" : "not-played";
+  }
+
+  return winnerId === rowMemberId || (!winnerId && rowSets > columnSets)
+    ? "completed-win"
+    : "completed-loss";
 }
 
 function matrixCellScoreText({
