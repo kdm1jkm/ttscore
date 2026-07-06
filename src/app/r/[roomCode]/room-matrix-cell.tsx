@@ -3,6 +3,7 @@ import type { ScoringRule, SetScore } from "@/server/tournament";
 import type { MatchDrafts, MatchWithSets } from "./room-match-utils";
 import { setScoresForMember } from "./room-matrix-aggregates";
 import { matrixCellDisplay } from "./room-matrix-cell-display";
+import { roomMatchHref } from "./room-tabs";
 
 const matrixCellTones = {
   "completed-loss": {
@@ -100,7 +101,7 @@ export function RoundRobinCell({
           <Link
             aria-label={`M${matchIndex} 경기 입력`}
             className="absolute right-0 bottom-0 rounded-sm border border-border/70 bg-background/55 px-1 font-bold text-[10px] leading-4 text-muted-foreground transition hover:border-primary/40 hover:bg-background/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 max-[620px]:text-[8px] max-[620px]:leading-3.5"
-            href={`/r/${roomCode}/m/${matchIndex}`}
+            href={roomMatchHref({ matchIndex, roomCode })}
           >
             입력
           </Link>

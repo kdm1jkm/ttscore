@@ -34,5 +34,19 @@ export function roomTabHref({
   roomCode: string;
   tab: RoomTab;
 }) {
-  return `/r/${roomCode}/${roomTabSegments[tab]}`;
+  return `${roomHref(roomCode)}/${roomTabSegments[tab]}`;
+}
+
+export function roomHref(roomCode: string) {
+  return `/r/${roomCode}`;
+}
+
+export function roomMatchHref({
+  matchIndex,
+  roomCode,
+}: {
+  matchIndex: number;
+  roomCode: string;
+}) {
+  return `${roomHref(roomCode)}/m/${matchIndex}`;
 }

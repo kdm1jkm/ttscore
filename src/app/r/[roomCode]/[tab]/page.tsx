@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { requestOriginFromHeaders } from "@/server/request-origin";
 import { loadRoomSnapshot } from "@/server/rooms";
 import { RoomClient } from "../room-client";
-import { roomTabFromSegment } from "../room-tabs";
+import { roomHref, roomTabFromSegment } from "../room-tabs";
 
 export default async function RoomTabPage({
   params,
@@ -14,7 +14,7 @@ export default async function RoomTabPage({
   const activeTab = roomTabFromSegment(tab);
 
   if (!activeTab) {
-    redirect(`/r/${roomCode}`);
+    redirect(roomHref(roomCode));
   }
 
   const snapshot = await loadRoomSnapshot(

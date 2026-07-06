@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { integerOrZero } from "@/lib/numbers";
 import { requestOriginFromHeaders } from "@/server/request-origin";
 import { loadRoomSnapshot } from "@/server/rooms";
+import { roomHref } from "../../room-tabs";
 import { MatchInputClient } from "./match-input-client";
 
 export default async function MatchInputPage({
@@ -27,7 +28,7 @@ export default async function MatchInputPage({
       : undefined;
 
   if (!match) {
-    redirect(`/r/${roomCode}`);
+    redirect(roomHref(roomCode));
   }
 
   return <MatchInputClient match={match} room={snapshot.room} />;

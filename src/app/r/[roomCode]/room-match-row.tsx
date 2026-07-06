@@ -11,6 +11,7 @@ import {
   type MatchTableMatch,
 } from "./room-match-utils";
 import { RoomMemberLabel } from "./room-member-label";
+import { roomMatchHref } from "./room-tabs";
 
 export function MatchRow({
   match,
@@ -84,7 +85,7 @@ export function MatchRow({
             size="sm"
             variant={isDone ? "outline" : "default"}
           >
-            <Link href={`/r/${roomCode}/m/${matchIndex}`}>진행</Link>
+            <Link href={roomMatchHref({ matchIndex, roomCode })}>진행</Link>
           </Button>
         </td>
       ) : null}

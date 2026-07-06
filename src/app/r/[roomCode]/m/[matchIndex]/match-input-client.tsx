@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { ScoringRule } from "@/server/tournament";
 import { isFinalMatch, type MatchTableMatch } from "../../room-match-utils";
+import { roomHref } from "../../room-tabs";
 import { matchInputDisplay } from "./match-input-draft";
 import { MatchSetStrip } from "./match-input-layout";
 import {
@@ -75,7 +76,7 @@ export function MatchInputClient({
       return;
     }
 
-    router.push(`/r/${roomCode}`);
+    router.push(roomHref(roomCode));
   }
 
   const display = matchInputDisplay({
