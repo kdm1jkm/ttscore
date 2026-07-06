@@ -6,7 +6,7 @@ type MatchPlayerNames = {
 };
 type PlayerKey = "A" | "B";
 
-type DisplaySide = "left" | "right";
+export type DisplaySide = "left" | "right";
 
 export function playerForDisplaySide(
   swapped: boolean,
