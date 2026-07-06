@@ -57,7 +57,10 @@ export function matchSetDisplay(
   scoringRule: ScoringRule,
 ) {
   const sourceSets = sourceSetsForMatch(match, matchDrafts);
-  const setWindow = validSetWindow(sourceSets, scoringRule);
+  return matchSetWindowDisplay(validSetWindow(sourceSets, scoringRule));
+}
+
+function matchSetWindowDisplay(setWindow: ReturnType<typeof validSetWindow>) {
   const completedSets = setWindow.completedSets;
   const setCounts = countSets(completedSets);
 
