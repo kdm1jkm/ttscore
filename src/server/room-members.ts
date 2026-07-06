@@ -62,7 +62,7 @@ function assertDisplayNameAvailable(room: RoomRow, displayName: string) {
   );
 
   if (existingByName) {
-    throw new Error("이미 같은 이름의 참가자가 있습니다.");
+    throw new Error(roomMessages.duplicateMemberName);
   }
 }
 

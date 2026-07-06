@@ -5,6 +5,7 @@ import {
   readMatchWriteTarget,
 } from "../src/app/actions/room-match-input.ts";
 import { createUuidV7String } from "../src/server/ids.ts";
+import { roomMessages } from "../src/server/room-messages.ts";
 
 test("match write target validates room code and match id", () => {
   const matchId = createUuidV7String();
@@ -29,7 +30,7 @@ test("match write target validates room code and match id", () => {
         matchId: "00000000-0000-4000-8000-000000000000",
         roomCode: "AZ8vV1mMfjmL9aISA9rCOQ",
       }),
-    /경기를 찾을 수 없습니다./,
+    { message: roomMessages.matchNotFound },
   );
 });
 

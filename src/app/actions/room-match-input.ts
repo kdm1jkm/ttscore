@@ -1,5 +1,6 @@
 import { finiteNumberOrUndefined, integerOrZero } from "../../lib/numbers.ts";
 import { isUuidV7String } from "../../server/ids.ts";
+import { roomMessages } from "../../server/room-messages.ts";
 import type {
   ChangeMatchDraftScoreInput as ServerChangeMatchDraftScoreInput,
   SaveMatchDraftInput as ServerSaveMatchDraftInput,
@@ -57,7 +58,7 @@ export function readMatchWriteTarget(input: {
   }
 
   if (!isUuidV7String(matchId)) {
-    throw new Error("경기를 찾을 수 없습니다.");
+    throw new Error(roomMessages.matchNotFound);
   }
 
   return { matchId, roomCode };
