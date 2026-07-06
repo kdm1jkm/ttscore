@@ -7,16 +7,18 @@ export {
   winsRequiredForRule,
 } from "./tournament-rules.ts";
 export {
-  completedSetPrefix,
   countSets,
-  emptySetScore,
   isValidSetScore,
-  paddedSetSlots,
   validateResult,
-  validSetSlots,
-  validSetWindow,
   winnerSideFromSets,
 } from "./tournament-scoring.ts";
+export {
+  completedSetPrefix,
+  emptySetScore,
+  paddedSetSlots,
+  validSetSlots,
+  validSetWindow,
+} from "./tournament-set-window.ts";
 export {
   calculateStandings,
   isSameStandingRank,
