@@ -1,3 +1,4 @@
+import { clampDraftIndex, parseDraftSetsJson } from "./room-scoring.ts";
 import type { MatchDraftSnapshot } from "./room-types.ts";
 import type { SetScore } from "./tournament.ts";
 
@@ -17,4 +18,26 @@ export function createMatchDraftSnapshot(input: MatchDraftSnapshotInput) {
     sets: input.sets,
     updatedAt: Date.parse(input.updatedAt),
   } satisfies MatchDraftSnapshot;
+}
+
+export function createPersistedMatchDraftSnapshot(input: {
+  activeSetIndex: number;
+  matchId: string;
+  roomCode: string;
+  setsJson: string;
+  updatedAt: string;
+}) {
+  const sets = parseDraftSetsJson(input.setsJson);
+
+  if (!sets) {
+    return null;
+  }
+
+  return createMatchDraftSnapshot({
+    roomCode: input.roomCode,
+    matchId: input.matchId,
+    activeSetIndex: clampDraftIndex(input.activeSetIndex, sets.length),
+    sets,
+    updatedAt: input.updatedAt,
+  });
 }

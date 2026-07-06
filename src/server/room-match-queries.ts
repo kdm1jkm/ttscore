@@ -1,7 +1,7 @@
 import { getAll, getOne } from "./db.ts";
 import { roomIdParam } from "./room-db-helpers.ts";
-import { createMatchDraftSnapshot } from "./room-match-draft-snapshot.ts";
-import { clampDraftIndex, parseDraftSetsJson } from "./room-scoring.ts";
+import { createPersistedMatchDraftSnapshot } from "./room-match-draft-snapshot.ts";
+import { parseDraftSetsJson } from "./room-scoring.ts";
 import type {
   MatchDraftSnapshot,
   MatchRow,
@@ -120,7 +120,13 @@ function loadMatchDraftsByMatchId(room: RoomRow) {
      WHERE m.room_id = ?`,
     roomIdParam(room),
   )) {
-    const snapshot = matchDraftSnapshot(room.code, draft.match_id, draft);
+    const snapshot = createPersistedMatchDraftSnapshot({
+      activeSetIndex: draft.active_set_index,
+      matchId: draft.match_id,
+      roomCode: room.code,
+      setsJson: draft.sets_json,
+      updatedAt: draft.updated_at,
+    });
 
     if (snapshot) {
       draftsByMatchId.set(draft.match_id, snapshot);
@@ -128,26 +134,6 @@ function loadMatchDraftsByMatchId(room: RoomRow) {
   }
 
   return draftsByMatchId;
-}
-
-function matchDraftSnapshot(
-  roomCode: string,
-  matchId: string,
-  draft: MatchDraftRow,
-) {
-  const sets = parseDraftSetsJson(draft.sets_json);
-
-  if (!sets) {
-    return null;
-  }
-
-  return createMatchDraftSnapshot({
-    roomCode,
-    matchId,
-    activeSetIndex: clampDraftIndex(draft.active_set_index, sets.length),
-    sets,
-    updatedAt: draft.updated_at,
-  });
 }
 
 function setScoreFromRow(row: MatchSetRow) {
