@@ -1,4 +1,4 @@
-export const maximumRateLimitKeyLength = 256;
+const maximumRateLimitKeyLength = 256;
 
 export function normalizeRateLimitKey(key: unknown) {
   return String(key).slice(0, maximumRateLimitKeyLength);
