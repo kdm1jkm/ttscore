@@ -100,20 +100,3 @@ export function RoomHeader({
     <Panel className={cn("py-4 max-[620px]:py-3", className)} {...props} />
   );
 }
-
-export function Scoreboard() {
-  return (
-    <div
-      className="grid min-h-52 items-stretch text-foreground grid-cols-[1fr_1px_1fr] max-[860px]:w-[min(100%,380px)] max-[620px]:min-h-20 max-[620px]:w-full"
-      aria-hidden="true"
-    >
-      <span className="grid place-items-center font-mono text-[clamp(48px,8vw,84px)] font-black leading-none text-primary max-[620px]:text-[34px]">
-        11
-      </span>
-      <i className="bg-border" />
-      <span className="grid place-items-center font-mono text-[clamp(48px,8vw,84px)] font-black leading-none text-foreground max-[620px]:text-[34px]">
-        07
-      </span>
-    </div>
-  );
-}
