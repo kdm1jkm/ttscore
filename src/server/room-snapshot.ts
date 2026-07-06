@@ -16,10 +16,7 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
   const scoringRule = parseScoringRule(room);
   const members = loadRoomMembers(room);
   const matches = loadMatchSnapshots(room);
-  const standings = calculateStandings(
-    members.map((candidate) => candidate.id),
-    standingInputsFromMatches(matches),
-  );
+  const standings = snapshotStandings({ matches, members });
   return {
     room: snapshotRoomDetails({ origin, room, scoringRule }),
     members: members.map((candidate) => ({
@@ -29,6 +26,19 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
     matches,
     standings,
   } satisfies RoomSnapshot;
+}
+
+function snapshotStandings({
+  matches,
+  members,
+}: {
+  matches: RoomSnapshot["matches"];
+  members: Array<{ id: string }>;
+}) {
+  return calculateStandings(
+    members.map((candidate) => candidate.id),
+    standingInputsFromMatches(matches),
+  );
 }
 
 function snapshotRoomDetails({
