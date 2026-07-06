@@ -19,6 +19,10 @@ export function roomMatchCount(room: RoomRow) {
   );
 }
 
+export function roomHasMatches(room: RoomRow) {
+  return roomMatchCount(room) > 0;
+}
+
 export function assertRoomIsOpen(room: RoomRow) {
   const current = getCurrentRoomState(room);
 
@@ -33,7 +37,7 @@ export function assertParticipantSetupOpen(room: RoomRow) {
   if (
     isRoomStarted(room) ||
     (current ? isRoomStarted(current) : false) ||
-    roomMatchCount(room)
+    roomHasMatches(room)
   ) {
     throw new Error("대진 생성 후에는 참가자 관리를 변경할 수 없습니다.");
   }

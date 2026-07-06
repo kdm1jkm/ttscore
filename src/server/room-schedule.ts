@@ -2,8 +2,8 @@ import { getDb, withTransaction } from "./db.ts";
 import {
   assertRoomIsOpen,
   insertScheduledMatch,
+  roomHasMatches,
   roomIdParam,
-  roomMatchCount,
 } from "./room-db-helpers.ts";
 import { loadRoomMembers } from "./room-members.ts";
 import type { RoomRow } from "./room-types.ts";
@@ -15,7 +15,7 @@ export async function generateSchedule(
 ) {
   assertRoomIsOpen(room);
 
-  if (roomMatchCount(room)) {
+  if (roomHasMatches(room)) {
     throw new Error("이미 대진이 생성되었습니다.");
   }
 
