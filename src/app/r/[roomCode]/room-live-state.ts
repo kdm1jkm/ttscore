@@ -4,15 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
 import type { RoomSnapshot } from "@/server/rooms";
-import type { MatchDraft } from "./room-match-utils";
-
-function matchDraftsFromSnapshot(snapshot: RoomSnapshot) {
-  return Object.fromEntries(
-    snapshot.matches
-      .filter((match) => match.draft)
-      .map((match) => [match.id, match.draft as MatchDraft]),
-  );
-}
+import { type MatchDraft, matchDraftsFromSnapshot } from "./room-match-utils";
 
 export function useRoomLiveState(initialSnapshot: RoomSnapshot) {
   const router = useRouter();

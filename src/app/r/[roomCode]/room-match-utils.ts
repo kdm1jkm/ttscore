@@ -12,6 +12,10 @@ type MatchWithId = {
   id: string;
 };
 
+type MatchWithDraft = MatchWithId & {
+  draft: MatchDraft | null;
+};
+
 type MatchWithStatus = MatchWithId & {
   status: MatchStatus;
 };
@@ -34,6 +38,16 @@ export function matchOrderIndex(
 
 export function isFinalMatch(status: MatchStatus) {
   return status === "completed" || status === "corrected";
+}
+
+export function matchDraftsFromSnapshot(snapshot: {
+  matches: MatchWithDraft[];
+}) {
+  return Object.fromEntries(
+    snapshot.matches
+      .filter((match) => match.draft)
+      .map((match) => [match.id, match.draft as MatchDraft]),
+  );
 }
 
 export function sourceSetsForMatch(
