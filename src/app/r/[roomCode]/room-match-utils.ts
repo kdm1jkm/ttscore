@@ -8,11 +8,11 @@ export type MatchDraft = {
   updatedAt?: number;
 };
 
-export type MatchWithId = {
+type MatchWithId = {
   id: string;
 };
 
-export type MatchWithStatus = MatchWithId & {
+type MatchWithStatus = MatchWithId & {
   status: MatchStatus;
 };
 

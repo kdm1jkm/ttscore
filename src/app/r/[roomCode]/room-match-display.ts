@@ -19,7 +19,7 @@ type Match = MatchWithSets & {
   sequence_index: number;
 };
 
-export function matchSortValue(
+function matchSortValue(
   sortMode: MatchSortMode,
   match: Match,
   matchDrafts: Record<string, MatchDraft>,
