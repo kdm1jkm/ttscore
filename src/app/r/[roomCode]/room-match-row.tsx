@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import type { MatchStatus, ScoringRule, SetScore } from "@/server/tournament";
+import type { MatchStatus, ScoringRule } from "@/server/tournament";
 import type { MemberIndexById } from "./room-aggregate-ranking";
 import { matchDisplay } from "./room-match-display";
+import { MatchSetMiniCards } from "./room-match-set-mini-cards";
 import {
   isFinalMatch,
   type MatchDrafts,
@@ -115,51 +116,4 @@ function matchTone(status: MatchStatus) {
     scoreClass: "text-foreground",
     stickyCellClass: "bg-card group-hover:bg-card",
   };
-}
-
-function MatchSetMiniCards({
-  canEdit,
-  onEdit,
-  sets,
-}: {
-  canEdit: boolean;
-  onEdit: (setIndex: number) => void;
-  sets: Array<Partial<SetScore> & { index: number }>;
-}) {
-  return (
-    <div className="flex min-w-max flex-nowrap gap-0.5">
-      {sets.map((set) => {
-        const playerAScore = set.playerAScore;
-        const playerBScore = set.playerBScore;
-        const hasScore =
-          typeof playerAScore === "number" && typeof playerBScore === "number";
-        const className = `rounded-md px-1 py-0.5 font-mono text-[11px] font-extrabold ${
-          hasScore
-            ? "bg-muted text-muted-foreground"
-            : "bg-muted/55 text-muted-foreground/60"
-        }`;
-        const label = hasScore ? `${playerAScore}-${playerBScore}` : "-:-";
-
-        if (canEdit) {
-          return (
-            <button
-              aria-label={`S${set.index + 1} 세트 점수 수정`}
-              className={`${className} border border-transparent transition hover:border-primary/35 hover:bg-accent hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25`}
-              key={`set-${set.index + 1}`}
-              onClick={() => onEdit(set.index)}
-              type="button"
-            >
-              {label}
-            </button>
-          );
-        }
-
-        return (
-          <span className={className} key={`set-${set.index + 1}`}>
-            {label}
-          </span>
-        );
-      })}
-    </div>
-  );
 }
