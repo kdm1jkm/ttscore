@@ -12,7 +12,10 @@ import {
   sourceSetsForMatch,
   winnerMemberIdForSide,
 } from "./room-match-utils";
-import { countSetsForMember } from "./room-matrix-aggregates";
+import {
+  countSetsForMember,
+  opponentMemberIdFor,
+} from "./room-matrix-aggregates";
 
 type MatrixCellState =
   | "not-played"
@@ -58,9 +61,7 @@ export function matrixCellDisplay({
   const rowSets = countSetsForMember(match, rowMemberId, displaySets);
   const columnSets = countSetsForMember(
     match,
-    match.player_a_member_id === rowMemberId
-      ? match.player_b_member_id
-      : match.player_a_member_id,
+    opponentMemberIdFor(match, rowMemberId),
     displaySets,
   );
   const state: MatrixCellState = effectivelyCompleted

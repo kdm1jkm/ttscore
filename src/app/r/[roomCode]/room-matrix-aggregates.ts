@@ -173,6 +173,12 @@ export function setScoresForMember(
       };
 }
 
+export function opponentMemberIdFor(match: MatchPlayers, memberId: string) {
+  return match.player_a_member_id === memberId
+    ? match.player_b_member_id
+    : match.player_a_member_id;
+}
+
 function setWonByMember(match: MatchPlayers, memberId: string, set: SetScore) {
   const { memberScore, opponentScore } = setScoresForMember(
     match,
