@@ -1,3 +1,4 @@
+import { isRecord } from "../lib/type-guards.ts";
 import type { RoomPhase, RoomRow, RoomStatus } from "./room-types.ts";
 import {
   type MatchStatus,
@@ -29,17 +30,15 @@ export function parseScoringRule(room: RoomRow): ScoringRule {
 }
 
 function isScoringRule(value: unknown): value is ScoringRule {
-  if (!value || typeof value !== "object") {
+  if (!isRecord(value)) {
     return false;
   }
 
-  const rule = value as Record<keyof ScoringRule, unknown>;
-
   return (
-    isPositiveInteger(rule.targetPoints) &&
-    isPositiveInteger(rule.winBy) &&
-    isPositiveInteger(rule.bestOfSets) &&
-    rule.bestOfSets % 2 === 1
+    isPositiveInteger(value.targetPoints) &&
+    isPositiveInteger(value.winBy) &&
+    isPositiveInteger(value.bestOfSets) &&
+    value.bestOfSets % 2 === 1
   );
 }
 

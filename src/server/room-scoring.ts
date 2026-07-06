@@ -1,3 +1,4 @@
+import { isRecord } from "../lib/type-guards.ts";
 import {
   emptySetScore,
   type ScoringRule,
@@ -51,7 +52,7 @@ function isDraftSetInput(value: unknown): value is {
   playerAScore?: unknown;
   playerBScore?: unknown;
 } {
-  return Boolean(value) && typeof value === "object";
+  return isRecord(value);
 }
 
 export function clampDraftIndex(value: unknown, setCount: number) {
