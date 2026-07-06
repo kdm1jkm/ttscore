@@ -2,6 +2,10 @@
 
 import { redirect } from "next/navigation";
 import {
+  hasValidDisplayNameLength,
+  minimumDisplayNameLength,
+} from "@/lib/room-rules";
+import {
   addMember,
   changeMatchDraftScore,
   completeRoom,
@@ -82,8 +86,10 @@ export async function addMemberAction(
     return { message: rateLimitMessage };
   }
 
-  if (displayName.length < 2) {
-    return { message: "참가자 이름을 2자 이상 입력해 주세요." };
+  if (!hasValidDisplayNameLength(displayName)) {
+    return {
+      message: `참가자 이름을 ${minimumDisplayNameLength}자 이상 입력해 주세요.`,
+    };
   }
 
   return mutateRoomForm(roomCode, (room) => addMember(room, displayName), {

@@ -5,6 +5,7 @@ import { addMemberAction, type RoomFormState } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { minimumDisplayNameLength } from "@/lib/room-rules";
 
 const joinInitialState: RoomFormState = { message: "" };
 
@@ -42,7 +43,7 @@ export function AddMemberForm({ roomCode }: { roomCode: string }) {
         참가자 추가
         <Input
           autoComplete="off"
-          minLength={2}
+          minLength={minimumDisplayNameLength}
           name="displayName"
           onKeyDown={(event) => {
             if (pending && event.key === "Enter") {

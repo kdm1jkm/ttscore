@@ -1,4 +1,8 @@
 import { randomInt } from "node:crypto";
+import {
+  hasValidDisplayNameLength,
+  minimumDisplayNameLength,
+} from "../lib/room-rules.ts";
 import { getAll, getDb, getOne, withTransaction } from "./db.ts";
 import { createUuidV7String, isUuidV7String } from "./ids.ts";
 import {
@@ -24,8 +28,10 @@ export async function addMember(room: RoomRow, displayName: string) {
 
   const trimmedName = displayName.trim();
 
-  if (trimmedName.length < 2) {
-    throw new Error("참가자 이름을 2자 이상 입력해 주세요.");
+  if (!hasValidDisplayNameLength(trimmedName)) {
+    throw new Error(
+      `참가자 이름을 ${minimumDisplayNameLength}자 이상 입력해 주세요.`,
+    );
   }
 
   const existingByName = getOne<MemberRow>(
