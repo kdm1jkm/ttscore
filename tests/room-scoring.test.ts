@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  activeDraftSetIndex,
   applyDraftScoreChange,
   applyDraftScoreChangeResult,
   draftSetsOrFallback,
@@ -78,5 +79,19 @@ test("draft score change result includes the next active set", () => {
       activeSetIndex: 1,
       sets: [{ playerAScore: 11, playerBScore: 7 }],
     },
+  );
+});
+
+test("active draft set index stays inside the scoring rule range", () => {
+  assert.equal(
+    activeDraftSetIndex(
+      [
+        { playerAScore: 11, playerBScore: 7 },
+        { playerAScore: 11, playerBScore: 8 },
+        { playerAScore: 11, playerBScore: 9 },
+      ],
+      scoringRuleForFormat("FT1"),
+    ),
+    0,
   );
 });

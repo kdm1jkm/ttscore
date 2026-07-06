@@ -74,9 +74,9 @@ export function activeDraftSetIndex(
   sets: SetScore[],
   scoringRule: ScoringRule,
 ) {
-  return Math.min(
+  return clampDraftIndex(
     validSetWindow(sets, scoringRule).progressSetIndex,
-    scoringRule.bestOfSets - 1,
+    scoringRule.bestOfSets,
   );
 }
 
