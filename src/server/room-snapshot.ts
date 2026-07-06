@@ -3,8 +3,8 @@ import { loadMatchSnapshots } from "./room-match-queries.ts";
 import { loadRoomMembers } from "./room-members.ts";
 import { isRoomCompleted, parseScoringRule, roomStatus } from "./room-model.ts";
 import { standingInputsFromMatches } from "./room-standings.ts";
-import type { RoomSnapshot } from "./room-types.ts";
-import { calculateStandings } from "./tournament.ts";
+import type { RoomRow, RoomSnapshot } from "./room-types.ts";
+import { calculateStandings, type ScoringRule } from "./tournament.ts";
 
 export async function loadRoomSnapshot(roomCode: string, origin = "") {
   const room = getRoomByCode(roomCode);
@@ -21,16 +21,7 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
     standingInputsFromMatches(matches),
   );
   return {
-    room: {
-      code: room.code,
-      name: room.name,
-      shareUrl: roomShareUrl(origin, room.code),
-      matchFormat: room.match_format,
-      phase: room.phase,
-      scoringRule,
-      status: roomStatus(room),
-      isCompleted: isRoomCompleted(room),
-    },
+    room: snapshotRoomDetails({ origin, room, scoringRule }),
     members: members.map((candidate) => ({
       id: candidate.id,
       displayName: candidate.display_name,
@@ -38,6 +29,27 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
     matches,
     standings,
   } satisfies RoomSnapshot;
+}
+
+function snapshotRoomDetails({
+  origin,
+  room,
+  scoringRule,
+}: {
+  origin: string;
+  room: RoomRow;
+  scoringRule: ScoringRule;
+}) {
+  return {
+    code: room.code,
+    name: room.name,
+    shareUrl: roomShareUrl(origin, room.code),
+    matchFormat: room.match_format,
+    phase: room.phase,
+    scoringRule,
+    status: roomStatus(room),
+    isCompleted: isRoomCompleted(room),
+  };
 }
 
 export function roomShareUrl(origin: string, roomCode: string) {
