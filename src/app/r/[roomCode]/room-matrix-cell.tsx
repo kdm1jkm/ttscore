@@ -33,6 +33,9 @@ const matrixCellTones = {
   },
 };
 
+const matrixCellSizeClass =
+  "h-[96px] px-2 py-1.5 max-[620px]:h-[56px] max-[620px]:px-1 max-[620px]:py-0.5";
+
 function matrixCellTone(state: keyof typeof matrixCellTones) {
   return matrixCellTones[state];
 }
@@ -79,7 +82,7 @@ export function RoundRobinCell({
   return (
     <td
       aria-label={tone.label}
-      className={`h-[96px] px-2 py-1.5 align-middle max-[620px]:h-[56px] max-[620px]:px-1 max-[620px]:py-0.5 ${tone.toneClass}`}
+      className={`${matrixCellSizeClass} align-middle ${tone.toneClass}`}
     >
       <div className="relative grid h-full place-items-center">
         <span className="absolute right-0 top-0 font-mono text-[11px] font-extrabold leading-none text-muted-foreground/65 max-[620px]:text-[8px]">
@@ -113,7 +116,9 @@ export function RoundRobinCell({
 
 function DiagonalMatrixCell() {
   return (
-    <td className="h-[96px] bg-muted px-2 py-1.5 text-center font-mono text-base font-black text-muted-foreground/45 max-[620px]:h-[56px] max-[620px]:px-1 max-[620px]:py-0.5 max-[620px]:text-[11px]">
+    <td
+      className={`${matrixCellSizeClass} bg-muted text-center font-mono text-base font-black text-muted-foreground/45 max-[620px]:text-[11px]`}
+    >
       X
     </td>
   );
@@ -149,7 +154,7 @@ function EmptyMatrixCell() {
   return (
     <td
       aria-label="미실시"
-      className="h-[96px] bg-card px-2 py-1.5 text-center max-[620px]:h-[56px] max-[620px]:px-1 max-[620px]:py-0.5"
+      className={`${matrixCellSizeClass} bg-card text-center`}
     >
       <div className="grid h-full place-items-center gap-1">
         <span
