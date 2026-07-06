@@ -20,10 +20,11 @@ export function RunControls({
   scheduleVariant?: number;
 }) {
   const [confirmCompleteOpen, setConfirmCompleteOpen] = useState(false);
-  const canGenerateSchedule = !isCompleted && memberCount >= 2 && !hasMatches;
-  const showCompleteAction = hasMatches && !isCompleted;
+  const showStartAction = !isCompleted && !hasMatches;
+  const canGenerateSchedule = showStartAction && memberCount >= 2;
+  const showCompleteAction = !isCompleted && hasMatches;
 
-  if (!hasMatches && !isCompleted) {
+  if (showStartAction) {
     return (
       <form action={generateScheduleAction} className="shrink-0">
         <input type="hidden" name="roomCode" value={roomCode} />
