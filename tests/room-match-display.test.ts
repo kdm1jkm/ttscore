@@ -8,7 +8,10 @@ import {
   matchSetDisplay,
   matchSetScoreText,
 } from "../src/app/r/[roomCode]/room-match-summary.ts";
-import { matchOrderIndexById } from "../src/app/r/[roomCode]/room-match-utils.ts";
+import {
+  matchOrderIndexById,
+  sourceDraftForMatch,
+} from "../src/app/r/[roomCode]/room-match-utils.ts";
 import {
   type MatchStatus,
   type SetScore,
@@ -16,7 +19,12 @@ import {
 } from "../src/server/tournament.ts";
 
 type Match = {
-  draft: null;
+  draft: {
+    activeSetIndex: number;
+    matchId: string;
+    roomCode: string;
+    sets: SetScore[];
+  } | null;
   id: string;
   player_a_member_id: string;
   player_b_member_id: string;
@@ -89,6 +97,46 @@ test("match order index map uses one-based match order", () => {
       ["first", 1],
       ["second", 2],
     ],
+  );
+});
+
+test("match source draft prefers live drafts and ignores final matches", () => {
+  const savedDraft = {
+    activeSetIndex: 0,
+    matchId: "match",
+    roomCode: "room",
+    sets: [{ playerAScore: 1, playerBScore: 0 }],
+  };
+  const liveDraft = {
+    activeSetIndex: 0,
+    matchId: "match",
+    roomCode: "room",
+    sets: [{ playerAScore: 2, playerBScore: 0 }],
+  };
+
+  assert.equal(
+    sourceDraftForMatch(
+      match({
+        draft: savedDraft,
+        id: "match",
+        sequence_index: 1,
+        status: "scheduled",
+      }),
+      { match: liveDraft },
+    ),
+    liveDraft,
+  );
+  assert.equal(
+    sourceDraftForMatch(
+      match({
+        draft: savedDraft,
+        id: "match",
+        sequence_index: 1,
+        status: "completed",
+      }),
+      { match: liveDraft },
+    ),
+    null,
   );
 });
 

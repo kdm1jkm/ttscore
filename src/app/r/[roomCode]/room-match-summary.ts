@@ -10,6 +10,7 @@ import {
   isFinalMatch,
   type MatchDrafts,
   type MatchWithSets,
+  sourceDraftForMatch,
   sourceSetsForMatch,
 } from "./room-match-utils.ts";
 
@@ -36,7 +37,7 @@ export function matchDisplayStatus(
     return match.status;
   }
 
-  const draft = matchDrafts[match.id] ?? match.draft;
+  const draft = sourceDraftForMatch(match, matchDrafts);
 
   if (!draft) {
     return "scheduled";

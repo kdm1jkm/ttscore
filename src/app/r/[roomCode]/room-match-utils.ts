@@ -141,11 +141,20 @@ export function sourceSetsForMatch(
     return match.sets;
   }
 
-  const draftSets = (matchDrafts[match.id] ?? match.draft)?.sets;
+  const draftSets = sourceDraftForMatch(match, matchDrafts)?.sets;
 
   if (draftSets && (preferEmptyDraft || draftSets.length > 0)) {
     return draftSets;
   }
 
   return fallbackToMatchSets ? match.sets : [];
+}
+
+export function sourceDraftForMatch(
+  match: MatchWithSets,
+  matchDrafts: MatchDrafts,
+) {
+  return isFinalMatchStatus(match.status)
+    ? null
+    : (matchDrafts[match.id] ?? match.draft);
 }

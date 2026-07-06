@@ -9,6 +9,7 @@ import {
   type MatchDraft,
   type MatchDrafts,
   type MatchWithSets,
+  sourceDraftForMatch,
   sourceSetsForMatch,
   winnerMemberIdForSide,
 } from "./room-match-utils.ts";
@@ -47,7 +48,7 @@ export function matrixCellDisplay({
   scoringRule: ScoringRule;
 }): MatrixCellDisplay {
   const completed = isFinalMatch(match.status);
-  const rawDraft = matrixCellDraft({ completed, match, matchDrafts });
+  const rawDraft = sourceDraftForMatch(match, matchDrafts);
   const setWindow = validSetWindow(
     sourceSetsForMatch(match, matchDrafts),
     scoringRule,
@@ -86,18 +87,6 @@ export function matrixCellDisplay({
     rowSets,
     columnSets,
   };
-}
-
-function matrixCellDraft({
-  completed,
-  match,
-  matchDrafts,
-}: {
-  completed: boolean;
-  match: MatchWithSets;
-  matchDrafts: MatchDrafts;
-}) {
-  return completed ? undefined : (matchDrafts[match.id] ?? match.draft);
 }
 
 function matrixCellState({
