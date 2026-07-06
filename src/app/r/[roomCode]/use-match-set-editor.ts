@@ -83,14 +83,14 @@ export function useMatchSetEditor({
     }
 
     updateEditingScore(keypadTarget.player, (current) => {
-      return keypadScoreFromText(appendKeypadDigit(String(current), digit));
+      return keypadTextScore(appendKeypadDigit(String(current), digit));
     });
   }
 
   function backspaceKeypad() {
     if (keypadTarget) {
       updateEditingScore(keypadTarget.player, (current) =>
-        keypadScoreFromText(backspaceKeypadText(String(current))),
+        keypadTextScore(backspaceKeypadText(String(current))),
       );
     }
   }
@@ -185,7 +185,7 @@ function backspaceKeypadText(current: string) {
   return current.slice(0, -1) || "0";
 }
 
-function keypadScoreFromText(value: string) {
+function keypadTextScore(value: string) {
   return integerOrZero(value);
 }
 
