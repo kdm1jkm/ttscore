@@ -20,13 +20,13 @@ import {
   refreshRoom,
 } from "./room-action-mutators";
 import {
+  isRoomCode,
   type RoomFormState,
   readDisplayName,
   readRoomCode,
   readRoomName,
   readRoomSettings,
   readScheduleVariant,
-  roomCodePattern,
 } from "./room-form";
 import {
   type ChangeMatchDraftScoreInput,
@@ -69,7 +69,7 @@ export async function addMemberAction(
   const roomCode = readRoomCode(formData);
   const displayName = readDisplayName(formData);
 
-  if (!roomCodePattern.test(roomCode)) {
+  if (!isRoomCode(roomCode)) {
     return { message: "방을 찾을 수 없습니다." };
   }
 

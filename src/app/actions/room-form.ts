@@ -7,7 +7,11 @@ export type RoomFormState = {
 const maxRoomNameLength = 80;
 const maxDisplayNameLength = 40;
 
-export const roomCodePattern = /^[A-Za-z0-9_-]{22}$/;
+const roomCodePattern = /^[A-Za-z0-9_-]{22}$/;
+
+export function isRoomCode(value: string) {
+  return roomCodePattern.test(value);
+}
 
 export function readRoomCode(formData: FormData) {
   return String(formData.get("roomCode") ?? "");

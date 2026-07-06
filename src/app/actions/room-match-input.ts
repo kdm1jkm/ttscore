@@ -3,7 +3,7 @@ import type {
   ChangeMatchDraftScoreInput as ServerChangeMatchDraftScoreInput,
   SaveMatchDraftInput as ServerSaveMatchDraftInput,
 } from "@/server/rooms";
-import { roomCodePattern } from "./room-form";
+import { isRoomCode } from "./room-form";
 
 export type SaveMatchDraftInput = ServerSaveMatchDraftInput & {
   roomCode: string;
@@ -41,7 +41,7 @@ function readMatchWriteInput(input: { matchId: string; roomCode: string }) {
   const roomCode = String(input.roomCode ?? "");
   const matchId = String(input.matchId ?? "");
 
-  if (!roomCodePattern.test(roomCode)) {
+  if (!isRoomCode(roomCode)) {
     throw new Error("방을 찾을 수 없습니다.");
   }
 
