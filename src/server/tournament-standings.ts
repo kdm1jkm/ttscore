@@ -89,18 +89,18 @@ export function calculateStandings(
 
 function compareStandings(left: Standing, right: Standing) {
   return (
-    compareWinLossRecord(left, right) ||
+    compareWinsThenLosses(left, right) ||
     right.setDiff - left.setDiff ||
     (right.headToHeadWins ?? 0) - (left.headToHeadWins ?? 0) ||
     right.pointDiff - left.pointDiff
   );
 }
 
-function compareWinLossRecord(left: Standing, right: Standing) {
-  const winOrder = right.wins - left.wins;
+function compareWinsThenLosses(left: Standing, right: Standing) {
+  const winsDescending = right.wins - left.wins;
 
-  if (winOrder !== 0) {
-    return winOrder;
+  if (winsDescending !== 0) {
+    return winsDescending;
   }
 
   return left.losses - right.losses;
