@@ -7,7 +7,6 @@ import {
   PanelBody,
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
-import type { RoomSnapshot } from "@/server/rooms";
 import type { MatchFormat } from "@/server/tournament";
 import { RoomMatchFormatControl } from "./room-match-format-control";
 import { RoomParticipantsControl } from "./room-participants-control";
@@ -18,6 +17,18 @@ import { useRoomScheduleVariant } from "./use-room-schedule-variant";
 
 type SettingsDraft = {
   matchFormat: MatchFormat;
+};
+
+type ControlRoom = {
+  isCompleted: boolean;
+  matchFormat: MatchFormat;
+  phase: string;
+  status: string;
+};
+
+type ControlMember = {
+  displayName: string;
+  id: string;
 };
 
 function settingsDraftFromMatchFormat(matchFormat: MatchFormat): SettingsDraft {
@@ -36,26 +47,29 @@ function settingsFormData(roomCode: string, draft: SettingsDraft) {
 }
 
 export function RoomControlPanel({
-  snapshot,
+  hasMatches,
+  members,
+  room,
   roomCode,
 }: {
-  snapshot: RoomSnapshot;
+  hasMatches: boolean;
+  members: ControlMember[];
+  room: ControlRoom;
   roomCode: string;
 }) {
   const [draft, setDraft] = useState(() =>
-    settingsDraftFromMatchFormat(snapshot.room.matchFormat),
+    settingsDraftFromMatchFormat(room.matchFormat),
   );
   const { scheduleOptions, scheduleVariant, setScheduleVariant } =
-    useRoomScheduleVariant(snapshot.members.length);
+    useRoomScheduleVariant(members.length);
   const [, startTransition] = useTransition();
 
   useEffect(() => {
-    setDraft(settingsDraftFromMatchFormat(snapshot.room.matchFormat));
-  }, [snapshot.room.matchFormat]);
+    setDraft(settingsDraftFromMatchFormat(room.matchFormat));
+  }, [room.matchFormat]);
 
-  const canManageParticipants = roomIsSetup(snapshot.room);
-  const canChangeMatchSetup =
-    !snapshot.room.isCompleted && snapshot.matches.length === 0;
+  const canManageParticipants = roomIsSetup(room);
+  const canChangeMatchSetup = !room.isCompleted && !hasMatches;
 
   const saveSettings = (next: Partial<SettingsDraft>) => {
     const merged = { ...draft, ...next };
@@ -80,8 +94,8 @@ export function RoomControlPanel({
         </div>
         <RoomParticipantsControl
           canManageParticipants={canManageParticipants}
-          hasMatches={snapshot.matches.length > 0}
-          members={snapshot.members}
+          hasMatches={hasMatches}
+          members={members}
           roomCode={roomCode}
         />
         {canChangeMatchSetup && scheduleOptions.length > 1 ? (
@@ -93,9 +107,9 @@ export function RoomControlPanel({
         ) : null}
         <div className="flex justify-end pt-3">
           <RunControls
-            hasMatches={snapshot.matches.length > 0}
-            isCompleted={snapshot.room.isCompleted}
-            memberCount={snapshot.members.length}
+            hasMatches={hasMatches}
+            isCompleted={room.isCompleted}
+            memberCount={members.length}
             scheduleVariant={scheduleVariant}
             roomCode={roomCode}
           />

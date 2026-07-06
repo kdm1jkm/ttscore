@@ -89,7 +89,12 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
       ) : null}
 
       {isSetupPhase ? (
-        <RoomControlPanel snapshot={snapshot} roomCode={roomCode} />
+        <RoomControlPanel
+          hasMatches={snapshot.matches.length > 0}
+          members={snapshot.members}
+          room={snapshot.room}
+          roomCode={roomCode}
+        />
       ) : (
         <Panel className="min-w-0 overflow-visible" id="status">
           <PanelBody className="min-w-0 pt-0 max-[620px]:pt-0">
