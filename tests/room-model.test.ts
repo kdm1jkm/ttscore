@@ -1,10 +1,48 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { roomNameOrDefault } from "../src/server/room-model.ts";
+import {
+  roomNameOrDefault,
+  roomSettingsUpdate,
+} from "../src/server/room-model.ts";
+import { scoringRuleForFormat } from "../src/server/tournament.ts";
 
 test("room name falls back to timestamp default when blank", () => {
   const date = new Date("2026-07-06T12:34:00+09:00");
 
   assert.equal(roomNameOrDefault("  ", date), "시합: 07/06 12:34");
   assert.equal(roomNameOrDefault("  클럽전  ", date), "클럽전");
+});
+
+test("room settings update keeps match setup after schedule exists", () => {
+  const current = {
+    match_format: "FT2" as const,
+    scoring_rule_json: JSON.stringify(scoringRuleForFormat("FT2")),
+  };
+  const next = {
+    matchFormat: "FT3" as const,
+    scoringRule: scoringRuleForFormat("FT3"),
+  };
+
+  assert.deepEqual(
+    roomSettingsUpdate({
+      canChangeMatchSetup: false,
+      current,
+      next,
+    }),
+    {
+      matchFormat: "FT2",
+      scoringRuleJson: current.scoring_rule_json,
+    },
+  );
+  assert.deepEqual(
+    roomSettingsUpdate({
+      canChangeMatchSetup: true,
+      current,
+      next,
+    }),
+    {
+      matchFormat: "FT3",
+      scoringRuleJson: JSON.stringify(scoringRuleForFormat("FT3")),
+    },
+  );
 });

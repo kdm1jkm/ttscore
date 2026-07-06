@@ -33,6 +33,28 @@ export function stringifyScoringRule(rule: ScoringRule) {
   return JSON.stringify(rule);
 }
 
+export function roomSettingsUpdate({
+  canChangeMatchSetup,
+  current,
+  next,
+}: {
+  canChangeMatchSetup: boolean;
+  current: Pick<RoomRow, "match_format" | "scoring_rule_json">;
+  next: { matchFormat: RoomRow["match_format"]; scoringRule: ScoringRule };
+}) {
+  if (!canChangeMatchSetup) {
+    return {
+      matchFormat: current.match_format,
+      scoringRuleJson: current.scoring_rule_json,
+    };
+  }
+
+  return {
+    matchFormat: next.matchFormat,
+    scoringRuleJson: stringifyScoringRule(next.scoringRule),
+  };
+}
+
 function isScoringRule(value: unknown): value is ScoringRule {
   if (!isRecord(value)) {
     return false;

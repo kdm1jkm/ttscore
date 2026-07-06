@@ -4,7 +4,7 @@ import {
   roomHasMatches,
   roomIdParam,
 } from "./room-db-helpers.ts";
-import { stringifyScoringRule } from "./room-model.ts";
+import { roomSettingsUpdate } from "./room-model.ts";
 import type { RoomRow } from "./room-types.ts";
 import type { MatchFormat, ScoringRule } from "./tournament.ts";
 
@@ -17,13 +17,11 @@ export async function updateRoomSettings(
 ) {
   assertRoomIsOpen(room);
 
-  const canChangeMatchSetup = !roomHasMatches(room);
-  const matchFormat = canChangeMatchSetup
-    ? input.matchFormat
-    : room.match_format;
-  const scoringRuleJson = canChangeMatchSetup
-    ? stringifyScoringRule(input.scoringRule)
-    : room.scoring_rule_json;
+  const update = roomSettingsUpdate({
+    canChangeMatchSetup: !roomHasMatches(room),
+    current: room,
+    next: input,
+  });
 
   getDb()
     .prepare(
@@ -31,5 +29,5 @@ export async function updateRoomSettings(
        SET match_format = ?, scoring_rule_json = ?
       WHERE id = ?`,
     )
-    .run(matchFormat, scoringRuleJson, roomIdParam(room));
+    .run(update.matchFormat, update.scoringRuleJson, roomIdParam(room));
 }
