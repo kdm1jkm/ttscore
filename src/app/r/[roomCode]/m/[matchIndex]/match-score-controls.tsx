@@ -6,9 +6,9 @@ import {
   appendScoreTextDigit,
   backspaceScoreText,
   defaultScoreText,
-  scoreKeypadDigits,
   scoreTextValue,
 } from "@/lib/score-keypad";
+import { ScoreKeypadGrid } from "../../score-keypad-grid";
 
 export function ScoreSide({
   label,
@@ -136,16 +136,12 @@ function ScoreKeypad({
         <div className="rounded-lg border border-border bg-background px-3 py-2 text-center font-mono text-4xl font-black leading-none">
           {draftScore}
         </div>
-        <div className="grid grid-cols-3 gap-2">
-          {scoreKeypadDigits.map((digit) => (
-            <KeypadButton key={digit} onClick={() => onDigit(digit)}>
-              {digit}
-            </KeypadButton>
-          ))}
-          <KeypadButton onClick={onBackspace}>←</KeypadButton>
-          <KeypadButton onClick={() => onDigit("0")}>0</KeypadButton>
-          <KeypadButton onClick={onClear}>C</KeypadButton>
-        </div>
+        <ScoreKeypadGrid
+          buttonClassName="grid h-14 place-items-center rounded-lg border border-border bg-background font-mono text-xl font-black text-foreground shadow-sm transition hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25"
+          onBackspace={onBackspace}
+          onClear={onClear}
+          onDigit={onDigit}
+        />
         <div className="grid grid-cols-2 gap-2">
           <Button
             className="h-11"
@@ -161,23 +157,5 @@ function ScoreKeypad({
         </div>
       </div>
     </div>
-  );
-}
-
-function KeypadButton({
-  children,
-  onClick,
-}: {
-  children: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      className="grid h-14 place-items-center rounded-lg border border-border bg-background font-mono text-xl font-black text-foreground shadow-sm transition hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25"
-      onClick={onClick}
-      type="button"
-    >
-      {children}
-    </button>
   );
 }
