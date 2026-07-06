@@ -84,11 +84,27 @@ export function loadMatchSnapshots(room: RoomRow): MatchSnapshot[] {
   const setsByMatchId = loadMatchSetsByMatchId(room);
   const draftsByMatchId = loadMatchDraftsByMatchId(room);
 
-  return getMatches(room).map(({ room_id: _roomId, ...match }) => ({
-    ...match,
+  return getMatches(room).map((match) =>
+    matchSnapshotFromRow({ draftsByMatchId, match, setsByMatchId }),
+  );
+}
+
+function matchSnapshotFromRow({
+  draftsByMatchId,
+  match,
+  setsByMatchId,
+}: {
+  draftsByMatchId: Map<string, MatchDraftSnapshot>;
+  match: MatchRow;
+  setsByMatchId: Map<string, SetScore[]>;
+}): MatchSnapshot {
+  const { room_id: _roomId, ...snapshot } = match;
+
+  return {
+    ...snapshot,
     sets: setsByMatchId.get(match.id) ?? [],
     draft: draftsByMatchId.get(match.id) ?? null,
-  }));
+  };
 }
 
 function loadMatchSetsByMatchId(room: RoomRow) {
