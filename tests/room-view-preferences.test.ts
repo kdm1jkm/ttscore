@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { normalizeRoomViewPreferences } from "../src/lib/room-view-preferences.ts";
+import {
+  nextRoomViewPreferences,
+  normalizeRoomViewPreferences,
+} from "../src/lib/room-view-preferences.ts";
 
 test("room view preferences keep only persisted view settings", () => {
   assert.deepEqual(normalizeRoomViewPreferences(null), {});
@@ -26,5 +29,25 @@ test("room view preferences keep only persisted view settings", () => {
       statusSortMode: "status",
     }),
     {},
+  );
+});
+
+test("room view preferences merge nested match input swaps", () => {
+  assert.deepEqual(
+    nextRoomViewPreferences(
+      {
+        matchInputSwaps: { keep: true, update: false },
+        matchSortMode: "status",
+      },
+      {
+        matchInputSwaps: { update: true },
+        statusSortMode: "rank",
+      },
+    ),
+    {
+      matchInputSwaps: { keep: true, update: true },
+      matchSortMode: "status",
+      statusSortMode: "rank",
+    },
   );
 });

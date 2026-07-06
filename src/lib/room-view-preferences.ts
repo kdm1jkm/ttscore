@@ -41,21 +41,27 @@ export function updateRoomViewPreferences(
   }
 
   try {
-    const current = readRoomViewPreferences(roomCode);
-    const next = {
-      ...current,
-      ...update,
-      matchInputSwaps: {
-        ...current.matchInputSwaps,
-        ...update.matchInputSwaps,
-      },
-    };
-
     window.localStorage.setItem(
       storageKey(roomCode),
-      JSON.stringify(normalizeRoomViewPreferences(next)),
+      JSON.stringify(
+        nextRoomViewPreferences(readRoomViewPreferences(roomCode), update),
+      ),
     );
   } catch {}
+}
+
+export function nextRoomViewPreferences(
+  current: RoomViewPreferences,
+  update: RoomViewPreferences,
+): RoomViewPreferences {
+  return normalizeRoomViewPreferences({
+    ...current,
+    ...update,
+    matchInputSwaps: {
+      ...current.matchInputSwaps,
+      ...update.matchInputSwaps,
+    },
+  });
 }
 
 export function normalizeRoomViewPreferences(
