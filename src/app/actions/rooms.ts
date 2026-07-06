@@ -25,6 +25,7 @@ import {
   readRoomCode,
   readRoomName,
   readRoomSettings,
+  readScheduleVariant,
   roomCodePattern,
 } from "./room-form";
 import {
@@ -39,15 +40,6 @@ import {
 } from "./room-rate-limits";
 
 export type { RoomFormState } from "./room-form";
-
-function readScheduleVariant(formData: FormData) {
-  const value = Number.parseInt(
-    String(formData.get("scheduleVariant") ?? 0),
-    10,
-  );
-
-  return Number.isFinite(value) && value >= 0 ? value : 0;
-}
 
 export async function createRoomAction(
   _state: RoomFormState,

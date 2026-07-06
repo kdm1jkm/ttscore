@@ -30,6 +30,15 @@ export function readRoomSettings(formData: FormData) {
   };
 }
 
+export function readScheduleVariant(formData: FormData) {
+  const value = Number.parseInt(
+    String(formData.get("scheduleVariant") ?? 0),
+    10,
+  );
+
+  return Number.isFinite(value) && value >= 0 ? value : 0;
+}
+
 function sanitizeShortText(value: unknown, maxLength: number) {
   return String(value ?? "")
     .split("")
