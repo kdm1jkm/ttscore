@@ -112,18 +112,20 @@ export function aggregateValuesForMember({
   };
 }
 
-export function findMatrixMatch<Match extends MatchPlayers>(
+export function createMatrixMatchLookup<Match extends MatchPlayers>(
   matches: Match[],
-  rowMemberId: string,
-  columnMemberId: string,
 ) {
-  return matches.find(
-    (match) =>
-      (match.player_a_member_id === rowMemberId &&
-        match.player_b_member_id === columnMemberId) ||
-      (match.player_a_member_id === columnMemberId &&
-        match.player_b_member_id === rowMemberId),
-  );
+  const matchesByPair = new Map<string, Match>();
+
+  for (const match of matches) {
+    matchesByPair.set(
+      memberPairKey(match.player_a_member_id, match.player_b_member_id),
+      match,
+    );
+  }
+
+  return (rowMemberId: string, columnMemberId: string) =>
+    matchesByPair.get(memberPairKey(rowMemberId, columnMemberId));
 }
 
 export function countSetsForMember(
@@ -195,4 +197,8 @@ function addWonLost(
 ) {
   total.won += won;
   total.lost += lost;
+}
+
+function memberPairKey(left: string, right: string) {
+  return left < right ? `${left}:${right}` : `${right}:${left}`;
 }

@@ -23,8 +23,8 @@ import {
 import {
   type AggregateTotals,
   aggregateValuesForMember,
+  createMatrixMatchLookup,
   effectiveStandings,
-  findMatrixMatch,
   memberAggregateTotals,
 } from "./room-matrix-aggregates";
 import { RoundRobinCell } from "./room-matrix-cell";
@@ -84,6 +84,7 @@ export function RoundRobinMatrix({
   const standingsByMemberId = rankedStandingsByMemberId(
     effectiveStandings(aggregateSource, matchDrafts),
   );
+  const findMatch = createMatrixMatchLookup(snapshot.matches);
   const sortedMembers = sortMembersForAggregate({
     memberIndexById,
     members,
@@ -119,6 +120,7 @@ export function RoundRobinMatrix({
               memberIndexById={memberIndexById}
               matchDrafts={matchDrafts}
               pointTotals={pointTotals}
+              findMatch={findMatch}
               rowMember={rowMember}
               showAggregateColumns={showAggregateColumns}
               snapshot={snapshot}
@@ -199,6 +201,7 @@ function RoundRobinMatrixRow({
   memberIndexById,
   matchDrafts,
   pointTotals,
+  findMatch,
   rowMember,
   showAggregateColumns,
   snapshot,
@@ -209,6 +212,10 @@ function RoundRobinMatrixRow({
   memberIndexById: MemberIndexById;
   matchDrafts: MatchDrafts;
   pointTotals: AggregateTotals;
+  findMatch: (
+    rowMemberId: string,
+    columnMemberId: string,
+  ) => MatchWithSets | undefined;
   rowMember: Member;
   showAggregateColumns: boolean;
   snapshot: MatrixSnapshot;
@@ -226,11 +233,7 @@ function RoundRobinMatrixRow({
         />
       </th>
       {sortedMembers.map((columnMember) => {
-        const match = findMatrixMatch(
-          snapshot.matches,
-          rowMember.id,
-          columnMember.id,
-        );
+        const match = findMatch(rowMember.id, columnMember.id);
 
         return (
           <RoundRobinCell
