@@ -1,4 +1,4 @@
-import { integerOrZero } from "../../lib/numbers.ts";
+import { finiteNumberOrUndefined, integerOrZero } from "../../lib/numbers.ts";
 import { isUuidV7String } from "../../server/ids.ts";
 import type {
   ChangeMatchDraftScoreInput as ServerChangeMatchDraftScoreInput,
@@ -60,10 +60,4 @@ export function readMatchWriteTarget(input: {
   }
 
   return { matchId, roomCode };
-}
-
-function finiteNumberOrUndefined(value: unknown) {
-  return typeof value === "number" && Number.isFinite(value)
-    ? value
-    : undefined;
 }

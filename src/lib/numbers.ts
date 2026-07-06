@@ -4,6 +4,12 @@ export function integerOrZero(value: unknown) {
   return Number.isFinite(numberValue) ? numberValue : 0;
 }
 
+export function finiteNumberOrUndefined(value: unknown) {
+  return typeof value === "number" && Number.isFinite(value)
+    ? value
+    : undefined;
+}
+
 export function clampZeroBasedIndex(value: unknown, count: number) {
   const numberValue = integerOrZero(value);
 
