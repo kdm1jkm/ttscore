@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  backspacedScore,
   editableSetsForMatch,
   matchDraftSaveInput,
+  pushedScoreDigit,
   updateSetScore,
 } from "../src/app/r/[roomCode]/match-set-editing.ts";
 import { scoringRuleForFormat } from "../src/server/tournament.ts";
@@ -80,4 +82,12 @@ test("match set editing builds draft save input with active set", () => {
       ],
     },
   );
+});
+
+test("match set editing score text changes stay clamped to keypad rules", () => {
+  assert.equal(pushedScoreDigit(0, "9"), 9);
+  assert.equal(pushedScoreDigit(9, "9"), 99);
+  assert.equal(pushedScoreDigit(99, "9"), 99);
+  assert.equal(backspacedScore(12), 1);
+  assert.equal(backspacedScore(1), 0);
 });

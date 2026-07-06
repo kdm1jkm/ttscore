@@ -2,16 +2,13 @@
 
 import { useState } from "react";
 import { saveMatchDraftAction } from "@/app/actions/rooms";
-import {
-  appendScoreDigit,
-  backspaceScoreText,
-  scoreTextValue,
-} from "@/lib/score-keypad";
 import type { ScoringRule, SetScore } from "@/server/tournament";
 import {
+  backspacedScore,
   editableSetsForMatch,
   type MatchSetEditPlayer,
   matchDraftSaveInput,
+  pushedScoreDigit,
   updateSetScore,
 } from "./match-set-editing";
 import type { MatchDrafts, MatchTableMatch } from "./room-match-utils";
@@ -164,12 +161,4 @@ export function useMatchSetEditor({
     saveError,
     saving,
   };
-}
-
-function pushedScoreDigit(current: number, digit: string) {
-  return scoreTextValue(appendScoreDigit(String(current), digit, 2));
-}
-
-function backspacedScore(current: number) {
-  return scoreTextValue(backspaceScoreText(String(current)));
 }
