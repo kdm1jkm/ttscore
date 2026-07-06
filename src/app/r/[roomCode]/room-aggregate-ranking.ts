@@ -71,12 +71,16 @@ export function memberStandingRank(
   member: MemberWithId,
   standingsByMemberId: RankedStandingsByMemberId,
 ) {
-  return standingsByMemberId.get(member.id)?.rank ?? Number.MAX_SAFE_INTEGER;
+  return sortValueOrLast(standingsByMemberId.get(member.id)?.rank);
 }
 
 export function memberSortIndex(
   member: MemberWithId,
   memberIndexById: MemberIndexById,
 ) {
-  return memberIndexById.get(member.id) ?? Number.MAX_SAFE_INTEGER;
+  return sortValueOrLast(memberIndexById.get(member.id));
+}
+
+function sortValueOrLast(value: number | undefined) {
+  return value ?? Number.MAX_SAFE_INTEGER;
 }
