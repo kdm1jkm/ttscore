@@ -1,11 +1,17 @@
 import { isFinalMatchStatus } from "./room-model.ts";
-import type { MatchRow } from "./room-types.ts";
-import { countSets, type SetScore } from "./tournament.ts";
+import { countSets, type MatchStatus, type SetScore } from "./tournament.ts";
 
-function standingInputFromMatch(
-  match: Pick<MatchRow, "player_a_member_id" | "player_b_member_id">,
-  sets: SetScore[],
-) {
+type MatchPlayers = {
+  player_a_member_id: string;
+  player_b_member_id: string;
+};
+
+type MatchForStandings = MatchPlayers & {
+  sets: SetScore[];
+  status: MatchStatus;
+};
+
+function standingInputFromMatch(match: MatchPlayers, sets: SetScore[]) {
   return {
     playerAId: match.player_a_member_id,
     playerBId: match.player_b_member_id,
@@ -14,21 +20,13 @@ function standingInputFromMatch(
   };
 }
 
-export function standingInputsFromMatches<
-  TMatch extends Pick<
-    MatchRow,
-    "player_a_member_id" | "player_b_member_id" | "status"
-  > & { sets: SetScore[] },
->(matches: TMatch[]) {
+export function standingInputsFromMatches(matches: MatchForStandings[]) {
   return matches
     .filter((match) => isFinalMatchStatus(match.status))
     .map((match) => standingInputFromMatch(match, match.sets));
 }
 
-function winnerFromSets(
-  match: Pick<MatchRow, "player_a_member_id" | "player_b_member_id">,
-  sets: SetScore[],
-) {
+function winnerFromSets(match: MatchPlayers, sets: SetScore[]) {
   const counts = countSets(sets);
 
   return counts.playerASets > counts.playerBSets
