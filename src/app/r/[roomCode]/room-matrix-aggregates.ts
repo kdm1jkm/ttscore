@@ -194,7 +194,7 @@ export function opponentMemberIdFor(match: MatchPlayers, memberId: string) {
     : match.player_a_member_id;
 }
 
-export function setWinnerMemberId(match: MatchPlayers, set: SetScore) {
+function setWinnerMemberId(match: MatchPlayers, set: SetScore) {
   return winnerMemberIdForSide(match, winningSetSide(set));
 }
 

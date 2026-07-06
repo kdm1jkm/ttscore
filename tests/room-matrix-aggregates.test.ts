@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { MatchWithSets } from "../src/app/r/[roomCode]/room-match-utils.ts";
-import {
-  matrixAggregateResult,
-  setWinnerMemberId,
-} from "../src/app/r/[roomCode]/room-matrix-aggregates.ts";
+import { matrixAggregateResult } from "../src/app/r/[roomCode]/room-matrix-aggregates.ts";
 import { scoringRuleForFormat } from "../src/server/tournament.ts";
 
 function match(input: Partial<MatchWithSets> = {}): MatchWithSets {
@@ -53,22 +50,32 @@ test("matrix aggregates use final sets and live drafts through one path", () => 
   assert.equal(result.standingsByMemberId.get("a")?.setDiff, 2);
 });
 
-test("matrix aggregate set winner follows the larger set score", () => {
-  const players = {
-    player_a_member_id: "a",
-    player_b_member_id: "b",
-  };
+test("matrix aggregate set totals follow the larger set score", () => {
+  const result = matrixAggregateResult(
+    {
+      matches: [
+        match({
+          id: "draft",
+          status: "in_progress",
+        }),
+      ],
+      members: [{ id: "a" }, { id: "b" }],
+      scoringRule: scoringRuleForFormat("FT2"),
+    },
+    {
+      draft: {
+        activeSetIndex: 2,
+        matchId: "draft",
+        roomCode: "room",
+        sets: [
+          { playerAScore: 11, playerBScore: 7 },
+          { playerAScore: 8, playerBScore: 11 },
+          { playerAScore: 0, playerBScore: 0 },
+        ],
+      },
+    },
+  );
 
-  assert.equal(
-    setWinnerMemberId(players, { playerAScore: 11, playerBScore: 7 }),
-    "a",
-  );
-  assert.equal(
-    setWinnerMemberId(players, { playerAScore: 8, playerBScore: 11 }),
-    "b",
-  );
-  assert.equal(
-    setWinnerMemberId(players, { playerAScore: 0, playerBScore: 0 }),
-    null,
-  );
+  assert.deepEqual(result.setTotals.get("a"), { won: 1, lost: 1 });
+  assert.deepEqual(result.setTotals.get("b"), { won: 1, lost: 1 });
 });
