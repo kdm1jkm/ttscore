@@ -13,6 +13,8 @@ import { loadRoomMembers } from "./room-members.ts";
 import type { RoomRow } from "./room-types.ts";
 import { generateRoundRobin } from "./tournament.ts";
 
+type ScheduleMember = { id: string };
+
 export async function generateSchedule(
   room: RoomRow,
   input: { scheduleVariant?: number } = {},
@@ -29,10 +31,7 @@ export async function generateSchedule(
     throw new Error(scheduleMemberCountMessage());
   }
 
-  const generated = generateRoundRobin(
-    members.map((member) => member.id),
-    input.scheduleVariant,
-  );
+  const generated = scheduledMatchesForMembers(members, input.scheduleVariant);
 
   withTransaction(() => {
     getDb()
@@ -52,4 +51,14 @@ export async function generateSchedule(
       .prepare("UPDATE rooms SET phase = 'league' WHERE id = ?")
       .run(roomIdParam(room));
   });
+}
+
+export function scheduledMatchesForMembers(
+  members: ScheduleMember[],
+  scheduleVariant?: number,
+) {
+  return generateRoundRobin(
+    members.map((member) => member.id),
+    scheduleVariant,
+  );
 }
