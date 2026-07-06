@@ -41,11 +41,10 @@ export function MatchListSection({
   embedded?: boolean;
   sortMode?: MatchSortMode;
 }) {
-  const matches = sortMatchesForDisplay({
+  const matches = displayMatches({
+    allMatches,
+    isCompleted,
     matchDrafts,
-    matches: allMatches.filter(
-      (match) => !isCompleted || isFinalMatch(match.status),
-    ),
     scoringRule,
     sortMode,
   });
@@ -109,4 +108,27 @@ export function MatchListSection({
       </Panel>
     </section>
   );
+}
+
+function displayMatches({
+  allMatches,
+  isCompleted,
+  matchDrafts,
+  scoringRule,
+  sortMode,
+}: {
+  allMatches: MatchListMatch[];
+  isCompleted: boolean;
+  matchDrafts: MatchDrafts;
+  scoringRule: ScoringRule;
+  sortMode: MatchSortMode;
+}) {
+  return sortMatchesForDisplay({
+    matchDrafts,
+    matches: allMatches.filter(
+      (match) => !isCompleted || isFinalMatch(match.status),
+    ),
+    scoringRule,
+    sortMode,
+  });
 }
