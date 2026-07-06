@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { activeDraftSetIndex, clampDraftIndex } from "@/server/room-scoring";
+import { clampZeroBasedIndex } from "@/lib/numbers";
+import { activeDraftSetIndex } from "@/server/room-scoring";
 import {
   emptySetScore,
   type ScoringRule,
@@ -47,7 +48,7 @@ function initialActiveSetIndex(
 }
 
 function clampActiveSetIndex(value: unknown, scoringRule: ScoringRule) {
-  return clampDraftIndex(value, scoringRule.bestOfSets);
+  return clampZeroBasedIndex(value, scoringRule.bestOfSets);
 }
 
 export function useMatchInputSets({

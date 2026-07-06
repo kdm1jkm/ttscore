@@ -1,4 +1,4 @@
-import { integerOrZero } from "../lib/numbers.ts";
+import { clampZeroBasedIndex } from "../lib/numbers.ts";
 import { clampScoreValue } from "../lib/score-values.ts";
 import { isRecord } from "../lib/type-guards.ts";
 import {
@@ -52,9 +52,7 @@ function isDraftSetInput(value: unknown): value is {
 }
 
 export function clampDraftIndex(value: unknown, setCount: number) {
-  const numberValue = integerOrZero(value);
-
-  return Math.min(Math.max(0, setCount - 1), Math.max(0, numberValue));
+  return clampZeroBasedIndex(value, setCount);
 }
 
 export function activeDraftSetIndex(

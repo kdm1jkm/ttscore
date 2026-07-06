@@ -3,3 +3,9 @@ export function integerOrZero(value: unknown) {
 
   return Number.isFinite(numberValue) ? numberValue : 0;
 }
+
+export function clampZeroBasedIndex(value: unknown, count: number) {
+  const numberValue = integerOrZero(value);
+
+  return Math.min(Math.max(0, count - 1), Math.max(0, numberValue));
+}
