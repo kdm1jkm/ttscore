@@ -12,6 +12,9 @@ export const scoreKeypadDigits = [
   "9",
 ] as const;
 
+export const defaultScoreText = "0";
+export const maximumScoreTextLength = 3;
+
 export function appendScoreDigit(
   current: string,
   digit: string,
@@ -22,8 +25,12 @@ export function appendScoreDigit(
   return next.slice(0, maxLength);
 }
 
+export function appendScoreTextDigit(current: string, digit: string) {
+  return appendScoreDigit(current, digit, maximumScoreTextLength);
+}
+
 export function backspaceScoreText(current: string) {
-  return current.slice(0, -1) || "0";
+  return current.slice(0, -1) || defaultScoreText;
 }
 
 export function scoreTextValue(value: string) {
