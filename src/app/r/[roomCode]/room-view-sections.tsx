@@ -1,13 +1,32 @@
 "use client";
 
-import type { RoomSnapshot } from "@/server/rooms";
+import type { ScoringRule } from "@/server/tournament";
 import type { AggregateSortMode } from "./room-aggregate-ranking";
 import type { MatchSortMode } from "./room-match-display";
-import type { MatchDraft } from "./room-match-utils";
+import type { MatchDraft, MatchTableMatch } from "./room-match-utils";
 import { MatchListSection } from "./room-matches";
 import { RoundRobinMatrix } from "./room-matrix";
 import { RoundRobinSummary } from "./room-matrix-summary";
 import type { RoomTab } from "./room-tabs";
+
+type ContentMember = {
+  displayName: string;
+  id: string;
+};
+
+type ContentMatch = MatchTableMatch & {
+  sequence_index: number;
+};
+
+type ContentSnapshot = {
+  matches: ContentMatch[];
+  members: ContentMember[];
+  room: {
+    code: string;
+    isCompleted: boolean;
+    scoringRule: ScoringRule;
+  };
+};
 
 export function RoomTabContent({
   matchDrafts,
@@ -22,7 +41,7 @@ export function RoomTabContent({
   matchSortMode: MatchSortMode;
   memberIndexById: Map<string, number>;
   roomCode: string;
-  snapshot: RoomSnapshot;
+  snapshot: ContentSnapshot;
   statusSortMode: AggregateSortMode;
   tab: RoomTab;
 }) {
