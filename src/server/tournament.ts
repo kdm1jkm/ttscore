@@ -1,3 +1,4 @@
+export { validateResult } from "./tournament-result-validation.ts";
 export {
   generateRoundRobin,
   generateRoundRobinVariants,
@@ -9,7 +10,6 @@ export {
 export {
   countSets,
   isValidSetScore,
-  validateResult,
   winnerSideFromSets,
 } from "./tournament-scoring.ts";
 export {
