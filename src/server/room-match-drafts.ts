@@ -1,5 +1,6 @@
 import { getDb, nowIso, withTransaction } from "./db.ts";
 import { assertRoomIsOpen } from "./room-db-helpers.ts";
+import { matchDraftPersistenceDecision } from "./room-match-draft-decision.ts";
 import { createMatchDraftSnapshot } from "./room-match-draft-snapshot.ts";
 import { currentMatchDraftSets, getMatch } from "./room-match-queries.ts";
 import { parseScoringRule } from "./room-model.ts";
@@ -16,8 +17,6 @@ import {
   type MatchStatus,
   type ScoringRule,
   type SetScore,
-  validateResult,
-  validSetWindow,
 } from "./tournament.ts";
 
 export type SaveMatchDraftInput = {
@@ -98,17 +97,19 @@ function saveMatchDraftForMatch(
     sets,
     updatedAt,
   });
-  const setWindow = validSetWindow(sets, scoringRule);
-  const finalSets = setWindow.completedSets;
-  const validation = validateResult(room.match_format, finalSets, scoringRule);
+  const decision = matchDraftPersistenceDecision({
+    matchFormat: room.match_format,
+    scoringRule,
+    sets,
+  });
 
   return withTransaction(() => {
-    if (validation.ok) {
-      saveFinalMatchSets(match.id, finalSets, match.status);
+    if (decision.kind === "final") {
+      saveFinalMatchSets(match.id, decision.finalSets, match.status);
       return { kind: "final", draft, matchId: match.id };
     }
 
-    if (!setWindow.hasProgress) {
+    if (decision.kind === "clear") {
       clearMatchProgress(match.id);
       return {
         kind: "clear",

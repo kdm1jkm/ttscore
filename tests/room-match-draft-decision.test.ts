@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { matchDraftPersistenceDecision } from "../src/server/room-match-draft-decision.ts";
+import { scoringRuleForFormat } from "../src/server/tournament.ts";
+
+test("match draft persistence decision separates clear, draft, and final saves", () => {
+  const scoringRule = scoringRuleForFormat("FT2");
+
+  assert.deepEqual(
+    matchDraftPersistenceDecision({
+      matchFormat: "FT2",
+      scoringRule,
+      sets: [
+        { playerAScore: 0, playerBScore: 0 },
+        { playerAScore: 0, playerBScore: 0 },
+        { playerAScore: 0, playerBScore: 0 },
+      ],
+    }),
+    { kind: "clear" },
+  );
+  assert.deepEqual(
+    matchDraftPersistenceDecision({
+      matchFormat: "FT2",
+      scoringRule,
+      sets: [{ playerAScore: 6, playerBScore: 4 }],
+    }),
+    { kind: "draft" },
+  );
+  assert.deepEqual(
+    matchDraftPersistenceDecision({
+      matchFormat: "FT2",
+      scoringRule,
+      sets: [
+        { playerAScore: 11, playerBScore: 7 },
+        { playerAScore: 11, playerBScore: 8 },
+      ],
+    }),
+    {
+      finalSets: [
+        { playerAScore: 11, playerBScore: 7 },
+        { playerAScore: 11, playerBScore: 8 },
+      ],
+      kind: "final",
+    },
+  );
+});
