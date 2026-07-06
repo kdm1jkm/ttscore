@@ -1,7 +1,3 @@
-import {
-  activeDraftSetIndex,
-  clampDraftIndex,
-} from "../../../../../server/room-scoring.ts";
 import type { RoomSnapshot } from "../../../../../server/rooms.ts";
 import {
   emptySetScore,
@@ -17,33 +13,6 @@ type SetDraft = SetScore & { key: string };
 
 export function createEmptySetDraft(): SetDraft {
   return { ...emptySetScore(), key: "pending-set" };
-}
-
-export function initialMatchSets(match: Match, isFinal: boolean) {
-  if (!isFinal && match.draft?.sets.length) {
-    return match.draft.sets;
-  }
-
-  return match.sets.length > 0 ? match.sets : [emptySetScore()];
-}
-
-export function initialActiveSetIndex(
-  sets: SetScore[],
-  isFinal: boolean,
-  scoringRule: RoomSnapshot["room"]["scoringRule"],
-) {
-  if (isFinal) {
-    return clampActiveSetIndex(sets.length - 1, scoringRule);
-  }
-
-  return activeDraftSetIndex(sets, scoringRule);
-}
-
-export function clampActiveSetIndex(
-  value: unknown,
-  scoringRule: RoomSnapshot["room"]["scoringRule"],
-) {
-  return clampDraftIndex(value, scoringRule.bestOfSets);
 }
 
 export function matchInputDisplay({
