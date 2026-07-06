@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { updateSetScore } from "../src/app/r/[roomCode]/match-set-editing.ts";
+import {
+  editableSetsForMatch,
+  updateSetScore,
+} from "../src/app/r/[roomCode]/match-set-editing.ts";
+import { scoringRuleForFormat } from "../src/server/tournament.ts";
 
 test("match set editing updates one side of one set and clamps the score", () => {
   const sets = [
@@ -17,6 +21,39 @@ test("match set editing updates one side of one set and clamps the score", () =>
     [
       { playerAScore: 10, playerBScore: 8 },
       { playerAScore: 2, playerBScore: 99 },
+    ],
+  );
+});
+
+test("match set editing pads editable sets from a draft", () => {
+  const match = {
+    draft: null,
+    id: "match",
+    player_a_member_id: "a",
+    player_a_name: "A",
+    player_b_member_id: "b",
+    player_b_name: "B",
+    sets: [],
+    status: "scheduled" as const,
+  };
+
+  assert.deepEqual(
+    editableSetsForMatch(
+      match,
+      {
+        match: {
+          activeSetIndex: 0,
+          matchId: "match",
+          roomCode: "room",
+          sets: [{ playerAScore: 3, playerBScore: 4 }],
+        },
+      },
+      scoringRuleForFormat("FT2"),
+    ),
+    [
+      { playerAScore: 3, playerBScore: 4 },
+      { playerAScore: 0, playerBScore: 0 },
+      { playerAScore: 0, playerBScore: 0 },
     ],
   );
 });

@@ -8,17 +8,13 @@ import {
   scoreTextValue,
 } from "@/lib/score-keypad";
 import { activeDraftSetIndex } from "@/server/room-scoring";
+import type { ScoringRule, SetScore } from "@/server/tournament";
 import {
-  paddedSetSlots,
-  type ScoringRule,
-  type SetScore,
-} from "@/server/tournament";
-import { type MatchSetEditPlayer, updateSetScore } from "./match-set-editing";
-import {
-  type MatchDrafts,
-  type MatchTableMatch,
-  sourceSetsForMatch,
-} from "./room-match-utils";
+  editableSetsForMatch,
+  type MatchSetEditPlayer,
+  updateSetScore,
+} from "./match-set-editing";
+import type { MatchDrafts, MatchTableMatch } from "./room-match-utils";
 
 export type { MatchSetEditPlayer } from "./match-set-editing";
 
@@ -30,17 +26,6 @@ export type MatchSetEditTarget = {
 export type MatchSetKeypadTarget = {
   player: MatchSetEditPlayer;
 };
-
-function editableSetsForMatch(
-  match: MatchTableMatch,
-  matchDrafts: MatchDrafts,
-  scoringRule: ScoringRule,
-) {
-  return paddedSetSlots(
-    sourceSetsForMatch(match, matchDrafts, { preferEmptyDraft: false }),
-    scoringRule,
-  );
-}
 
 export function useMatchSetEditor({
   matchDrafts,

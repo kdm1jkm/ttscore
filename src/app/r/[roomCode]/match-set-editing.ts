@@ -1,7 +1,27 @@
 import { clampScoreValue } from "../../../lib/score-values.ts";
-import type { SetScore } from "../../../server/tournament.ts";
+import {
+  paddedSetSlots,
+  type ScoringRule,
+  type SetScore,
+} from "../../../server/tournament.ts";
+import {
+  type MatchDrafts,
+  type MatchTableMatch,
+  sourceSetsForMatch,
+} from "./room-match-utils.ts";
 
 export type MatchSetEditPlayer = "A" | "B";
+
+export function editableSetsForMatch(
+  match: MatchTableMatch,
+  matchDrafts: MatchDrafts,
+  scoringRule: ScoringRule,
+) {
+  return paddedSetSlots(
+    sourceSetsForMatch(match, matchDrafts, { preferEmptyDraft: false }),
+    scoringRule,
+  );
+}
 
 export function updateSetScore(
   sets: SetScore[],
