@@ -1,7 +1,10 @@
 "use client";
 
 import { Eyebrow } from "@/components/ttscore/app-chrome";
-import type { GeneratedMatch, RoundRobinVariant } from "@/server/tournament";
+import {
+  generatedMatchOrderText,
+  type RoundRobinVariant,
+} from "@/server/tournament";
 
 const optionIdle =
   "border-border bg-card text-foreground hover:border-primary/40 hover:bg-accent";
@@ -37,17 +40,11 @@ export function RoundRobinSchedulePicker({
             type="button"
           >
             <span className="overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[13px] font-extrabold">
-              {scheduleOptionText(option.matches)}
+              {generatedMatchOrderText(option.matches)}
             </span>
           </button>
         ))}
       </div>
     </div>
   );
-}
-
-function scheduleOptionText(matches: GeneratedMatch[]) {
-  return matches
-    .map((match) => `${match.playerAId}:${match.playerBId}`)
-    .join(" ");
 }

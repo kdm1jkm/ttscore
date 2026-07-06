@@ -1,5 +1,6 @@
 export { validateResult } from "./tournament-result-validation.ts";
 export {
+  generatedMatchOrderText,
   generateRoundRobin,
   generateRoundRobinVariants,
 } from "./tournament-round-robin.ts";

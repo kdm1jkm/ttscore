@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   calculateStandings,
   completedSetPrefix,
+  generatedMatchOrderText,
   generateRoundRobin,
   generateRoundRobinVariants,
   type MatchFormat,
@@ -30,6 +31,13 @@ test("round-robin creates each pair once for even player counts", () => {
 
   assert.equal(matches.length, 6);
   assert.equal(pairs.size, 6);
+});
+
+test("round-robin match order text uses the shared pair format", () => {
+  assert.equal(
+    generatedMatchOrderText(generateRoundRobin(["1", "2", "3"]), " | "),
+    "1:2 | 1:3 | 2:3",
+  );
 });
 
 test("match format presets share best-of and required win counts", () => {

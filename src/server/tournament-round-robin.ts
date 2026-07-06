@@ -80,9 +80,7 @@ export function generateRoundRobinVariants(
 
   for (let index = 0; index < variantCount; index += 1) {
     const matches = generateRoundRobin(memberIds, index);
-    const key = matches
-      .map((match) => `${match.playerAId}:${match.playerBId}`)
-      .join("|");
+    const key = generatedMatchOrderText(matches, "|");
 
     if (!seen.has(key)) {
       seen.add(key);
@@ -91,6 +89,15 @@ export function generateRoundRobinVariants(
   }
 
   return variants;
+}
+
+export function generatedMatchOrderText(
+  matches: GeneratedMatch[],
+  separator = " ",
+) {
+  return matches
+    .map((match) => `${match.playerAId}:${match.playerBId}`)
+    .join(separator);
 }
 
 function effectivePlayerCount(memberIds: string[]) {
