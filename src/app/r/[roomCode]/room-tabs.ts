@@ -11,7 +11,7 @@ export function roomTabLabel(tab: RoomTab) {
   return roomTabItem(tab).label;
 }
 
-export function roomTabSegment(tab: RoomTab) {
+function roomTabSegment(tab: RoomTab) {
   return roomTabItem(tab).segment;
 }
 
