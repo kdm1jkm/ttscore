@@ -1,11 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  displayMatches,
-  matchStatusDisplaySortValue,
-  matchVisibleForRoomCompletion,
-  sortMatchesForDisplay,
-} from "../src/app/r/[roomCode]/room-match-display.ts";
+import { displayMatches } from "../src/app/r/[roomCode]/room-match-display.ts";
 import { matchDisplay } from "../src/app/r/[roomCode]/room-match-summary.ts";
 import {
   matchOrderIndexById,
@@ -48,7 +43,8 @@ function match(
 }
 
 test("match display sorting keeps status order before match order", () => {
-  const matches = sortMatchesForDisplay({
+  const matches = displayMatches({
+    isCompleted: false,
     matchDrafts: {
       active: {
         activeSetIndex: 0,
@@ -73,11 +69,29 @@ test("match display sorting keeps status order before match order", () => {
 });
 
 test("match status display sort value prioritizes active matches", () => {
+  const matches = displayMatches({
+    isCompleted: false,
+    matchDrafts: {
+      active: {
+        activeSetIndex: 0,
+        matchId: "active",
+        roomCode: "room",
+        sets: [{ playerAScore: 4, playerBScore: 2 }],
+      },
+    },
+    matches: [
+      match({ id: "completed", sequence_index: 3, status: "completed" }),
+      match({ id: "corrected", sequence_index: 4, status: "corrected" }),
+      match({ id: "active", sequence_index: 1, status: "scheduled" }),
+      match({ id: "scheduled", sequence_index: 2, status: "scheduled" }),
+    ],
+    scoringRule: scoringRuleForFormat("FT2"),
+    sortMode: "status",
+  });
+
   assert.deepEqual(
-    ["in_progress", "scheduled", "completed", "corrected"].map((status) =>
-      matchStatusDisplaySortValue(status as MatchStatus),
-    ),
-    [0, 1, 2, 2],
+    matches.map((candidate) => candidate.id),
+    ["active", "scheduled", "completed", "corrected"],
   );
 });
 
@@ -98,30 +112,6 @@ test("match display hides unfinished matches after room completion", () => {
   assert.deepEqual(
     matches.map((candidate) => candidate.id),
     ["done", "corrected"],
-  );
-});
-
-test("match completion visibility keeps only final matches in completed rooms", () => {
-  assert.equal(
-    matchVisibleForRoomCompletion(
-      match({ id: "scheduled", sequence_index: 1, status: "scheduled" }),
-      true,
-    ),
-    false,
-  );
-  assert.equal(
-    matchVisibleForRoomCompletion(
-      match({ id: "completed", sequence_index: 1, status: "completed" }),
-      true,
-    ),
-    true,
-  );
-  assert.equal(
-    matchVisibleForRoomCompletion(
-      match({ id: "scheduled", sequence_index: 1, status: "scheduled" }),
-      false,
-    ),
-    true,
   );
 });
 
