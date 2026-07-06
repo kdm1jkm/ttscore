@@ -95,13 +95,15 @@ function addMatchAggregateTotals({
   }
 
   for (const set of sets) {
+    const setWinnerId = setWinnerMemberId(match, set);
+
     addWonLost(playerAPoints, set.playerAScore, set.playerBScore);
     addWonLost(playerBPoints, set.playerBScore, set.playerAScore);
 
-    if (setWonByMember(match, match.player_a_member_id, set)) {
+    if (setWinnerId === match.player_a_member_id) {
       addWonLost(playerASets, 1, 0);
       addWonLost(playerBSets, 0, 1);
-    } else if (setWonByMember(match, match.player_b_member_id, set)) {
+    } else if (setWinnerId === match.player_b_member_id) {
       addWonLost(playerASets, 0, 1);
       addWonLost(playerBSets, 1, 0);
     }
@@ -168,7 +170,8 @@ export function countSetsForMember(
   memberId: string,
   sets = match.sets,
 ) {
-  return sets.filter((set) => setWonByMember(match, memberId, set)).length;
+  return sets.filter((set) => setWinnerMemberId(match, set) === memberId)
+    .length;
 }
 
 export function setScoresForMember(
@@ -193,14 +196,16 @@ export function opponentMemberIdFor(match: MatchPlayers, memberId: string) {
     : match.player_a_member_id;
 }
 
-function setWonByMember(match: MatchPlayers, memberId: string, set: SetScore) {
-  const { memberScore, opponentScore } = setScoresForMember(
-    match,
-    memberId,
-    set,
-  );
+export function setWinnerMemberId(match: MatchPlayers, set: SetScore) {
+  if (set.playerAScore > set.playerBScore) {
+    return match.player_a_member_id;
+  }
 
-  return memberScore > opponentScore;
+  if (set.playerBScore > set.playerAScore) {
+    return match.player_b_member_id;
+  }
+
+  return null;
 }
 
 function effectiveMatchResults(
