@@ -12,7 +12,7 @@ const matchInputValidationMessages = {
   ok: "",
 } as const;
 
-export function validateSetCompletion(set: SetScore, rule: ScoringRule) {
+function validateSetCompletion(set: SetScore, rule: ScoringRule) {
   if (set.playerAScore === set.playerBScore) {
     return { ok: false, message: matchInputValidationMessages.incompleteSet };
   }
@@ -30,7 +30,7 @@ export function validateSetCompletion(set: SetScore, rule: ScoringRule) {
   return { ok: true, message: matchInputValidationMessages.ok };
 }
 
-export function validateLocalSets(sets: SetScore[], rule: ScoringRule) {
+function validateLocalSets(sets: SetScore[], rule: ScoringRule) {
   const winsRequired = winsRequiredForRule(rule);
   const counts = countSets(sets);
   const { loser: loserSets, winner: winnerSets } = sortedScores(

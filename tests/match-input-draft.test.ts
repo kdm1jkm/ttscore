@@ -6,11 +6,7 @@ import {
   matchInputDisplay,
   matchInputSetCards,
 } from "../src/app/r/[roomCode]/m/[matchIndex]/match-input-draft.ts";
-import {
-  matchInputGuidance,
-  validateLocalSets,
-  validateSetCompletion,
-} from "../src/app/r/[roomCode]/m/[matchIndex]/match-input-validation.ts";
+import { matchInputGuidance } from "../src/app/r/[roomCode]/m/[matchIndex]/match-input-validation.ts";
 import { scoringRuleForFormat } from "../src/server/tournament.ts";
 
 const match = {
@@ -80,30 +76,6 @@ test("match input maps display-side score changes to player payloads", () => {
 test("match input validation keeps guidance messages simple", () => {
   const rule = scoringRuleForFormat("FT2");
 
-  assert.deepEqual(
-    validateSetCompletion({ playerAScore: 10, playerBScore: 9 }, rule),
-    {
-      ok: false,
-      message: "세트가 끝나지 않았습니다.",
-    },
-  );
-  assert.deepEqual(
-    validateSetCompletion({ playerAScore: 17, playerBScore: 13 }, rule),
-    {
-      ok: false,
-      message: "잘못된 점수입니다.",
-    },
-  );
-  assert.deepEqual(
-    validateLocalSets(
-      [
-        { playerAScore: 11, playerBScore: 8 },
-        { playerAScore: 11, playerBScore: 9 },
-      ],
-      rule,
-    ),
-    { ok: true, message: "" },
-  );
   assert.equal(
     matchInputGuidance({
       currentSet: { playerAScore: 10, playerBScore: 9 },
@@ -111,6 +83,14 @@ test("match input validation keeps guidance messages simple", () => {
       sets: [{ playerAScore: 10, playerBScore: 9 }],
     }),
     "세트가 끝나지 않았습니다.",
+  );
+  assert.equal(
+    matchInputGuidance({
+      currentSet: { playerAScore: 17, playerBScore: 13 },
+      rule,
+      sets: [{ playerAScore: 17, playerBScore: 13 }],
+    }),
+    "잘못된 점수입니다.",
   );
   assert.equal(
     matchInputGuidance({

@@ -50,7 +50,7 @@ export function matchDisplayStatus(
   );
 }
 
-export function matchSetDisplay(
+function matchSetDisplay(
   match: MatchWithSets,
   matchDrafts: MatchDrafts,
   scoringRule: ScoringRule,
