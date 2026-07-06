@@ -71,9 +71,7 @@ export function parseRoomViewPreferencesJson(
   return value ? normalizeRoomViewPreferences(parseJsonOrNull(value)) : {};
 }
 
-export function normalizeRoomViewPreferences(
-  value: unknown,
-): RoomViewPreferences {
+function normalizeRoomViewPreferences(value: unknown): RoomViewPreferences {
   if (!isRecord(value)) {
     return {};
   }
