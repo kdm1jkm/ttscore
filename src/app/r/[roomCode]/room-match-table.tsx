@@ -1,30 +1,31 @@
 "use client";
 
 import type { RoomSnapshot } from "@/server/rooms";
+import type { ScoringRule } from "@/server/tournament";
 import { MatchRow } from "./room-match-row";
-import type { MatchDraft } from "./room-match-utils";
+import { type MatchDraft, matchOrderIndex } from "./room-match-utils";
 
 type Match = RoomSnapshot["matches"][number];
 
 export function MatchTable({
+  allMatches,
   matchDrafts,
   matches,
   memberIndexById,
   onEditSet,
   roomCode,
+  scoringRule,
   showInput,
-  snapshot,
 }: {
+  allMatches: Match[];
   matchDrafts: Record<string, MatchDraft>;
   matches: Match[];
   memberIndexById: Map<string, number>;
   onEditSet: (match: Match, setIndex: number) => void;
   roomCode: string;
+  scoringRule: ScoringRule;
   showInput: boolean;
-  snapshot: RoomSnapshot;
 }) {
-  const scoringRule = snapshot.room.scoringRule;
-
   return (
     <div className="isolate w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
       <table className="isolate mx-auto w-[min(100%,48rem)] table-auto border-separate border-spacing-0 bg-transparent text-sm [&_tbody_td]:border-b [&_tbody_td]:border-border/55 [&_tbody_tr:last-child>td]:border-b-0 [&_thead_th]:border-b [&_thead_th]:border-border/70">
@@ -49,12 +50,12 @@ export function MatchTable({
               key={match.id}
               match={match}
               matchDrafts={matchDrafts}
+              matchIndex={matchOrderIndex({ matches: allMatches }, match)}
               memberIndexById={memberIndexById}
               onEditSet={onEditSet}
               roomCode={roomCode}
               scoringRule={scoringRule}
               showInput={showInput}
-              snapshot={snapshot}
             />
           ))}
         </tbody>

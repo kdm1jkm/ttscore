@@ -52,13 +52,14 @@ export function MatchListSection({
 
   const content = (
     <MatchTable
+      allMatches={snapshot.matches}
       matchDrafts={matchDrafts}
       matches={matches}
       memberIndexById={memberIndexById}
       onEditSet={editor.openSetEditor}
       roomCode={roomCode}
+      scoringRule={scoringRule}
       showInput={showInput}
-      snapshot={snapshot}
     />
   );
   const result = (

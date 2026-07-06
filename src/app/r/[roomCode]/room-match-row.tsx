@@ -5,11 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/server/rooms";
 import type { MatchStatus, SetScore } from "@/server/tournament";
 import { matchDisplayStatus, matchSetDisplay } from "./room-match-display";
-import {
-  isFinalMatch,
-  type MatchDraft,
-  matchOrderIndex,
-} from "./room-match-utils";
+import { isFinalMatch, type MatchDraft } from "./room-match-utils";
 import { RoomMemberLabel } from "./room-member-label";
 
 type Match = RoomSnapshot["matches"][number];
@@ -17,23 +13,22 @@ type Match = RoomSnapshot["matches"][number];
 export function MatchRow({
   match,
   matchDrafts,
+  matchIndex,
   memberIndexById,
   onEditSet,
   roomCode,
   scoringRule,
   showInput,
-  snapshot,
 }: {
   match: Match;
   matchDrafts: Record<string, MatchDraft>;
+  matchIndex: number;
   memberIndexById: Map<string, number>;
   onEditSet: (match: Match, setIndex: number) => void;
   roomCode: string;
   scoringRule: RoomSnapshot["room"]["scoringRule"];
   showInput: boolean;
-  snapshot: RoomSnapshot;
 }) {
-  const matchIndex = matchOrderIndex(snapshot, match);
   const displayStatus = matchDisplayStatus(match, matchDrafts, scoringRule);
   const isDone = isFinalMatch(displayStatus);
   const setDisplay = matchSetDisplay(match, matchDrafts, scoringRule);
