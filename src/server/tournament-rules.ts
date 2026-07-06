@@ -1,9 +1,5 @@
 import type { MatchFormat, ScoringRule } from "./tournament-types.ts";
 
-export function winsRequired(format: MatchFormat) {
-  return winsRequiredForRule(scoringRuleForFormat(format));
-}
-
 export function scoringRuleForFormat(format: MatchFormat): ScoringRule {
   return {
     targetPoints: 11,

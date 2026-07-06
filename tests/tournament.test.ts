@@ -12,7 +12,7 @@ import {
   validSetSlots,
   validSetWindow,
   winnerSideFromSets,
-  winsRequired,
+  winsRequiredForRule,
 } from "../src/server/tournament.ts";
 
 test("round-robin creates each pair once for even player counts", () => {
@@ -31,7 +31,7 @@ test("match format presets share best-of and required win counts", () => {
   assert.deepEqual(
     formats.map((format) => ({
       bestOfSets: scoringRuleForFormat(format).bestOfSets,
-      wins: winsRequired(format),
+      wins: winsRequiredForRule(scoringRuleForFormat(format)),
     })),
     [
       { bestOfSets: 1, wins: 1 },

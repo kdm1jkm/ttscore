@@ -4,7 +4,6 @@ export {
 } from "./tournament-round-robin.ts";
 export {
   scoringRuleForFormat,
-  winsRequired,
   winsRequiredForRule,
 } from "./tournament-rules.ts";
 export {
