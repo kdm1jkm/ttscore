@@ -1,6 +1,7 @@
-import type { RoomSnapshot } from "../../../server/rooms.ts";
 import {
   countSets,
+  type MatchStatus,
+  type ScoringRule,
   type SetScore,
   validSetWindow,
   winnerSideFromSets,
@@ -8,13 +9,15 @@ import {
 import {
   isFinalMatch,
   type MatchDraft,
+  type MatchWithSets,
   sourceSetsForMatch,
 } from "./room-match-utils.ts";
 
 export type MatchSortMode = "index" | "status";
 
-type Match = RoomSnapshot["matches"][number];
-type ScoringRule = RoomSnapshot["room"]["scoringRule"];
+type Match = MatchWithSets & {
+  sequence_index: number;
+};
 
 export function matchSortValue(
   sortMode: MatchSortMode,
@@ -39,14 +42,14 @@ export function matchSortValue(
   return 1;
 }
 
-export function sortMatchesForDisplay({
+export function sortMatchesForDisplay<T extends Match>({
   matchDrafts,
   matches,
   scoringRule,
   sortMode,
 }: {
   matchDrafts: Record<string, MatchDraft>;
-  matches: Match[];
+  matches: T[];
   scoringRule: ScoringRule;
   sortMode: MatchSortMode;
 }) {
@@ -62,7 +65,7 @@ export function matchDisplayStatus(
   match: Match,
   matchDrafts: Record<string, MatchDraft>,
   scoringRule: ScoringRule,
-) {
+): MatchStatus {
   if (isFinalMatch(match.status)) {
     return match.status;
   }

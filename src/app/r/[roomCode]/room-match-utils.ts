@@ -1,4 +1,3 @@
-import type { RoomSnapshot } from "../../../server/rooms.ts";
 import type { MatchStatus, SetScore } from "../../../server/tournament.ts";
 
 export type MatchDraft = {
@@ -9,9 +8,22 @@ export type MatchDraft = {
   updatedAt?: number;
 };
 
+export type MatchWithId = {
+  id: string;
+};
+
+export type MatchWithStatus = MatchWithId & {
+  status: MatchStatus;
+};
+
+export type MatchWithSets = MatchWithStatus & {
+  draft: MatchDraft | null;
+  sets: SetScore[];
+};
+
 export function matchOrderIndex(
-  snapshot: RoomSnapshot,
-  match: RoomSnapshot["matches"][number],
+  snapshot: { matches: MatchWithId[] },
+  match: MatchWithId,
 ) {
   const index = snapshot.matches.findIndex(
     (candidate) => candidate.id === match.id,
@@ -25,7 +37,7 @@ export function isFinalMatch(status: MatchStatus) {
 }
 
 export function sourceSetsForMatch(
-  match: RoomSnapshot["matches"][number],
+  match: MatchWithSets,
   matchDrafts: Record<string, MatchDraft>,
   { fallbackToMatchSets = true, preferEmptyDraft = true } = {},
 ) {
