@@ -1,8 +1,8 @@
 import type {
-  calculateStandings,
   MatchFormat,
   ScoringRule,
   SetScore,
+  Standing,
 } from "./tournament.ts";
 
 export type RoomRow = {
@@ -62,5 +62,5 @@ export type RoomSnapshot = {
     displayName: string;
   }>;
   matches: MatchSnapshot[];
-  standings: ReturnType<typeof calculateStandings>;
+  standings: Standing[];
 };
