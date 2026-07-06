@@ -14,6 +14,7 @@ import {
   winnerSideFromSets,
   winsRequiredForRule,
 } from "../src/server/tournament.ts";
+import { winningSetSide } from "../src/server/tournament-scoring.ts";
 
 test("round-robin creates each pair once for even player counts", () => {
   const matches = generateRoundRobin(["a", "b", "c", "d"]);
@@ -65,6 +66,12 @@ test("winner side follows the scoring rule set target", () => {
     ),
     "A",
   );
+});
+
+test("winning set side follows the larger set score", () => {
+  assert.equal(winningSetSide({ playerAScore: 11, playerBScore: 7 }), "A");
+  assert.equal(winningSetSide({ playerAScore: 9, playerBScore: 11 }), "B");
+  assert.equal(winningSetSide({ playerAScore: 10, playerBScore: 10 }), null);
 });
 
 test("round-robin skips byes for odd player counts", () => {

@@ -1,5 +1,9 @@
 import { winsRequiredForRule } from "./tournament-rules.ts";
-import { isValidSetScore, winnerSideFromSets } from "./tournament-scoring.ts";
+import {
+  isValidSetScore,
+  winnerSideFromSets,
+  winningSetSide,
+} from "./tournament-scoring.ts";
 import type { ScoringRule, SetScore } from "./tournament-types.ts";
 
 export function completedSetPrefix(sets: SetScore[], scoringRule: ScoringRule) {
@@ -87,11 +91,11 @@ function completedMatchPrefix(sets: SetScore[], scoringRule: ScoringRule) {
   let playerBSets = 0;
 
   for (let index = 0; index < sets.length; index += 1) {
-    const set = sets[index];
+    const winner = winningSetSide(sets[index]);
 
-    if (set.playerAScore > set.playerBScore) {
+    if (winner === "A") {
       playerASets += 1;
-    } else if (set.playerBScore > set.playerAScore) {
+    } else if (winner === "B") {
       playerBSets += 1;
     } else {
       return sets.slice(0, index);

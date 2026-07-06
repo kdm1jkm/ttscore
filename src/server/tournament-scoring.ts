@@ -97,7 +97,7 @@ export function validateResult(
   return { ok: true, message: "" };
 }
 
-function winningSetSide(set: SetScore) {
+export function winningSetSide(set: SetScore) {
   if (set.playerAScore > set.playerBScore) {
     return "A";
   }
