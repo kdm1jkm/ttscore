@@ -97,7 +97,7 @@ export function isRoomClosedForChanges(
   return isRoomCompleted(room) || (current ? isRoomCompleted(current) : false);
 }
 
-export function isRoomStarted(room: { phase: RoomPhase }) {
+function isRoomStarted(room: { phase: RoomPhase }) {
   return room.phase !== "setup";
 }
 
