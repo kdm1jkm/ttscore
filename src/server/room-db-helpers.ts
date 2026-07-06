@@ -1,6 +1,9 @@
 import { getDb, getOne } from "./db.ts";
 import { createUuidV7String } from "./ids.ts";
-import { isParticipantSetupLocked, isRoomCompleted } from "./room-model.ts";
+import {
+  isParticipantSetupLocked,
+  isRoomClosedForChanges,
+} from "./room-model.ts";
 import type { RoomPhase, RoomRow } from "./room-types.ts";
 
 type CountRow = { count: number };
@@ -26,7 +29,7 @@ export function roomHasMatches(room: RoomRow) {
 export function assertRoomIsOpen(room: RoomRow) {
   const current = getCurrentRoomState(room);
 
-  if (isRoomCompleted(room) || (current ? isRoomCompleted(current) : false)) {
+  if (isRoomClosedForChanges(room, current)) {
     throw new Error("종료된 방은 더 이상 변경할 수 없습니다.");
   }
 }

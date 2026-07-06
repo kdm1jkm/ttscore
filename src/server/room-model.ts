@@ -111,6 +111,13 @@ export function isRoomCompleted(room: { phase: RoomPhase }) {
   return room.phase === "completed";
 }
 
+export function isRoomClosedForChanges(
+  room: { phase: RoomPhase },
+  current?: { phase: RoomPhase },
+) {
+  return isRoomCompleted(room) || (current ? isRoomCompleted(current) : false);
+}
+
 export function isRoomStarted(room: { phase: RoomPhase }) {
   return room.phase !== "setup";
 }

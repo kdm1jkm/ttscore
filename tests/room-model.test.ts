@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   isParticipantSetupLocked,
+  isRoomClosedForChanges,
   isScoringRule,
   parsePersistedScoringRule,
   roomCreateValues,
@@ -122,6 +123,18 @@ test("participant setup locks after room starts or matches exist", () => {
       hasMatches: false,
       room: { phase: "league" },
     }),
+    true,
+  );
+});
+
+test("room changes close when either known room state is completed", () => {
+  assert.equal(isRoomClosedForChanges({ phase: "setup" }), false);
+  assert.equal(
+    isRoomClosedForChanges({ phase: "completed" }, { phase: "setup" }),
+    true,
+  );
+  assert.equal(
+    isRoomClosedForChanges({ phase: "league" }, { phase: "completed" }),
     true,
   );
 });
