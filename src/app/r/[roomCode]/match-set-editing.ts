@@ -42,18 +42,26 @@ export function updateSetScore(
       return set;
     }
 
-    if (player === "A") {
-      return {
-        ...set,
-        playerAScore: clampScoreValue(nextValue(set.playerAScore)),
-      };
-    }
+    return updatePlayerSetScore(set, player, nextValue);
+  });
+}
 
+function updatePlayerSetScore(
+  set: SetScore,
+  player: MatchSetEditPlayer,
+  nextValue: (current: number) => number,
+) {
+  if (player === "A") {
     return {
       ...set,
-      playerBScore: clampScoreValue(nextValue(set.playerBScore)),
+      playerAScore: clampScoreValue(nextValue(set.playerAScore)),
     };
-  });
+  }
+
+  return {
+    ...set,
+    playerBScore: clampScoreValue(nextValue(set.playerBScore)),
+  };
 }
 
 export function matchDraftSaveInput({
