@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  matchDraftDecisionStatus,
   matchDraftPersistenceDecision,
   matchDraftRoomRefreshNeeded,
 } from "../src/server/room-match-draft-decision.ts";
@@ -46,6 +47,12 @@ test("match draft persistence decision separates clear, draft, and final saves",
       kind: "final",
     },
   );
+});
+
+test("match draft decision status maps visible non-final statuses", () => {
+  assert.equal(matchDraftDecisionStatus("draft"), "in_progress");
+  assert.equal(matchDraftDecisionStatus("clear"), "scheduled");
+  assert.equal(matchDraftDecisionStatus("final"), null);
 });
 
 test("match draft refreshes the room only when the visible match status changes", () => {

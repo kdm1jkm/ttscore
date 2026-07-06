@@ -45,13 +45,21 @@ export function matchDraftRoomRefreshNeeded({
   currentStatus: MatchStatus;
   decisionKind: MatchDraftPersistenceDecision["kind"];
 }) {
+  const nextStatus = matchDraftDecisionStatus(decisionKind);
+
+  return nextStatus ? currentStatus !== nextStatus : false;
+}
+
+export function matchDraftDecisionStatus(
+  decisionKind: MatchDraftPersistenceDecision["kind"],
+): MatchStatus | null {
   if (decisionKind === "draft") {
-    return currentStatus !== "in_progress";
+    return "in_progress";
   }
 
   if (decisionKind === "clear") {
-    return currentStatus !== "scheduled";
+    return "scheduled";
   }
 
-  return false;
+  return null;
 }
