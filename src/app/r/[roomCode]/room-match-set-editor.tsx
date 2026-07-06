@@ -1,14 +1,13 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { scoreKeypadDigits } from "@/lib/score-keypad";
 import { emptySetScore } from "@/server/tournament";
 import type {
   MatchSetEditPlayer,
   MatchSetEditTarget,
   MatchSetKeypadTarget,
 } from "./use-match-set-editor";
-
-const keypadDigits = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 
 export function MatchSetEditModal({
   target,
@@ -159,7 +158,7 @@ function MatchSetKeypad({
   return (
     <div className="grid gap-2 rounded-lg bg-background p-2">
       <div className="grid grid-cols-3 gap-1.5">
-        {keypadDigits.map((digit) => (
+        {scoreKeypadDigits.map((digit) => (
           <KeypadButton key={digit} onClick={() => onPushDigit(digit)}>
             {digit}
           </KeypadButton>

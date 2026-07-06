@@ -1,5 +1,17 @@
 import { integerOrZero } from "./numbers.ts";
 
+export const scoreKeypadDigits = [
+  "1",
+  "2",
+  "3",
+  "4",
+  "5",
+  "6",
+  "7",
+  "8",
+  "9",
+] as const;
+
 export function appendScoreDigit(
   current: string,
   digit: string,

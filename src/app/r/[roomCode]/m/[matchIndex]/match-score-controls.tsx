@@ -5,10 +5,9 @@ import { Button } from "@/components/ui/button";
 import {
   appendScoreDigit,
   backspaceScoreText,
+  scoreKeypadDigits,
   scoreTextValue,
 } from "@/lib/score-keypad";
-
-const keypadDigits = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 
 export function ScoreSide({
   label,
@@ -137,7 +136,7 @@ function ScoreKeypad({
           {draftScore}
         </div>
         <div className="grid grid-cols-3 gap-2">
-          {keypadDigits.map((digit) => (
+          {scoreKeypadDigits.map((digit) => (
             <KeypadButton key={digit} onClick={() => onDigit(digit)}>
               {digit}
             </KeypadButton>
