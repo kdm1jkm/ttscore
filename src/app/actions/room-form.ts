@@ -1,3 +1,4 @@
+import { integerOrZero } from "@/lib/numbers";
 import { type MatchFormat, scoringRuleForFormat } from "@/server/tournament";
 
 export type RoomFormState = {
@@ -35,12 +36,9 @@ export function readRoomSettings(formData: FormData) {
 }
 
 export function readScheduleVariant(formData: FormData) {
-  const value = Number.parseInt(
-    String(formData.get("scheduleVariant") ?? 0),
-    10,
-  );
+  const value = integerOrZero(formData.get("scheduleVariant"));
 
-  return Number.isFinite(value) && value >= 0 ? value : 0;
+  return value >= 0 ? value : 0;
 }
 
 function sanitizeShortText(value: unknown, maxLength: number) {
