@@ -26,8 +26,12 @@ function standingInputFromMatch(match: MatchPlayers, sets: SetScore[]) {
 
 export function standingInputsFromMatches(matches: MatchForStandings[]) {
   return matches
-    .filter((match) => isFinalMatchStatus(match.status))
+    .filter(isFinalMatchForStandings)
     .map((match) => standingInputFromMatch(match, match.sets));
+}
+
+function isFinalMatchForStandings(match: MatchForStandings) {
+  return isFinalMatchStatus(match.status);
 }
 
 function winnerFromSets(match: MatchPlayers, sets: SetScore[]) {
