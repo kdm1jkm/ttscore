@@ -13,7 +13,7 @@ export type MatrixCellState =
   | "completed-win"
   | "completed-loss";
 
-export type MatrixCellDisplay = {
+type MatrixCellDisplay = {
   state: MatrixCellState;
   draft?: MatchDraft;
   displaySets: SetScore[];
