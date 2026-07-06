@@ -8,7 +8,7 @@ import {
 import type { RankedStanding } from "./room-aggregate-ranking";
 import { type MatchDraft, sourceSetsForMatch } from "./room-match-utils";
 
-type AggregateTotals = Map<string, { won: number; lost: number }>;
+export type AggregateTotals = Map<string, { won: number; lost: number }>;
 
 export function effectiveStandings(
   snapshot: RoomSnapshot,

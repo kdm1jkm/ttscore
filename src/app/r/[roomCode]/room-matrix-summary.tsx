@@ -13,13 +13,12 @@ import {
 } from "./room-aggregate-ranking";
 import type { MatchDraft } from "./room-match-utils";
 import {
+  type AggregateTotals,
   aggregateValuesForMember,
   effectiveStandings,
   memberAggregateTotals,
 } from "./room-matrix-aggregates";
 import { RoomMemberLabel } from "./room-member-label";
-
-type AggregateTotals = ReturnType<typeof memberAggregateTotals>["pointTotals"];
 
 export function RoundRobinSummary({
   snapshot,

@@ -16,6 +16,7 @@ import {
 } from "./room-aggregate-ranking";
 import { type MatchDraft, matchOrderIndex } from "./room-match-utils";
 import {
+  type AggregateTotals,
   aggregateValuesForMember,
   effectiveStandings,
   findMatrixMatch,
@@ -25,7 +26,6 @@ import { RoundRobinCell } from "./room-matrix-cell";
 import { RoomMemberLabel } from "./room-member-label";
 
 type Member = RoomSnapshot["members"][number];
-type AggregateTotals = ReturnType<typeof memberAggregateTotals>["pointTotals"];
 
 export function RoundRobinMatrix({
   snapshot,
