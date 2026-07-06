@@ -7,6 +7,7 @@ import {
   generateRoundRobinVariants,
   type MatchFormat,
   nextFinalMatchStatus,
+  normalizeScore,
   paddedSetSlots,
   scoringRuleForFormat,
   validateResult,
@@ -414,6 +415,15 @@ test("valid set slots keep only the greedy prefix and one progress set", () => {
       zero,
     ],
   );
+});
+
+test("set score normalization keeps finite non-negative integers", () => {
+  assert.equal(normalizeScore(undefined), 0);
+  assert.equal(normalizeScore(null), 0);
+  assert.equal(normalizeScore("7.9"), 7);
+  assert.equal(normalizeScore(-4), 0);
+  assert.equal(normalizeScore(Number.POSITIVE_INFINITY), 0);
+  assert.equal(normalizeScore("bad"), 0);
 });
 
 test("custom scoring rule rejects matches beyond best-of set limit", () => {

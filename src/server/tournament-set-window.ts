@@ -109,7 +109,7 @@ function completedMatchPrefix(sets: SetScore[], scoringRule: ScoringRule) {
   return sets;
 }
 
-function normalizeScore(score: unknown) {
+export function normalizeScore(score: unknown) {
   const numberValue = Number(score ?? 0);
 
   return Number.isFinite(numberValue)
