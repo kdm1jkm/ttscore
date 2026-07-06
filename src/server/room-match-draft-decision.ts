@@ -50,7 +50,7 @@ export function matchDraftRoomRefreshNeeded({
   return nextStatus ? currentStatus !== nextStatus : false;
 }
 
-export function matchDraftDecisionStatus(
+function matchDraftDecisionStatus(
   decisionKind: MatchDraftPersistenceDecision["kind"],
 ): MatchStatus | null {
   if (decisionKind === "draft") {
