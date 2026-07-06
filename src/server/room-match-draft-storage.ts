@@ -1,7 +1,7 @@
 import { getDb } from "./db.ts";
 import {
-  isFinalMatchStatus,
   type MatchStatus,
+  nextFinalMatchStatus,
   type SetScore,
 } from "./tournament.ts";
 
@@ -11,10 +11,7 @@ export function saveFinalMatchSets(
   currentStatus: MatchStatus,
 ) {
   replaceSavedMatchResult(matchId, finalSets);
-  updateMatchStatus(
-    matchId,
-    isFinalMatchStatus(currentStatus) ? "corrected" : "completed",
-  );
+  updateMatchStatus(matchId, nextFinalMatchStatus(currentStatus));
 }
 
 export function clearMatchProgress(matchId: string) {

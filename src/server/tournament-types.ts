@@ -9,6 +9,10 @@ export function isFinalMatchStatus(status: MatchStatus) {
   return status === "completed" || status === "corrected";
 }
 
+export function nextFinalMatchStatus(status: MatchStatus): MatchStatus {
+  return isFinalMatchStatus(status) ? "corrected" : "completed";
+}
+
 export type ScoringRule = {
   targetPoints: number;
   winBy: number;

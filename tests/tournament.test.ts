@@ -6,6 +6,7 @@ import {
   generateRoundRobin,
   generateRoundRobinVariants,
   type MatchFormat,
+  nextFinalMatchStatus,
   paddedSetSlots,
   scoringRuleForFormat,
   validateResult,
@@ -41,6 +42,13 @@ test("match format presets share best-of and required win counts", () => {
       { bestOfSets: 7, wins: 4 },
     ],
   );
+});
+
+test("next final match status marks corrections only after final statuses", () => {
+  assert.equal(nextFinalMatchStatus("scheduled"), "completed");
+  assert.equal(nextFinalMatchStatus("in_progress"), "completed");
+  assert.equal(nextFinalMatchStatus("completed"), "corrected");
+  assert.equal(nextFinalMatchStatus("corrected"), "corrected");
 });
 
 test("winner side follows the scoring rule set target", () => {
