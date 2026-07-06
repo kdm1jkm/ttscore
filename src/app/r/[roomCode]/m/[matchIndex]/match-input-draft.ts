@@ -39,11 +39,27 @@ export function matchInputDisplay({
   sets: SetScore[];
   swapped: boolean;
 }) {
+  const sides = matchInputSides({ currentSet, match, swapped });
+
+  return {
+    ...sides,
+    setCards: matchInputSetCards({ scoringRule, sets, swapped }),
+  };
+}
+
+function matchInputSides({
+  currentSet,
+  match,
+  swapped,
+}: {
+  currentSet: SetScore;
+  match: MatchInputNames;
+  swapped: boolean;
+}) {
   return {
     leftName: displayName(match, swapped, "left"),
     leftScore: displayScore(currentSet, swapped, "left"),
     rightName: displayName(match, swapped, "right"),
     rightScore: displayScore(currentSet, swapped, "right"),
-    setCards: matchInputSetCards({ scoringRule, sets, swapped }),
   };
 }
