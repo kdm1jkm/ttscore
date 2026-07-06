@@ -15,7 +15,7 @@ export function isAllowedOrigin(
   return originHost === host?.toLowerCase();
 }
 
-export function originHostFromUrl(value: string) {
+function originHostFromUrl(value: string) {
   try {
     return value.trim() ? new URL(value).host : "";
   } catch {

@@ -30,7 +30,7 @@ function firstHeaderValue(value: string | null) {
   return value?.split(",")[0]?.trim() ?? "";
 }
 
-export function isValidHost(value: string) {
+function isValidHost(value: string) {
   if (!value || value.length > 253 || value.includes("@")) {
     return false;
   }

@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  isValidHost,
-  requestOriginFromHeaders,
-} from "../src/server/request-origin.ts";
+import { requestOriginFromHeaders } from "../src/server/request-origin.ts";
 
 function restoreEnv(name: string, value: string | undefined) {
   if (value === undefined) {
@@ -71,10 +68,16 @@ test("rejects invalid forwarded host values", () => {
   }
 });
 
-test("request host validation rejects empty, userinfo, and mismatched hosts", () => {
-  assert.equal(isValidHost("play.example.com"), true);
-  assert.equal(isValidHost("localhost:3000"), true);
-  assert.equal(isValidHost(""), false);
-  assert.equal(isValidHost("play.example.com@evil.example"), false);
-  assert.equal(isValidHost("example.com/path"), false);
+test("request origin rejects empty, userinfo, and mismatched hosts", () => {
+  assert.equal(requestOriginFromHeaders(new Headers({ host: "" })), "");
+  assert.equal(
+    requestOriginFromHeaders(
+      new Headers({ host: "play.example.com@evil.example" }),
+    ),
+    "",
+  );
+  assert.equal(
+    requestOriginFromHeaders(new Headers({ host: "example.com/path" })),
+    "",
+  );
 });
