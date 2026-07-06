@@ -184,19 +184,15 @@ function saveFinalMatchSets(
   currentStatus: MatchStatus,
 ) {
   replaceSavedMatchResult(matchId, finalSets);
-  getDb()
-    .prepare("UPDATE matches SET status = ? WHERE id = ?")
-    .run(
-      isFinalMatchStatus(currentStatus) ? "corrected" : "completed",
-      matchId,
-    );
+  updateMatchStatus(
+    matchId,
+    isFinalMatchStatus(currentStatus) ? "corrected" : "completed",
+  );
 }
 
 function clearMatchProgress(matchId: string) {
   replaceSavedMatchResult(matchId, []);
-  getDb()
-    .prepare("UPDATE matches SET status = 'scheduled' WHERE id = ?")
-    .run(matchId);
+  updateMatchStatus(matchId, "scheduled");
 }
 
 function saveInProgressDraft(
@@ -217,13 +213,13 @@ function saveInProgressDraft(
         updated_at = excluded.updated_at`,
     )
     .run(matchId, activeSetIndex, JSON.stringify(sets), updatedAt);
+  updateMatchStatus(matchId, "in_progress");
+}
+
+function updateMatchStatus(matchId: string, status: MatchStatus) {
   getDb()
-    .prepare(
-      `UPDATE matches
-       SET status = 'in_progress'
-       WHERE id = ?`,
-    )
-    .run(matchId);
+    .prepare("UPDATE matches SET status = ? WHERE id = ?")
+    .run(status, matchId);
 }
 
 function replaceSavedMatchResult(matchId: string, sets: SetScore[]) {
