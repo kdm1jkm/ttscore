@@ -40,10 +40,33 @@ export function sortMatchesForDisplay<T extends SortableMatch>({
   scoringRule: ScoringRule;
   sortMode: MatchSortMode;
 }) {
-  return [...matches].sort(
-    (left, right) =>
-      matchSortValue(sortMode, left, matchDrafts, scoringRule) -
-        matchSortValue(sortMode, right, matchDrafts, scoringRule) ||
-      left.sequence_index - right.sequence_index,
+  return [...matches].sort((left, right) =>
+    compareMatchesForDisplay({
+      left,
+      matchDrafts,
+      right,
+      scoringRule,
+      sortMode,
+    }),
+  );
+}
+
+function compareMatchesForDisplay({
+  left,
+  matchDrafts,
+  right,
+  scoringRule,
+  sortMode,
+}: {
+  left: SortableMatch;
+  matchDrafts: MatchDrafts;
+  right: SortableMatch;
+  scoringRule: ScoringRule;
+  sortMode: MatchSortMode;
+}) {
+  return (
+    matchSortValue(sortMode, left, matchDrafts, scoringRule) -
+      matchSortValue(sortMode, right, matchDrafts, scoringRule) ||
+    left.sequence_index - right.sequence_index
   );
 }
