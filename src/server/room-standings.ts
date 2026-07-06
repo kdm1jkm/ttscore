@@ -2,7 +2,7 @@ import { isFinalMatchStatus } from "./room-model.ts";
 import type { MatchRow } from "./room-types.ts";
 import { countSets, type SetScore } from "./tournament.ts";
 
-export function standingInputFromMatch(
+function standingInputFromMatch(
   match: Pick<MatchRow, "player_a_member_id" | "player_b_member_id">,
   sets: SetScore[],
 ) {
