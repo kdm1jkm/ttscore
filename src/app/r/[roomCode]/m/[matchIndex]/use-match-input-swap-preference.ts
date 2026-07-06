@@ -15,7 +15,7 @@ export function useMatchInputSwapPreference({
 }) {
   const [swapped, setSwapped] = useState(false);
   const [loadedKey, setLoadedKey] = useState("");
-  const preferenceKey = `${roomCode}:${matchId}`;
+  const preferenceKey = matchInputSwapPreferenceKey(roomCode, matchId);
 
   useEffect(() => {
     const preferences = readRoomViewPreferences(roomCode);
@@ -35,4 +35,8 @@ export function useMatchInputSwapPreference({
   }, [loadedKey, matchId, preferenceKey, roomCode, swapped]);
 
   return { setSwapped, swapped };
+}
+
+function matchInputSwapPreferenceKey(roomCode: string, matchId: string) {
+  return `${roomCode}:${matchId}`;
 }
