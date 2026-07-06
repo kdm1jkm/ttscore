@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import type { AggregateSortMode } from "./room-aggregate-ranking";
-import type { MatchSortMode } from "./room-match-display";
+import type { AggregateSortMode, MatchSortMode } from "@/lib/room-sort-modes";
 import { type RoomTab, roomTabHref, roomTabLabel, roomTabs } from "./room-tabs";
 
 const segmentedButtonClass =

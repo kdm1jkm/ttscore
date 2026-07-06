@@ -5,12 +5,10 @@ import {
   PanelBody,
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
+import type { MatchSortMode } from "@/lib/room-sort-modes";
 import type { ScoringRule } from "@/server/tournament";
 import type { MemberIndexById } from "./room-aggregate-ranking";
-import {
-  type MatchSortMode,
-  sortMatchesForDisplay,
-} from "./room-match-display";
+import { sortMatchesForDisplay } from "./room-match-display";
 import { MatchSetEditModal } from "./room-match-set-editor";
 import { MatchTable } from "./room-match-table";
 import {

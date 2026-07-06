@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { AggregateSortMode, MatchSortMode } from "@/lib/room-sort-modes";
 import {
   readRoomViewPreferences,
   updateRoomViewPreferences,
 } from "@/lib/room-view-preferences";
-import type { AggregateSortMode } from "./room-aggregate-ranking";
-import type { MatchSortMode } from "./room-match-display";
 
 export function useRoomSortPreferences(roomCode: string) {
   const [statusSortMode, setStatusSortMode] =

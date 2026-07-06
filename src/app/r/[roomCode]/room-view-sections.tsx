@@ -1,11 +1,8 @@
 "use client";
 
+import type { AggregateSortMode, MatchSortMode } from "@/lib/room-sort-modes";
 import type { ScoringRule } from "@/server/tournament";
-import type {
-  AggregateSortMode,
-  MemberIndexById,
-} from "./room-aggregate-ranking";
-import type { MatchSortMode } from "./room-match-display";
+import type { MemberIndexById } from "./room-aggregate-ranking";
 import type { MatchDrafts, MatchTableMatch } from "./room-match-utils";
 import { MatchListSection } from "./room-matches";
 import { RoundRobinMatrix } from "./room-matrix";

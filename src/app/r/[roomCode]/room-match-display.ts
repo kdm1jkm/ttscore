@@ -1,3 +1,4 @@
+import type { MatchSortMode } from "@/lib/room-sort-modes";
 import {
   countSets,
   type MatchStatus,
@@ -12,8 +13,6 @@ import {
   type MatchWithSets,
   sourceSetsForMatch,
 } from "./room-match-utils.ts";
-
-export type MatchSortMode = "index" | "status";
 
 type SortableMatch = MatchWithSets & {
   sequence_index: number;

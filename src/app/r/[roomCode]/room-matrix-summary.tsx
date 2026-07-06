@@ -1,3 +1,4 @@
+import type { AggregateSortMode } from "@/lib/room-sort-modes";
 import type { ScoringRule } from "@/server/tournament";
 import {
   AggregateDiffCell,
@@ -6,7 +7,6 @@ import {
   AggregateWinLossCell,
 } from "./room-aggregate-cells";
 import {
-  type AggregateSortMode,
   type MemberIndexById,
   type RankedStandingsByMemberId,
   sortMembersForAggregate,

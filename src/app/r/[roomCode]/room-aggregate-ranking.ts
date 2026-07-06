@@ -1,3 +1,4 @@
+import type { AggregateSortMode } from "@/lib/room-sort-modes";
 import { isSameStandingRank, type Standing } from "@/server/tournament";
 
 type MemberWithId = { id: string };
@@ -8,7 +9,6 @@ export type RankedStanding = Standing & {
 
 export type MemberIndexById = Map<string, number>;
 export type RankedStandingsByMemberId = Map<string, RankedStanding>;
-export type AggregateSortMode = "rank" | "index";
 
 export function memberIndexByIdFor<Member extends MemberWithId>(
   members: Member[],

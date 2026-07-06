@@ -1,9 +1,15 @@
+import {
+  type AggregateSortMode,
+  isAggregateSortMode,
+  isMatchSortMode,
+  type MatchSortMode,
+} from "./room-sort-modes";
 import { isRecord } from "./type-guards";
 
 export type RoomViewPreferences = {
   matchInputSwaps?: Record<string, boolean>;
-  matchSortMode?: "index" | "status";
-  statusSortMode?: "index" | "rank";
+  matchSortMode?: MatchSortMode;
+  statusSortMode?: AggregateSortMode;
 };
 
 const storageKeyPrefix = "ttscore:room-view:";
@@ -59,11 +65,11 @@ function normalizeRoomViewPreferences(value: unknown): RoomViewPreferences {
 
   const preferences: RoomViewPreferences = {};
 
-  if (value.statusSortMode === "index" || value.statusSortMode === "rank") {
+  if (isAggregateSortMode(value.statusSortMode)) {
     preferences.statusSortMode = value.statusSortMode;
   }
 
-  if (value.matchSortMode === "index" || value.matchSortMode === "status") {
+  if (isMatchSortMode(value.matchSortMode)) {
     preferences.matchSortMode = value.matchSortMode;
   }
 
