@@ -19,6 +19,13 @@ type SortableMatch = MatchWithSets & {
   sequence_index: number;
 };
 
+const matchStatusSortValue = {
+  completed: 2,
+  corrected: 2,
+  in_progress: 0,
+  scheduled: 1,
+} satisfies Record<MatchStatus, number>;
+
 function matchSortValue(
   sortMode: MatchSortMode,
   match: MatchWithSets,
@@ -31,15 +38,7 @@ function matchSortValue(
 
   const status = matchDisplayStatus(match, matchDrafts, scoringRule);
 
-  if (status === "in_progress") {
-    return 0;
-  }
-
-  if (isFinalMatch(status)) {
-    return 2;
-  }
-
-  return 1;
+  return matchStatusSortValue[status];
 }
 
 export function sortMatchesForDisplay<T extends SortableMatch>({
