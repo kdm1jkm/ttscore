@@ -31,5 +31,5 @@ export default async function MatchInputPage({
     redirect(`/r/${roomCode}`);
   }
 
-  return <MatchInputClient match={match} snapshot={snapshot} />;
+  return <MatchInputClient match={match} room={snapshot.room} />;
 }

@@ -18,16 +18,20 @@ import { useMatchInputSwapPreference } from "./use-match-input-swap-preference";
 import { useMatchScoreSync } from "./use-match-score-sync";
 
 type Match = RoomSnapshot["matches"][number];
+type MatchInputRoom = Pick<
+  RoomSnapshot["room"],
+  "code" | "isCompleted" | "scoringRule"
+>;
 
 export function MatchInputClient({
-  snapshot,
   match,
+  room,
 }: {
-  snapshot: RoomSnapshot;
   match: Match;
+  room: MatchInputRoom;
 }) {
   const router = useRouter();
-  const isRoomCompleted = snapshot.room.isCompleted;
+  const isRoomCompleted = room.isCompleted;
   const isFinal = isFinalMatch(match.status);
   const {
     activeSetIndex,
@@ -39,22 +43,22 @@ export function MatchInputClient({
   } = useMatchInputSets({
     isFinal,
     match,
-    scoringRule: snapshot.room.scoringRule,
+    scoringRule: room.scoringRule,
   });
   const { fullscreenAvailable, isFullscreen, toggleFullscreen } =
     useFullscreenWakeLock();
-  const roomCode = snapshot.room.code;
+  const roomCode = room.code;
   const { setSwapped, swapped } = useMatchInputSwapPreference({
     matchId: match.id,
     roomCode,
   });
   const validation = useMemo(
-    () => validateLocalSets(sets, snapshot.room.scoringRule),
-    [sets, snapshot.room.scoringRule],
+    () => validateLocalSets(sets, room.scoringRule),
+    [sets, room.scoringRule],
   );
   const currentSetCompletion = validateSetCompletion(
     currentSet,
-    snapshot.room.scoringRule,
+    room.scoringRule,
   );
   const { setDisplaySide, stepDisplaySide } = useMatchScoreSync({
     activeSetIndex,
@@ -77,7 +81,7 @@ export function MatchInputClient({
   const display = matchInputDisplay({
     currentSet,
     match,
-    scoringRule: snapshot.room.scoringRule,
+    scoringRule: room.scoringRule,
     sets,
     swapped,
   });
