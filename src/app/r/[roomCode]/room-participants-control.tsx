@@ -8,6 +8,10 @@ import {
 } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
 import { AddMemberForm } from "./room-add-member-form";
+import {
+  participantDeleteAllowed,
+  participantMoveDisabled,
+} from "./room-participants-control-state";
 
 type Member = {
   displayName: string;
@@ -25,7 +29,10 @@ export function RoomParticipantsControl({
   members: Member[];
   roomCode: string;
 }) {
-  const canDeleteMembers = canManageParticipants && !hasMatches;
+  const canDeleteMembers = participantDeleteAllowed({
+    canManageParticipants,
+    hasMatches,
+  });
 
   return (
     <div className="m-0 grid list-none gap-3 p-0" id="participants">
@@ -68,13 +75,21 @@ export function RoomParticipantsControl({
             {canDeleteMembers ? (
               <>
                 <MoveMemberForm
-                  disabled={index === 0}
+                  disabled={participantMoveDisabled({
+                    direction: "up",
+                    index,
+                    memberCount: members.length,
+                  })}
                   direction="up"
                   member={member}
                   roomCode={roomCode}
                 />
                 <MoveMemberForm
-                  disabled={index === members.length - 1}
+                  disabled={participantMoveDisabled({
+                    direction: "down",
+                    index,
+                    memberCount: members.length,
+                  })}
                   direction="down"
                   member={member}
                   roomCode={roomCode}
