@@ -1,4 +1,4 @@
-import type { RoomSnapshot } from "@/server/rooms";
+import type { MatchFormat } from "@/server/tournament";
 
 const optionBase =
   "rounded-md border px-3 py-2 text-center text-[13px] font-extrabold transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-45";
@@ -20,8 +20,8 @@ export function RoomMatchFormatControl({
   onChange,
 }: {
   canChangeMatchSetup: boolean;
-  matchFormat: RoomSnapshot["room"]["matchFormat"];
-  onChange: (matchFormat: RoomSnapshot["room"]["matchFormat"]) => void;
+  matchFormat: MatchFormat;
+  onChange: (matchFormat: MatchFormat) => void;
 }) {
   return (
     <div className="grid gap-3">
