@@ -1,9 +1,5 @@
 import { randomInt } from "node:crypto";
-import {
-  displayNameLengthMessage,
-  hasValidDisplayNameLength,
-  normalizedDisplayName,
-} from "../lib/room-rules.ts";
+import { displayNameInput } from "../lib/room-rules.ts";
 import { getAll, getDb, getOne, withTransaction } from "./db.ts";
 import { createUuidV7String, isUuidV7String } from "./ids.ts";
 import {
@@ -33,13 +29,13 @@ export function loadRoomMembers(room: RoomRow) {
 export async function addMember(room: RoomRow, displayName: string) {
   assertMemberSetupEditable(room);
 
-  const trimmedName = normalizedDisplayName(displayName);
+  const input = displayNameInput(displayName);
 
-  if (!hasValidDisplayNameLength(trimmedName)) {
-    throw new Error(displayNameLengthMessage());
+  if (!input.ok) {
+    throw new Error(input.message);
   }
 
-  assertDisplayNameAvailable(room, trimmedName);
+  assertDisplayNameAvailable(room, input.displayName);
 
   getDb()
     .prepare(
@@ -50,7 +46,7 @@ export async function addMember(room: RoomRow, displayName: string) {
     .run(
       createUuidV7String(),
       roomIdParam(room),
-      trimmedName,
+      input.displayName,
       nextMemberSortOrder(room),
     );
 }

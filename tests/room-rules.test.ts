@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  displayNameInput,
   hasValidDisplayNameLength,
   normalizedDisplayName,
   scheduleMemberCountMessage,
@@ -11,6 +12,15 @@ test("display name normalization trims before length validation", () => {
 
   assert.equal(name, "AA");
   assert.equal(hasValidDisplayNameLength(name), true);
+});
+
+test("display name input normalizes and reports validation state", () => {
+  assert.deepEqual(displayNameInput("  AA  "), {
+    displayName: "AA",
+    message: "",
+    ok: true,
+  });
+  assert.equal(displayNameInput("A").ok, false);
 });
 
 test("schedule member count message describes the minimum", () => {

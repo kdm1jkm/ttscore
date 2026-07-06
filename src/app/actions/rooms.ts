@@ -1,10 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import {
-  displayNameLengthMessage,
-  hasValidDisplayNameLength,
-} from "@/lib/room-rules";
+import { displayNameInput } from "@/lib/room-rules";
 import {
   addMember,
   changeMatchDraftScore,
@@ -84,15 +81,21 @@ export async function addMemberAction(
     return { message: rateLimitMessage };
   }
 
-  if (!hasValidDisplayNameLength(displayName)) {
+  const input = displayNameInput(displayName);
+
+  if (!input.ok) {
     return {
-      message: displayNameLengthMessage(),
+      message: input.message,
     };
   }
 
-  return mutateRoomForm(roomCode, (room) => addMember(room, displayName), {
-    fallbackMessage: "참가자를 추가할 수 없습니다.",
-  });
+  return mutateRoomForm(
+    roomCode,
+    (room) => addMember(room, input.displayName),
+    {
+      fallbackMessage: "참가자를 추가할 수 없습니다.",
+    },
+  );
 }
 
 export async function updateSettingsAction(formData: FormData) {

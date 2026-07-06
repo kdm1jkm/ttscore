@@ -21,6 +21,18 @@ export function displayNameLengthMessage() {
   return `참가자 이름을 ${minimumDisplayNameLength}-${maximumDisplayNameLength}자로 입력해 주세요.`;
 }
 
+export function displayNameInput(displayName: string) {
+  const normalizedName = normalizedDisplayName(displayName);
+
+  return hasValidDisplayNameLength(normalizedName)
+    ? { displayName: normalizedName, message: "", ok: true as const }
+    : {
+        displayName: normalizedName,
+        message: displayNameLengthMessage(),
+        ok: false as const,
+      };
+}
+
 export function scheduleMemberCountMessage() {
   return `참가자가 ${minimumScheduleMemberCount}명 이상 필요합니다.`;
 }
