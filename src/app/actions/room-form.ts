@@ -59,13 +59,15 @@ export function readScheduleVariant(formData: FormData) {
 export function sanitizeShortText(value: unknown, maxLength: number) {
   return String(value ?? "")
     .split("")
-    .filter((char) => {
-      const code = char.charCodeAt(0);
-      return code > 31 && code !== 127;
-    })
+    .filter(isAllowedShortTextChar)
     .join("")
     .trim()
     .slice(0, maxLength);
+}
+
+export function isAllowedShortTextChar(char: string) {
+  const code = char.charCodeAt(0);
+  return code > 31 && code !== 127;
 }
 
 function readMatchFormat(formData: FormData): MatchFormat {
