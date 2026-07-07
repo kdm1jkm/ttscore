@@ -44,7 +44,11 @@ export function AddMemberForm({
   return (
     <form
       action={action}
-      className="grid gap-2 pt-2.5 grid-cols-[minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
+      className={`grid gap-2 pt-2.5 ${
+        handicapEnabled
+          ? "grid-cols-[minmax(0,1fr)_6rem_auto]"
+          : "grid-cols-[minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
+      }`}
     >
       <input type="hidden" name="roomCode" value={roomCode} />
       <Label>
@@ -63,11 +67,8 @@ export function AddMemberForm({
           required
         />
       </Label>
-      <Button className="self-end" disabled={pending} type="submit">
-        추가
-      </Button>
       {handicapEnabled ? (
-        <div className="col-span-2 w-24 max-[620px]:col-span-1">
+        <div className="w-24 self-end">
           <NumberKeypadField
             label="부수"
             max={10}
@@ -80,8 +81,15 @@ export function AddMemberForm({
       ) : (
         <input type="hidden" name="skillLevel" value={10} />
       )}
+      <Button className="self-end" disabled={pending} type="submit">
+        추가
+      </Button>
       {state.message ? (
-        <p className="col-span-2 m-0 text-sm font-extrabold text-destructive max-[620px]:col-span-1">
+        <p
+          className={`m-0 text-sm font-extrabold text-destructive ${
+            handicapEnabled ? "col-span-3" : "col-span-2 max-[620px]:col-span-1"
+          }`}
+        >
           {state.message}
         </p>
       ) : null}
