@@ -98,7 +98,7 @@ export function RoomControlPanel({
     <Panel id="settings">
       <PanelBody className="grid gap-3">
         <SectionHeading title="설정" />
-        <div className="grid gap-4">
+        <div className="grid w-full max-w-[42rem] gap-4">
           <RoomMatchFormatControl
             canChangeMatchSetup={canChangeMatchSetup}
             matchFormat={matchFormat}
@@ -128,7 +128,7 @@ export function RoomControlPanel({
             selected={scheduleVariant}
           />
         ) : null}
-        <div className="flex justify-end pt-3">
+        <div className="flex max-w-[42rem] justify-end pt-3">
           <RunControls
             hasMatches={hasMatches}
             isCompleted={room.isCompleted}

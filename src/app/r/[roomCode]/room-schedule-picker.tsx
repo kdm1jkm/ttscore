@@ -21,7 +21,7 @@ export function RoundRobinSchedulePicker({
   selected: number;
 }) {
   return (
-    <div className="grid gap-3 pt-3">
+    <div className="grid w-full max-w-[42rem] gap-3 pt-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Eyebrow>경기 순서</Eyebrow>
         <span className="font-mono text-[13px] font-extrabold text-muted-foreground">

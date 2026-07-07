@@ -32,7 +32,10 @@ export function RoomParticipantsControl({
   });
 
   return (
-    <div className="m-0 grid list-none gap-3 p-0" id="participants">
+    <div
+      className="m-0 grid w-full max-w-[42rem] list-none gap-3 p-0"
+      id="participants"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
         <div className="grid gap-1">
           {!canManageParticipants ? (

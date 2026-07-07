@@ -44,7 +44,7 @@ export function AddMemberForm({
   return (
     <form
       action={action}
-      className={`grid gap-2 pt-2.5 ${
+      className={`grid w-full max-w-[42rem] gap-2 pt-2.5 ${
         handicapEnabled
           ? "grid-cols-[minmax(0,1fr)_6rem_auto]"
           : "grid-cols-[minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
