@@ -5,7 +5,6 @@ import {
   readRoomViewPreferences,
   updateRoomViewPreferences,
 } from "@/lib/room-view-preferences";
-import { matchInputSwapPreferenceKey } from "./match-input-swap-preference-key";
 
 export function useMatchInputSwapPreference({
   matchId,
@@ -16,7 +15,7 @@ export function useMatchInputSwapPreference({
 }) {
   const [swapped, setSwapped] = useState(false);
   const [loadedKey, setLoadedKey] = useState("");
-  const preferenceKey = matchInputSwapPreferenceKey(roomCode, matchId);
+  const preferenceKey = `${roomCode}:${matchId}`;
 
   useEffect(() => {
     const preferences = readRoomViewPreferences(roomCode);
