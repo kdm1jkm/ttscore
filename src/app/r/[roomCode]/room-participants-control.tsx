@@ -9,10 +9,6 @@ import {
 import { Button } from "@/components/ui/button";
 import type { MemberSnapshot } from "@/server/room-types";
 import { AddMemberForm } from "./room-add-member-form";
-import {
-  participantDeleteAllowed,
-  participantMoveDisabled,
-} from "./room-participants-control-state";
 
 export function RoomParticipantsControl({
   canManageParticipants,
@@ -149,4 +145,26 @@ function MoveMemberForm({
       </Button>
     </form>
   );
+}
+
+function participantDeleteAllowed({
+  canManageParticipants,
+  hasMatches,
+}: {
+  canManageParticipants: boolean;
+  hasMatches: boolean;
+}) {
+  return canManageParticipants && !hasMatches;
+}
+
+function participantMoveDisabled({
+  direction,
+  index,
+  memberCount,
+}: {
+  direction: "up" | "down";
+  index: number;
+  memberCount: number;
+}) {
+  return direction === "up" ? index <= 0 : index >= memberCount - 1;
 }
