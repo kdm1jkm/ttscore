@@ -14,7 +14,7 @@ export function roomIdParam(room: RoomRow) {
   return Buffer.from(room.id);
 }
 
-export function roomMatchCount(room: RoomRow) {
+function roomMatchCount(room: RoomRow) {
   return (
     getOne<CountRow>(
       "SELECT COUNT(*) AS count FROM matches WHERE room_id = ?",
