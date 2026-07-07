@@ -4,12 +4,12 @@ import { cn } from "@/lib/utils";
 import type { HandicapFormula } from "@/server/room-handicap";
 
 const handicapFormulaOptions = [
-  { description: "부수 차이만큼 시작 점수를 줍니다.", value: "1+1" },
-  { description: "부수 차이에 1점을 더해 시작 점수를 줍니다.", value: "2+1" },
+  { description: "부수 차이만큼", value: "1+1" },
+  { description: "차이에 1점 추가", value: "2+1" },
 ] as const;
 
 const optionBase =
-  "grid min-h-10 cursor-pointer place-items-center rounded-[6px] border px-2 py-1.5 text-center transition focus-within:ring-3 focus-within:ring-ring/20";
+  "grid min-h-14 cursor-pointer place-items-center rounded-[6px] border px-2 py-2 text-center transition focus-within:ring-3 focus-within:ring-ring/20";
 const optionIdle =
   "border-transparent text-muted-foreground hover:bg-card hover:text-foreground";
 const optionActive =
@@ -26,10 +26,6 @@ export function HandicapFormulaPicker({
   onChange?: (formula: HandicapFormula) => void;
   value: HandicapFormula;
 }) {
-  const selected = handicapFormulaOptions.find(
-    (option) => option.value === value,
-  );
-
   return (
     <fieldset className="m-0 grid min-w-0 gap-1.5 border-0 p-0">
       <legend className="text-[13px] font-extrabold text-muted-foreground">
@@ -53,16 +49,18 @@ export function HandicapFormulaPicker({
                 type="radio"
                 value={option.value}
               />
-              <span className="font-mono text-[15px] font-black leading-none">
-                {option.value}
+              <span className="grid gap-1">
+                <span className="font-mono text-[15px] font-black leading-none">
+                  {option.value}
+                </span>
+                <span className="text-[11px] font-extrabold leading-none">
+                  {option.description}
+                </span>
               </span>
             </label>
           );
         })}
       </div>
-      <p className="m-0 min-h-4 text-[12px] font-bold leading-4 text-muted-foreground [word-break:keep-all]">
-        {selected?.description}
-      </p>
     </fieldset>
   );
 }
