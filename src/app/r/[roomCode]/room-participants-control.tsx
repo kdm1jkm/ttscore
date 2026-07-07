@@ -128,7 +128,14 @@ function SkillLevelForm({
           max={10}
           min={1}
           name="skillLevel"
-          onChange={(event) => event.currentTarget.form?.requestSubmit()}
+          onBlur={(event) => event.currentTarget.form?.requestSubmit()}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+              event.currentTarget.blur();
+            }
+          }}
           type="number"
         />
       </label>
