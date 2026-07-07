@@ -11,7 +11,7 @@ export function memberSortOrderUpdates<Member extends WithId>(
   }));
 }
 
-export function memberMoveSwap<Member extends WithId>(
+function memberMoveSwap<Member extends WithId>(
   members: Member[],
   memberId: string,
   direction: MemberMoveDirection,
