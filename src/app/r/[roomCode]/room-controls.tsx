@@ -98,7 +98,7 @@ export function RoomControlPanel({
     <Panel id="settings">
       <PanelBody className="grid gap-3">
         <SectionHeading title="설정" />
-        <div className="grid w-full max-w-[42rem] gap-4">
+        <div className="mx-auto grid w-full max-w-[42rem] gap-4">
           <RoomMatchFormatControl
             canChangeMatchSetup={canChangeMatchSetup}
             matchFormat={matchFormat}
@@ -128,7 +128,7 @@ export function RoomControlPanel({
             selected={scheduleVariant}
           />
         ) : null}
-        <div className="flex max-w-[42rem] justify-end pt-3">
+        <div className="mx-auto flex w-full max-w-[42rem] justify-end pt-3">
           <RunControls
             hasMatches={hasMatches}
             isCompleted={room.isCompleted}
@@ -175,7 +175,13 @@ function RoomHandicapControl({
       className="m-0 grid gap-2 border-0 p-0 disabled:opacity-70"
       disabled={!canChangeMatchSetup}
     >
-      <div className="grid max-w-[42rem] grid-cols-[minmax(0,30rem)_8rem] items-start gap-2 max-[620px]:grid-cols-1">
+      <div
+        className={`mx-auto grid w-full items-start gap-2 max-[620px]:grid-cols-1 ${
+          enabled
+            ? "max-w-[42rem] grid-cols-[minmax(0,30rem)_8rem]"
+            : "max-w-[30rem] grid-cols-1"
+        }`}
+      >
         <HandicapModePicker
           disabled={!canChangeMatchSetup}
           name="handicapModeControl"

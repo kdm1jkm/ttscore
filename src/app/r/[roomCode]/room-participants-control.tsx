@@ -33,7 +33,7 @@ export function RoomParticipantsControl({
 
   return (
     <div
-      className="m-0 grid w-full max-w-[42rem] list-none gap-3 p-0"
+      className="mx-auto grid w-full max-w-[42rem] list-none gap-3 p-0"
       id="participants"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 pt-3">

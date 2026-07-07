@@ -30,7 +30,7 @@ export function HandicapModePicker({
   value: HandicapMode;
 }) {
   return (
-    <fieldset className="m-0 grid w-full max-w-[30rem] min-w-0 gap-1.5 border-0 p-0">
+    <fieldset className="mx-auto my-0 grid w-full max-w-[30rem] min-w-0 gap-1.5 border-0 p-0">
       <legend className="text-[13px] font-extrabold text-muted-foreground">
         핸디
       </legend>
