@@ -51,7 +51,7 @@ export function updateRoomViewPreferences(
   } catch {}
 }
 
-export function nextRoomViewPreferences(
+function nextRoomViewPreferences(
   current: RoomViewPreferences,
   update: RoomViewPreferences,
 ): RoomViewPreferences {
@@ -65,7 +65,7 @@ export function nextRoomViewPreferences(
   });
 }
 
-export function parseRoomViewPreferencesJson(
+function parseRoomViewPreferencesJson(
   value: string | null,
 ): RoomViewPreferences {
   return value ? normalizeRoomViewPreferences(parseJsonOrNull(value)) : {};
