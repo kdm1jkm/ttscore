@@ -30,7 +30,7 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
   } satisfies RoomSnapshot;
 }
 
-export function snapshotMembers(
+function snapshotMembers(
   members: Pick<MemberRow, "display_name" | "id">[],
 ): MemberSnapshot[] {
   return members.map((candidate) => ({
@@ -52,7 +52,7 @@ function snapshotStandings({
   );
 }
 
-export function snapshotRoomDetails({
+function snapshotRoomDetails({
   origin,
   room,
   scoringRule,

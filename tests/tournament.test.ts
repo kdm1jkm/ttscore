@@ -525,7 +525,7 @@ test("standings sort by wins descending before losses", () => {
   );
 });
 
-test("standings sort win-loss columns instead of win-loss differences", () => {
+test("standings sort win-loss record by wins first, then fewer losses", () => {
   const standings = calculateStandings(
     ["a", "b", "c", "d", "e", "f", "g", "h"],
     [
@@ -645,7 +645,7 @@ test("standings compare losses before set and point tie-breakers", () => {
   );
 });
 
-test("standings sort displayed win-loss record by wins, then fewer losses", () => {
+test("standings sort by wins before treating losses as a reverse column", () => {
   const standings = calculateStandings(
     ["a", "b", "c", "d", "e", "f"],
     [

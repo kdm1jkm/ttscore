@@ -44,6 +44,8 @@ test("room access is shared and participant changes stop after schedule creation
 
   const setupSnapshot = await loadRoomSnapshot(roomCode, "http://test.local");
   assert.ok(setupSnapshot);
+  assert.equal(setupSnapshot.room.shareUrl, `http://test.local/r/${roomCode}`);
+  assert.equal(setupSnapshot.room.status, "setup");
   assert.equal(setupSnapshot.members.length, 2);
   assert.deepEqual(
     setupSnapshot.members.map((member) => member.displayName),
