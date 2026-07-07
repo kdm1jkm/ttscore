@@ -57,56 +57,74 @@ export function RoomParticipantsControl({
           </Button>
         </form>
       ) : null}
-      {members.map((member, index) => (
-        <div
-          className="grid items-center gap-2 pt-2.5 grid-cols-[minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
-          key={member.id}
-        >
-          <div className="min-w-0">
-            <strong className="inline-flex max-w-full items-baseline gap-1.5 whitespace-nowrap">
-              <span className="font-mono text-[11px] text-primary">
-                #{index + 1}
-              </span>
-              <span className="truncate">{member.displayName}</span>
+      <div className="overflow-x-auto rounded-lg border border-border bg-card">
+        <table className="w-full min-w-[28rem] border-collapse text-sm">
+          <thead className="bg-muted/55 text-[12px] font-extrabold text-muted-foreground">
+            <tr>
+              <th className="w-14 px-3 py-2 text-left font-mono">#</th>
+              <th className="px-3 py-2 text-left">이름</th>
               {handicapEnabled ? (
-                <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-                  {member.skillLevel}부
-                </span>
+                <th className="w-24 px-3 py-2 text-left">부수</th>
               ) : null}
-            </strong>
-          </div>
-          <div className="flex flex-wrap justify-end gap-2 max-[620px]:justify-start">
-            {handicapEnabled && canDeleteMembers ? (
-              <SkillLevelForm member={member} roomCode={roomCode} />
-            ) : null}
-            {canDeleteMembers ? (
-              <>
-                <MoveMemberForm
-                  disabled={participantMoveDisabled({
-                    direction: "up",
-                    index,
-                    memberCount: members.length,
-                  })}
-                  direction="up"
-                  member={member}
-                  roomCode={roomCode}
-                />
-                <MoveMemberForm
-                  disabled={participantMoveDisabled({
-                    direction: "down",
-                    index,
-                    memberCount: members.length,
-                  })}
-                  direction="down"
-                  member={member}
-                  roomCode={roomCode}
-                />
-                <DeleteMemberForm member={member} roomCode={roomCode} />
-              </>
-            ) : null}
-          </div>
-        </div>
-      ))}
+              {canDeleteMembers ? (
+                <th className="w-36 px-3 py-2 text-right">관리</th>
+              ) : null}
+            </tr>
+          </thead>
+          <tbody>
+            {members.map((member, index) => (
+              <tr className="border-t border-border" key={member.id}>
+                <td className="px-3 py-2 align-middle font-mono text-[12px] font-extrabold text-primary">
+                  {index + 1}
+                </td>
+                <td className="min-w-0 px-3 py-2 align-middle">
+                  <strong className="block truncate text-sm font-extrabold text-foreground">
+                    {member.displayName}
+                  </strong>
+                </td>
+                {handicapEnabled ? (
+                  <td className="px-3 py-2 align-middle">
+                    {canDeleteMembers ? (
+                      <SkillLevelForm member={member} roomCode={roomCode} />
+                    ) : (
+                      <span className="font-mono text-[13px] font-extrabold text-muted-foreground">
+                        {member.skillLevel}부
+                      </span>
+                    )}
+                  </td>
+                ) : null}
+                {canDeleteMembers ? (
+                  <td className="px-3 py-2 align-middle">
+                    <div className="flex justify-end gap-1.5">
+                      <MoveMemberForm
+                        disabled={participantMoveDisabled({
+                          direction: "up",
+                          index,
+                          memberCount: members.length,
+                        })}
+                        direction="up"
+                        member={member}
+                        roomCode={roomCode}
+                      />
+                      <MoveMemberForm
+                        disabled={participantMoveDisabled({
+                          direction: "down",
+                          index,
+                          memberCount: members.length,
+                        })}
+                        direction="down"
+                        member={member}
+                        roomCode={roomCode}
+                      />
+                      <DeleteMemberForm member={member} roomCode={roomCode} />
+                    </div>
+                  </td>
+                ) : null}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -138,12 +156,14 @@ function SkillLevelForm({
   }
 
   return (
-    <div className="w-24">
+    <div className="w-16">
       <NumberKeypadField
+        compact
         label="부수"
         max={10}
         min={1}
         onChange={saveSkillLevel}
+        showLabel={false}
         value={skillLevel}
       />
     </div>

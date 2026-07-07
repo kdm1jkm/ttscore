@@ -15,20 +15,24 @@ function clampNumber(value: number, min: number, max: number) {
 }
 
 export function NumberKeypadField({
+  compact = false,
   disabled = false,
   label,
   max,
   min,
   name,
   onChange,
+  showLabel = true,
   value,
 }: {
+  compact?: boolean;
   disabled?: boolean;
   label: string;
   max: number;
   min: number;
   name?: string;
   onChange: (value: number) => void;
+  showLabel?: boolean;
   value: number;
 }) {
   const [open, setOpen] = useState(false);
@@ -49,14 +53,23 @@ export function NumberKeypadField({
 
   return (
     <div className="grid gap-2">
-      <span className="text-sm font-semibold text-muted-foreground select-none">
+      <span
+        className={
+          showLabel
+            ? "text-sm font-semibold text-muted-foreground select-none"
+            : "sr-only"
+        }
+      >
         {label}
       </span>
       {name ? (
         <input name={name} type="hidden" value={normalizedValue} />
       ) : null}
       <button
-        className="grid h-10 min-w-24 place-items-center rounded-lg border border-input bg-background/70 px-3 py-1 font-mono text-base font-black text-foreground transition-colors outline-none hover:border-primary/45 hover:bg-accent focus-visible:border-ring focus-visible:bg-card focus-visible:ring-3 focus-visible:ring-ring/45 disabled:pointer-events-none disabled:bg-input/50 disabled:opacity-50 md:text-sm"
+        aria-label={`${label} ${normalizedValue}`}
+        className={`grid h-10 place-items-center rounded-lg border border-input bg-background/70 px-3 py-1 font-mono text-base font-black text-foreground transition-colors outline-none hover:border-primary/45 hover:bg-accent focus-visible:border-ring focus-visible:bg-card focus-visible:ring-3 focus-visible:ring-ring/45 disabled:pointer-events-none disabled:bg-input/50 disabled:opacity-50 md:text-sm ${
+          compact ? "min-w-16" : "min-w-24"
+        }`}
         disabled={disabled}
         onClick={openKeypad}
         type="button"

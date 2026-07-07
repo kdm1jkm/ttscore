@@ -175,9 +175,6 @@ function RoomHandicapControl({
       className="m-0 grid gap-2 border-0 p-0 disabled:opacity-70"
       disabled={!canChangeMatchSetup}
     >
-      <legend className="text-sm font-extrabold text-muted-foreground">
-        핸디
-      </legend>
       <div className="flex flex-wrap items-start gap-2">
         <HandicapModePicker
           disabled={!canChangeMatchSetup}
