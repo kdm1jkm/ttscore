@@ -2,7 +2,12 @@
 
 import { useState } from "react";
 import { saveMatchDraftAction } from "@/app/actions/rooms";
-import { backspacedScore, pushedScoreDigit } from "@/lib/score-keypad";
+import {
+  backspacedScore,
+  defaultScoreText,
+  pushedScoreDigit,
+  scoreTextValue,
+} from "@/lib/score-keypad";
 import type { ScoringRule, SetScore } from "@/server/tournament";
 import {
   editableSetsForMatch,
@@ -22,6 +27,7 @@ export type MatchSetEditTarget = {
 };
 export type MatchSetKeypadTarget = {
   player: MatchSetEditPlayer;
+  replaceOnNextDigit: boolean;
 };
 
 export function useMatchSetEditor({
@@ -57,7 +63,7 @@ export function useMatchSetEditor({
 
   function openKeypad(player: MatchSetEditPlayer) {
     if (editTarget) {
-      setKeypadTarget({ player });
+      setKeypadTarget({ player, replaceOnNextDigit: true });
     }
   }
 
@@ -71,19 +77,35 @@ export function useMatchSetEditor({
     }
 
     updateEditingScore(keypadTarget.player, (current) =>
-      pushedScoreDigit(current, digit),
+      keypadTarget.replaceOnNextDigit
+        ? scoreTextValue(digit)
+        : pushedScoreDigit(current, digit),
     );
+    setKeypadTarget({
+      player: keypadTarget.player,
+      replaceOnNextDigit: false,
+    });
   }
 
   function backspaceKeypad() {
     if (keypadTarget) {
       updateEditingScore(keypadTarget.player, backspacedScore);
+      setKeypadTarget({
+        player: keypadTarget.player,
+        replaceOnNextDigit: false,
+      });
     }
   }
 
   function clearKeypad() {
     if (keypadTarget) {
-      updateEditingScore(keypadTarget.player, () => 0);
+      updateEditingScore(keypadTarget.player, () =>
+        scoreTextValue(defaultScoreText),
+      );
+      setKeypadTarget({
+        player: keypadTarget.player,
+        replaceOnNextDigit: false,
+      });
     }
   }
 

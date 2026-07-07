@@ -33,10 +33,12 @@ export function NumberKeypadField({
 }) {
   const [open, setOpen] = useState(false);
   const [draftValue, setDraftValue] = useState(String(value));
+  const [replaceOnNextDigit, setReplaceOnNextDigit] = useState(false);
   const normalizedValue = clampNumber(value, min, max);
 
   function openKeypad() {
     setDraftValue(String(normalizedValue));
+    setReplaceOnNextDigit(true);
     setOpen(true);
   }
 
@@ -67,11 +69,19 @@ export function NumberKeypadField({
           label={label}
           onApply={applyDraft}
           onBackspace={() => setDraftValue(backspaceScoreText)}
-          onClear={() => setDraftValue(defaultScoreText)}
+          onClear={() => {
+            setDraftValue(defaultScoreText);
+            setReplaceOnNextDigit(false);
+          }}
           onClose={() => setOpen(false)}
-          onDigit={(digit) =>
-            setDraftValue((current) => appendScoreTextDigit(current, digit))
-          }
+          onDigit={(digit) => {
+            setDraftValue((current) =>
+              replaceOnNextDigit
+                ? appendScoreTextDigit(defaultScoreText, digit)
+                : appendScoreTextDigit(current, digit),
+            );
+            setReplaceOnNextDigit(false);
+          }}
         />
       ) : null}
     </div>
