@@ -9,6 +9,7 @@ import {
 } from "@/components/ttscore/app-chrome";
 import { idIndexById } from "@/lib/id-index";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
+import type { HandicapFormula } from "@/server/room-handicap";
 import type { RoomPhase, RoomStatus } from "@/server/room-types";
 import type { MatchFormat } from "@/server/tournament";
 import { RoomControlPanel } from "./room-controls";
@@ -24,7 +25,10 @@ import { useRoomSortPreferences } from "./use-room-sort-preferences";
 
 type RoomClientSnapshot = RoomTabContentSnapshot & {
   room: RoomTabContentSnapshot["room"] & {
+    handicapEnabled: boolean;
+    handicapFormula: HandicapFormula;
     matchFormat: MatchFormat;
+    maxHandicap: number;
     name: string;
     phase: RoomPhase;
     shareUrl: string;

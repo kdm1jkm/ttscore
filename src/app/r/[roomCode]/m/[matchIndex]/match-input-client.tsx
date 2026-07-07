@@ -3,6 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
+import {
+  type HandicapFormula,
+  matchStartingSetScore,
+  memberSkillLevelsById,
+} from "@/server/room-handicap";
+import type { MemberSnapshot } from "@/server/room-types";
 import type { ScoringRule } from "@/server/tournament";
 import { isFinalMatch, type MatchTableMatch } from "../../room-match-utils";
 import { roomHref } from "../../room-tabs";
@@ -21,20 +27,51 @@ import { useMatchScoreSync } from "./use-match-score-sync";
 
 type MatchInputRoom = {
   code: string;
+  handicapEnabled: boolean;
+  handicapFormula: HandicapFormula;
   isCompleted: boolean;
+  maxHandicap: number;
   scoringRule: ScoringRule;
 };
 
 export function MatchInputClient({
   match,
+  members,
   room,
 }: {
   match: MatchTableMatch;
+  members: MemberSnapshot[];
   room: MatchInputRoom;
 }) {
   const router = useRouter();
   const isRoomCompleted = room.isCompleted;
   const isFinal = isFinalMatch(match.status);
+  const { fullscreenAvailable, isFullscreen, toggleFullscreen } =
+    useFullscreenWakeLock();
+  const roomCode = room.code;
+  const { setSwapped, swapped } = useMatchInputSwapPreference({
+    matchId: match.id,
+    roomCode,
+  });
+  const startingSetScore = useMemo(
+    () =>
+      matchStartingSetScore({
+        match,
+        settings: {
+          enabled: room.handicapEnabled,
+          formula: room.handicapFormula,
+          maxHandicap: room.maxHandicap,
+        },
+        skillLevelsById: memberSkillLevelsById(members),
+      }),
+    [
+      match,
+      members,
+      room.handicapEnabled,
+      room.handicapFormula,
+      room.maxHandicap,
+    ],
+  );
   const {
     activeSetIndex,
     clearRemoteDraft,
@@ -46,13 +83,7 @@ export function MatchInputClient({
     isFinal,
     match,
     scoringRule: room.scoringRule,
-  });
-  const { fullscreenAvailable, isFullscreen, toggleFullscreen } =
-    useFullscreenWakeLock();
-  const roomCode = room.code;
-  const { setSwapped, swapped } = useMatchInputSwapPreference({
-    matchId: match.id,
-    roomCode,
+    startingSetScore,
   });
   const guidance = useMemo(
     () =>

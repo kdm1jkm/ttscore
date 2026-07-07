@@ -18,8 +18,9 @@ export function initialMatchInputState(
   match: MatchSetsSource,
   isFinal: boolean,
   scoringRule: ScoringRule,
+  startingSetScore = emptySetScore(),
 ) {
-  const sets = initialMatchSets(match, isFinal);
+  const sets = initialMatchSets(match, isFinal, startingSetScore);
 
   return {
     activeSetIndex: initialActiveSetIndex(sets, isFinal, scoringRule),
@@ -27,10 +28,14 @@ export function initialMatchInputState(
   };
 }
 
-function initialMatchSets(match: MatchSetsSource, isFinal: boolean) {
+function initialMatchSets(
+  match: MatchSetsSource,
+  isFinal: boolean,
+  startingSetScore: SetScore,
+) {
   const sets = initialMatchSetSource(match, isFinal);
 
-  return sets.length > 0 ? sets : [emptySetScore()];
+  return sets.length > 0 ? sets : [startingSetScore];
 }
 
 function initialMatchSetSource(match: MatchSetsSource, isFinal: boolean) {

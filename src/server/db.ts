@@ -27,6 +27,53 @@ export function nowIso() {
 
 function initializeSchema(database: DatabaseSync) {
   database.exec(initialSchemaSql);
+  migrateExistingSchema(database);
+}
+
+function migrateExistingSchema(database: DatabaseSync) {
+  addColumnIfMissing(
+    database,
+    "rooms",
+    "handicap_enabled",
+    "INTEGER NOT NULL DEFAULT 0 CHECK(handicap_enabled IN (0, 1))",
+  );
+  addColumnIfMissing(
+    database,
+    "rooms",
+    "handicap_formula",
+    "TEXT NOT NULL DEFAULT '1+1' CHECK(handicap_formula IN ('1+1', '2+1'))",
+  );
+  addColumnIfMissing(
+    database,
+    "rooms",
+    "max_handicap",
+    "INTEGER NOT NULL DEFAULT 5 CHECK(max_handicap BETWEEN 0 AND 10)",
+  );
+  addColumnIfMissing(
+    database,
+    "room_members",
+    "skill_level",
+    "INTEGER NOT NULL DEFAULT 10 CHECK(skill_level BETWEEN 1 AND 10)",
+  );
+}
+
+function addColumnIfMissing(
+  database: DatabaseSync,
+  tableName: string,
+  columnName: string,
+  columnDefinition: string,
+) {
+  const columns = database.prepare(`PRAGMA table_info(${tableName})`).all() as {
+    name: string;
+  }[];
+
+  if (columns.some((column) => column.name === columnName)) {
+    return;
+  }
+
+  database.exec(
+    `ALTER TABLE ${tableName} ADD COLUMN ${columnName} ${columnDefinition}`,
+  );
 }
 
 export function getOne<T>(sql: string, ...params: unknown[]) {

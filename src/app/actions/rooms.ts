@@ -12,6 +12,7 @@ import {
   moveMember,
   saveMatchDraft,
   shuffleMembers,
+  updateMemberSkillLevel,
   updateRoomSettings,
 } from "@/server/rooms";
 import { roomActionMessages } from "./room-action-messages";
@@ -30,6 +31,7 @@ import {
   readRoomName,
   readRoomSettings,
   readScheduleVariant,
+  readSkillLevel,
 } from "./room-form";
 import {
   type ChangeMatchDraftScoreInput,
@@ -92,7 +94,7 @@ export async function addMemberAction(
 
   return mutateRoomForm(
     roomCode,
-    (room) => addMember(room, input.displayName),
+    (room) => addMember(room, input.displayName, readSkillLevel(formData)),
     {
       fallbackMessage: "참가자를 추가할 수 없습니다.",
     },
@@ -121,6 +123,16 @@ export async function moveMemberAction(formData: FormData) {
 
 export async function shuffleMembersAction(formData: FormData) {
   await mutateRoom(formData, shuffleMembers);
+}
+
+export async function updateMemberSkillLevelAction(formData: FormData) {
+  await mutateRoom(formData, (room) =>
+    updateMemberSkillLevel(
+      room,
+      readMemberId(formData),
+      readSkillLevel(formData),
+    ),
+  );
 }
 
 export async function generateScheduleAction(formData: FormData) {

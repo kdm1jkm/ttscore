@@ -12,6 +12,7 @@ export {
   deleteMember,
   moveMember,
   shuffleMembers,
+  updateMemberSkillLevel,
 } from "./room-members.ts";
 export { generateSchedule } from "./room-schedule.ts";
 export { updateRoomSettings } from "./room-settings.ts";

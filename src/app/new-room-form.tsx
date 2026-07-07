@@ -52,6 +52,51 @@ export function NewRoomForm() {
                 ))}
               </div>
             </fieldset>
+            <fieldset className="m-0 grid gap-2 border-0 p-0">
+              <legend className="text-sm font-extrabold text-muted-foreground">
+                핸디
+              </legend>
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-border bg-card px-3 py-2 text-sm font-extrabold transition has-[:checked]:border-primary has-[:checked]:bg-primary/10 hover:border-primary/40 hover:bg-accent">
+                <span>핸디 적용</span>
+                <input
+                  className="h-4 w-4 accent-primary"
+                  name="handicapEnabled"
+                  type="checkbox"
+                />
+              </label>
+              <div className="grid grid-cols-[minmax(0,1fr)_8rem] gap-2 max-[620px]:grid-cols-1">
+                <fieldset className="m-0 grid gap-2 border-0 p-0">
+                  <legend className="sr-only">핸디 산식</legend>
+                  <div className="grid grid-cols-2 gap-2">
+                    {["1+1", "2+1"].map((formula) => (
+                      <label
+                        className="grid cursor-pointer rounded-md border border-border bg-card px-3 py-2 text-center text-[13px] font-extrabold transition has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground hover:border-primary/40 hover:bg-accent"
+                        key={formula}
+                      >
+                        <input
+                          className="sr-only"
+                          defaultChecked={formula === "1+1"}
+                          name="handicapFormula"
+                          type="radio"
+                          value={formula}
+                        />
+                        {formula}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <Label>
+                  최대 핸디
+                  <Input
+                    defaultValue={5}
+                    max={10}
+                    min={0}
+                    name="maxHandicap"
+                    type="number"
+                  />
+                </Label>
+              </div>
+            </fieldset>
           </div>
           {state.message ? (
             <p className="m-0 font-extrabold text-destructive">

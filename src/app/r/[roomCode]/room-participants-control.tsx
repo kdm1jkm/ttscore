@@ -5,6 +5,7 @@ import {
   deleteMemberAction,
   moveMemberAction,
   shuffleMembersAction,
+  updateMemberSkillLevelAction,
 } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
 import type { MemberSnapshot } from "@/server/room-types";
@@ -13,11 +14,13 @@ import { AddMemberForm } from "./room-add-member-form";
 export function RoomParticipantsControl({
   canManageParticipants,
   hasMatches,
+  handicapEnabled,
   members,
   roomCode,
 }: {
   canManageParticipants: boolean;
   hasMatches: boolean;
+  handicapEnabled: boolean;
   members: MemberSnapshot[];
   roomCode: string;
 }) {
@@ -40,7 +43,9 @@ export function RoomParticipantsControl({
           {members.length}명
         </span>
       </div>
-      {canManageParticipants ? <AddMemberForm roomCode={roomCode} /> : null}
+      {canManageParticipants ? (
+        <AddMemberForm handicapEnabled={handicapEnabled} roomCode={roomCode} />
+      ) : null}
       {canDeleteMembers ? (
         <form action={shuffleMembersAction} className="flex justify-end">
           <input type="hidden" name="roomCode" value={roomCode} />
@@ -61,9 +66,17 @@ export function RoomParticipantsControl({
                 #{index + 1}
               </span>
               <span className="truncate">{member.displayName}</span>
+              {handicapEnabled ? (
+                <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                  {member.skillLevel}부
+                </span>
+              ) : null}
             </strong>
           </div>
           <div className="flex flex-wrap justify-end gap-2 max-[620px]:justify-start">
+            {handicapEnabled && canDeleteMembers ? (
+              <SkillLevelForm member={member} roomCode={roomCode} />
+            ) : null}
             {canDeleteMembers ? (
               <>
                 <MoveMemberForm
@@ -93,6 +106,33 @@ export function RoomParticipantsControl({
         </div>
       ))}
     </div>
+  );
+}
+
+function SkillLevelForm({
+  member,
+  roomCode,
+}: {
+  member: MemberSnapshot;
+  roomCode: string;
+}) {
+  return (
+    <form action={updateMemberSkillLevelAction}>
+      <input type="hidden" name="roomCode" value={roomCode} />
+      <input type="hidden" name="memberId" value={member.id} />
+      <label className="flex items-center gap-1 text-[12px] font-extrabold text-muted-foreground">
+        부수
+        <input
+          className="h-8 w-16 rounded-md border border-border bg-background px-2 font-mono text-sm font-extrabold text-foreground"
+          defaultValue={member.skillLevel}
+          max={10}
+          min={1}
+          name="skillLevel"
+          onChange={(event) => event.currentTarget.form?.requestSubmit()}
+          type="number"
+        />
+      </label>
+    </form>
   );
 }
 

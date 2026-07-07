@@ -34,12 +34,19 @@ export function useMatchInputSets({
   isFinal,
   match,
   scoringRule,
+  startingSetScore,
 }: {
   isFinal: boolean;
   match: MatchSetsSource;
   scoringRule: ScoringRule;
+  startingSetScore: SetScore;
 }) {
-  const initialState = initialMatchInputState(match, isFinal, scoringRule);
+  const initialState = initialMatchInputState(
+    match,
+    isFinal,
+    scoringRule,
+    startingSetScore,
+  );
   const [sets, setSets] = useState<SetDraft[]>(() =>
     createSetDrafts(initialState.sets),
   );
@@ -61,9 +68,9 @@ export function useMatchInputSets({
   );
 
   const clearRemoteDraft = useCallback(() => {
-    setSets([createEmptySetDraft()]);
+    setSets([createSetDraft(startingSetScore)]);
     setActiveSetIndex(0);
-  }, []);
+  }, [startingSetScore]);
 
   return {
     activeSetIndex,

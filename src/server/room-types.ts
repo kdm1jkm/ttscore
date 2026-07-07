@@ -1,3 +1,4 @@
+import type { HandicapFormula, HandicapSettings } from "./room-handicap.ts";
 import type {
   MatchFormat,
   MatchStatus,
@@ -16,12 +17,16 @@ export type RoomRow = {
   match_format: MatchFormat;
   phase: RoomPhase;
   scoring_rule_json: string;
+  handicap_enabled: 0 | 1;
+  handicap_formula: HandicapFormula;
+  max_handicap: number;
 };
 
 export type MemberRow = {
   id: string;
   room_id: Uint8Array;
   display_name: string;
+  skill_level: number;
   sort_order: number;
 };
 
@@ -58,6 +63,7 @@ export type MatchSnapshot = Omit<MatchRow, "room_id"> & {
 export type MemberSnapshot = {
   id: string;
   displayName: string;
+  skillLevel: number;
 };
 
 export type RoomSnapshot = {
@@ -68,6 +74,9 @@ export type RoomSnapshot = {
     matchFormat: MatchFormat;
     phase: RoomPhase;
     scoringRule: ScoringRule;
+    handicapEnabled: boolean;
+    handicapFormula: HandicapSettings["formula"];
+    maxHandicap: number;
     status: RoomStatus;
     isCompleted: boolean;
   };

@@ -7,6 +7,7 @@ import {
   assertRoomIsOpen,
   roomIdParam,
 } from "./room-db-helpers.ts";
+import { clampSkillLevel } from "./room-handicap.ts";
 import {
   type MemberMoveDirection,
   memberMoveSortOrderUpdates,
@@ -27,7 +28,11 @@ export function loadRoomMembers(room: RoomRow) {
   );
 }
 
-export async function addMember(room: RoomRow, displayName: string) {
+export async function addMember(
+  room: RoomRow,
+  displayName: string,
+  skillLevel = 10,
+) {
   assertMemberSetupEditable(room);
 
   const input = displayNameInput(displayName);
@@ -41,13 +46,14 @@ export async function addMember(room: RoomRow, displayName: string) {
   getDb()
     .prepare(
       `INSERT INTO room_members (
-        id, room_id, display_name, sort_order
-      ) VALUES (?, ?, ?, ?)`,
+        id, room_id, display_name, skill_level, sort_order
+      ) VALUES (?, ?, ?, ?, ?)`,
     )
     .run(
       createUuidV7String(),
       roomIdParam(room),
       input.displayName,
+      clampSkillLevel(skillLevel),
       nextMemberSortOrder(room),
     );
 }
@@ -114,6 +120,21 @@ export async function shuffleMembers(room: RoomRow) {
       updateMemberSortOrder(room, update.memberId, update.sortOrder);
     });
   });
+}
+
+export async function updateMemberSkillLevel(
+  room: RoomRow,
+  memberId: string,
+  skillLevel: number,
+) {
+  assertMemberSetupEditable(room);
+  assertMemberExists(room, memberId);
+
+  getDb()
+    .prepare(
+      "UPDATE room_members SET skill_level = ? WHERE room_id = ? AND id = ?",
+    )
+    .run(clampSkillLevel(skillLevel), roomIdParam(room), memberId);
 }
 
 function assertMemberSetupEditable(room: RoomRow) {

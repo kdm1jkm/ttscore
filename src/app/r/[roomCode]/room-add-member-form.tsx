@@ -9,7 +9,13 @@ import { minimumDisplayNameLength } from "@/lib/room-rules";
 
 const joinInitialState: RoomFormState = { message: "" };
 
-export function AddMemberForm({ roomCode }: { roomCode: string }) {
+export function AddMemberForm({
+  handicapEnabled,
+  roomCode,
+}: {
+  handicapEnabled: boolean;
+  roomCode: string;
+}) {
   const [state, action, pending] = useActionState(
     addMemberAction,
     joinInitialState,
@@ -55,6 +61,20 @@ export function AddMemberForm({ roomCode }: { roomCode: string }) {
           required
         />
       </Label>
+      {handicapEnabled ? (
+        <Label>
+          부수
+          <Input
+            defaultValue={10}
+            max={10}
+            min={1}
+            name="skillLevel"
+            type="number"
+          />
+        </Label>
+      ) : (
+        <input type="hidden" name="skillLevel" value={10} />
+      )}
       <Button className="self-end" disabled={pending} type="submit">
         추가
       </Button>
