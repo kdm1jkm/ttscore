@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { addMemberAction, type RoomFormState } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { minimumDisplayNameLength } from "@/lib/room-rules";
+import { NumberKeypadField } from "./number-keypad-field";
 
 const joinInitialState: RoomFormState = { message: "" };
 
@@ -22,6 +23,7 @@ export function AddMemberForm({
   );
   const inputRef = useRef<HTMLInputElement>(null);
   const wasPendingRef = useRef(false);
+  const [skillLevel, setSkillLevel] = useState(10);
 
   useEffect(() => {
     if (wasPendingRef.current && !pending) {
@@ -62,16 +64,14 @@ export function AddMemberForm({
         />
       </Label>
       {handicapEnabled ? (
-        <Label>
-          부수
-          <Input
-            defaultValue={10}
-            max={10}
-            min={1}
-            name="skillLevel"
-            type="number"
-          />
-        </Label>
+        <NumberKeypadField
+          label="부수"
+          max={10}
+          min={1}
+          name="skillLevel"
+          onChange={setSkillLevel}
+          value={skillLevel}
+        />
       ) : (
         <input type="hidden" name="skillLevel" value={10} />
       )}

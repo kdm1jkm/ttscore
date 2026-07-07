@@ -7,8 +7,6 @@ import {
   PanelBody,
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import type { HandicapFormula } from "@/server/room-handicap";
 import type { MemberSnapshot, RoomStatus } from "@/server/room-types";
 import type { MatchFormat } from "@/server/tournament";
@@ -16,6 +14,7 @@ import {
   type HandicapMode,
   HandicapModePicker,
 } from "../../handicap-formula-picker";
+import { NumberKeypadField } from "./number-keypad-field";
 import { RoomMatchFormatControl } from "./room-match-format-control";
 import { RoomParticipantsControl } from "./room-participants-control";
 import { RunControls } from "./room-run-controls";
@@ -187,18 +186,17 @@ function RoomHandicapControl({
           value={mode}
         />
         {enabled ? (
-          <Label className="w-32 min-w-0 max-[620px]:w-full">
-            최대 핸디
-            <Input
+          <div className="w-32 min-w-0 max-[620px]:w-full">
+            <NumberKeypadField
+              label="최대 핸디"
               max={10}
               min={0}
-              onChange={(event) =>
-                onChange({ maxHandicap: Number(event.currentTarget.value) })
+              onChange={(nextMaxHandicap) =>
+                onChange({ maxHandicap: nextMaxHandicap })
               }
-              type="number"
               value={maxHandicap}
             />
-          </Label>
+          </div>
         ) : null}
       </div>
       {!canChangeMatchSetup ? (

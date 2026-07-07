@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowUp, Shuffle, Trash2 } from "lucide-react";
+import { useEffect, useState, useTransition } from "react";
 import {
   deleteMemberAction,
   moveMemberAction,
@@ -9,6 +10,7 @@ import {
 } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
 import type { MemberSnapshot } from "@/server/room-types";
+import { NumberKeypadField } from "./number-keypad-field";
 import { AddMemberForm } from "./room-add-member-form";
 
 export function RoomParticipantsControl({
@@ -116,30 +118,35 @@ function SkillLevelForm({
   member: MemberSnapshot;
   roomCode: string;
 }) {
+  const [skillLevel, setSkillLevel] = useState(member.skillLevel);
+  const [, startTransition] = useTransition();
+
+  useEffect(() => {
+    setSkillLevel(member.skillLevel);
+  }, [member.skillLevel]);
+
+  function saveSkillLevel(nextSkillLevel: number) {
+    const formData = new FormData();
+
+    formData.set("roomCode", roomCode);
+    formData.set("memberId", member.id);
+    formData.set("skillLevel", String(nextSkillLevel));
+    setSkillLevel(nextSkillLevel);
+    startTransition(() => {
+      void updateMemberSkillLevelAction(formData);
+    });
+  }
+
   return (
-    <form action={updateMemberSkillLevelAction}>
-      <input type="hidden" name="roomCode" value={roomCode} />
-      <input type="hidden" name="memberId" value={member.id} />
-      <label className="flex items-center gap-1 text-[12px] font-extrabold text-muted-foreground">
-        부수
-        <input
-          className="h-8 w-16 rounded-md border border-border bg-background px-2 font-mono text-sm font-extrabold text-foreground"
-          defaultValue={member.skillLevel}
-          max={10}
-          min={1}
-          name="skillLevel"
-          onBlur={(event) => event.currentTarget.form?.requestSubmit()}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              event.currentTarget.form?.requestSubmit();
-              event.currentTarget.blur();
-            }
-          }}
-          type="number"
-        />
-      </label>
-    </form>
+    <div className="w-24">
+      <NumberKeypadField
+        label="부수"
+        max={10}
+        min={1}
+        onChange={saveSkillLevel}
+        value={skillLevel}
+      />
+    </div>
   );
 }
 

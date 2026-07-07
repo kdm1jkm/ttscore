@@ -1,0 +1,142 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  appendScoreTextDigit,
+  backspaceScoreText,
+  defaultScoreText,
+  scoreTextValue,
+} from "@/lib/score-keypad";
+import { ScoreKeypadGrid } from "./score-keypad-grid";
+
+function clampNumber(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, Math.trunc(value)));
+}
+
+export function NumberKeypadField({
+  disabled = false,
+  label,
+  max,
+  min,
+  name,
+  onChange,
+  value,
+}: {
+  disabled?: boolean;
+  label: string;
+  max: number;
+  min: number;
+  name?: string;
+  onChange: (value: number) => void;
+  value: number;
+}) {
+  const [open, setOpen] = useState(false);
+  const [draftValue, setDraftValue] = useState(String(value));
+  const normalizedValue = clampNumber(value, min, max);
+
+  function openKeypad() {
+    setDraftValue(String(normalizedValue));
+    setOpen(true);
+  }
+
+  function applyDraft() {
+    onChange(clampNumber(scoreTextValue(draftValue), min, max));
+    setOpen(false);
+  }
+
+  return (
+    <div className="grid gap-2">
+      <span className="text-sm font-semibold text-muted-foreground select-none">
+        {label}
+      </span>
+      {name ? (
+        <input name={name} type="hidden" value={normalizedValue} />
+      ) : null}
+      <button
+        className="grid h-10 min-w-24 place-items-center rounded-lg border border-input bg-background/70 px-3 py-1 font-mono text-base font-black text-foreground transition-colors outline-none hover:border-primary/45 hover:bg-accent focus-visible:border-ring focus-visible:bg-card focus-visible:ring-3 focus-visible:ring-ring/45 disabled:pointer-events-none disabled:bg-input/50 disabled:opacity-50 md:text-sm"
+        disabled={disabled}
+        onClick={openKeypad}
+        type="button"
+      >
+        {normalizedValue}
+      </button>
+      {open ? (
+        <NumberKeypadModal
+          draftValue={draftValue}
+          label={label}
+          onApply={applyDraft}
+          onBackspace={() => setDraftValue(backspaceScoreText)}
+          onClear={() => setDraftValue(defaultScoreText)}
+          onClose={() => setOpen(false)}
+          onDigit={(digit) =>
+            setDraftValue((current) => appendScoreTextDigit(current, digit))
+          }
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function NumberKeypadModal({
+  draftValue,
+  label,
+  onApply,
+  onBackspace,
+  onClear,
+  onClose,
+  onDigit,
+}: {
+  draftValue: string;
+  label: string;
+  onApply: () => void;
+  onBackspace: () => void;
+  onClear: () => void;
+  onClose: () => void;
+  onDigit: (digit: string) => void;
+}) {
+  return (
+    <div
+      aria-label={`${label} 입력`}
+      aria-modal="true"
+      className="fixed inset-0 z-50 grid place-items-center p-4"
+      role="dialog"
+    >
+      <button
+        aria-label={`${label} 입력 닫기`}
+        className="absolute inset-0 bg-foreground/35"
+        onClick={onClose}
+        type="button"
+      />
+      <div className="relative z-10 grid w-full max-w-[18rem] gap-3 rounded-xl border border-border bg-card p-3 text-foreground shadow-xl">
+        <div className="grid gap-1 rounded-lg border border-border bg-background px-3 py-2 text-center">
+          <span className="text-xs font-extrabold text-muted-foreground">
+            {label}
+          </span>
+          <strong className="font-mono text-4xl font-black leading-none">
+            {draftValue}
+          </strong>
+        </div>
+        <ScoreKeypadGrid
+          buttonClassName="grid h-14 place-items-center rounded-lg border border-border bg-background font-mono text-xl font-black text-foreground shadow-sm transition hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25"
+          onBackspace={onBackspace}
+          onClear={onClear}
+          onDigit={onDigit}
+        />
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            className="h-11"
+            onClick={onClose}
+            type="button"
+            variant="outline"
+          >
+            취소
+          </Button>
+          <Button className="h-11" onClick={onApply} type="button">
+            적용
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
