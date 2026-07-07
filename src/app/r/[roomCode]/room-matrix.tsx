@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import type { AggregateSortMode } from "@/lib/room-sort-modes";
 import type { MemberSnapshot } from "@/server/room-types";
 import {
@@ -22,12 +23,13 @@ import {
   aggregateValuesForMember,
 } from "./room-matrix-aggregates";
 import { RoundRobinCell } from "./room-matrix-cell";
-import { matrixTableStyle } from "./room-matrix-layout";
 import { type MatrixSnapshot, matrixViewData } from "./room-matrix-view-data";
 import { RoomMemberLabel } from "./room-member-label";
 
 const desktopAggregateCellClass =
   "hidden bg-card px-2 text-center min-[960px]:table-cell";
+
+type MatrixTableSize = ReturnType<typeof matrixViewData>["tableSize"];
 
 export function RoundRobinMatrix({
   snapshot,
@@ -270,4 +272,12 @@ function RoundRobinAggregateCells({
       />
     </>
   );
+}
+
+function matrixTableStyle(tableSize: MatrixTableSize) {
+  return {
+    "--matrix-comfort-width": `${tableSize.comfortWidth}px`,
+    "--matrix-min-width": `${tableSize.minWidth}px`,
+    "--matrix-wide-min-width": `${tableSize.wideMinWidth}px`,
+  } as CSSProperties;
 }

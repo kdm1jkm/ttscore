@@ -8,7 +8,6 @@ import {
   createMatrixMatchLookup,
   matrixAggregateResult,
 } from "./room-matrix-aggregates.ts";
-import { matrixTableSize } from "./room-matrix-layout.ts";
 
 export type MatrixSnapshot = {
   matches: MatchWithSets[];
@@ -56,5 +55,15 @@ export function matrixViewData({
       standingsByMemberId,
     }),
     tableSize: matrixTableSize(members.length, showAggregateColumns),
+  };
+}
+
+function matrixTableSize(memberCount: number, showAggregateColumns: boolean) {
+  const aggregateMinWidth = showAggregateColumns ? 304 : 0;
+
+  return {
+    comfortWidth: 48 + memberCount * 136 + aggregateMinWidth + 56,
+    minWidth: 44 + memberCount * 72,
+    wideMinWidth: 48 + memberCount * 112 + aggregateMinWidth,
   };
 }
