@@ -18,7 +18,6 @@ import { RoomParticipantsControl } from "./room-participants-control";
 import { roomCanChangeMatchSetup, roomIsSetup } from "./room-phase";
 import { RunControls } from "./room-run-controls";
 import { RoundRobinSchedulePicker } from "./room-schedule-picker";
-import { settingsFormData } from "./room-settings-form";
 import { useRoomScheduleVariant } from "./use-room-schedule-variant";
 
 type ControlRoom = {
@@ -52,7 +51,10 @@ export function RoomControlPanel({
   const canChangeMatchSetup = roomCanChangeMatchSetup(room, hasMatches);
 
   const saveMatchFormat = (nextMatchFormat: MatchFormat) => {
-    const formData = settingsFormData(roomCode, nextMatchFormat);
+    const formData = new FormData();
+
+    formData.set("roomCode", roomCode);
+    formData.set("matchFormat", nextMatchFormat);
 
     setMatchFormat(nextMatchFormat);
     startTransition(() => {
