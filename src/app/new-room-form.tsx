@@ -1,14 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { createRoomAction, type RoomFormState } from "@/app/actions/rooms";
 import { Panel, PanelBody } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { defaultMatchFormat, matchFormatOptions } from "@/lib/match-formats";
-import type { HandicapFormula } from "@/server/room-handicap";
-import { HandicapFormulaPicker } from "./handicap-formula-picker";
 
 const initialState: RoomFormState = { message: "" };
 
@@ -17,9 +15,6 @@ export function NewRoomForm() {
     createRoomAction,
     initialState,
   );
-  const [handicapEnabled, setHandicapEnabled] = useState(false);
-  const [handicapFormula, setHandicapFormula] =
-    useState<HandicapFormula>("1+1");
 
   return (
     <Panel>
@@ -56,42 +51,6 @@ export function NewRoomForm() {
                   </label>
                 ))}
               </div>
-            </fieldset>
-            <fieldset className="m-0 grid gap-2 border-0 p-0">
-              <legend className="text-sm font-extrabold text-muted-foreground">
-                핸디
-              </legend>
-              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-border bg-card px-3 py-2 text-sm font-extrabold transition has-[:checked]:border-primary has-[:checked]:bg-primary/10 hover:border-primary/40 hover:bg-accent">
-                <span>핸디 적용</span>
-                <input
-                  checked={handicapEnabled}
-                  className="h-4 w-4 accent-primary"
-                  name="handicapEnabled"
-                  onChange={(event) =>
-                    setHandicapEnabled(event.currentTarget.checked)
-                  }
-                  type="checkbox"
-                />
-              </label>
-              {handicapEnabled ? (
-                <div className="grid grid-cols-[minmax(0,1fr)_8rem] items-start gap-2 max-[620px]:grid-cols-1">
-                  <HandicapFormulaPicker
-                    name="handicapFormula"
-                    onChange={setHandicapFormula}
-                    value={handicapFormula}
-                  />
-                  <Label className="min-w-0">
-                    최대 핸디
-                    <Input
-                      defaultValue={5}
-                      max={10}
-                      min={0}
-                      name="maxHandicap"
-                      type="number"
-                    />
-                  </Label>
-                </div>
-              ) : null}
             </fieldset>
           </div>
           {state.message ? (
