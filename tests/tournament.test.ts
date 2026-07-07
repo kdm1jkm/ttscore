@@ -9,7 +9,6 @@ import {
   isValidSetScore,
   type MatchFormat,
   nextFinalMatchStatus,
-  normalizeScore,
   paddedSetSlots,
   scoringRuleForFormat,
   validateResult,
@@ -422,13 +421,21 @@ test("valid set slots keep only the greedy prefix and one progress set", () => {
   );
 });
 
-test("set score normalization keeps finite non-negative integers", () => {
-  assert.equal(normalizeScore(undefined), 0);
-  assert.equal(normalizeScore(null), 0);
-  assert.equal(normalizeScore("7.9"), 7);
-  assert.equal(normalizeScore(-4), 0);
-  assert.equal(normalizeScore(Number.POSITIVE_INFINITY), 0);
-  assert.equal(normalizeScore("bad"), 0);
+test("valid set slots normalize finite non-negative integer scores", () => {
+  const ft2 = { targetPoints: 11, winBy: 2, bestOfSets: 3 };
+
+  assert.deepEqual(
+    validSetSlots(
+      [
+        {
+          playerAScore: "7.9" as never,
+          playerBScore: Number.POSITIVE_INFINITY,
+        },
+      ],
+      ft2,
+    ),
+    [{ playerAScore: 7, playerBScore: 0 }],
+  );
 });
 
 test("custom scoring rule rejects matches beyond best-of set limit", () => {

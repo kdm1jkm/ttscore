@@ -17,7 +17,6 @@ export {
 export {
   completedSetPrefix,
   emptySetScore,
-  normalizeScore,
   paddedSetSlots,
   validSetSlots,
   validSetWindow,
