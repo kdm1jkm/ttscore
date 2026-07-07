@@ -16,6 +16,6 @@ export function clampZeroBasedIndex(value: unknown, count: number) {
   return Math.min(lastZeroBasedIndex(count), Math.max(0, numberValue));
 }
 
-export function lastZeroBasedIndex(count: number) {
+function lastZeroBasedIndex(count: number) {
   return Math.max(0, count - 1);
 }
