@@ -175,7 +175,7 @@ function RoomHandicapControl({
       className="m-0 grid gap-2 border-0 p-0 disabled:opacity-70"
       disabled={!canChangeMatchSetup}
     >
-      <div className="flex flex-wrap items-start gap-2">
+      <div className="grid max-w-[42rem] grid-cols-[minmax(0,30rem)_8rem] items-start gap-2 max-[620px]:grid-cols-1">
         <HandicapModePicker
           disabled={!canChangeMatchSetup}
           name="handicapModeControl"
@@ -183,7 +183,7 @@ function RoomHandicapControl({
           value={mode}
         />
         {enabled ? (
-          <div className="w-32 min-w-0 max-[620px]:w-full">
+          <div className="min-w-0">
             <NumberKeypadField
               label="최대 핸디"
               max={10}

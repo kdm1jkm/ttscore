@@ -8,6 +8,7 @@ import {
   defaultScoreText,
   scoreTextValue,
 } from "@/lib/score-keypad";
+import { cn } from "@/lib/utils";
 import { ScoreKeypadGrid } from "./score-keypad-grid";
 
 function clampNumber(value: number, min: number, max: number) {
@@ -52,11 +53,11 @@ export function NumberKeypadField({
   }
 
   return (
-    <div className="grid gap-2">
+    <div className="grid w-full gap-1.5">
       <span
         className={
           showLabel
-            ? "text-sm font-semibold text-muted-foreground select-none"
+            ? "text-[13px] font-extrabold text-muted-foreground select-none"
             : "sr-only"
         }
       >
@@ -67,9 +68,10 @@ export function NumberKeypadField({
       ) : null}
       <button
         aria-label={`${label} ${normalizedValue}`}
-        className={`grid h-10 place-items-center rounded-lg border border-input bg-background/70 px-3 py-1 font-mono text-base font-black text-foreground transition-colors outline-none hover:border-primary/45 hover:bg-accent focus-visible:border-ring focus-visible:bg-card focus-visible:ring-3 focus-visible:ring-ring/45 disabled:pointer-events-none disabled:bg-input/50 disabled:opacity-50 md:text-sm ${
-          compact ? "min-w-16" : "min-w-24"
-        }`}
+        className={cn(
+          "grid w-full place-items-center rounded-[6px] border border-input bg-background/70 px-3 py-1 font-mono text-[15px] font-black text-foreground transition-colors outline-none hover:border-primary/45 hover:bg-accent focus-visible:border-ring focus-visible:bg-card focus-visible:ring-3 focus-visible:ring-ring/45 disabled:pointer-events-none disabled:bg-input/50 disabled:opacity-50",
+          compact ? "h-10 min-w-16" : "h-[3.25rem] min-w-24",
+        )}
         disabled={disabled}
         onClick={openKeypad}
         type="button"

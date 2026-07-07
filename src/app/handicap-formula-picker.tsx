@@ -6,13 +6,13 @@ import type { HandicapFormula } from "@/server/room-handicap";
 export type HandicapMode = "none" | HandicapFormula;
 
 const handicapModeOptions = [
-  { description: "기본 점수", label: "핸디 없음", value: "none" },
-  { description: "부수 차이만큼", label: "1+1", value: "1+1" },
-  { description: "차이에 1점 추가", label: "2+1", value: "2+1" },
+  { description: "기본 점수", label: "없음", value: "none" },
+  { description: "부수 차이", label: "1+1", value: "1+1" },
+  { description: "차이 +1점", label: "2+1", value: "2+1" },
 ] as const;
 
 const optionBase =
-  "grid min-h-14 cursor-pointer place-items-center rounded-[6px] border px-2 py-2 text-center transition focus-within:ring-3 focus-within:ring-ring/20";
+  "grid min-h-13 cursor-pointer place-items-center rounded-[6px] border px-2 py-2 text-center transition focus-within:ring-3 focus-within:ring-ring/20";
 const optionIdle =
   "border-transparent text-muted-foreground hover:bg-card hover:text-foreground";
 const optionActive =
@@ -53,10 +53,10 @@ export function HandicapModePicker({
                 value={option.value}
               />
               <span className="grid gap-1">
-                <span className="text-[15px] font-black leading-none">
+                <span className="text-[13px] font-black leading-none">
                   {option.label}
                 </span>
-                <span className="text-[11px] font-extrabold leading-none">
+                <span className="text-[11px] font-extrabold leading-none opacity-75">
                   {option.description}
                 </span>
               </span>

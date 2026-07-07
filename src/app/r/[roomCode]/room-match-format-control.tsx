@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import type { MatchFormat } from "@/server/tournament";
 
 const optionBase =
-  "grid min-h-14 place-items-center rounded-[6px] border px-2 py-2 text-center transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20 disabled:pointer-events-none disabled:opacity-45";
+  "grid min-h-13 place-items-center rounded-[6px] border px-2 py-2 text-center transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20 disabled:pointer-events-none disabled:opacity-45";
 const optionIdle =
   "border-transparent text-muted-foreground hover:bg-card hover:text-foreground";
 const optionActive =
@@ -38,11 +38,11 @@ export function RoomMatchFormatControl({
             type="button"
           >
             <span className="grid gap-1">
-              <span className="font-mono text-[15px] font-black leading-none">
-                {option.value}
-              </span>
-              <span className="text-[11px] font-extrabold leading-none">
+              <span className="text-[13px] font-black leading-none">
                 {option.label}
+              </span>
+              <span className="font-mono text-[11px] font-extrabold leading-none opacity-75">
+                {option.value}
               </span>
             </span>
           </button>

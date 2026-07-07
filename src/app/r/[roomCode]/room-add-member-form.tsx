@@ -51,7 +51,7 @@ export function AddMemberForm({
       }`}
     >
       <input type="hidden" name="roomCode" value={roomCode} />
-      <Label>
+      <Label className="text-[13px] font-extrabold">
         참가자 추가
         <Input
           autoComplete="off"
@@ -70,6 +70,7 @@ export function AddMemberForm({
       {handicapEnabled ? (
         <div className="w-24 self-end">
           <NumberKeypadField
+            compact
             label="부수"
             max={10}
             min={1}
@@ -81,7 +82,11 @@ export function AddMemberForm({
       ) : (
         <input type="hidden" name="skillLevel" value={10} />
       )}
-      <Button className="self-end" disabled={pending} type="submit">
+      <Button
+        className="h-10 self-end px-4 font-extrabold"
+        disabled={pending}
+        type="submit"
+      >
         추가
       </Button>
       {state.message ? (
