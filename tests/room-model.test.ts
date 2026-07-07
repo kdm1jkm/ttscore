@@ -6,7 +6,6 @@ import {
   isRoomClosedForChanges,
   parseScoringRule,
   roomCreateValues,
-  roomNameOrDefault,
   roomSettingsUpdate,
 } from "../src/server/room-model.ts";
 import type { RoomRow } from "../src/server/room-types.ts";
@@ -14,13 +13,6 @@ import {
   isScoringRule,
   scoringRuleForFormat,
 } from "../src/server/tournament.ts";
-
-test("room name falls back to timestamp default when blank", () => {
-  const date = new Date("2026-07-06T12:34:00+09:00");
-
-  assert.equal(roomNameOrDefault("  ", date), "시합: 07/06 12:34");
-  assert.equal(roomNameOrDefault("  클럽전  ", date), "클럽전");
-});
 
 test("room create values normalize name and scoring rule", () => {
   const date = new Date("2026-07-06T12:34:00+09:00");
@@ -38,6 +30,15 @@ test("room create values normalize name and scoring rule", () => {
       name: "시합: 07/06 12:34",
       scoringRuleJson: JSON.stringify(scoringRule),
     },
+  );
+  assert.equal(
+    roomCreateValues({
+      date,
+      matchFormat: "FT1",
+      name: "  클럽전  ",
+      scoringRule,
+    }).name,
+    "클럽전",
   );
 });
 

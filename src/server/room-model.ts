@@ -15,7 +15,7 @@ function defaultRoomName(date: Date) {
   return `시합: ${month}/${day} ${hours}:${minutes}`;
 }
 
-export function roomNameOrDefault(name: string, date = new Date()) {
+function roomNameOrDefault(name: string, date = new Date()) {
   return name.trim() || defaultRoomName(date);
 }
 
