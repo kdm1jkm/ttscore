@@ -63,21 +63,23 @@ export function AddMemberForm({
           required
         />
       </Label>
-      {handicapEnabled ? (
-        <NumberKeypadField
-          label="부수"
-          max={10}
-          min={1}
-          name="skillLevel"
-          onChange={setSkillLevel}
-          value={skillLevel}
-        />
-      ) : (
-        <input type="hidden" name="skillLevel" value={10} />
-      )}
       <Button className="self-end" disabled={pending} type="submit">
         추가
       </Button>
+      {handicapEnabled ? (
+        <div className="col-span-2 w-24 max-[620px]:col-span-1">
+          <NumberKeypadField
+            label="부수"
+            max={10}
+            min={1}
+            name="skillLevel"
+            onChange={setSkillLevel}
+            value={skillLevel}
+          />
+        </div>
+      ) : (
+        <input type="hidden" name="skillLevel" value={10} />
+      )}
       {state.message ? (
         <p className="col-span-2 m-0 text-sm font-extrabold text-destructive max-[620px]:col-span-1">
           {state.message}
