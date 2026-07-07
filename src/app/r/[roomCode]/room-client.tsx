@@ -14,7 +14,6 @@ import type { MatchFormat } from "@/server/tournament";
 import { RoomControlPanel } from "./room-controls";
 import { useRoomLiveState } from "./room-live-state";
 import { RoomPageHeader } from "./room-page-header";
-import { roomIsSetup } from "./room-phase";
 import { StatusOnlyView } from "./room-status-view";
 import type { RoomTab } from "./room-tabs";
 import {
@@ -50,7 +49,7 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
     isFullscreen,
     toggleFullscreen,
   } = useFullscreenWakeLock();
-  const isSetupPhase = roomIsSetup(snapshot.room);
+  const isSetupPhase = snapshot.room.status === "setup";
 
   const members = snapshot.members;
   const memberIndexById = useMemo(() => idIndexById(members), [members]);

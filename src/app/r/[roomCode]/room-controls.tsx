@@ -7,15 +7,10 @@ import {
   PanelBody,
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
-import type {
-  MemberSnapshot,
-  RoomPhase,
-  RoomStatus,
-} from "@/server/room-types";
+import type { MemberSnapshot, RoomStatus } from "@/server/room-types";
 import type { MatchFormat } from "@/server/tournament";
 import { RoomMatchFormatControl } from "./room-match-format-control";
 import { RoomParticipantsControl } from "./room-participants-control";
-import { roomCanChangeMatchSetup, roomIsSetup } from "./room-phase";
 import { RunControls } from "./room-run-controls";
 import { RoundRobinSchedulePicker } from "./room-schedule-picker";
 import { useRoomScheduleVariant } from "./use-room-schedule-variant";
@@ -23,7 +18,6 @@ import { useRoomScheduleVariant } from "./use-room-schedule-variant";
 type ControlRoom = {
   isCompleted: boolean;
   matchFormat: MatchFormat;
-  phase: RoomPhase;
   status: RoomStatus;
 };
 
@@ -47,8 +41,8 @@ export function RoomControlPanel({
     setMatchFormat(room.matchFormat);
   }, [room.matchFormat]);
 
-  const canManageParticipants = roomIsSetup(room);
-  const canChangeMatchSetup = roomCanChangeMatchSetup(room, hasMatches);
+  const canManageParticipants = room.status === "setup";
+  const canChangeMatchSetup = !room.isCompleted && !hasMatches;
 
   const saveMatchFormat = (nextMatchFormat: MatchFormat) => {
     const formData = new FormData();
