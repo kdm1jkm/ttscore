@@ -4,15 +4,45 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import type { AggregateSortMode, MatchSortMode } from "@/lib/room-sort-modes";
 import { type RoomTab, roomTabHref, roomTabLabel, roomTabs } from "./room-tabs";
-import { roomSortSwitcherState } from "./room-view-switcher-state";
 
 const segmentedButtonClass =
   "h-7 px-3 text-[13px] aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90";
+
+const statusSortOptions = [
+  { label: "선수순", value: "index" },
+  { label: "순위순", value: "rank" },
+] as const satisfies ReadonlyArray<{ label: string; value: AggregateSortMode }>;
+
+const matchSortOptions = [
+  { label: "순서순", value: "index" },
+  { label: "현황순", value: "status" },
+] as const satisfies ReadonlyArray<{ label: string; value: MatchSortMode }>;
+
+const roomSortSwitchers = {
+  matches: { kind: "match", label: "경기 정렬", options: matchSortOptions },
+  status: { kind: "status", label: "현황 정렬", options: statusSortOptions },
+} as const satisfies Record<
+  RoomTab,
+  | {
+      kind: "match";
+      label: string;
+      options: ReadonlyArray<{ label: string; value: MatchSortMode }>;
+    }
+  | {
+      kind: "status";
+      label: string;
+      options: ReadonlyArray<{ label: string; value: AggregateSortMode }>;
+    }
+>;
 
 function inactiveClass(active: boolean) {
   return active
     ? ""
     : "bg-transparent text-muted-foreground shadow-none hover:bg-accent hover:text-primary";
+}
+
+function roomSortSwitcherState(tab: RoomTab) {
+  return roomSortSwitchers[tab];
 }
 
 function SegmentedButton({
