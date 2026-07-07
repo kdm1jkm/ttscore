@@ -4,8 +4,11 @@ import { CalendarPlus, Flag } from "lucide-react";
 import { useState } from "react";
 import { generateScheduleAction } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
+import {
+  hasEnoughMembersForSchedule,
+  minimumScheduleMemberCount,
+} from "@/lib/room-rules";
 import { CompleteRoomDialog } from "./room-complete-dialog";
-import { runControlState } from "./room-run-controls-state";
 
 export function RunControls({
   hasMatches,
@@ -69,4 +72,26 @@ export function RunControls({
   }
 
   return null;
+}
+
+function runControlState({
+  hasMatches,
+  isCompleted,
+  memberCount,
+}: {
+  hasMatches: boolean;
+  isCompleted: boolean;
+  memberCount: number;
+}) {
+  const showStartAction = !isCompleted && !hasMatches;
+  const hasEnoughMembers = hasEnoughMembersForSchedule(memberCount);
+
+  return {
+    canGenerateSchedule: showStartAction && hasEnoughMembers,
+    startActionTitle: hasEnoughMembers
+      ? "경기 시작"
+      : `참가자 ${minimumScheduleMemberCount}명 이상 필요`,
+    showCompleteAction: !isCompleted && hasMatches,
+    showStartAction,
+  };
 }
