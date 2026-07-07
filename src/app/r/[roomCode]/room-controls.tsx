@@ -18,6 +18,11 @@ import { RunControls } from "./room-run-controls";
 import { RoundRobinSchedulePicker } from "./room-schedule-picker";
 import { useRoomScheduleVariant } from "./use-room-schedule-variant";
 
+const handicapFormulaOptions = [
+  { description: "부수 차이", value: "1+1" },
+  { description: "부수 차이 + 1", value: "2+1" },
+] as const;
+
 type ControlRoom = {
   isCompleted: boolean;
   handicapEnabled: boolean;
@@ -179,19 +184,24 @@ function RoomHandicapControl({
       {enabled ? (
         <div className="grid grid-cols-[minmax(0,1fr)_8rem] gap-2 max-[620px]:grid-cols-1">
           <div className="grid grid-cols-2 gap-2">
-            {(["1+1", "2+1"] as const).map((option) => (
+            {handicapFormulaOptions.map((option) => (
               <label
-                className="grid cursor-pointer rounded-md border border-border bg-card px-3 py-2 text-center text-[13px] font-extrabold transition has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground hover:border-primary/40 hover:bg-accent"
-                key={option}
+                className="grid min-h-[58px] cursor-pointer place-items-center rounded-md border border-border bg-card px-2.5 py-2 text-center transition has-[:checked]:border-primary has-[:checked]:bg-primary hover:border-primary/40 hover:bg-accent"
+                key={option.value}
               >
                 <input
-                  checked={formula === option}
-                  className="sr-only"
+                  checked={formula === option.value}
+                  className="peer sr-only"
                   name="handicapFormulaControl"
-                  onChange={() => onChange({ handicapFormula: option })}
+                  onChange={() => onChange({ handicapFormula: option.value })}
                   type="radio"
                 />
-                {option}
+                <span className="font-mono text-sm font-black leading-none text-foreground peer-checked:text-primary-foreground">
+                  {option.value}
+                </span>
+                <span className="mt-1 text-[11px] font-extrabold leading-tight text-muted-foreground peer-checked:text-primary-foreground/75">
+                  {option.description}
+                </span>
               </label>
             ))}
           </div>

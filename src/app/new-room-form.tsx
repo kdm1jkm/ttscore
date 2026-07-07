@@ -9,6 +9,10 @@ import { Label } from "@/components/ui/label";
 import { defaultMatchFormat, matchFormatOptions } from "@/lib/match-formats";
 
 const initialState: RoomFormState = { message: "" };
+const handicapFormulaOptions = [
+  { description: "부수 차이", value: "1+1" },
+  { description: "부수 차이 + 1", value: "2+1" },
+] as const;
 
 export function NewRoomForm() {
   const [state, action, pending] = useActionState(
@@ -74,19 +78,24 @@ export function NewRoomForm() {
                   <fieldset className="m-0 grid gap-2 border-0 p-0">
                     <legend className="sr-only">핸디 산식</legend>
                     <div className="grid grid-cols-2 gap-2">
-                      {["1+1", "2+1"].map((formula) => (
+                      {handicapFormulaOptions.map((option) => (
                         <label
-                          className="grid cursor-pointer rounded-md border border-border bg-card px-3 py-2 text-center text-[13px] font-extrabold transition has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground hover:border-primary/40 hover:bg-accent"
-                          key={formula}
+                          className="grid min-h-[58px] cursor-pointer place-items-center rounded-md border border-border bg-card px-2.5 py-2 text-center transition has-[:checked]:border-primary has-[:checked]:bg-primary hover:border-primary/40 hover:bg-accent"
+                          key={option.value}
                         >
                           <input
-                            className="sr-only"
-                            defaultChecked={formula === "1+1"}
+                            className="peer sr-only"
+                            defaultChecked={option.value === "1+1"}
                             name="handicapFormula"
                             type="radio"
-                            value={formula}
+                            value={option.value}
                           />
-                          {formula}
+                          <span className="font-mono text-sm font-black leading-none text-foreground peer-checked:text-primary-foreground">
+                            {option.value}
+                          </span>
+                          <span className="mt-1 text-[11px] font-extrabold leading-tight text-muted-foreground peer-checked:text-primary-foreground/75">
+                            {option.description}
+                          </span>
                         </label>
                       ))}
                     </div>
