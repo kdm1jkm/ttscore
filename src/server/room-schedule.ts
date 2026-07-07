@@ -53,7 +53,7 @@ export async function generateSchedule(
   });
 }
 
-export function scheduledMatchesForMembers(
+function scheduledMatchesForMembers(
   members: WithId[],
   scheduleVariant?: number,
 ) {
