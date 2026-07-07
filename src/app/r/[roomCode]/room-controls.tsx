@@ -12,7 +12,10 @@ import { Label } from "@/components/ui/label";
 import type { HandicapFormula } from "@/server/room-handicap";
 import type { MemberSnapshot, RoomStatus } from "@/server/room-types";
 import type { MatchFormat } from "@/server/tournament";
-import { HandicapFormulaPicker } from "../../handicap-formula-picker";
+import {
+  type HandicapMode,
+  HandicapModePicker,
+} from "../../handicap-formula-picker";
 import { RoomMatchFormatControl } from "./room-match-format-control";
 import { RoomParticipantsControl } from "./room-participants-control";
 import { RunControls } from "./room-run-controls";
@@ -157,6 +160,17 @@ function RoomHandicapControl({
     maxHandicap?: number;
   }) => void;
 }) {
+  const mode: HandicapMode = enabled ? formula : "none";
+
+  function changeHandicapMode(nextMode: HandicapMode) {
+    if (nextMode === "none") {
+      onChange({ handicapEnabled: false });
+      return;
+    }
+
+    onChange({ handicapEnabled: true, handicapFormula: nextMode });
+  }
+
   return (
     <fieldset
       className="m-0 grid gap-2 border-0 p-0 disabled:opacity-70"
@@ -165,28 +179,14 @@ function RoomHandicapControl({
       <legend className="text-sm font-extrabold text-muted-foreground">
         핸디
       </legend>
-      <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-border bg-card px-3 py-2 text-sm font-extrabold transition has-[:checked]:border-primary has-[:checked]:bg-primary/10 hover:border-primary/40 hover:bg-accent">
-        <span>핸디 적용</span>
-        <input
-          checked={enabled}
-          className="h-4 w-4 accent-primary"
-          name="handicapEnabled"
-          onChange={(event) =>
-            onChange({ handicapEnabled: event.currentTarget.checked })
-          }
-          type="checkbox"
+      <div className="flex flex-wrap items-start gap-2">
+        <HandicapModePicker
+          disabled={!canChangeMatchSetup}
+          name="handicapModeControl"
+          onChange={changeHandicapMode}
+          value={mode}
         />
-      </label>
-      {enabled ? (
-        <div className="flex flex-wrap items-start gap-2">
-          <HandicapFormulaPicker
-            disabled={!canChangeMatchSetup}
-            name="handicapFormulaControl"
-            onChange={(nextFormula) =>
-              onChange({ handicapFormula: nextFormula })
-            }
-            value={formula}
-          />
+        {enabled ? (
           <Label className="w-32 min-w-0 max-[620px]:w-full">
             최대 핸디
             <Input
@@ -199,8 +199,8 @@ function RoomHandicapControl({
               value={maxHandicap}
             />
           </Label>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       {!canChangeMatchSetup ? (
         <span className="text-[13px] font-bold text-muted-foreground">
           대진 생성 후에는 핸디 설정을 바꿀 수 없습니다.

@@ -3,9 +3,12 @@
 import { cn } from "@/lib/utils";
 import type { HandicapFormula } from "@/server/room-handicap";
 
-const handicapFormulaOptions = [
-  { description: "부수 차이만큼", value: "1+1" },
-  { description: "차이에 1점 추가", value: "2+1" },
+export type HandicapMode = "none" | HandicapFormula;
+
+const handicapModeOptions = [
+  { description: "기본 점수", label: "핸디 없음", value: "none" },
+  { description: "부수 차이만큼", label: "1+1", value: "1+1" },
+  { description: "차이에 1점 추가", label: "2+1", value: "2+1" },
 ] as const;
 
 const optionBase =
@@ -15,7 +18,7 @@ const optionIdle =
 const optionActive =
   "border-primary/35 bg-card text-primary shadow-sm shadow-primary/10";
 
-export function HandicapFormulaPicker({
+export function HandicapModePicker({
   disabled = false,
   name,
   onChange,
@@ -23,16 +26,16 @@ export function HandicapFormulaPicker({
 }: {
   disabled?: boolean;
   name: string;
-  onChange?: (formula: HandicapFormula) => void;
-  value: HandicapFormula;
+  onChange?: (mode: HandicapMode) => void;
+  value: HandicapMode;
 }) {
   return (
-    <fieldset className="m-0 grid w-full max-w-[22rem] min-w-0 gap-1.5 border-0 p-0">
+    <fieldset className="m-0 grid w-full max-w-[30rem] min-w-0 gap-1.5 border-0 p-0">
       <legend className="text-[13px] font-extrabold text-muted-foreground">
-        핸디 산식
+        핸디
       </legend>
-      <div className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted/55 p-1">
-        {handicapFormulaOptions.map((option) => {
+      <div className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-muted/55 p-1">
+        {handicapModeOptions.map((option) => {
           const active = option.value === value;
 
           return (
@@ -50,8 +53,8 @@ export function HandicapFormulaPicker({
                 value={option.value}
               />
               <span className="grid gap-1">
-                <span className="font-mono text-[15px] font-black leading-none">
-                  {option.value}
+                <span className="text-[15px] font-black leading-none">
+                  {option.label}
                 </span>
                 <span className="text-[11px] font-extrabold leading-none">
                   {option.description}
