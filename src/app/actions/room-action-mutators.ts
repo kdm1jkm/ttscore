@@ -9,7 +9,7 @@ import { roomActionMessages } from "./room-action-messages";
 import { type RoomFormState, readRoomCode } from "./room-form";
 import { assertMatchWriteRateLimit } from "./room-rate-limits";
 
-export function refreshRoom(roomCode: string) {
+function refreshRoom(roomCode: string) {
   broadcastRoom(roomCode, "room:refresh", { roomCode });
   revalidateRoom(roomCode);
 }
