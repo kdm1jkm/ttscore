@@ -12,16 +12,12 @@ import { Label } from "@/components/ui/label";
 import type { HandicapFormula } from "@/server/room-handicap";
 import type { MemberSnapshot, RoomStatus } from "@/server/room-types";
 import type { MatchFormat } from "@/server/tournament";
+import { HandicapFormulaPicker } from "../../handicap-formula-picker";
 import { RoomMatchFormatControl } from "./room-match-format-control";
 import { RoomParticipantsControl } from "./room-participants-control";
 import { RunControls } from "./room-run-controls";
 import { RoundRobinSchedulePicker } from "./room-schedule-picker";
 import { useRoomScheduleVariant } from "./use-room-schedule-variant";
-
-const handicapFormulaOptions = [
-  { description: "부수 차이", value: "1+1" },
-  { description: "부수 차이 + 1", value: "2+1" },
-] as const;
 
 type ControlRoom = {
   isCompleted: boolean;
@@ -182,30 +178,16 @@ function RoomHandicapControl({
         />
       </label>
       {enabled ? (
-        <div className="grid grid-cols-[minmax(0,1fr)_8rem] gap-2 max-[620px]:grid-cols-1">
-          <div className="grid grid-cols-2 gap-2">
-            {handicapFormulaOptions.map((option) => (
-              <label
-                className="grid min-h-[58px] cursor-pointer place-items-center rounded-md border border-border bg-card px-2.5 py-2 text-center transition has-[:checked]:border-primary has-[:checked]:bg-primary hover:border-primary/40 hover:bg-accent"
-                key={option.value}
-              >
-                <input
-                  checked={formula === option.value}
-                  className="peer sr-only"
-                  name="handicapFormulaControl"
-                  onChange={() => onChange({ handicapFormula: option.value })}
-                  type="radio"
-                />
-                <span className="font-mono text-sm font-black leading-none text-foreground peer-checked:text-primary-foreground">
-                  {option.value}
-                </span>
-                <span className="mt-1 text-[11px] font-extrabold leading-tight text-muted-foreground peer-checked:text-primary-foreground/75">
-                  {option.description}
-                </span>
-              </label>
-            ))}
-          </div>
-          <Label>
+        <div className="grid grid-cols-[minmax(0,1fr)_8rem] items-start gap-2 max-[620px]:grid-cols-1">
+          <HandicapFormulaPicker
+            disabled={!canChangeMatchSetup}
+            name="handicapFormulaControl"
+            onChange={(nextFormula) =>
+              onChange({ handicapFormula: nextFormula })
+            }
+            value={formula}
+          />
+          <Label className="min-w-0">
             최대 핸디
             <Input
               max={10}
