@@ -26,6 +26,6 @@ export function resolveDatabasePath(value = process.env.TTSCORE_DB_PATH) {
   return resolvedPath;
 }
 
-export function relativeDatabaseDataPath(databasePath: string) {
+function relativeDatabaseDataPath(databasePath: string) {
   return databasePath.replace(/\\/g, "/").replace(/^\.?\/?\.data\/?/, "");
 }
