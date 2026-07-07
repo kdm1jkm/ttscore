@@ -27,7 +27,7 @@ export function HandicapFormulaPicker({
   value: HandicapFormula;
 }) {
   return (
-    <fieldset className="m-0 grid min-w-0 gap-1.5 border-0 p-0">
+    <fieldset className="m-0 grid w-full max-w-[22rem] min-w-0 gap-1.5 border-0 p-0">
       <legend className="text-[13px] font-extrabold text-muted-foreground">
         핸디 산식
       </legend>

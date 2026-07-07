@@ -178,7 +178,7 @@ function RoomHandicapControl({
         />
       </label>
       {enabled ? (
-        <div className="grid grid-cols-[minmax(0,1fr)_8rem] items-start gap-2 max-[620px]:grid-cols-1">
+        <div className="flex flex-wrap items-start gap-2">
           <HandicapFormulaPicker
             disabled={!canChangeMatchSetup}
             name="handicapFormulaControl"
@@ -187,7 +187,7 @@ function RoomHandicapControl({
             }
             value={formula}
           />
-          <Label className="min-w-0">
+          <Label className="w-32 min-w-0 max-[620px]:w-full">
             최대 핸디
             <Input
               max={10}
