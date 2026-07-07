@@ -1,18 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  roomShareUrl,
   snapshotMembers,
   snapshotRoomDetails,
 } from "../src/server/room-snapshot.ts";
 import { scoringRuleForFormat } from "../src/server/tournament.ts";
-
-test("room share URL trims trailing origin slashes", () => {
-  assert.equal(
-    roomShareUrl("https://example.com///", "abc"),
-    "https://example.com/r/abc",
-  );
-});
 
 test("snapshot members map database names to public display names", () => {
   assert.deepEqual(

@@ -73,6 +73,6 @@ export function snapshotRoomDetails({
   };
 }
 
-export function roomShareUrl(origin: string, roomCode: string) {
+function roomShareUrl(origin: string, roomCode: string) {
   return `${origin.replace(/\/+$/, "")}/r/${roomCode}`;
 }
