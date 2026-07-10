@@ -17,6 +17,7 @@ function clampNumber(value: number, min: number, max: number) {
 
 export function NumberKeypadField({
   compact = false,
+  dense = false,
   disabled = false,
   label,
   max,
@@ -27,6 +28,7 @@ export function NumberKeypadField({
   value,
 }: {
   compact?: boolean;
+  dense?: boolean;
   disabled?: boolean;
   label: string;
   max: number;
@@ -70,7 +72,11 @@ export function NumberKeypadField({
         aria-label={`${label} ${normalizedValue}`}
         className={cn(
           "grid w-full place-items-center rounded-[6px] border border-input bg-background/70 px-3 py-1 font-mono text-[15px] font-black text-foreground transition-colors outline-none hover:border-primary/45 hover:bg-accent focus-visible:border-ring focus-visible:bg-card focus-visible:ring-3 focus-visible:ring-ring/45 disabled:pointer-events-none disabled:bg-input/50 disabled:opacity-50",
-          compact ? "h-10 min-w-16" : "h-[3.25rem] min-w-24",
+          dense
+            ? "h-7 min-w-14 px-2 text-[13px]"
+            : compact
+              ? "h-10 min-w-16"
+              : "h-[3.25rem] min-w-24",
         )}
         disabled={disabled}
         onClick={openKeypad}

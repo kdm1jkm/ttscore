@@ -30,6 +30,7 @@ export function RoomParticipantsControl({
     canManageParticipants,
     hasMatches,
   });
+  const cellClassName = "px-3 py-1";
 
   return (
     <div
@@ -67,7 +68,7 @@ export function RoomParticipantsControl({
               <th className="w-14 px-3 py-2 text-left font-mono">#</th>
               <th className="px-3 py-2 text-left">이름</th>
               {handicapEnabled ? (
-                <th className="w-24 px-3 py-2 text-left">부수</th>
+                <th className="w-20 px-3 py-2 text-left">부수</th>
               ) : null}
               {canDeleteMembers ? (
                 <th className="w-36 px-3 py-2 text-right">관리</th>
@@ -76,17 +77,19 @@ export function RoomParticipantsControl({
           </thead>
           <tbody>
             {members.map((member, index) => (
-              <tr className="border-t border-border" key={member.id}>
-                <td className="px-3 py-2 align-middle font-mono text-[12px] font-extrabold text-primary">
+              <tr className="h-10 border-t border-border" key={member.id}>
+                <td
+                  className={`${cellClassName} align-middle font-mono text-[12px] font-extrabold text-primary`}
+                >
                   {index + 1}
                 </td>
-                <td className="min-w-0 px-3 py-2 align-middle">
+                <td className={`min-w-0 ${cellClassName} align-middle`}>
                   <strong className="block truncate text-sm font-extrabold text-foreground">
                     {member.displayName}
                   </strong>
                 </td>
                 {handicapEnabled ? (
-                  <td className="px-3 py-2 align-middle">
+                  <td className={`${cellClassName} align-middle`}>
                     {canDeleteMembers ? (
                       <SkillLevelForm member={member} roomCode={roomCode} />
                     ) : (
@@ -97,7 +100,7 @@ export function RoomParticipantsControl({
                   </td>
                 ) : null}
                 {canDeleteMembers ? (
-                  <td className="px-3 py-2 align-middle">
+                  <td className={`${cellClassName} align-middle`}>
                     <div className="flex justify-end gap-1.5">
                       <MoveMemberForm
                         disabled={participantMoveDisabled({
@@ -159,9 +162,10 @@ function SkillLevelForm({
   }
 
   return (
-    <div className="w-16">
+    <div className="w-14">
       <NumberKeypadField
         compact
+        dense
         label="부수"
         max={10}
         min={1}
