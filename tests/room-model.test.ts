@@ -15,22 +15,18 @@ import {
 } from "../src/server/tournament.ts";
 
 test("room create values normalize name and scoring rule", () => {
-  const date = new Date("2026-07-06T12:34:00+09:00");
+  const date = new Date(2026, 6, 6, 12, 34);
   const scoringRule = scoringRuleForFormat("FT1");
+  const actual = roomCreateValues({
+    date,
+    matchFormat: "FT1",
+    name: "  ",
+    scoringRule,
+  });
 
-  assert.deepEqual(
-    roomCreateValues({
-      date,
-      matchFormat: "FT1",
-      name: "  ",
-      scoringRule,
-    }),
-    {
-      matchFormat: "FT1",
-      name: "시합: 07/06 12:34",
-      scoringRuleJson: JSON.stringify(scoringRule),
-    },
-  );
+  assert.equal(actual.matchFormat, "FT1");
+  assert.equal(actual.name, "시합: 07/06 12:34");
+  assert.deepEqual(JSON.parse(actual.scoringRuleJson), scoringRule);
   assert.equal(
     roomCreateValues({
       date,
@@ -63,16 +59,15 @@ test("room settings update keeps match setup after schedule exists", () => {
       scoringRuleJson: current.scoring_rule_json,
     },
   );
+  const updated = roomSettingsUpdate({
+    canChangeMatchSetup: true,
+    current,
+    next,
+  });
+  assert.equal(updated.matchFormat, "FT3");
   assert.deepEqual(
-    roomSettingsUpdate({
-      canChangeMatchSetup: true,
-      current,
-      next,
-    }),
-    {
-      matchFormat: "FT3",
-      scoringRuleJson: JSON.stringify(scoringRuleForFormat("FT3")),
-    },
+    JSON.parse(updated.scoringRuleJson),
+    scoringRuleForFormat("FT3"),
   );
 });
 
