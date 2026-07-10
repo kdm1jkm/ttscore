@@ -58,7 +58,7 @@ TTSCORE_DB_PATH=/data/ttscore.sqlite
 TTSCORE_TRUST_PROXY=true
 ```
 
-`railway.json`은 Railpack build와 `pnpm start` 실행을 지정합니다.
+Railpack은 `package.json`에서 build와 `pnpm start` 실행을 자동 감지합니다.
 
 ## v1.0 Flow
 
