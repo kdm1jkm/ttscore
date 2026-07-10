@@ -1,13 +1,19 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { updateSettingsAction } from "@/app/actions/rooms";
+import {
+  updateHandicapSettingsAction,
+  updateMatchFormatAction,
+} from "@/app/actions/rooms";
 import {
   Panel,
   PanelBody,
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
-import type { HandicapFormula } from "@/server/room-handicap";
+import {
+  defaultHandicapSettings,
+  type HandicapFormula,
+} from "@/server/room-handicap";
 import type { MemberSnapshot, RoomStatus } from "@/server/room-types";
 import type { MatchFormat } from "@/server/tournament";
 import {
@@ -64,20 +70,33 @@ export function RoomControlPanel({
   const canManageParticipants = room.status === "setup";
   const canChangeMatchSetup = !room.isCompleted && !hasMatches;
 
-  const saveSettings = (nextSettings: {
+  const saveMatchFormat = (nextMatchFormat: MatchFormat) => {
+    const resetHandicap = defaultHandicapSettings();
+    const formData = new FormData();
+
+    formData.set("roomCode", roomCode);
+    formData.set("matchFormat", nextMatchFormat);
+
+    setMatchFormat(nextMatchFormat);
+    setHandicapEnabled(resetHandicap.enabled);
+    setHandicapFormula(resetHandicap.formula);
+    setMaxHandicap(resetHandicap.maxHandicap);
+    startTransition(() => {
+      void updateMatchFormatAction(formData);
+    });
+  };
+
+  const saveHandicapSettings = (nextSettings: {
     handicapEnabled?: boolean;
     handicapFormula?: HandicapFormula;
-    matchFormat?: MatchFormat;
     maxHandicap?: number;
   }) => {
-    const nextMatchFormat = nextSettings.matchFormat ?? matchFormat;
     const nextHandicapEnabled = nextSettings.handicapEnabled ?? handicapEnabled;
     const nextHandicapFormula = nextSettings.handicapFormula ?? handicapFormula;
     const nextMaxHandicap = nextSettings.maxHandicap ?? maxHandicap;
     const formData = new FormData();
 
     formData.set("roomCode", roomCode);
-    formData.set("matchFormat", nextMatchFormat);
     formData.set("handicapFormula", nextHandicapFormula);
     formData.set("maxHandicap", String(nextMaxHandicap));
 
@@ -85,12 +104,11 @@ export function RoomControlPanel({
       formData.set("handicapEnabled", "on");
     }
 
-    setMatchFormat(nextMatchFormat);
     setHandicapEnabled(nextHandicapEnabled);
     setHandicapFormula(nextHandicapFormula);
     setMaxHandicap(nextMaxHandicap);
     startTransition(() => {
-      void updateSettingsAction(formData);
+      void updateHandicapSettingsAction(formData);
     });
   };
 
@@ -102,16 +120,14 @@ export function RoomControlPanel({
           <RoomMatchFormatControl
             canChangeMatchSetup={canChangeMatchSetup}
             matchFormat={matchFormat}
-            onChange={(nextMatchFormat) =>
-              saveSettings({ matchFormat: nextMatchFormat })
-            }
+            onChange={saveMatchFormat}
           />
           <RoomHandicapControl
             canChangeMatchSetup={canChangeMatchSetup}
             enabled={handicapEnabled}
             formula={handicapFormula}
             maxHandicap={maxHandicap}
-            onChange={saveSettings}
+            onChange={saveHandicapSettings}
           />
         </div>
         <RoomParticipantsControl

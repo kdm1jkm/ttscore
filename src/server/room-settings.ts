@@ -4,15 +4,18 @@ import {
   roomHasMatches,
   roomIdParam,
 } from "./room-db-helpers.ts";
-import type { HandicapSettings } from "./room-handicap.ts";
+import {
+  defaultHandicapSettings,
+  type HandicapSettings,
+  normalizeHandicapSettings,
+} from "./room-handicap.ts";
 import { roomSettingsUpdate } from "./room-model.ts";
 import type { RoomRow } from "./room-types.ts";
 import type { MatchFormat, ScoringRule } from "./tournament.ts";
 
-export async function updateRoomSettings(
+export async function updateRoomMatchFormat(
   room: RoomRow,
   input: {
-    handicap: HandicapSettings;
     matchFormat: MatchFormat;
     scoringRule: ScoringRule;
   },
@@ -22,7 +25,10 @@ export async function updateRoomSettings(
   const update = roomSettingsUpdate({
     canChangeMatchSetup: !roomHasMatches(room),
     current: room,
-    next: input,
+    next: {
+      ...input,
+      handicap: defaultHandicapSettings(),
+    },
   });
 
   getDb()
@@ -41,6 +47,34 @@ export async function updateRoomSettings(
       update.handicapEnabled ?? room.handicap_enabled,
       update.handicapFormula ?? room.handicap_formula,
       update.maxHandicap ?? room.max_handicap,
+      roomIdParam(room),
+    );
+}
+
+export async function updateRoomHandicapSettings(
+  room: RoomRow,
+  input: HandicapSettings,
+) {
+  assertRoomIsOpen(room);
+
+  if (roomHasMatches(room)) {
+    return;
+  }
+
+  const handicap = normalizeHandicapSettings(input);
+
+  getDb()
+    .prepare(
+      `UPDATE rooms
+       SET handicap_enabled = ?,
+           handicap_formula = ?,
+           max_handicap = ?
+      WHERE id = ?`,
+    )
+    .run(
+      handicap.enabled ? 1 : 0,
+      handicap.formula,
+      handicap.maxHandicap,
       roomIdParam(room),
     );
 }

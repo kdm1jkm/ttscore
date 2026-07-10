@@ -13,7 +13,8 @@ import {
   saveMatchDraft,
   shuffleMembers,
   updateMemberSkillLevel,
-  updateRoomSettings,
+  updateRoomHandicapSettings,
+  updateRoomMatchFormat,
 } from "@/server/rooms";
 import { roomActionMessages } from "./room-action-messages";
 import {
@@ -101,11 +102,19 @@ export async function addMemberAction(
   );
 }
 
-export async function updateSettingsAction(formData: FormData) {
+export async function updateMatchFormatAction(formData: FormData) {
+  const { matchFormat, scoringRule } = readRoomSettings(formData);
+
   await mutateRoom(formData, (room) =>
-    updateRoomSettings(room, {
-      ...readRoomSettings(formData),
-    }),
+    updateRoomMatchFormat(room, { matchFormat, scoringRule }),
+  );
+}
+
+export async function updateHandicapSettingsAction(formData: FormData) {
+  const { handicap } = readRoomSettings(formData);
+
+  await mutateRoom(formData, (room) =>
+    updateRoomHandicapSettings(room, handicap),
   );
 }
 
