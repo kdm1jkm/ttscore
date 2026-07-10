@@ -10,10 +10,7 @@ import {
   PanelBody,
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
-import {
-  defaultHandicapSettings,
-  type HandicapFormula,
-} from "@/server/room-handicap";
+import type { HandicapFormula } from "@/server/room-handicap";
 import type { MemberSnapshot, RoomStatus } from "@/server/room-types";
 import type { MatchFormat } from "@/server/tournament";
 import {
@@ -71,16 +68,12 @@ export function RoomControlPanel({
   const canChangeMatchSetup = !room.isCompleted && !hasMatches;
 
   const saveMatchFormat = (nextMatchFormat: MatchFormat) => {
-    const resetHandicap = defaultHandicapSettings();
     const formData = new FormData();
 
     formData.set("roomCode", roomCode);
     formData.set("matchFormat", nextMatchFormat);
 
     setMatchFormat(nextMatchFormat);
-    setHandicapEnabled(resetHandicap.enabled);
-    setHandicapFormula(resetHandicap.formula);
-    setMaxHandicap(resetHandicap.maxHandicap);
     startTransition(() => {
       void updateMatchFormatAction(formData);
     });

@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { defaultHandicapSettings } from "../src/server/room-handicap.ts";
 import {
   isParticipantSetupClosedForChanges,
   isParticipantSetupLocked,
@@ -72,7 +71,7 @@ test("room settings update keeps match setup after schedule exists", () => {
   );
 });
 
-test("match format changes reset handicap settings", () => {
+test("match format changes omit handicap settings", () => {
   const current = {
     handicap_enabled: 1 as const,
     handicap_formula: "2+1" as const,
@@ -84,15 +83,15 @@ test("match format changes reset handicap settings", () => {
     canChangeMatchSetup: true,
     current,
     next: {
-      handicap: defaultHandicapSettings(),
       matchFormat: "FT3",
       scoringRule: scoringRuleForFormat("FT3"),
     },
   });
 
-  assert.equal(updated.handicapEnabled, 0);
-  assert.equal(updated.handicapFormula, "1+1");
-  assert.equal(updated.maxHandicap, 5);
+  assert.equal(updated.matchFormat, "FT3");
+  assert.equal("handicapEnabled" in updated, false);
+  assert.equal("handicapFormula" in updated, false);
+  assert.equal("maxHandicap" in updated, false);
 });
 
 test("persisted scoring rule parsing accepts only complete odd best-of rules", () => {
