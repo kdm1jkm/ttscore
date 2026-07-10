@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { broadcastRoom } from "@/server/realtime";
+import { createRoomMutationService } from "@/server/room-mutation-service";
 import {
   getRoomByCode,
   type MatchDraftSaveResult,
@@ -9,19 +10,24 @@ import { roomActionMessages } from "./room-action-messages";
 import { type RoomFormState, readRoomCode } from "./room-form";
 import { assertMatchWriteRateLimit } from "./room-rate-limits";
 
-function refreshRoom(roomCode: string) {
-  broadcastRoom(roomCode, "room:refresh", { roomCode });
-  revalidateRoom(roomCode);
-}
+const roomMutations = createRoomMutationService({
+  assertMatchWriteAllowed: assertMatchWriteRateLimit,
+  findRoomByCode: getRoomByCode,
+  roomNotFoundMessage: roomActionMessages.roomNotFound,
+  broadcastDraft: (roomCode, draft) =>
+    broadcastRoom(roomCode, "room:match-draft", draft),
+  broadcastDraftClear: (roomCode, matchId) =>
+    broadcastRoom(roomCode, "room:match-draft-clear", { roomCode, matchId }),
+  broadcastRoomRefresh: (roomCode) =>
+    broadcastRoom(roomCode, "room:refresh", { roomCode }),
+  revalidateRoom: (roomCode) => revalidatePath(`/r/${roomCode}`),
+});
 
 export async function mutateRoom(
   formData: FormData,
   mutation: (room: RoomRow, roomCode: string) => Promise<void> | void,
 ) {
-  const roomCode = readRoomCode(formData);
-
-  await mutation(requireRoom(roomCode), roomCode);
-  refreshRoom(roomCode);
+  return roomMutations.mutateRoom(readRoomCode(formData), mutation);
 }
 
 export async function mutateRoomForm(
@@ -29,92 +35,12 @@ export async function mutateRoomForm(
   mutation: (room: RoomRow) => Promise<void> | void,
   { fallbackMessage }: { fallbackMessage: string },
 ): Promise<RoomFormState> {
-  const room = getRoomByCode(roomCode);
-
-  if (!room) {
-    return { message: roomActionMessages.roomNotFound };
-  }
-
-  try {
-    await mutation(room);
-  } catch (error) {
-    return {
-      message: error instanceof Error ? error.message : fallbackMessage,
-    };
-  }
-
-  await refreshRoom(roomCode);
-  return { message: "" };
+  return roomMutations.mutateRoomForm(roomCode, mutation, fallbackMessage);
 }
 
 export async function mutateMatchDraft(
   input: { matchId: string; roomCode: string },
   mutation: (room: RoomRow) => Promise<MatchDraftSaveResult>,
 ) {
-  await assertMatchWriteRateLimit(input.roomCode, input.matchId);
-
-  const saved = await mutation(requireRoom(input.roomCode));
-
-  publishMatchDraftSave(input.roomCode, saved);
-  return saved;
-}
-
-function requireRoom(roomCode: string) {
-  const room = getRoomByCode(roomCode);
-
-  if (!room) {
-    throw new Error(roomActionMessages.roomNotFound);
-  }
-
-  return room;
-}
-
-function publishMatchDraftSave(roomCode: string, saved: MatchDraftSaveResult) {
-  if (saved.kind === "draft") {
-    publishInProgressDraft(roomCode, saved);
-    return;
-  }
-
-  publishFinishedDraft(roomCode, saved);
-}
-
-function publishInProgressDraft(
-  roomCode: string,
-  saved: Extract<MatchDraftSaveResult, { kind: "draft" }>,
-) {
-  broadcastRoom(roomCode, "room:match-draft", saved.draft);
-  finishMatchDraftMutation(roomCode, saved.refreshRoom);
-}
-
-function publishFinishedDraft(
-  roomCode: string,
-  saved: Exclude<MatchDraftSaveResult, { kind: "draft" }>,
-) {
-  if (saved.kind === "final") {
-    broadcastRoom(roomCode, "room:match-draft", saved.draft);
-  }
-  broadcastRoom(roomCode, "room:match-draft-clear", {
-    roomCode,
-    matchId: saved.matchId,
-  });
-  finishMatchDraftMutation(
-    roomCode,
-    saved.kind === "final" || saved.refreshRoom,
-  );
-}
-
-function finishMatchDraftMutation(
-  roomCode: string,
-  shouldRefreshRoom: boolean,
-) {
-  if (shouldRefreshRoom) {
-    refreshRoom(roomCode);
-    return;
-  }
-
-  revalidateRoom(roomCode);
-}
-
-function revalidateRoom(roomCode: string) {
-  revalidatePath(`/r/${roomCode}`);
+  return roomMutations.mutateMatchDraft(input, mutation);
 }
