@@ -16,7 +16,11 @@ export const initialSchemaSql = `
       CHECK(match_format IN ('FT1', 'FT2', 'FT3', 'FT4')),
     phase TEXT NOT NULL DEFAULT 'setup'
       CHECK(phase IN ('setup', 'league', 'completed')),
-    scoring_rule_json TEXT NOT NULL DEFAULT '{"targetPoints":11,"winBy":2,"bestOfSets":3}'
+    scoring_rule_json TEXT NOT NULL DEFAULT '{"targetPoints":11,"winBy":2,"bestOfSets":3}',
+    handicap_enabled INTEGER NOT NULL DEFAULT 0 CHECK(handicap_enabled IN (0, 1)),
+    handicap_formula TEXT NOT NULL DEFAULT '1+1'
+      CHECK(handicap_formula IN ('1+1', '2+1')),
+    max_handicap INTEGER NOT NULL DEFAULT 5 CHECK(max_handicap BETWEEN 0 AND 10)
   );
 
   CREATE TABLE IF NOT EXISTS room_members (
@@ -25,6 +29,7 @@ export const initialSchemaSql = `
     room_id BLOB NOT NULL REFERENCES rooms(id) ON DELETE CASCADE
       CHECK(length(room_id) = 16),
     display_name TEXT NOT NULL CHECK(length(display_name) BETWEEN ${minimumDisplayNameLength} AND ${maximumDisplayNameLength}),
+    skill_level INTEGER NOT NULL DEFAULT 10 CHECK(skill_level BETWEEN 1 AND 10),
     sort_order INTEGER NOT NULL DEFAULT 0 CHECK(sort_order >= 0),
     UNIQUE(room_id, display_name)
   );

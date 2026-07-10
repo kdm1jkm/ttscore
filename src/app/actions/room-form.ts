@@ -2,6 +2,11 @@ import { defaultMatchFormat, isMatchFormat } from "../../lib/match-formats.ts";
 import { integerOrZero } from "../../lib/numbers.ts";
 import { maximumDisplayNameLength } from "../../lib/room-rules.ts";
 import {
+  clampSkillLevel,
+  isHandicapFormula,
+  normalizeHandicapSettings,
+} from "../../server/room-handicap.ts";
+import {
   type MatchFormat,
   scoringRuleForFormat,
 } from "../../server/tournament.ts";
@@ -41,10 +46,19 @@ export function readMemberMoveDirection(formData: FormData) {
   return formData.get("direction") === "down" ? "down" : "up";
 }
 
+export function readSkillLevel(formData: FormData) {
+  return clampSkillLevel(formData.get("skillLevel"));
+}
+
 export function readRoomSettings(formData: FormData) {
   const matchFormat = readMatchFormat(formData);
 
   return {
+    handicap: normalizeHandicapSettings({
+      enabled: formData.get("handicapEnabled") === "on",
+      formula: readHandicapFormula(formData),
+      maxHandicap: formData.get("maxHandicap"),
+    }),
     matchFormat,
     scoringRule: scoringRuleForFormat(matchFormat),
   };
@@ -78,4 +92,10 @@ function readMatchFormat(formData: FormData): MatchFormat {
   }
 
   return defaultMatchFormat;
+}
+
+function readHandicapFormula(formData: FormData) {
+  const value = formData.get("handicapFormula");
+
+  return isHandicapFormula(value) ? value : "1+1";
 }

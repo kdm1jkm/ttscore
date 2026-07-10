@@ -1,7 +1,12 @@
 import { getRoomByCode } from "./room-lookup.ts";
 import { loadMatchSnapshots } from "./room-match-queries.ts";
 import { loadRoomMembers } from "./room-members.ts";
-import { isRoomCompleted, parseScoringRule, roomStatus } from "./room-model.ts";
+import {
+  isRoomCompleted,
+  parseHandicapSettings,
+  parseScoringRule,
+  roomStatus,
+} from "./room-model.ts";
 import { standingInputsFromMatches } from "./room-standings.ts";
 import type {
   MemberRow,
@@ -19,23 +24,26 @@ export async function loadRoomSnapshot(roomCode: string, origin = "") {
   }
 
   const scoringRule = parseScoringRule(room);
+  const handicap = parseHandicapSettings(room);
   const members = loadRoomMembers(room);
   const matches = loadMatchSnapshots(room);
-  const standings = snapshotStandings({ matches, members });
+  const memberSnapshots = snapshotMembers(members);
+  const standings = snapshotStandings({ matches, members: memberSnapshots });
   return {
-    room: snapshotRoomDetails({ origin, room, scoringRule }),
-    members: snapshotMembers(members),
+    room: snapshotRoomDetails({ handicap, origin, room, scoringRule }),
+    members: memberSnapshots,
     matches,
     standings,
   } satisfies RoomSnapshot;
 }
 
 function snapshotMembers(
-  members: Pick<MemberRow, "display_name" | "id">[],
+  members: Pick<MemberRow, "display_name" | "id" | "skill_level">[],
 ): MemberSnapshot[] {
   return members.map((candidate) => ({
     id: candidate.id,
     displayName: candidate.display_name,
+    skillLevel: candidate.skill_level,
   }));
 }
 
@@ -44,7 +52,7 @@ function snapshotStandings({
   members,
 }: {
   matches: RoomSnapshot["matches"];
-  members: Pick<MemberRow, "id">[];
+  members: MemberSnapshot[];
 }) {
   return calculateStandings(
     members.map((candidate) => candidate.id),
@@ -56,7 +64,9 @@ function snapshotRoomDetails({
   origin,
   room,
   scoringRule,
+  handicap,
 }: {
+  handicap: ReturnType<typeof parseHandicapSettings>;
   origin: string;
   room: RoomRow;
   scoringRule: ScoringRule;
@@ -68,6 +78,9 @@ function snapshotRoomDetails({
     matchFormat: room.match_format,
     phase: room.phase,
     scoringRule,
+    handicapEnabled: handicap.enabled,
+    handicapFormula: handicap.formula,
+    maxHandicap: handicap.maxHandicap,
     status: roomStatus(room),
     isCompleted: isRoomCompleted(room),
   };

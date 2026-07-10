@@ -43,6 +43,13 @@ test("initial match input sets prefer live draft before final result", () => {
     initialMatchInputState({ draft: null, sets: [] }, false, scoringRule).sets,
     [{ playerAScore: 0, playerBScore: 0 }],
   );
+  assert.deepEqual(
+    initialMatchInputState({ draft: null, sets: [] }, false, scoringRule, {
+      playerAScore: 0,
+      playerBScore: 4,
+    }).sets,
+    [{ playerAScore: 0, playerBScore: 4 }],
+  );
 });
 
 test("initial match input state keeps sets and active index together", () => {

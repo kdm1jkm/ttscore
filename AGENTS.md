@@ -13,3 +13,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 ## Git workflow
 
 - After completing future changes, commit them in appropriate, reviewable units.
+
+## Local server workflow
+
+- It is fine to start a local dev server while verifying work, but do not leave it running after the task is complete.

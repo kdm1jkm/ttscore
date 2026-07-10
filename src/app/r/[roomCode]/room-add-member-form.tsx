@@ -1,21 +1,29 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { addMemberAction, type RoomFormState } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { minimumDisplayNameLength } from "@/lib/room-rules";
+import { NumberKeypadField } from "./number-keypad-field";
 
 const joinInitialState: RoomFormState = { message: "" };
 
-export function AddMemberForm({ roomCode }: { roomCode: string }) {
+export function AddMemberForm({
+  handicapEnabled,
+  roomCode,
+}: {
+  handicapEnabled: boolean;
+  roomCode: string;
+}) {
   const [state, action, pending] = useActionState(
     addMemberAction,
     joinInitialState,
   );
   const inputRef = useRef<HTMLInputElement>(null);
   const wasPendingRef = useRef(false);
+  const [skillLevel, setSkillLevel] = useState(10);
 
   useEffect(() => {
     if (wasPendingRef.current && !pending) {
@@ -36,10 +44,14 @@ export function AddMemberForm({ roomCode }: { roomCode: string }) {
   return (
     <form
       action={action}
-      className="grid gap-2 pt-2.5 grid-cols-[minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
+      className={`grid w-full max-w-[42rem] gap-2 pt-2.5 ${
+        handicapEnabled
+          ? "grid-cols-[minmax(0,1fr)_4.5rem_auto] max-[620px]:grid-cols-1"
+          : "grid-cols-[minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
+      }`}
     >
       <input type="hidden" name="roomCode" value={roomCode} />
-      <Label>
+      <Label className="text-[13px] font-extrabold">
         참가자 추가
         <Input
           autoComplete="off"
@@ -55,11 +67,36 @@ export function AddMemberForm({ roomCode }: { roomCode: string }) {
           required
         />
       </Label>
-      <Button className="self-end" disabled={pending} type="submit">
+      {handicapEnabled ? (
+        <div className="min-w-0 self-end">
+          <NumberKeypadField
+            compact
+            label="부수"
+            max={10}
+            min={1}
+            name="skillLevel"
+            onChange={setSkillLevel}
+            value={skillLevel}
+          />
+        </div>
+      ) : (
+        <input type="hidden" name="skillLevel" value={10} />
+      )}
+      <Button
+        className="h-10 self-end px-3 font-extrabold"
+        disabled={pending}
+        type="submit"
+      >
         추가
       </Button>
       {state.message ? (
-        <p className="col-span-2 m-0 text-sm font-extrabold text-destructive max-[620px]:col-span-1">
+        <p
+          className={`m-0 text-sm font-extrabold text-destructive ${
+            handicapEnabled
+              ? "col-span-3 max-[620px]:col-span-1"
+              : "col-span-2 max-[620px]:col-span-1"
+          }`}
+        >
           {state.message}
         </p>
       ) : null}

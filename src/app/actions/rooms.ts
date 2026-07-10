@@ -12,7 +12,9 @@ import {
   moveMember,
   saveMatchDraft,
   shuffleMembers,
-  updateRoomSettings,
+  updateMemberSkillLevel,
+  updateRoomHandicapSettings,
+  updateRoomMatchFormat,
 } from "@/server/rooms";
 import { roomActionMessages } from "./room-action-messages";
 import {
@@ -30,6 +32,7 @@ import {
   readRoomName,
   readRoomSettings,
   readScheduleVariant,
+  readSkillLevel,
 } from "./room-form";
 import {
   type ChangeMatchDraftScoreInput,
@@ -92,18 +95,26 @@ export async function addMemberAction(
 
   return mutateRoomForm(
     roomCode,
-    (room) => addMember(room, input.displayName),
+    (room) => addMember(room, input.displayName, readSkillLevel(formData)),
     {
       fallbackMessage: "참가자를 추가할 수 없습니다.",
     },
   );
 }
 
-export async function updateSettingsAction(formData: FormData) {
+export async function updateMatchFormatAction(formData: FormData) {
+  const { matchFormat, scoringRule } = readRoomSettings(formData);
+
   await mutateRoom(formData, (room) =>
-    updateRoomSettings(room, {
-      ...readRoomSettings(formData),
-    }),
+    updateRoomMatchFormat(room, { matchFormat, scoringRule }),
+  );
+}
+
+export async function updateHandicapSettingsAction(formData: FormData) {
+  const { handicap } = readRoomSettings(formData);
+
+  await mutateRoom(formData, (room) =>
+    updateRoomHandicapSettings(room, handicap),
   );
 }
 
@@ -121,6 +132,16 @@ export async function moveMemberAction(formData: FormData) {
 
 export async function shuffleMembersAction(formData: FormData) {
   await mutateRoom(formData, shuffleMembers);
+}
+
+export async function updateMemberSkillLevelAction(formData: FormData) {
+  await mutateRoom(formData, (room) =>
+    updateMemberSkillLevel(
+      room,
+      readMemberId(formData),
+      readSkillLevel(formData),
+    ),
+  );
 }
 
 export async function generateScheduleAction(formData: FormData) {

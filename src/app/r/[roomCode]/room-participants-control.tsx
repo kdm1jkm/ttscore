@@ -1,23 +1,28 @@
 "use client";
 
 import { ArrowDown, ArrowUp, Shuffle, Trash2 } from "lucide-react";
+import { useEffect, useState, useTransition } from "react";
 import {
   deleteMemberAction,
   moveMemberAction,
   shuffleMembersAction,
+  updateMemberSkillLevelAction,
 } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
 import type { MemberSnapshot } from "@/server/room-types";
+import { NumberKeypadField } from "./number-keypad-field";
 import { AddMemberForm } from "./room-add-member-form";
 
 export function RoomParticipantsControl({
   canManageParticipants,
   hasMatches,
+  handicapEnabled,
   members,
   roomCode,
 }: {
   canManageParticipants: boolean;
   hasMatches: boolean;
+  handicapEnabled: boolean;
   members: MemberSnapshot[];
   roomCode: string;
 }) {
@@ -25,9 +30,13 @@ export function RoomParticipantsControl({
     canManageParticipants,
     hasMatches,
   });
+  const cellClassName = "px-3 py-1";
 
   return (
-    <div className="m-0 grid list-none gap-3 p-0" id="participants">
+    <div
+      className="mx-auto grid w-full max-w-[42rem] list-none gap-3 p-0"
+      id="participants"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
         <div className="grid gap-1">
           {!canManageParticipants ? (
@@ -40,7 +49,9 @@ export function RoomParticipantsControl({
           {members.length}명
         </span>
       </div>
-      {canManageParticipants ? <AddMemberForm roomCode={roomCode} /> : null}
+      {canManageParticipants ? (
+        <AddMemberForm handicapEnabled={handicapEnabled} roomCode={roomCode} />
+      ) : null}
       {canDeleteMembers ? (
         <form action={shuffleMembersAction} className="flex justify-end">
           <input type="hidden" name="roomCode" value={roomCode} />
@@ -50,48 +61,118 @@ export function RoomParticipantsControl({
           </Button>
         </form>
       ) : null}
-      {members.map((member, index) => (
-        <div
-          className="grid items-center gap-2 pt-2.5 grid-cols-[minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
-          key={member.id}
-        >
-          <div className="min-w-0">
-            <strong className="inline-flex max-w-full items-baseline gap-1.5 whitespace-nowrap">
-              <span className="font-mono text-[11px] text-primary">
-                #{index + 1}
-              </span>
-              <span className="truncate">{member.displayName}</span>
-            </strong>
-          </div>
-          <div className="flex flex-wrap justify-end gap-2 max-[620px]:justify-start">
-            {canDeleteMembers ? (
-              <>
-                <MoveMemberForm
-                  disabled={participantMoveDisabled({
-                    direction: "up",
-                    index,
-                    memberCount: members.length,
-                  })}
-                  direction="up"
-                  member={member}
-                  roomCode={roomCode}
-                />
-                <MoveMemberForm
-                  disabled={participantMoveDisabled({
-                    direction: "down",
-                    index,
-                    memberCount: members.length,
-                  })}
-                  direction="down"
-                  member={member}
-                  roomCode={roomCode}
-                />
-                <DeleteMemberForm member={member} roomCode={roomCode} />
-              </>
-            ) : null}
-          </div>
-        </div>
-      ))}
+      <div className="overflow-x-auto rounded-lg border border-border bg-card">
+        <table className="w-full min-w-[28rem] border-collapse text-sm">
+          <thead className="bg-muted/55 text-[12px] font-extrabold text-muted-foreground">
+            <tr>
+              <th className="w-14 px-3 py-2 text-left font-mono">#</th>
+              <th className="px-3 py-2 text-left">이름</th>
+              {handicapEnabled ? (
+                <th className="w-20 px-3 py-2 text-left">부수</th>
+              ) : null}
+              {canDeleteMembers ? (
+                <th className="w-36 px-3 py-2 text-right">관리</th>
+              ) : null}
+            </tr>
+          </thead>
+          <tbody>
+            {members.map((member, index) => (
+              <tr className="h-10 border-t border-border" key={member.id}>
+                <td
+                  className={`${cellClassName} align-middle font-mono text-[12px] font-extrabold text-primary`}
+                >
+                  {index + 1}
+                </td>
+                <td className={`min-w-0 ${cellClassName} align-middle`}>
+                  <strong className="block truncate text-sm font-extrabold text-foreground">
+                    {member.displayName}
+                  </strong>
+                </td>
+                {handicapEnabled ? (
+                  <td className={`${cellClassName} align-middle`}>
+                    {canDeleteMembers ? (
+                      <SkillLevelForm member={member} roomCode={roomCode} />
+                    ) : (
+                      <span className="font-mono text-[13px] font-extrabold text-muted-foreground">
+                        {member.skillLevel}부
+                      </span>
+                    )}
+                  </td>
+                ) : null}
+                {canDeleteMembers ? (
+                  <td className={`${cellClassName} align-middle`}>
+                    <div className="flex justify-end gap-1.5">
+                      <MoveMemberForm
+                        disabled={participantMoveDisabled({
+                          direction: "up",
+                          index,
+                          memberCount: members.length,
+                        })}
+                        direction="up"
+                        member={member}
+                        roomCode={roomCode}
+                      />
+                      <MoveMemberForm
+                        disabled={participantMoveDisabled({
+                          direction: "down",
+                          index,
+                          memberCount: members.length,
+                        })}
+                        direction="down"
+                        member={member}
+                        roomCode={roomCode}
+                      />
+                      <DeleteMemberForm member={member} roomCode={roomCode} />
+                    </div>
+                  </td>
+                ) : null}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function SkillLevelForm({
+  member,
+  roomCode,
+}: {
+  member: MemberSnapshot;
+  roomCode: string;
+}) {
+  const [skillLevel, setSkillLevel] = useState(member.skillLevel);
+  const [, startTransition] = useTransition();
+
+  useEffect(() => {
+    setSkillLevel(member.skillLevel);
+  }, [member.skillLevel]);
+
+  function saveSkillLevel(nextSkillLevel: number) {
+    const formData = new FormData();
+
+    formData.set("roomCode", roomCode);
+    formData.set("memberId", member.id);
+    formData.set("skillLevel", String(nextSkillLevel));
+    setSkillLevel(nextSkillLevel);
+    startTransition(() => {
+      void updateMemberSkillLevelAction(formData);
+    });
+  }
+
+  return (
+    <div className="w-14">
+      <NumberKeypadField
+        compact
+        dense
+        label="부수"
+        max={10}
+        min={1}
+        onChange={saveSkillLevel}
+        showLabel={false}
+        value={skillLevel}
+      />
     </div>
   );
 }

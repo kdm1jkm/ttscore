@@ -1,14 +1,23 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { updateSettingsAction } from "@/app/actions/rooms";
+import {
+  updateHandicapSettingsAction,
+  updateMatchFormatAction,
+} from "@/app/actions/rooms";
 import {
   Panel,
   PanelBody,
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
+import type { HandicapFormula } from "@/server/room-handicap";
 import type { MemberSnapshot, RoomStatus } from "@/server/room-types";
 import type { MatchFormat } from "@/server/tournament";
+import {
+  type HandicapMode,
+  HandicapModePicker,
+} from "../../handicap-formula-picker";
+import { NumberKeypadField } from "./number-keypad-field";
 import { RoomMatchFormatControl } from "./room-match-format-control";
 import { RoomParticipantsControl } from "./room-participants-control";
 import { RunControls } from "./room-run-controls";
@@ -17,7 +26,10 @@ import { useRoomScheduleVariant } from "./use-room-schedule-variant";
 
 type ControlRoom = {
   isCompleted: boolean;
+  handicapEnabled: boolean;
+  handicapFormula: HandicapFormula;
   matchFormat: MatchFormat;
+  maxHandicap: number;
   status: RoomStatus;
 };
 
@@ -33,13 +45,24 @@ export function RoomControlPanel({
   roomCode: string;
 }) {
   const [matchFormat, setMatchFormat] = useState(room.matchFormat);
+  const [handicapEnabled, setHandicapEnabled] = useState(room.handicapEnabled);
+  const [handicapFormula, setHandicapFormula] = useState(room.handicapFormula);
+  const [maxHandicap, setMaxHandicap] = useState(room.maxHandicap);
   const { scheduleOptions, scheduleVariant, setScheduleVariant } =
     useRoomScheduleVariant(members.length);
   const [, startTransition] = useTransition();
 
   useEffect(() => {
     setMatchFormat(room.matchFormat);
-  }, [room.matchFormat]);
+    setHandicapEnabled(room.handicapEnabled);
+    setHandicapFormula(room.handicapFormula);
+    setMaxHandicap(room.maxHandicap);
+  }, [
+    room.handicapEnabled,
+    room.handicapFormula,
+    room.matchFormat,
+    room.maxHandicap,
+  ]);
 
   const canManageParticipants = room.status === "setup";
   const canChangeMatchSetup = !room.isCompleted && !hasMatches;
@@ -52,7 +75,33 @@ export function RoomControlPanel({
 
     setMatchFormat(nextMatchFormat);
     startTransition(() => {
-      void updateSettingsAction(formData);
+      void updateMatchFormatAction(formData);
+    });
+  };
+
+  const saveHandicapSettings = (nextSettings: {
+    handicapEnabled?: boolean;
+    handicapFormula?: HandicapFormula;
+    maxHandicap?: number;
+  }) => {
+    const nextHandicapEnabled = nextSettings.handicapEnabled ?? handicapEnabled;
+    const nextHandicapFormula = nextSettings.handicapFormula ?? handicapFormula;
+    const nextMaxHandicap = nextSettings.maxHandicap ?? maxHandicap;
+    const formData = new FormData();
+
+    formData.set("roomCode", roomCode);
+    formData.set("handicapFormula", nextHandicapFormula);
+    formData.set("maxHandicap", String(nextMaxHandicap));
+
+    if (nextHandicapEnabled) {
+      formData.set("handicapEnabled", "on");
+    }
+
+    setHandicapEnabled(nextHandicapEnabled);
+    setHandicapFormula(nextHandicapFormula);
+    setMaxHandicap(nextMaxHandicap);
+    startTransition(() => {
+      void updateHandicapSettingsAction(formData);
     });
   };
 
@@ -60,16 +109,24 @@ export function RoomControlPanel({
     <Panel id="settings">
       <PanelBody className="grid gap-3">
         <SectionHeading title="설정" />
-        <div className="grid gap-4">
+        <div className="mx-auto grid w-full max-w-[42rem] gap-4">
           <RoomMatchFormatControl
             canChangeMatchSetup={canChangeMatchSetup}
             matchFormat={matchFormat}
             onChange={saveMatchFormat}
           />
+          <RoomHandicapControl
+            canChangeMatchSetup={canChangeMatchSetup}
+            enabled={handicapEnabled}
+            formula={handicapFormula}
+            maxHandicap={maxHandicap}
+            onChange={saveHandicapSettings}
+          />
         </div>
         <RoomParticipantsControl
           canManageParticipants={canManageParticipants}
           hasMatches={hasMatches}
+          handicapEnabled={handicapEnabled}
           members={members}
           roomCode={roomCode}
         />
@@ -80,7 +137,7 @@ export function RoomControlPanel({
             selected={scheduleVariant}
           />
         ) : null}
-        <div className="flex justify-end pt-3">
+        <div className="mx-auto flex w-full max-w-[42rem] justify-end pt-3">
           <RunControls
             hasMatches={hasMatches}
             isCompleted={room.isCompleted}
@@ -91,5 +148,74 @@ export function RoomControlPanel({
         </div>
       </PanelBody>
     </Panel>
+  );
+}
+
+function RoomHandicapControl({
+  canChangeMatchSetup,
+  enabled,
+  formula,
+  maxHandicap,
+  onChange,
+}: {
+  canChangeMatchSetup: boolean;
+  enabled: boolean;
+  formula: HandicapFormula;
+  maxHandicap: number;
+  onChange: (settings: {
+    handicapEnabled?: boolean;
+    handicapFormula?: HandicapFormula;
+    maxHandicap?: number;
+  }) => void;
+}) {
+  const mode: HandicapMode = enabled ? formula : "none";
+
+  function changeHandicapMode(nextMode: HandicapMode) {
+    if (nextMode === "none") {
+      onChange({ handicapEnabled: false });
+      return;
+    }
+
+    onChange({ handicapEnabled: true, handicapFormula: nextMode });
+  }
+
+  return (
+    <fieldset
+      className="m-0 grid gap-2 border-0 p-0 disabled:opacity-70"
+      disabled={!canChangeMatchSetup}
+    >
+      <div
+        className={`mx-auto grid w-full items-start gap-2 max-[620px]:grid-cols-1 ${
+          enabled
+            ? "max-w-[42rem] grid-cols-[minmax(0,30rem)_8rem]"
+            : "max-w-[30rem] grid-cols-1"
+        }`}
+      >
+        <HandicapModePicker
+          disabled={!canChangeMatchSetup}
+          name="handicapModeControl"
+          onChange={changeHandicapMode}
+          value={mode}
+        />
+        {enabled ? (
+          <div className="min-w-0">
+            <NumberKeypadField
+              label="최대 핸디"
+              max={10}
+              min={0}
+              onChange={(nextMaxHandicap) =>
+                onChange({ maxHandicap: nextMaxHandicap })
+              }
+              value={maxHandicap}
+            />
+          </div>
+        ) : null}
+      </div>
+      {!canChangeMatchSetup ? (
+        <span className="text-[13px] font-bold text-muted-foreground">
+          대진 생성 후에는 핸디 설정을 바꿀 수 없습니다.
+        </span>
+      ) : null}
+    </fieldset>
   );
 }

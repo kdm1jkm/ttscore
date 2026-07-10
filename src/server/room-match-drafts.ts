@@ -1,6 +1,10 @@
 import { nowIso, withTransaction } from "./db.ts";
 import { assertRoomIsOpen } from "./room-db-helpers.ts";
 import {
+  matchStartingSetScore,
+  memberSkillLevelsById,
+} from "./room-handicap.ts";
+import {
   matchDraftPersistenceDecision,
   matchDraftRoomRefreshNeeded,
 } from "./room-match-draft-decision.ts";
@@ -11,8 +15,9 @@ import {
   saveInProgressDraft,
 } from "./room-match-draft-storage.ts";
 import { currentMatchDraftSets, getMatch } from "./room-match-queries.ts";
+import { loadRoomMembers } from "./room-members.ts";
 import { roomMessages } from "./room-messages.ts";
-import { parseScoringRule } from "./room-model.ts";
+import { parseHandicapSettings, parseScoringRule } from "./room-model.ts";
 import {
   applyDraftScoreChangeResult,
   clampDraftIndex,
@@ -191,8 +196,9 @@ async function changeMatchDraftScoreNow(
 
   const match = requireMatch(room, input.matchId);
   const scoringRule = parseScoringRule(room);
+  const currentSets = currentMatchDraftSets(match.id);
   const { activeSetIndex, sets } = applyDraftScoreChangeResult(
-    currentMatchDraftSets(match.id),
+    seedHandicapStartingSet(room, match, currentSets),
     input,
     scoringRule,
   );
@@ -201,4 +207,37 @@ async function changeMatchDraftScoreNow(
     activeSetIndex,
     sets,
   });
+}
+
+function seedHandicapStartingSet(
+  room: RoomRow,
+  match: MatchRow,
+  sets: SetScore[],
+) {
+  if (!shouldSeedHandicapStartingSet(sets)) {
+    return sets;
+  }
+
+  return [
+    matchStartingSetScore({
+      match,
+      settings: parseHandicapSettings(room),
+      skillLevelsById: memberSkillLevelsById(
+        loadRoomMembers(room).map((member) => ({
+          id: member.id,
+          displayName: member.display_name,
+          skillLevel: member.skill_level,
+        })),
+      ),
+    }),
+  ];
+}
+
+function shouldSeedHandicapStartingSet(sets: SetScore[]) {
+  return (
+    sets.length === 0 ||
+    (sets.length === 1 &&
+      sets[0].playerAScore === 0 &&
+      sets[0].playerBScore === 0)
+  );
 }

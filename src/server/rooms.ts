@@ -12,9 +12,13 @@ export {
   deleteMember,
   moveMember,
   shuffleMembers,
+  updateMemberSkillLevel,
 } from "./room-members.ts";
 export { generateSchedule } from "./room-schedule.ts";
-export { updateRoomSettings } from "./room-settings.ts";
+export {
+  updateRoomHandicapSettings,
+  updateRoomMatchFormat,
+} from "./room-settings.ts";
 export { loadRoomSnapshot } from "./room-snapshot.ts";
 export type {
   MatchDraftSnapshot,
