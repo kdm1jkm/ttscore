@@ -53,7 +53,7 @@ export function RoomShareQrModal({
             닫기
           </Button>
         </div>
-        <div className="grid place-items-center rounded-lg border border-border bg-white p-4">
+        <div className="grid place-items-center rounded-lg border border-border bg-qr-background p-4">
           {qrDataUrl ? (
             <Image
               alt="참가 URL QR 코드"

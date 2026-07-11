@@ -128,7 +128,7 @@ function ScoreKeypad({
     <div className="fixed inset-0 z-50 grid place-items-center p-4">
       <button
         aria-label="키패드 닫기"
-        className="absolute inset-0 bg-foreground/35"
+        className="absolute inset-0 bg-overlay"
         onClick={onClose}
         type="button"
       />

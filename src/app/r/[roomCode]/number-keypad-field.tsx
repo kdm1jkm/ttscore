@@ -135,7 +135,7 @@ function NumberKeypadModal({
     >
       <button
         aria-label={`${label} 입력 닫기`}
-        className="absolute inset-0 bg-foreground/35"
+        className="absolute inset-0 bg-overlay"
         onClick={onClose}
         type="button"
       />

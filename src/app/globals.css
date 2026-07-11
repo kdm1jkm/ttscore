@@ -5,6 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  /* Public design parameters: override these to recolor the application. */
   --ui-page: #f6f7f9;
   --ui-panel: #ffffff;
   --ui-panel-muted: #f1f4f7;
@@ -19,6 +20,12 @@
   --ui-danger-soft: #fbeeee;
   --ui-warning: #e9ad3f;
   --ui-warning-soft: #fff5dc;
+  --ui-on-accent: #ffffff;
+  --ui-overlay: rgb(17 24 39 / 40%);
+  --ui-qr-background: #ffffff;
+  --ui-shadow-modal: 0 24px 70px rgb(17 27 23 / 24%);
+
+  /* Semantic aliases consumed by Tailwind and shadcn components. */
   --surface: var(--ui-page);
   --surface-strong: var(--ui-panel-muted);
   --ink-soft: var(--ui-muted);
@@ -39,31 +46,31 @@
   --popover: var(--ui-panel);
   --popover-foreground: var(--ui-text);
   --primary: var(--ui-accent);
-  --primary-foreground: var(--ui-panel);
+  --primary-foreground: var(--ui-on-accent);
   --secondary: var(--ui-panel-muted);
   --secondary-foreground: var(--ui-text);
   --muted: var(--ui-panel-muted);
   --muted-foreground: var(--ui-muted);
   --accent: var(--ui-accent-soft);
   --accent-foreground: var(--ui-accent-strong);
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: var(--ui-danger);
   --border: var(--ui-border);
   --input: var(--ui-border-strong);
   --ring: var(--ui-accent);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  --chart-1: var(--ui-accent);
+  --chart-2: var(--ui-warning);
+  --chart-3: var(--ui-danger);
+  --chart-4: var(--ui-accent-strong);
+  --chart-5: var(--ui-muted);
   --radius: 0.5rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: var(--ui-panel);
+  --sidebar-foreground: var(--ui-text);
+  --sidebar-primary: var(--ui-accent);
+  --sidebar-primary-foreground: var(--ui-on-accent);
+  --sidebar-accent: var(--ui-accent-soft);
+  --sidebar-accent-foreground: var(--ui-accent-strong);
+  --sidebar-border: var(--ui-border);
+  --sidebar-ring: var(--ui-accent);
 }
 
 [data-theme="blue"] {
@@ -97,6 +104,8 @@
   --color-ui-danger-soft: var(--ui-danger-soft);
   --color-ui-warning: var(--ui-warning);
   --color-ui-warning-soft: var(--ui-warning-soft);
+  --color-overlay: var(--ui-overlay);
+  --color-qr-background: var(--ui-qr-background);
   --color-surface: var(--surface);
   --color-surface-strong: var(--surface-strong);
   --color-ink-soft: var(--ink-soft);
@@ -216,35 +225,7 @@
   --ui-danger-soft: #3f1720;
   --ui-warning: #fbbf24;
   --ui-warning-soft: #352712;
-  --background: var(--ui-page);
-  --foreground: var(--ui-text);
-  --card: var(--ui-panel);
-  --card-foreground: var(--ui-text);
-  --popover: var(--ui-panel);
-  --popover-foreground: var(--ui-text);
-  --primary: var(--ui-accent);
-  --primary-foreground: #06281f;
-  --secondary: var(--ui-panel-muted);
-  --secondary-foreground: var(--ui-text);
-  --muted: var(--ui-panel-muted);
-  --muted-foreground: var(--ui-muted);
-  --accent: var(--ui-accent-soft);
-  --accent-foreground: var(--ui-accent-strong);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --ui-on-accent: #06281f;
+  --ui-overlay: rgb(2 6 23 / 62%);
+  --ui-shadow-modal: 0 24px 70px rgb(0 0 0 / 45%);
 }

@@ -40,7 +40,7 @@ export function MatchSetEditModal({
     <div
       aria-label="세트 점수 수정"
       aria-modal="true"
-      className="fixed inset-0 z-50 grid place-items-center bg-foreground/40 p-4"
+      className="fixed inset-0 z-50 grid place-items-center bg-overlay p-4"
       role="dialog"
     >
       <button
