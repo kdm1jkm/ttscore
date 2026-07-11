@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@/components/ui/segmented-control";
 import type { AggregateSortMode, MatchSortMode } from "@/lib/room-sort-modes";
 import { type RoomTab, roomTabHref, roomTabLabel, roomTabs } from "./room-tabs";
-
-const segmentedButtonClass =
-  "h-7 px-3 text-[13px] aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90";
 
 const statusSortOptions = [
   { label: "선수순", value: "index" },
@@ -35,12 +35,6 @@ const roomSortSwitchers = {
     }
 >;
 
-function inactiveClass(active: boolean) {
-  return active
-    ? ""
-    : "bg-transparent text-muted-foreground shadow-none hover:bg-accent hover:text-primary";
-}
-
 function roomSortSwitcherState(tab: RoomTab) {
   return roomSortSwitchers[tab];
 }
@@ -55,16 +49,9 @@ function SegmentedButton({
   onClick: () => void;
 }) {
   return (
-    <Button
-      aria-pressed={active}
-      className={`${segmentedButtonClass} ${inactiveClass(active)}`}
-      onClick={onClick}
-      size="sm"
-      type="button"
-      variant={active ? "default" : "ghost"}
-    >
+    <SegmentedControlItem active={active} onClick={onClick} type="button">
       {label}
-    </Button>
+    </SegmentedControlItem>
   );
 }
 
@@ -78,15 +65,9 @@ function SegmentedLink({
   label: string;
 }) {
   return (
-    <Button
-      asChild
-      aria-pressed={active}
-      className={`${segmentedButtonClass} ${inactiveClass(active)}`}
-      size="sm"
-      variant={active ? "default" : "ghost"}
-    >
+    <SegmentedControlItem active={active} asChild>
       <Link href={href}>{label}</Link>
-    </Button>
+    </SegmentedControlItem>
   );
 }
 
@@ -102,8 +83,7 @@ function SortFieldset<Mode extends string>({
   value: Mode;
 }) {
   return (
-    <fieldset className="m-0 flex min-w-0 shrink-0 rounded-lg border border-border bg-card p-0.5">
-      <legend className="sr-only">{label}</legend>
+    <SegmentedControl className="shrink-0" label={label}>
       {options.map((option) => (
         <SegmentedButton
           active={value === option.value}
@@ -112,7 +92,7 @@ function SortFieldset<Mode extends string>({
           onClick={() => onChange(option.value)}
         />
       ))}
-    </fieldset>
+    </SegmentedControl>
   );
 }
 
@@ -128,8 +108,7 @@ export function RoomTabSwitcher({
   onTabChange?: (tab: RoomTab) => void;
 }) {
   return (
-    <fieldset className="m-0 flex min-w-0 rounded-lg border border-border bg-card p-0.5">
-      <legend className="sr-only">경기방 보기</legend>
+    <SegmentedControl label="경기방 보기">
       {useLinks
         ? roomTabs.map((tab) => (
             <SegmentedLink
@@ -147,7 +126,7 @@ export function RoomTabSwitcher({
               onClick={() => onTabChange?.(tab)}
             />
           ))}
-    </fieldset>
+    </SegmentedControl>
   );
 }
 
