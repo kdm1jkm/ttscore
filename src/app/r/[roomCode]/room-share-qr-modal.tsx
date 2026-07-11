@@ -4,6 +4,7 @@ import Image from "next/image";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogPanel } from "@/components/ui/dialog";
 
 export function RoomShareQrModal({
   onClose,
@@ -42,19 +43,11 @@ export function RoomShareQrModal({
   }, [shareUrl]);
 
   return (
-    <div
-      aria-label="참가 QR"
-      aria-modal="true"
-      className="fixed inset-0 z-50 grid place-items-center p-4"
-      role="dialog"
-    >
-      <button
-        aria-label="QR 모달 닫기"
-        className="absolute inset-0 bg-foreground/45"
-        onClick={onClose}
-        type="button"
-      />
-      <div className="relative z-10 grid w-full max-w-[360px] gap-3 rounded-lg border border-border bg-background p-4 shadow-[0_24px_70px_rgba(17,27,23,0.24)]">
+    <Dialog closeLabel="QR 모달 닫기" onClose={onClose}>
+      <DialogPanel
+        aria-label="참가 QR"
+        className="max-w-[360px] gap-3 bg-background"
+      >
         <div className="flex justify-end">
           <Button onClick={onClose} size="sm" type="button" variant="outline">
             닫기
@@ -76,7 +69,7 @@ export function RoomShareQrModal({
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </DialogPanel>
+    </Dialog>
   );
 }
