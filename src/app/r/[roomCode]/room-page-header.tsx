@@ -1,8 +1,6 @@
-"use client";
-
-import { House, Maximize2 } from "lucide-react";
-import Link from "next/link";
-import { RoomHeader, RoomTitle } from "@/components/ttscore/app-chrome";
+import { Maximize2 } from "lucide-react";
+import type { ReactNode } from "react";
+import { RoomHeader } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 import type { AggregateSortMode, MatchSortMode } from "@/lib/room-sort-modes";
 import { RunControls } from "./room-run-controls";
@@ -12,7 +10,6 @@ import { RoomSortSwitcher, RoomTabSwitcher } from "./room-view-switchers";
 
 type HeaderRoom = {
   isCompleted: boolean;
-  name: string;
   shareUrl: string;
 };
 
@@ -20,6 +17,7 @@ export function RoomPageHeader({
   activeTab,
   fullscreenAvailable,
   hasMatches,
+  identity,
   isSetupPhase,
   matchSortMode,
   memberCount,
@@ -33,6 +31,7 @@ export function RoomPageHeader({
   activeTab: RoomTab;
   fullscreenAvailable: boolean;
   hasMatches: boolean;
+  identity: ReactNode;
   isSetupPhase: boolean;
   matchSortMode: MatchSortMode;
   memberCount: number;
@@ -47,16 +46,7 @@ export function RoomPageHeader({
     <RoomHeader className={isSetupPhase ? undefined : "pb-2 max-[620px]:pb-2"}>
       <div className="grid gap-2">
         <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
-          <Link
-            aria-label="메인 화면으로 이동"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-card text-primary transition hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20"
-            href="/"
-          >
-            <House className="h-4 w-4" />
-          </Link>
-          <RoomTitle className="min-w-0 truncate text-[clamp(22px,3vw,34px)]">
-            {room.name}
-          </RoomTitle>
+          {identity}
           <div className="flex min-w-0 shrink-0 items-center justify-end">
             {!isSetupPhase && !room.isCompleted ? (
               <RunControls

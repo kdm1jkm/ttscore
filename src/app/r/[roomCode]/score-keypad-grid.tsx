@@ -1,5 +1,3 @@
-"use client";
-
 import { scoreKeypadDigits } from "@/lib/score-keypad";
 
 export function ScoreKeypadGrid({

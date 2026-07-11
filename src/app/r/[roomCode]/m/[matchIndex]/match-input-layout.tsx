@@ -1,5 +1,3 @@
-"use client";
-
 import { ArrowLeftRight, CornerUpLeft, Maximize2, Shrink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { setScoreDisplay } from "../../set-score-label";

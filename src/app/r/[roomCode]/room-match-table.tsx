@@ -1,5 +1,3 @@
-"use client";
-
 import type { ScoringRule } from "@/server/tournament";
 import type { MemberIndexById } from "./room-aggregate-ranking";
 import { MatchRow } from "./room-match-row";

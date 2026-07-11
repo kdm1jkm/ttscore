@@ -1,13 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
-import {
-  Notice,
-  Panel,
-  PanelBody,
-  Shell,
-} from "@/components/ttscore/app-chrome";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
+import { Panel, PanelBody } from "@/components/ttscore/app-chrome";
 import { idIndexById } from "@/lib/id-index";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { HandicapFormula } from "@/server/room-handicap";
@@ -40,10 +35,17 @@ type RoomClientSnapshot = RoomTabContentSnapshot & {
 
 type Props = {
   activeTab?: RoomTab;
+  completedNotice: ReactNode;
+  identity: ReactNode;
   initialSnapshot: RoomClientSnapshot;
 };
 
-export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
+export function RoomClient({
+  activeTab = "status",
+  completedNotice,
+  identity,
+  initialSnapshot,
+}: Props) {
   const router = useRouter();
   const refresh = useCallback(() => router.refresh(), [router]);
   const { matchDrafts, snapshot } = useRoomLiveState(initialSnapshot, {
@@ -89,12 +91,13 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
   }
 
   return (
-    <Shell className="grid w-[min(1440px,calc(100%_-_32px))] gap-4 py-5 pb-14 max-[620px]:w-[min(calc(100%_-_20px),1240px)] max-[620px]:gap-3 max-[620px]:py-3">
+    <>
       <RoomPageHeader
         activeTab={activeTab}
         fullscreenAvailable={fullscreenAvailable}
         hasMatches={snapshot.matches.length > 0}
         isSetupPhase={isSetupPhase}
+        identity={identity}
         matchSortMode={matchSortMode}
         memberCount={snapshot.members.length}
         onFullscreenOpen={openFullscreenView}
@@ -105,9 +108,7 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
         statusSortMode={statusSortMode}
       />
 
-      {snapshot.room.isCompleted ? (
-        <Notice>종료된 경기방입니다. 결과는 보존됩니다.</Notice>
-      ) : null}
+      {completedNotice}
 
       {isSetupPhase ? (
         <RoomControlPanel
@@ -131,6 +132,6 @@ export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
           </PanelBody>
         </Panel>
       )}
-    </Shell>
+    </>
   );
 }

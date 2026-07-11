@@ -1,5 +1,3 @@
-"use client";
-
 import type { CSSProperties } from "react";
 import type { AggregateSortMode } from "@/lib/room-sort-modes";
 import type { MemberSnapshot } from "@/server/room-types";

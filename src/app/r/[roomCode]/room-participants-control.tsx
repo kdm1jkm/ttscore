@@ -1,5 +1,3 @@
-"use client";
-
 import { ArrowDown, ArrowUp, Shuffle, Trash2 } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import {

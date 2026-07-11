@@ -1,5 +1,3 @@
-"use client";
-
 import { Eyebrow } from "@/components/ttscore/app-chrome";
 import {
   generatedMatchOrderText,

@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requestOriginFromHeaders } from "@/server/request-origin";
 import { loadRoomSnapshot } from "@/server/rooms";
-import { RoomClient } from "./room-client";
+import { RoomPageView } from "./room-page";
 
 export async function generateMetadata({
   params,
@@ -61,5 +61,5 @@ export default async function RoomPage({
     redirect("/");
   }
 
-  return <RoomClient activeTab="status" initialSnapshot={snapshot} />;
+  return <RoomPageView activeTab="status" snapshot={snapshot} />;
 }

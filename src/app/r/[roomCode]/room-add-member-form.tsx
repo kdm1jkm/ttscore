@@ -1,5 +1,3 @@
-"use client";
-
 import { useActionState, useEffect, useRef, useState } from "react";
 import { addMemberAction, type RoomFormState } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";

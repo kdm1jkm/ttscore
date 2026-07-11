@@ -1,5 +1,3 @@
-"use client";
-
 import { Shrink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AggregateSortMode, MatchSortMode } from "@/lib/room-sort-modes";

@@ -1,5 +1,3 @@
-"use client";
-
 import Image from "next/image";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
