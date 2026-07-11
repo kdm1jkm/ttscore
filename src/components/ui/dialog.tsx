@@ -27,7 +27,7 @@ export function Dialog({
     <div className="fixed inset-0 z-50 grid place-items-center p-4">
       <button
         aria-label={closeLabel}
-        className="absolute inset-0 bg-foreground/40"
+        className="absolute inset-0 bg-overlay"
         onClick={onClose}
         type="button"
       />
@@ -44,7 +44,7 @@ export function DialogPanel({
     <section
       aria-modal="true"
       className={cn(
-        "relative z-10 grid w-full max-w-sm gap-4 rounded-xl border border-border bg-card p-4 text-foreground shadow-xl",
+        "relative z-10 grid w-full max-w-sm gap-4 rounded-xl border border-border bg-card p-4 text-foreground shadow-[var(--ui-shadow-modal)]",
         className,
       )}
       role="dialog"
