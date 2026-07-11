@@ -32,7 +32,7 @@ export function saveInProgressDraft({
 }) {
   replaceConfirmedSets(matchId, []);
   getDb()
-    .prepare(
+    .$client.prepare(
       `INSERT INTO match_drafts (
         match_id, active_set_index, sets_json, updated_at
       ) VALUES (?, ?, ?, ?)
@@ -47,7 +47,7 @@ export function saveInProgressDraft({
 
 function updateMatchStatus(matchId: string, status: MatchStatus) {
   getDb()
-    .prepare("UPDATE matches SET status = ? WHERE id = ?")
+    .$client.prepare("UPDATE matches SET status = ? WHERE id = ?")
     .run(status, matchId);
 }
 
@@ -57,9 +57,11 @@ function replaceSavedMatchResult(matchId: string, sets: SetScore[]) {
 }
 
 function replaceConfirmedSets(matchId: string, sets: SetScore[]) {
-  getDb().prepare("DELETE FROM match_sets WHERE match_id = ?").run(matchId);
+  getDb()
+    .$client.prepare("DELETE FROM match_sets WHERE match_id = ?")
+    .run(matchId);
 
-  const insertSet = getDb().prepare(
+  const insertSet = getDb().$client.prepare(
     `INSERT INTO match_sets (
       match_id, set_index, player_a_score, player_b_score
     ) VALUES (?, ?, ?, ?)`,
@@ -71,5 +73,7 @@ function replaceConfirmedSets(matchId: string, sets: SetScore[]) {
 }
 
 function deleteMatchDraft(matchId: string) {
-  getDb().prepare("DELETE FROM match_drafts WHERE match_id = ?").run(matchId);
+  getDb()
+    .$client.prepare("DELETE FROM match_drafts WHERE match_id = ?")
+    .run(matchId);
 }

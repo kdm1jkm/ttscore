@@ -7,7 +7,7 @@ export async function completeRoom(room: RoomRow) {
 
   withTransaction(() => {
     getDb()
-      .prepare(
+      .$client.prepare(
         `UPDATE rooms
          SET phase = 'completed'
          WHERE id = ?`,

@@ -1,21 +1,27 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { drizzle } from "drizzle-orm/node-sqlite";
 import { resolveDatabasePath } from "./database-path.ts";
 import { initialSchemaSql } from "./db-schema.ts";
 
-let db: DatabaseSync | undefined;
+function createDrizzle(client: DatabaseSync) {
+  return drizzle({ client });
+}
+
+let db: ReturnType<typeof createDrizzle> | undefined;
 
 const databasePath = resolveDatabasePath();
 
 export function getDb() {
   if (!db) {
     mkdirSync(dirname(databasePath), { recursive: true });
-    db = new DatabaseSync(databasePath);
-    db.exec("PRAGMA foreign_keys = ON;");
-    db.exec("PRAGMA journal_mode = WAL;");
-    db.exec("PRAGMA busy_timeout = 5000;");
-    initializeSchema(db);
+    const sqlite = new DatabaseSync(databasePath);
+    sqlite.exec("PRAGMA foreign_keys = ON;");
+    sqlite.exec("PRAGMA journal_mode = WAL;");
+    sqlite.exec("PRAGMA busy_timeout = 5000;");
+    initializeSchema(sqlite);
+    db = createDrizzle(sqlite);
   }
 
   return db;
@@ -23,6 +29,18 @@ export function getDb() {
 
 export function nowIso() {
   return new Date().toISOString();
+}
+
+export function getOne<T>(sql: string, ...params: unknown[]) {
+  return getDb()
+    .$client.prepare(sql)
+    .get(...params) as T | undefined;
+}
+
+export function getAll<T>(sql: string, ...params: unknown[]) {
+  return getDb()
+    .$client.prepare(sql)
+    .all(...params) as T[];
 }
 
 function initializeSchema(database: DatabaseSync) {
@@ -76,26 +94,14 @@ function addColumnIfMissing(
   );
 }
 
-export function getOne<T>(sql: string, ...params: unknown[]) {
-  return getDb()
-    .prepare(sql)
-    .get(...params) as T | undefined;
-}
-
-export function getAll<T>(sql: string, ...params: unknown[]) {
-  return getDb()
-    .prepare(sql)
-    .all(...params) as T[];
-}
-
 export function withTransaction<T>(work: () => T) {
-  getDb().exec("BEGIN");
+  getDb().$client.exec("BEGIN");
   try {
     const result = work();
-    getDb().exec("COMMIT");
+    getDb().$client.exec("COMMIT");
     return result;
   } catch (error) {
-    getDb().exec("ROLLBACK");
+    getDb().$client.exec("ROLLBACK");
     throw error;
   }
 }

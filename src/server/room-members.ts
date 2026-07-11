@@ -44,7 +44,7 @@ export async function addMember(
   assertDisplayNameAvailable(room, input.displayName);
 
   getDb()
-    .prepare(
+    .$client.prepare(
       `INSERT INTO room_members (
         id, room_id, display_name, skill_level, sort_order
       ) VALUES (?, ?, ?, ?, ?)`,
@@ -78,7 +78,7 @@ export async function deleteMember(room: RoomRow, memberId: string) {
   assertMemberExists(room, memberId);
 
   getDb()
-    .prepare("DELETE FROM room_members WHERE room_id = ? AND id = ?")
+    .$client.prepare("DELETE FROM room_members WHERE room_id = ? AND id = ?")
     .run(roomIdParam(room), memberId);
 }
 
@@ -131,7 +131,7 @@ export async function updateMemberSkillLevel(
   assertMemberExists(room, memberId);
 
   getDb()
-    .prepare(
+    .$client.prepare(
       "UPDATE room_members SET skill_level = ? WHERE room_id = ? AND id = ?",
     )
     .run(clampSkillLevel(skillLevel), roomIdParam(room), memberId);
@@ -177,7 +177,7 @@ function updateMemberSortOrder(
   sortOrder: number,
 ) {
   getDb()
-    .prepare(
+    .$client.prepare(
       "UPDATE room_members SET sort_order = ? WHERE room_id = ? AND id = ?",
     )
     .run(sortOrder, roomIdParam(room), memberId);

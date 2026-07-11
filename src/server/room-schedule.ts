@@ -35,7 +35,7 @@ export async function generateSchedule(
 
   withTransaction(() => {
     getDb()
-      .prepare("DELETE FROM matches WHERE room_id = ?")
+      .$client.prepare("DELETE FROM matches WHERE room_id = ?")
       .run(roomIdParam(room));
 
     for (const match of generated) {
@@ -48,7 +48,7 @@ export async function generateSchedule(
     }
 
     getDb()
-      .prepare("UPDATE rooms SET phase = 'league' WHERE id = ?")
+      .$client.prepare("UPDATE rooms SET phase = 'league' WHERE id = ?")
       .run(roomIdParam(room));
   });
 }

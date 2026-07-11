@@ -59,7 +59,7 @@ export function insertScheduledMatch(
   },
 ) {
   getDb()
-    .prepare(
+    .$client.prepare(
       `INSERT INTO matches (
         id, room_id, round_index, sequence_index, player_a_member_id,
         player_b_member_id, status
