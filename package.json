@@ -10,6 +10,8 @@
   "scripts": {
     "dev": "node --disable-warning=ExperimentalWarning server.ts --dev",
     "build": "next build",
+    "db:generate": "drizzle-kit generate",
+    "db:studio": "drizzle-kit studio",
     "start": "node --disable-warning=ExperimentalWarning server.ts",
     "lint": "biome check",
     "format": "biome format --write",
@@ -19,6 +21,7 @@
   "dependencies": {
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "drizzle-orm": "1.0.0-rc.4",
     "lucide-react": "^1.23.0",
     "next": "16.2.10",
     "qrcode": "^1.5.4",
@@ -38,6 +41,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "babel-plugin-react-compiler": "1.0.0",
+    "drizzle-kit": "1.0.0-rc.4",
     "shadcn": "^4.12.0",
     "tailwindcss": "^4",
     "typescript": "^5"

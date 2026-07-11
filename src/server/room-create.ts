@@ -22,7 +22,7 @@ export async function createRoom(input: {
 
   withTransaction(() => {
     getDb()
-      .prepare(
+      .$client.prepare(
         `INSERT INTO rooms (
           id, name, match_format, scoring_rule_json,
           handicap_enabled, handicap_formula, max_handicap

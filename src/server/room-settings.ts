@@ -32,7 +32,7 @@ export async function updateRoomMatchFormat(
   });
 
   getDb()
-    .prepare(
+    .$client.prepare(
       `UPDATE rooms
        SET match_format = ?,
            scoring_rule_json = ?
@@ -54,7 +54,7 @@ export async function updateRoomHandicapSettings(
   const handicap = normalizeHandicapSettings(input);
 
   getDb()
-    .prepare(
+    .$client.prepare(
       `UPDATE rooms
        SET handicap_enabled = ?,
            handicap_formula = ?,

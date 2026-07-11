@@ -7,7 +7,7 @@
 
 - Next.js 16 App Router
 - React 19
-- SQLite via Node `node:sqlite`
+- SQLite via Drizzle ORM and Node `node:sqlite`
 - Socket.IO custom server
 - 계정 없는 링크 기반 경기 운영
 
@@ -30,7 +30,7 @@ TTSCORE_TRUST_PROXY=false
 
 `TTSCORE_TRUST_PROXY=true`는 신뢰하는 reverse proxy 뒤에서만 켜세요.
 `TTSCORE_DB_PATH`의 상대경로는 앱 실행 working directory의 `.data` 기준입니다.
-`dev/start`는 Node 내장 SQLite의 experimental warning만 숨깁니다.
+스키마 변경은 `pnpm db:generate`로 Drizzle 마이그레이션을 생성할 수 있습니다.
 
 ## Scripts
 
