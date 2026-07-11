@@ -52,6 +52,22 @@ export function NewRoomForm() {
                 ))}
               </div>
             </fieldset>
+            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-md border border-border bg-card px-3 py-3">
+              <span className="grid gap-0.5">
+                <span className="text-sm font-extrabold">
+                  세트 세부 점수 기록
+                </span>
+                <span className="text-xs font-bold text-muted-foreground">
+                  끄면 각 세트의 승자만 선택합니다.
+                </span>
+              </span>
+              <input
+                className="size-5 accent-primary"
+                defaultChecked
+                name="detailedScoreEnabled"
+                type="checkbox"
+              />
+            </label>
           </div>
           {state.message ? (
             <p className="m-0 font-extrabold text-destructive">

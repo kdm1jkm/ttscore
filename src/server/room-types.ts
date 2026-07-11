@@ -20,6 +20,7 @@ export type RoomRow = {
   handicap_enabled: 0 | 1;
   handicap_formula: HandicapFormula;
   max_handicap: number;
+  detailed_score_enabled: 0 | 1;
 };
 
 export type MemberRow = {
@@ -77,6 +78,7 @@ export type RoomSnapshot = {
     handicapEnabled: boolean;
     handicapFormula: HandicapSettings["formula"];
     maxHandicap: number;
+    detailedScoreEnabled: boolean;
     status: RoomStatus;
     isCompleted: boolean;
   };

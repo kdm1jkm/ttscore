@@ -69,10 +69,56 @@ function migrateExistingSchema(database: DatabaseSync) {
   );
   addColumnIfMissing(
     database,
+    "rooms",
+    "detailed_score_enabled",
+    "INTEGER NOT NULL DEFAULT 1 CHECK(detailed_score_enabled IN (0, 1))",
+  );
+  addColumnIfMissing(
+    database,
     "room_members",
     "skill_level",
     "INTEGER NOT NULL DEFAULT 10 CHECK(skill_level BETWEEN 1 AND 10)",
   );
+  migrateMatchSetsForOptionalScores(database);
+}
+
+function migrateMatchSetsForOptionalScores(database: DatabaseSync) {
+  const columns = database.prepare("PRAGMA table_info(match_sets)").all() as {
+    name: string;
+    notnull: number;
+  }[];
+  const scoreColumn = columns.find(
+    (column) => column.name === "player_a_score",
+  );
+  if (
+    columns.some((column) => column.name === "winner_side") &&
+    scoreColumn?.notnull === 0
+  ) {
+    return;
+  }
+
+  database.exec(`
+    ALTER TABLE match_sets RENAME TO match_sets_legacy;
+    CREATE TABLE match_sets (
+      match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE
+        CHECK(length(match_id) = 36 AND substr(match_id, 15, 1) = '7' AND substr(match_id, 20, 1) IN ('8', '9', 'a', 'b')),
+      set_index INTEGER NOT NULL CHECK(set_index BETWEEN 1 AND 7),
+      player_a_score INTEGER CHECK(player_a_score BETWEEN 0 AND 99),
+      player_b_score INTEGER CHECK(player_b_score BETWEEN 0 AND 99),
+      winner_side TEXT CHECK(winner_side IN ('A', 'B')),
+      CHECK(
+        (winner_side IS NULL AND player_a_score IS NOT NULL AND player_b_score IS NOT NULL)
+        OR (winner_side IS NOT NULL AND player_a_score IS NULL AND player_b_score IS NULL)
+      ),
+      UNIQUE(match_id, set_index)
+    );
+    INSERT INTO match_sets (
+      match_id, set_index, player_a_score, player_b_score, winner_side
+    )
+    SELECT match_id, set_index, player_a_score, player_b_score, NULL
+    FROM match_sets_legacy;
+    DROP TABLE match_sets_legacy;
+  `);
 }
 
 function addColumnIfMissing(

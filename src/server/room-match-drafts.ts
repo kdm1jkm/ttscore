@@ -37,6 +37,12 @@ export type ChangeMatchDraftScoreInput = DraftScoreChange & {
   matchId: string;
 };
 
+export type SelectMatchSetWinnerInput = {
+  matchId: string;
+  setIndex: number;
+  winner: "A" | "B";
+};
+
 export type MatchDraftSaveResult =
   | {
       draft: MatchDraftSnapshot;
@@ -62,6 +68,13 @@ export async function saveMatchDraft(
   input: SaveMatchDraftInput,
 ) {
   assertRoomIsOpen(room);
+  if (
+    (room.detailed_score_enabled === 1 &&
+      input.sets.some((set) => set.winner)) ||
+    (room.detailed_score_enabled === 0 && input.sets.some((set) => !set.winner))
+  ) {
+    throw new Error("방의 세트 기록 방식과 입력이 일치하지 않습니다.");
+  }
 
   const match = requireMatch(room, input.matchId);
   const scoringRule = parseScoringRule(room);
@@ -188,11 +201,42 @@ export async function changeMatchDraftScore(
   return nextChange;
 }
 
+export async function selectMatchSetWinner(
+  room: RoomRow,
+  input: SelectMatchSetWinnerInput,
+) {
+  assertRoomIsOpen(room);
+  if (room.detailed_score_enabled === 1) {
+    throw new Error("세트 세부 점수를 기록하는 방입니다.");
+  }
+
+  const match = requireMatch(room, input.matchId);
+  const scoringRule = parseScoringRule(room);
+  const setIndex = clampDraftIndex(input.setIndex, scoringRule.bestOfSets);
+  const sets = currentMatchDraftSets(match.id).slice(0, scoringRule.bestOfSets);
+  while (sets.length <= setIndex) {
+    sets.push({ playerAScore: 0, playerBScore: 0 });
+  }
+  sets[setIndex] = {
+    playerAScore: 0,
+    playerBScore: 0,
+    winner: input.winner,
+  };
+
+  return saveMatchDraftForMatch(room, match, scoringRule, {
+    activeSetIndex: Math.min(setIndex + 1, scoringRule.bestOfSets - 1),
+    sets,
+  });
+}
+
 async function changeMatchDraftScoreNow(
   room: RoomRow,
   input: ChangeMatchDraftScoreInput,
 ) {
   assertRoomIsOpen(room);
+  if (room.detailed_score_enabled === 0) {
+    throw new Error("세트 승자만 기록하는 방입니다.");
+  }
 
   const match = requireMatch(room, input.matchId);
   const scoringRule = parseScoringRule(room);
@@ -214,6 +258,9 @@ function seedHandicapStartingSet(
   match: MatchRow,
   sets: SetScore[],
 ) {
+  if (room.detailed_score_enabled === 0) {
+    return sets;
+  }
   if (!shouldSeedHandicapStartingSet(sets)) {
     return sets;
   }

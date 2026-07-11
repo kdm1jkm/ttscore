@@ -75,10 +75,12 @@ export function RoundRobinMatrix({
         style={matrixTableStyle(tableSize)}
       >
         <RoundRobinMatrixColGroup
+          detailedScoreEnabled={snapshot.room.detailedScoreEnabled}
           showAggregateColumns={showAggregateColumns}
           sortedMembers={sortedMembers}
         />
         <RoundRobinMatrixHeader
+          detailedScoreEnabled={snapshot.room.detailedScoreEnabled}
           memberIndexById={memberIndexById}
           showAggregateColumns={showAggregateColumns}
           sortedMembers={sortedMembers}
@@ -97,6 +99,7 @@ export function RoundRobinMatrix({
               sortedMembers={sortedMembers}
               standingsByMemberId={standingsByMemberId}
               setTotals={setTotals}
+              detailedScoreEnabled={snapshot.room.detailedScoreEnabled}
             />
           ))}
         </tbody>
@@ -106,9 +109,11 @@ export function RoundRobinMatrix({
 }
 
 function RoundRobinMatrixColGroup({
+  detailedScoreEnabled,
   showAggregateColumns,
   sortedMembers,
 }: {
+  detailedScoreEnabled: boolean;
   showAggregateColumns: boolean;
   sortedMembers: MemberSnapshot[];
 }) {
@@ -121,7 +126,9 @@ function RoundRobinMatrixColGroup({
       {showAggregateColumns ? (
         <>
           <col className="hidden w-16 min-[960px]:table-column" />
-          <col className="hidden w-20 min-[960px]:table-column" />
+          {detailedScoreEnabled ? (
+            <col className="hidden w-20 min-[960px]:table-column" />
+          ) : null}
           <col className="hidden w-20 min-[960px]:table-column" />
           <col className="hidden w-20 min-[960px]:table-column" />
         </>
@@ -131,10 +138,12 @@ function RoundRobinMatrixColGroup({
 }
 
 function RoundRobinMatrixHeader({
+  detailedScoreEnabled,
   memberIndexById,
   showAggregateColumns,
   sortedMembers,
 }: {
+  detailedScoreEnabled: boolean;
   memberIndexById: MemberIndexById;
   showAggregateColumns: boolean;
   sortedMembers: MemberSnapshot[];
@@ -160,7 +169,10 @@ function RoundRobinMatrixHeader({
           </th>
         ))}
         {showAggregateColumns ? (
-          <AggregateHeaderCells className="hidden px-2 py-2 text-center text-xs font-extrabold min-[960px]:table-cell" />
+          <AggregateHeaderCells
+            className="hidden px-2 py-2 text-center text-xs font-extrabold min-[960px]:table-cell"
+            includePointDiff={detailedScoreEnabled}
+          />
         ) : null}
       </tr>
     </thead>
@@ -178,6 +190,7 @@ function RoundRobinMatrixRow({
   sortedMembers,
   standingsByMemberId,
   setTotals,
+  detailedScoreEnabled,
 }: {
   memberIndexById: MemberIndexById;
   matchDrafts: MatchDrafts;
@@ -192,6 +205,7 @@ function RoundRobinMatrixRow({
   sortedMembers: MemberSnapshot[];
   standingsByMemberId: RankedStandingsByMemberId;
   setTotals: AggregateTotals;
+  detailedScoreEnabled: boolean;
 }) {
   return (
     <tr>
@@ -225,6 +239,7 @@ function RoundRobinMatrixRow({
           pointTotals={pointTotals}
           standingsByMemberId={standingsByMemberId}
           setTotals={setTotals}
+          detailedScoreEnabled={detailedScoreEnabled}
         />
       ) : null}
     </tr>
@@ -232,11 +247,13 @@ function RoundRobinMatrixRow({
 }
 
 function RoundRobinAggregateCells({
+  detailedScoreEnabled,
   member,
   pointTotals,
   standingsByMemberId,
   setTotals,
 }: {
+  detailedScoreEnabled: boolean;
   member: MemberSnapshot;
   pointTotals: AggregateTotals;
   standingsByMemberId: RankedStandingsByMemberId;
@@ -264,10 +281,12 @@ function RoundRobinAggregateCells({
         className={desktopAggregateCellClass}
         totals={aggregate.setTotals}
       />
-      <AggregateDiffCell
-        className={desktopAggregateCellClass}
-        totals={aggregate.pointTotals}
-      />
+      {detailedScoreEnabled ? (
+        <AggregateDiffCell
+          className={desktopAggregateCellClass}
+          totals={aggregate.pointTotals}
+        />
+      ) : null}
     </>
   );
 }

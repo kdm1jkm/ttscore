@@ -7,8 +7,17 @@ const aggregateHeaders = [
   { label: "득실", title: "점수 득실(득점 - 실점)" },
 ];
 
-export function AggregateHeaderCells({ className }: { className: string }) {
-  return aggregateHeaders.map((header) => (
+export function AggregateHeaderCells({
+  className,
+  includePointDiff = true,
+}: {
+  className: string;
+  includePointDiff?: boolean;
+}) {
+  const headers = includePointDiff
+    ? aggregateHeaders
+    : aggregateHeaders.slice(0, 3);
+  return headers.map((header) => (
     <th className={className} key={header.label} title={header.title}>
       {header.label}
     </th>

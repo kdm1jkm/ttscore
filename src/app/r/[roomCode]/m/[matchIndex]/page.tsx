@@ -5,6 +5,7 @@ import { requestOriginFromHeaders } from "@/server/request-origin";
 import { loadRoomSnapshot } from "@/server/rooms";
 import { roomHref } from "../../room-tabs";
 import { MatchInputClient } from "./match-input-client";
+import { WinnerOnlyMatchInput } from "./winner-only-match-input";
 
 export default async function MatchInputPage({
   params,
@@ -31,11 +32,17 @@ export default async function MatchInputPage({
     redirect(roomHref(roomCode));
   }
 
-  return (
+  return snapshot.room.detailedScoreEnabled ? (
     <MatchInputClient
       match={match}
       members={snapshot.members}
       room={snapshot.room}
+    />
+  ) : (
+    <WinnerOnlyMatchInput
+      bestOfSets={snapshot.room.scoringRule.bestOfSets}
+      match={match}
+      roomCode={snapshot.room.code}
     />
   );
 }

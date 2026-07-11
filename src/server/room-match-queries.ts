@@ -11,8 +11,9 @@ import type {
 import type { SetScore } from "./tournament.ts";
 
 type MatchSetRow = {
-  player_a_score: number;
-  player_b_score: number;
+  player_a_score: number | null;
+  player_b_score: number | null;
+  winner_side: "A" | "B" | null;
 };
 
 type MatchSetWithIdRow = MatchSetRow & {
@@ -55,7 +56,7 @@ function getMatches(room: RoomRow) {
 
 function getMatchSets(matchId: string) {
   return getAll<MatchSetRow>(
-    `SELECT player_a_score, player_b_score
+    `SELECT player_a_score, player_b_score, winner_side
      FROM match_sets
      WHERE match_id = ?
      ORDER BY set_index ASC`,
@@ -102,7 +103,7 @@ function loadMatchSetsByMatchId(room: RoomRow) {
   const setsByMatchId = new Map<string, SetScore[]>();
 
   for (const set of getAll<MatchSetWithIdRow>(
-    `SELECT ms.match_id, ms.player_a_score, ms.player_b_score
+    `SELECT ms.match_id, ms.player_a_score, ms.player_b_score, ms.winner_side
      FROM match_sets ms
      JOIN matches m ON m.id = ms.match_id
      WHERE m.room_id = ?
@@ -145,7 +146,8 @@ function loadMatchDraftsByMatchId(room: RoomRow) {
 
 function setScoreFromRow(row: MatchSetRow) {
   return {
-    playerAScore: row.player_a_score,
-    playerBScore: row.player_b_score,
+    playerAScore: row.player_a_score ?? 0,
+    playerBScore: row.player_b_score ?? 0,
+    ...(row.winner_side ? { winner: row.winner_side } : {}),
   };
 }

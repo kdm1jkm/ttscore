@@ -54,7 +54,10 @@ export function MatchRow({
             {display.setDisplay.setScore}
           </strong>
           <MatchSetMiniCards
-            canEdit={showInput}
+            canEdit={
+              showInput &&
+              !display.setDisplay.sets.some((set) => Boolean(set.winner))
+            }
             onEdit={(setIndex) => onEditSet(match, setIndex)}
             sets={display.setDisplay.sets}
           />

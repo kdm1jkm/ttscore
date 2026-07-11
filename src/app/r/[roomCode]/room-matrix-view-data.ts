@@ -16,6 +16,7 @@ export type MatrixSnapshot = {
     code: string;
     isCompleted: boolean;
     scoringRule: ScoringRule;
+    detailedScoreEnabled: boolean;
   };
 };
 

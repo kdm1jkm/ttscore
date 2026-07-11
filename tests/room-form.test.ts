@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readDisplayName, readRoomName } from "../src/app/actions/room-form.ts";
+import {
+  readDisplayName,
+  readRoomName,
+  readRoomSettings,
+} from "../src/app/actions/room-form.ts";
 
 test("room form text readers trim control characters and length", () => {
   const roomForm = new FormData();
@@ -11,4 +15,12 @@ test("room form text readers trim control characters and length", () => {
 
   assert.equal(readRoomName(roomForm), "A".repeat(80));
   assert.equal(readDisplayName(displayForm), "ABCD");
+});
+
+test("room form enables detailed scores only when the toggle is checked", () => {
+  const enabled = new FormData();
+  enabled.set("detailedScoreEnabled", "on");
+
+  assert.equal(readRoomSettings(enabled).detailedScoreEnabled, true);
+  assert.equal(readRoomSettings(new FormData()).detailedScoreEnabled, false);
 });

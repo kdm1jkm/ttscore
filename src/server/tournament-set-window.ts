@@ -34,7 +34,9 @@ export function validSetWindow(
     completedSets.length > 0 ||
     Boolean(
       progressSet &&
-        (progressSet.playerAScore !== 0 || progressSet.playerBScore !== 0),
+        (progressSet.winner ||
+          progressSet.playerAScore !== 0 ||
+          progressSet.playerBScore !== 0),
     );
   const validSets =
     hasProgress && progressSet
@@ -82,6 +84,9 @@ function normalizeSets(sets: Array<Partial<SetScore> | null | undefined>) {
   return sets.map((set) => ({
     playerAScore: normalizeScore(set?.playerAScore),
     playerBScore: normalizeScore(set?.playerBScore),
+    ...(set?.winner === "A" || set?.winner === "B"
+      ? { winner: set.winner }
+      : {}),
   }));
 }
 

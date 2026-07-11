@@ -27,6 +27,7 @@ export function RoundRobinSummary({
   matchDrafts,
   scoringRule,
   sortMode,
+  detailedScoreEnabled,
 }: {
   matches: MatchWithSets[];
   members: MemberSnapshot[];
@@ -34,6 +35,7 @@ export function RoundRobinSummary({
   matchDrafts: MatchDrafts;
   scoringRule: ScoringRule;
   sortMode: AggregateSortMode;
+  detailedScoreEnabled: boolean;
 }) {
   if (members.length === 0) {
     return (
@@ -66,7 +68,9 @@ export function RoundRobinSummary({
           <colgroup>
             <col className="w-px" />
             <col className="w-14 min-[621px]:w-[11%]" />
-            <col className="w-20 min-[621px]:w-[16%]" />
+            {detailedScoreEnabled ? (
+              <col className="w-20 min-[621px]:w-[16%]" />
+            ) : null}
             <col className="w-20 min-[621px]:w-[16%]" />
             <col className="w-20 min-[621px]:w-[16%]" />
           </colgroup>
@@ -75,7 +79,10 @@ export function RoundRobinSummary({
               <th className="px-2 py-1.5 text-left font-extrabold min-[621px]:py-2">
                 선수
               </th>
-              <AggregateHeaderCells className="px-1 py-1.5 text-center font-extrabold min-[621px]:px-1.5 min-[621px]:py-2" />
+              <AggregateHeaderCells
+                className="px-1 py-1.5 text-center font-extrabold min-[621px]:px-1.5 min-[621px]:py-2"
+                includePointDiff={detailedScoreEnabled}
+              />
             </tr>
           </thead>
           <tbody>
@@ -87,6 +94,7 @@ export function RoundRobinSummary({
                 pointTotals={pointTotals}
                 standingsByMemberId={standingsByMemberId}
                 setTotals={setTotals}
+                detailedScoreEnabled={detailedScoreEnabled}
               />
             ))}
           </tbody>
@@ -102,12 +110,14 @@ function RoundRobinAggregateRow({
   pointTotals,
   standingsByMemberId,
   setTotals,
+  detailedScoreEnabled,
 }: {
   member: MemberSnapshot;
   memberIndexById: MemberIndexById;
   pointTotals: AggregateTotals;
   standingsByMemberId: RankedStandingsByMemberId;
   setTotals: AggregateTotals;
+  detailedScoreEnabled: boolean;
 }) {
   const aggregate = aggregateValuesForMember({
     memberId: member.id,
@@ -127,7 +137,9 @@ function RoundRobinAggregateRow({
       <AggregateRankCell standing={aggregate.standing} />
       <AggregateWinLossCell losses={aggregate.losses} wins={aggregate.wins} />
       <AggregateDiffCell totals={aggregate.setTotals} />
-      <AggregateDiffCell totals={aggregate.pointTotals} />
+      {detailedScoreEnabled ? (
+        <AggregateDiffCell totals={aggregate.pointTotals} />
+      ) : null}
     </tr>
   );
 }

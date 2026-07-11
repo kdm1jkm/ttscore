@@ -11,6 +11,7 @@ import {
   generateSchedule,
   moveMember,
   saveMatchDraft,
+  selectMatchSetWinner,
   shuffleMembers,
   updateMemberSkillLevel,
   updateRoomHandicapSettings,
@@ -38,7 +39,9 @@ import {
   type ChangeMatchDraftScoreInput,
   readChangeMatchDraftScoreInput,
   readSaveMatchDraftInput,
+  readSelectMatchSetWinnerInput,
   type SaveMatchDraftInput,
+  type SelectMatchSetWinnerInput,
 } from "./room-match-input";
 import {
   checkAddMemberRateLimit,
@@ -167,6 +170,15 @@ export async function changeMatchDraftScoreAction(
 
   return mutateMatchDraft(draftInput, (room) =>
     changeMatchDraftScore(room, draftInput),
+  );
+}
+
+export async function selectMatchSetWinnerAction(
+  input: SelectMatchSetWinnerInput,
+) {
+  const winnerInput = readSelectMatchSetWinnerInput(input);
+  return mutateMatchDraft(winnerInput, (room) =>
+    selectMatchSetWinner(room, winnerInput),
   );
 }
 

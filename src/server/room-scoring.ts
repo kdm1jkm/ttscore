@@ -27,6 +27,7 @@ function sanitizeDraftSetValues(sets: unknown[], maxSetCount: number) {
     return {
       playerAScore: clampDraftScore(value.playerAScore),
       playerBScore: clampDraftScore(value.playerBScore),
+      ...(isWinner(value.winner) ? { winner: value.winner } : {}),
     };
   });
 }
@@ -59,8 +60,13 @@ export function draftSetsOrFallback(
 function isDraftSetInput(value: unknown): value is {
   playerAScore?: unknown;
   playerBScore?: unknown;
+  winner?: unknown;
 } {
   return isRecord(value);
+}
+
+function isWinner(value: unknown): value is "A" | "B" {
+  return value === "A" || value === "B";
 }
 
 export function clampDraftIndex(value: unknown, setCount: number) {

@@ -38,6 +38,7 @@ function MatchSetMiniCard({
     rightScore: set.playerBScore,
     separator: "-",
   });
+  const label = set.winner ? `${set.winner} 승` : display.label;
   const className = `rounded-md px-1 py-0.5 font-mono text-[11px] font-extrabold ${
     display.hasScore
       ? "bg-muted text-muted-foreground"
@@ -52,10 +53,10 @@ function MatchSetMiniCard({
         onClick={() => onEdit(set.index)}
         type="button"
       >
-        {display.label}
+        {label}
       </button>
     );
   }
 
-  return <span className={className}>{display.label}</span>;
+  return <span className={className}>{label}</span>;
 }

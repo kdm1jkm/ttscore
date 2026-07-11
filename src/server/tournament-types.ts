@@ -22,6 +22,7 @@ export type ScoringRule = {
 export type SetScore = {
   playerAScore: number;
   playerBScore: number;
+  winner?: "A" | "B";
 };
 
 export type GeneratedMatch = {

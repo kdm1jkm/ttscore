@@ -54,18 +54,21 @@ export function roomCreateValues({
   matchFormat,
   name,
   scoringRule,
+  detailedScoreEnabled = true,
 }: {
   date?: Date;
   handicap?: HandicapSettings;
   matchFormat: RoomRow["match_format"];
   name: string;
   scoringRule: ScoringRule;
+  detailedScoreEnabled?: boolean;
 }) {
   return {
     ...roomCreateHandicapValues(handicap),
     matchFormat,
     name: roomNameOrDefault(name, date),
     scoringRuleJson: stringifyScoringRule(scoringRule),
+    detailedScoreEnabled: detailedScoreEnabled ? 1 : 0,
   };
 }
 
