@@ -1,5 +1,3 @@
-"use client";
-
 import type { AggregateSortMode, MatchSortMode } from "@/lib/room-sort-modes";
 import type { MemberSnapshot } from "@/server/room-types";
 import type { ScoringRule } from "@/server/tournament";

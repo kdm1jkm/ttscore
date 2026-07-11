@@ -1,5 +1,3 @@
-"use client";
-
 import { CalendarPlus, Flag } from "lucide-react";
 import { useState } from "react";
 import { generateScheduleAction } from "@/app/actions/rooms";

@@ -1,5 +1,3 @@
-"use client";
-
 import { completeRoomAction } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
 import {

@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { saveMatchDraftAction } from "@/app/actions/rooms";
 import {

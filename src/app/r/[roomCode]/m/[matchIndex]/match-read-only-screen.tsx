@@ -1,5 +1,3 @@
-"use client";
-
 import type { SetScore } from "@/server/tournament";
 import { displayScore } from "./match-display-side";
 import { MatchSetStrip } from "./match-input-layout";

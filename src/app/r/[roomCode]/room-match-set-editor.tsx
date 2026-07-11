@@ -1,5 +1,3 @@
-"use client";
-
 import { Button } from "@/components/ui/button";
 import { emptySetScore } from "@/server/tournament";
 import { ScoreKeypadGrid } from "./score-keypad-grid";

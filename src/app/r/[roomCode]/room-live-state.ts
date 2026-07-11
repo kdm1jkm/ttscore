@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useReducer } from "react";
 import { initialRoomLiveState, reduceRoomLiveState } from "./room-live-model";
 import type { SnapshotWithMatchDrafts } from "./room-match-utils";
