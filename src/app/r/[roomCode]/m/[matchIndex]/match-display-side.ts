@@ -8,7 +8,7 @@ type PlayerKey = "A" | "B";
 
 export type DisplaySide = "left" | "right";
 
-type DisplaySideScoreChangeInput = {
+export type DisplaySideScoreChangeInput = {
   activeSetIndex: number;
   delta?: number;
   matchId: string;
