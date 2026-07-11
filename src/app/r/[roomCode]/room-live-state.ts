@@ -1,19 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { io } from "socket.io-client";
-import {
-  isRoomMatchDraft,
-  isRoomMatchDraftClear,
-  type MatchDraft,
-  type MatchDraftClearPayload,
-  type MatchDrafts,
-  matchDraftsFromSnapshot,
-  type SnapshotWithMatchDrafts,
-  withMatchDraft,
-  withoutMatchDraft,
-} from "./room-match-utils";
+import { useEffect, useReducer } from "react";
+import { initialRoomLiveState, reduceRoomLiveState } from "./room-live-model";
+import type { SnapshotWithMatchDrafts } from "./room-match-utils";
+import type { RoomRealtimePort } from "./room-realtime-port";
 
 type LiveSnapshot = SnapshotWithMatchDrafts & {
   room: { code: string };
@@ -21,46 +11,33 @@ type LiveSnapshot = SnapshotWithMatchDrafts & {
 
 export function useRoomLiveState<Snapshot extends LiveSnapshot>(
   initialSnapshot: Snapshot,
+  {
+    realtime,
+    refresh,
+  }: {
+    realtime: RoomRealtimePort;
+    refresh: () => void;
+  },
 ) {
-  const router = useRouter();
-  const [snapshot, setSnapshot] = useState(initialSnapshot);
-  const [matchDrafts, setMatchDrafts] = useState<MatchDrafts>(() =>
-    matchDraftsFromSnapshot(initialSnapshot),
+  const [state, dispatch] = useReducer(
+    reduceRoomLiveState<Snapshot>,
+    initialSnapshot,
+    initialRoomLiveState,
   );
-  const roomCode = snapshot.room.code;
+  const roomCode = state.snapshot.room.code;
 
   useEffect(() => {
-    setSnapshot(initialSnapshot);
-    setMatchDrafts(matchDraftsFromSnapshot(initialSnapshot));
+    dispatch({ snapshot: initialSnapshot, type: "snapshot-replaced" });
   }, [initialSnapshot]);
 
   useEffect(() => {
-    const socket = io({ path: "/socket.io" });
-    socket.emit("room:join", roomCode);
-    socket.on("room:refresh", () => {
-      router.refresh();
+    return realtime.subscribe(roomCode, {
+      onDraft: (draft) => dispatch({ draft, type: "match-draft-received" }),
+      onDraftClear: (payload) =>
+        dispatch({ payload, type: "match-draft-cleared" }),
+      onRefresh: refresh,
     });
-    socket.on("room:match-draft", (draft: MatchDraft) => {
-      if (!isRoomMatchDraft(draft, roomCode)) {
-        return;
-      }
+  }, [realtime, refresh, roomCode]);
 
-      setMatchDrafts((current) => withMatchDraft(current, draft));
-    });
-    socket.on("room:match-draft-clear", (payload: MatchDraftClearPayload) => {
-      if (!isRoomMatchDraftClear(payload, roomCode)) {
-        return;
-      }
-
-      const { matchId } = payload;
-
-      setMatchDrafts((current) => withoutMatchDraft(current, matchId));
-    });
-
-    return () => {
-      socket.disconnect();
-    };
-  }, [roomCode, router]);
-
-  return { matchDrafts, snapshot };
+  return state;
 }

@@ -1,9 +1,6 @@
 "use client";
 
 import { useCallback, useEffect } from "react";
-import { io } from "socket.io-client";
-import { changeMatchDraftScoreAction } from "@/app/actions/rooms";
-import type { MatchDraftSaveResult } from "@/server/rooms";
 import {
   isMatchDraftClearFor,
   isMatchDraftFor,
@@ -14,16 +11,8 @@ import {
   type DisplaySide,
   displaySideScoreChangeInput,
 } from "./match-display-side";
-
-type SaveDisplaySideScoreInput = {
-  activeSetIndex: number;
-  delta?: number;
-  matchId: string;
-  roomCode: string;
-  score?: number;
-  side: DisplaySide;
-  swapped: boolean;
-};
+import type { MatchScorePort } from "./match-score-port";
+import { applySavedMatchState } from "./match-score-sync-model";
 
 export function useMatchScoreSync({
   activeSetIndex,
@@ -31,6 +20,7 @@ export function useMatchScoreSync({
   matchId,
   replaceWithRemote,
   roomCode,
+  scorePort,
   swapped,
 }: {
   activeSetIndex: number;
@@ -38,46 +28,49 @@ export function useMatchScoreSync({
   matchId: string;
   replaceWithRemote: (draft: MatchDraft) => void;
   roomCode: string;
+  scorePort: MatchScorePort;
   swapped: boolean;
 }) {
-  const applySavedMatchState = useCallback(
-    (saved: MatchDraftSaveResult) => {
-      if ("draft" in saved) {
-        replaceWithRemote(saved.draft);
-        return;
-      }
-
-      clearRemoteDraft();
-    },
+  const applySavedState = useCallback(
+    (saved: Awaited<ReturnType<MatchScorePort["saveScore"]>>) =>
+      applySavedMatchState(saved, { clearRemoteDraft, replaceWithRemote }),
     [clearRemoteDraft, replaceWithRemote],
   );
 
   const stepDisplaySide = useCallback(
     (side: DisplaySide, delta: number) => {
-      void saveDisplaySideScore({
-        activeSetIndex,
-        delta,
-        matchId,
-        roomCode,
-        side,
-        swapped,
-      }).then(applySavedMatchState);
+      void scorePort
+        .saveScore(
+          displaySideScoreChangeInput({
+            activeSetIndex,
+            delta,
+            matchId,
+            roomCode,
+            side,
+            swapped,
+          }),
+        )
+        .then(applySavedState);
     },
-    [activeSetIndex, applySavedMatchState, matchId, roomCode, swapped],
+    [activeSetIndex, applySavedState, matchId, roomCode, scorePort, swapped],
   );
 
   const setDisplaySide = useCallback(
     (side: DisplaySide, score: number) => {
-      void saveDisplaySideScore({
-        activeSetIndex,
-        matchId,
-        roomCode,
-        score,
-        side,
-        swapped,
-      }).then(applySavedMatchState);
+      void scorePort
+        .saveScore(
+          displaySideScoreChangeInput({
+            activeSetIndex,
+            matchId,
+            roomCode,
+            score,
+            side,
+            swapped,
+          }),
+        )
+        .then(applySavedState);
     },
-    [activeSetIndex, applySavedMatchState, matchId, roomCode, swapped],
+    [activeSetIndex, applySavedState, matchId, roomCode, scorePort, swapped],
   );
 
   useMatchDraftSocket({
@@ -85,6 +78,7 @@ export function useMatchScoreSync({
     matchId,
     replaceWithRemote,
     roomCode,
+    scorePort,
   });
 
   return { setDisplaySide, stepDisplaySide };
@@ -95,54 +89,30 @@ function useMatchDraftSocket({
   matchId,
   replaceWithRemote,
   roomCode,
+  scorePort,
 }: {
   clearRemoteDraft: () => void;
   matchId: string;
   replaceWithRemote: (draft: MatchDraft) => void;
   roomCode: string;
+  scorePort: MatchScorePort;
 }) {
   useEffect(() => {
-    const socket = io({ path: "/socket.io" });
-    socket.emit("room:join", roomCode);
-    socket.on("room:match-draft", (draft: MatchDraft) => {
-      if (!isMatchDraftFor(draft, { matchId, roomCode })) {
-        return;
-      }
+    return scorePort.subscribe(roomCode, {
+      onDraft: (draft: MatchDraft) => {
+        if (!isMatchDraftFor(draft, { matchId, roomCode })) {
+          return;
+        }
 
-      replaceWithRemote(draft);
+        replaceWithRemote(draft);
+      },
+      onDraftClear: (payload: MatchDraftClearPayload) => {
+        if (!isMatchDraftClearFor(payload, { matchId, roomCode })) {
+          return;
+        }
+
+        clearRemoteDraft();
+      },
     });
-    socket.on("room:match-draft-clear", (payload: MatchDraftClearPayload) => {
-      if (!isMatchDraftClearFor(payload, { matchId, roomCode })) {
-        return;
-      }
-
-      clearRemoteDraft();
-    });
-
-    return () => {
-      socket.disconnect();
-    };
-  }, [clearRemoteDraft, matchId, replaceWithRemote, roomCode]);
-}
-
-function saveDisplaySideScore({
-  activeSetIndex,
-  delta,
-  matchId,
-  roomCode,
-  score,
-  side,
-  swapped,
-}: SaveDisplaySideScoreInput) {
-  return changeMatchDraftScoreAction(
-    displaySideScoreChangeInput({
-      activeSetIndex,
-      delta,
-      matchId,
-      roomCode,
-      score,
-      side,
-      swapped,
-    }),
-  );
+  }, [clearRemoteDraft, matchId, replaceWithRemote, roomCode, scorePort]);
 }

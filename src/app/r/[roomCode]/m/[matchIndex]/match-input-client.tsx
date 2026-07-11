@@ -20,6 +20,7 @@ import {
 } from "./match-input-layout";
 import { matchInputGuidance } from "./match-input-validation";
 import { MatchReadOnlyScreen } from "./match-read-only-screen";
+import { matchScoreAdapter } from "./match-score-adapter";
 import { ScoreSide } from "./match-score-controls";
 import { useMatchInputSets } from "./use-match-input-sets";
 import { useMatchInputSwapPreference } from "./use-match-input-swap-preference";
@@ -100,6 +101,7 @@ export function MatchInputClient({
     matchId: match.id,
     replaceWithRemote,
     roomCode,
+    scorePort: matchScoreAdapter,
     swapped,
   });
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useMemo, useState } from "react";
 import {
   Notice,
   Panel,
@@ -21,6 +22,7 @@ import {
   RoomTabContent,
   type RoomTabContentSnapshot,
 } from "./room-view-sections";
+import { socketRoomRealtime } from "./socket-room-realtime";
 import { useRoomSortPreferences } from "./use-room-sort-preferences";
 
 type RoomClientSnapshot = RoomTabContentSnapshot & {
@@ -42,7 +44,12 @@ type Props = {
 };
 
 export function RoomClient({ activeTab = "status", initialSnapshot }: Props) {
-  const { matchDrafts, snapshot } = useRoomLiveState(initialSnapshot);
+  const router = useRouter();
+  const refresh = useCallback(() => router.refresh(), [router]);
+  const { matchDrafts, snapshot } = useRoomLiveState(initialSnapshot, {
+    realtime: socketRoomRealtime,
+    refresh,
+  });
   const roomCode = snapshot.room.code;
   const { matchSortMode, setMatchSortMode, setStatusSortMode, statusSortMode } =
     useRoomSortPreferences(roomCode);
