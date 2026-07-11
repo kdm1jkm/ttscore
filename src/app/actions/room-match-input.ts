@@ -4,6 +4,7 @@ import { roomMessages } from "../../server/room-messages.ts";
 import type {
   ChangeMatchDraftScoreInput as ServerChangeMatchDraftScoreInput,
   SaveMatchDraftInput as ServerSaveMatchDraftInput,
+  SelectMatchSetWinnerInput as ServerSelectMatchSetWinnerInput,
 } from "../../server/rooms.ts";
 import { roomActionMessages } from "./room-action-messages.ts";
 import { isRoomCode } from "./room-form.ts";
@@ -13,6 +14,10 @@ export type SaveMatchDraftInput = ServerSaveMatchDraftInput & {
 };
 
 export type ChangeMatchDraftScoreInput = ServerChangeMatchDraftScoreInput & {
+  roomCode: string;
+};
+
+export type SelectMatchSetWinnerInput = ServerSelectMatchSetWinnerInput & {
   roomCode: string;
 };
 
@@ -37,6 +42,21 @@ export function readChangeMatchDraftScoreInput(
     player: playerFromInput(input.player),
     score: finiteNumberOrUndefined(input.score),
     setIndex: integerOrZero(input.setIndex),
+  };
+}
+
+export function readSelectMatchSetWinnerInput(
+  input: SelectMatchSetWinnerInput,
+) {
+  const base = readMatchWriteTarget(input);
+  if (input.winner !== "A" && input.winner !== "B") {
+    throw new Error(roomMessages.matchNotFound);
+  }
+
+  return {
+    ...base,
+    setIndex: Math.max(0, Math.min(6, integerOrZero(input.setIndex))),
+    winner: input.winner,
   };
 }
 

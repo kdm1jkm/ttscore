@@ -47,7 +47,8 @@ function addStandingInput(
 
   const setCounts = countSets(input.sets);
   const pointDiff = input.sets.reduce(
-    (sum, set) => sum + set.playerAScore - set.playerBScore,
+    (sum, set) =>
+      set.winner ? sum : sum + set.playerAScore - set.playerBScore,
     0,
   );
 

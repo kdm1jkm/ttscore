@@ -34,6 +34,9 @@ export function winnerSideFromSets(sets: SetScore[], scoringRule: ScoringRule) {
 }
 
 export function isValidSetScore(set: SetScore, scoringRule: ScoringRule) {
+  if (set.winner) {
+    return true;
+  }
   if (set.playerAScore === set.playerBScore) {
     return false;
   }
@@ -78,6 +81,9 @@ function isDeuceSetWin({
 }
 
 export function winningSetSide(set: SetScore) {
+  if (set.winner) {
+    return set.winner;
+  }
   if (set.playerAScore > set.playerBScore) {
     return "A";
   }

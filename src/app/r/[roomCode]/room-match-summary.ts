@@ -89,6 +89,7 @@ function matchSetCards(sets: SetScore[]) {
     index,
     playerAScore: set.playerAScore,
     playerBScore: set.playerBScore,
+    ...(set.winner ? { winner: set.winner } : {}),
   }));
 }
 

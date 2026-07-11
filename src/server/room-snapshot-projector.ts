@@ -35,6 +35,7 @@ export function projectRoomSnapshot(input: {
       handicapEnabled: handicap.enabled,
       handicapFormula: handicap.formula,
       maxHandicap: handicap.maxHandicap,
+      detailedScoreEnabled: input.room.detailed_score_enabled === 1,
       status: roomStatus(input.room),
       isCompleted: isRoomCompleted(input.room),
     },

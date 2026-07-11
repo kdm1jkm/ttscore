@@ -63,12 +63,18 @@ function replaceConfirmedSets(matchId: string, sets: SetScore[]) {
 
   const insertSet = getDb().$client.prepare(
     `INSERT INTO match_sets (
-      match_id, set_index, player_a_score, player_b_score
-    ) VALUES (?, ?, ?, ?)`,
+      match_id, set_index, player_a_score, player_b_score, winner_side
+    ) VALUES (?, ?, ?, ?, ?)`,
   );
 
   sets.forEach((set, index) => {
-    insertSet.run(matchId, index + 1, set.playerAScore, set.playerBScore);
+    insertSet.run(
+      matchId,
+      index + 1,
+      set.winner ? null : set.playerAScore,
+      set.winner ? null : set.playerBScore,
+      set.winner ?? null,
+    );
   });
 }
 

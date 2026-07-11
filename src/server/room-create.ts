@@ -11,6 +11,7 @@ export async function createRoom(input: {
   name: string;
   matchFormat: MatchFormat;
   scoringRule: ScoringRule;
+  detailedScoreEnabled?: boolean;
   handicap?: HandicapSettings;
 }) {
   const roomId = createUuidV7Bytes();
@@ -25,8 +26,9 @@ export async function createRoom(input: {
       .$client.prepare(
         `INSERT INTO rooms (
           id, name, match_format, scoring_rule_json,
-          handicap_enabled, handicap_formula, max_handicap
-        ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          handicap_enabled, handicap_formula, max_handicap,
+          detailed_score_enabled
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         roomId,
@@ -36,6 +38,7 @@ export async function createRoom(input: {
         values.handicapEnabled,
         values.handicapFormula,
         values.maxHandicap,
+        values.detailedScoreEnabled,
       );
   });
 

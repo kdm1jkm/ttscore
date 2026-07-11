@@ -54,6 +54,7 @@ export function readRoomSettings(formData: FormData) {
   const matchFormat = readMatchFormat(formData);
 
   return {
+    detailedScoreEnabled: formData.get("detailedScoreEnabled") === "on",
     handicap: normalizeHandicapSettings({
       enabled: formData.get("handicapEnabled") === "on",
       formula: readHandicapFormula(formData),

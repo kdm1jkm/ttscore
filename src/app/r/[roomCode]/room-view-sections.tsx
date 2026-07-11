@@ -15,6 +15,7 @@ export type RoomTabContentSnapshot = {
     code: string;
     isCompleted: boolean;
     scoringRule: ScoringRule;
+    detailedScoreEnabled: boolean;
   };
 };
 
@@ -66,6 +67,7 @@ export function RoomTabContent({
           memberIndexById={memberIndexById}
           members={snapshot.members}
           scoringRule={snapshot.room.scoringRule}
+          detailedScoreEnabled={snapshot.room.detailedScoreEnabled}
           sortMode={statusSortMode}
         />
       </div>

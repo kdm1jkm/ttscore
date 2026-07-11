@@ -5,8 +5,13 @@ export type {
   ChangeMatchDraftScoreInput,
   MatchDraftSaveResult,
   SaveMatchDraftInput,
+  SelectMatchSetWinnerInput,
 } from "./room-match-drafts.ts";
-export { changeMatchDraftScore, saveMatchDraft } from "./room-match-drafts.ts";
+export {
+  changeMatchDraftScore,
+  saveMatchDraft,
+  selectMatchSetWinner,
+} from "./room-match-drafts.ts";
 export {
   addMember,
   deleteMember,
