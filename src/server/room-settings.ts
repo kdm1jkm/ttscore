@@ -68,3 +68,22 @@ export async function updateRoomHandicapSettings(
       roomIdParam(room),
     );
 }
+
+export async function updateRoomDetailedScoreSetting(
+  room: RoomRow,
+  detailedScoreEnabled: boolean,
+) {
+  assertRoomIsOpen(room);
+
+  if (roomHasMatches(room)) {
+    return;
+  }
+
+  getDb()
+    .$client.prepare(
+      `UPDATE rooms
+       SET detailed_score_enabled = ?
+       WHERE id = ?`,
+    )
+    .run(detailedScoreEnabled ? 1 : 0, roomIdParam(room));
+}

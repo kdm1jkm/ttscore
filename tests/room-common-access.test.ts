@@ -24,6 +24,7 @@ test("room access is shared and participant changes stop after schedule creation
     moveMember,
     saveMatchDraft,
     shuffleMembers,
+    updateRoomDetailedScoreSetting,
   } = await import("../src/server/rooms.ts");
 
   const roomCode = await createRoom({
@@ -46,11 +47,21 @@ test("room access is shared and participant changes stop after schedule creation
   assert.ok(setupSnapshot);
   assert.equal(setupSnapshot.room.shareUrl, `http://test.local/r/${roomCode}`);
   assert.equal(setupSnapshot.room.status, "setup");
+  assert.equal(setupSnapshot.room.detailedScoreEnabled, true);
   assert.equal(setupSnapshot.members.length, 2);
   assert.deepEqual(
     setupSnapshot.members.map((member) => member.displayName),
     ["Alpha", "Beta"],
   );
+
+  await updateRoomDetailedScoreSetting(setupRoom, false);
+  const winnerOnlySnapshot = await loadRoomSnapshot(
+    roomCode,
+    "http://test.local",
+  );
+  assert.equal(winnerOnlySnapshot?.room.detailedScoreEnabled, false);
+
+  await updateRoomDetailedScoreSetting(setupRoom, true);
 
   await shuffleMembers(setupRoom);
 
@@ -80,6 +91,12 @@ test("room access is shared and participant changes stop after schedule creation
   const runningSnapshot = await loadRoomSnapshot(roomCode, "http://test.local");
   assert.ok(runningSnapshot);
   assert.equal(runningSnapshot.matches.length, 1);
+  await updateRoomDetailedScoreSetting(setupRoom, false);
+  const lockedScoreSettingSnapshot = await loadRoomSnapshot(
+    roomCode,
+    "http://test.local",
+  );
+  assert.equal(lockedScoreSettingSnapshot?.room.detailedScoreEnabled, true);
   assert.deepEqual(
     runningSnapshot.matches.map((match) => [
       match.player_a_member_id,

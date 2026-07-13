@@ -21,6 +21,7 @@ export {
 } from "./room-members.ts";
 export { generateSchedule } from "./room-schedule.ts";
 export {
+  updateRoomDetailedScoreSetting,
   updateRoomHandicapSettings,
   updateRoomMatchFormat,
 } from "./room-settings.ts";

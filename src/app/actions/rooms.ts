@@ -14,6 +14,7 @@ import {
   selectMatchSetWinner,
   shuffleMembers,
   updateMemberSkillLevel,
+  updateRoomDetailedScoreSetting,
   updateRoomHandicapSettings,
   updateRoomMatchFormat,
 } from "@/server/rooms";
@@ -26,6 +27,7 @@ import {
 import {
   isRoomCode,
   type RoomFormState,
+  readDetailedScoreEnabled,
   readDisplayName,
   readMemberId,
   readMemberMoveDirection,
@@ -61,12 +63,7 @@ export async function createRoomAction(
   }
 
   const name = readRoomName(formData);
-  const settings = readRoomSettings(formData);
-
-  const code = await createRoom({
-    name,
-    ...settings,
-  });
+  const code = await createRoom({ name });
 
   redirect(`/r/${code}`);
 }
@@ -118,6 +115,14 @@ export async function updateHandicapSettingsAction(formData: FormData) {
 
   await mutateRoom(formData, (room) =>
     updateRoomHandicapSettings(room, handicap),
+  );
+}
+
+export async function updateDetailedScoreSettingAction(formData: FormData) {
+  const detailedScoreEnabled = readDetailedScoreEnabled(formData);
+
+  await mutateRoom(formData, (room) =>
+    updateRoomDetailedScoreSetting(room, detailedScoreEnabled),
   );
 }
 

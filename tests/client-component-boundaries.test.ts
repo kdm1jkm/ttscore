@@ -13,6 +13,7 @@ test("room routes expose only intentional client component entry points", () => 
 
   assert.deepEqual(clientEntryPoints, [
     "m/[matchIndex]/match-input-client.tsx",
+    "m/[matchIndex]/winner-only-match-input.tsx",
     "room-client.tsx",
   ]);
 });
