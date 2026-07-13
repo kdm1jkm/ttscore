@@ -95,7 +95,7 @@ export async function addMemberAction(
 
   return mutateRoomForm(
     roomCode,
-    (room) => addMember(room, input.displayName, readSkillLevel(formData)),
+    () => addMember(roomCode, input.displayName, readSkillLevel(formData)),
     {
       fallbackMessage: "참가자를 추가할 수 없습니다.",
     },
@@ -103,49 +103,60 @@ export async function addMemberAction(
 }
 
 export async function updateMatchFormatAction(formData: FormData) {
+  const roomCode = readRoomCode(formData);
   const { matchFormat, scoringRule } = readRoomSettings(formData);
 
-  await mutateRoom(formData, (room) =>
-    updateRoomMatchFormat(room, { matchFormat, scoringRule }),
+  await mutateRoom(roomCode, () =>
+    updateRoomMatchFormat(roomCode, { matchFormat, scoringRule }),
   );
 }
 
 export async function updateHandicapSettingsAction(formData: FormData) {
+  const roomCode = readRoomCode(formData);
   const { handicap } = readRoomSettings(formData);
 
-  await mutateRoom(formData, (room) =>
-    updateRoomHandicapSettings(room, handicap),
+  await mutateRoom(roomCode, () =>
+    updateRoomHandicapSettings(roomCode, handicap),
   );
 }
 
 export async function updateDetailedScoreSettingAction(formData: FormData) {
+  const roomCode = readRoomCode(formData);
   const detailedScoreEnabled = readDetailedScoreEnabled(formData);
 
-  await mutateRoom(formData, (room) =>
-    updateRoomDetailedScoreSetting(room, detailedScoreEnabled),
+  await mutateRoom(roomCode, () =>
+    updateRoomDetailedScoreSetting(roomCode, detailedScoreEnabled),
   );
 }
 
 export async function deleteMemberAction(formData: FormData) {
-  await mutateRoom(formData, (room) =>
-    deleteMember(room, readMemberId(formData)),
+  const roomCode = readRoomCode(formData);
+  await mutateRoom(roomCode, () =>
+    deleteMember(roomCode, readMemberId(formData)),
   );
 }
 
 export async function moveMemberAction(formData: FormData) {
-  await mutateRoom(formData, (room) =>
-    moveMember(room, readMemberId(formData), readMemberMoveDirection(formData)),
+  const roomCode = readRoomCode(formData);
+  await mutateRoom(roomCode, () =>
+    moveMember(
+      roomCode,
+      readMemberId(formData),
+      readMemberMoveDirection(formData),
+    ),
   );
 }
 
 export async function shuffleMembersAction(formData: FormData) {
-  await mutateRoom(formData, shuffleMembers);
+  const roomCode = readRoomCode(formData);
+  await mutateRoom(roomCode, () => shuffleMembers(roomCode));
 }
 
 export async function updateMemberSkillLevelAction(formData: FormData) {
-  await mutateRoom(formData, (room) =>
+  const roomCode = readRoomCode(formData);
+  await mutateRoom(roomCode, () =>
     updateMemberSkillLevel(
-      room,
+      roomCode,
       readMemberId(formData),
       readSkillLevel(formData),
     ),
@@ -153,8 +164,9 @@ export async function updateMemberSkillLevelAction(formData: FormData) {
 }
 
 export async function generateScheduleAction(formData: FormData) {
-  await mutateRoom(formData, (room) =>
-    generateSchedule(room, {
+  const roomCode = readRoomCode(formData);
+  await mutateRoom(roomCode, () =>
+    generateSchedule(roomCode, {
       scheduleVariant: readScheduleVariant(formData),
     }),
   );
@@ -163,8 +175,8 @@ export async function generateScheduleAction(formData: FormData) {
 export async function saveMatchDraftAction(input: SaveMatchDraftInput) {
   const draftInput = readSaveMatchDraftInput(input);
 
-  return mutateMatchDraft(draftInput, (room) =>
-    saveMatchDraft(room, draftInput),
+  return mutateMatchDraft(draftInput, () =>
+    saveMatchDraft(draftInput.roomCode, draftInput),
   );
 }
 
@@ -173,8 +185,8 @@ export async function changeMatchDraftScoreAction(
 ) {
   const draftInput = readChangeMatchDraftScoreInput(input);
 
-  return mutateMatchDraft(draftInput, (room) =>
-    changeMatchDraftScore(room, draftInput),
+  return mutateMatchDraft(draftInput, () =>
+    changeMatchDraftScore(draftInput.roomCode, draftInput),
   );
 }
 
@@ -182,11 +194,12 @@ export async function selectMatchSetWinnerAction(
   input: SelectMatchSetWinnerInput,
 ) {
   const winnerInput = readSelectMatchSetWinnerInput(input);
-  return mutateMatchDraft(winnerInput, (room) =>
-    selectMatchSetWinner(room, winnerInput),
+  return mutateMatchDraft(winnerInput, () =>
+    selectMatchSetWinner(winnerInput.roomCode, winnerInput),
   );
 }
 
 export async function completeRoomAction(formData: FormData) {
-  await mutateRoom(formData, completeRoom);
+  const roomCode = readRoomCode(formData);
+  await mutateRoom(roomCode, () => completeRoom(roomCode));
 }

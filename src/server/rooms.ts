@@ -1,35 +1,93 @@
-export { completeRoom } from "./room-completion.ts";
-export { createRoom } from "./room-create.ts";
-export { getRoomByCode } from "./room-lookup.ts";
+import { getRoomDocumentStore } from "./db.ts";
+import {
+  type ChangeMatchDraftScoreInput,
+  RoomApplicationService,
+  type SaveMatchDraftInput,
+  type SelectMatchSetWinnerInput,
+} from "./room-application-service.ts";
+
+let service: RoomApplicationService | undefined;
+
+export function getRoomApplicationService() {
+  service ??= new RoomApplicationService(getRoomDocumentStore());
+  return service;
+}
+
+export const createRoom = (
+  input: Parameters<RoomApplicationService["createRoom"]>[0],
+) => getRoomApplicationService().createRoom(input);
+export const getRoomByCode = (roomCode: string) =>
+  getRoomApplicationService().findRoom(roomCode);
+export const loadRoomSnapshot = (roomCode: string, origin = "") =>
+  getRoomApplicationService().loadRoomSnapshot(roomCode, origin);
+export const addMember = (
+  roomCode: string,
+  displayName: string,
+  skillLevel?: number,
+) => getRoomApplicationService().addMember(roomCode, displayName, skillLevel);
+export const deleteMember = (roomCode: string, memberId: string) =>
+  getRoomApplicationService().deleteMember(roomCode, memberId);
+export const moveMember = (
+  roomCode: string,
+  memberId: string,
+  direction: Parameters<RoomApplicationService["moveMember"]>[2],
+) => getRoomApplicationService().moveMember(roomCode, memberId, direction);
+export const shuffleMembers = (roomCode: string) =>
+  getRoomApplicationService().shuffleMembers(roomCode);
+export const updateMemberSkillLevel = (
+  roomCode: string,
+  memberId: string,
+  skillLevel: number,
+) =>
+  getRoomApplicationService().updateMemberSkillLevel(
+    roomCode,
+    memberId,
+    skillLevel,
+  );
+export const updateRoomMatchFormat = (
+  roomCode: string,
+  input: Parameters<RoomApplicationService["updateRoomMatchFormat"]>[1],
+) => getRoomApplicationService().updateRoomMatchFormat(roomCode, input);
+export const updateRoomHandicapSettings = (
+  roomCode: string,
+  input: Parameters<RoomApplicationService["updateRoomHandicapSettings"]>[1],
+) => getRoomApplicationService().updateRoomHandicapSettings(roomCode, input);
+export const updateRoomDetailedScoreSetting = (
+  roomCode: string,
+  detailedScoreEnabled: boolean,
+) =>
+  getRoomApplicationService().updateRoomDetailedScoreSetting(
+    roomCode,
+    detailedScoreEnabled,
+  );
+export const generateSchedule = (
+  roomCode: string,
+  input?: Parameters<RoomApplicationService["generateSchedule"]>[1],
+) => getRoomApplicationService().generateSchedule(roomCode, input);
+export const completeRoom = (roomCode: string) =>
+  getRoomApplicationService().completeRoom(roomCode);
+export const saveMatchDraft = (roomCode: string, input: SaveMatchDraftInput) =>
+  getRoomApplicationService().saveMatchDraft(roomCode, input);
+export const changeMatchDraftScore = (
+  roomCode: string,
+  input: ChangeMatchDraftScoreInput,
+) => getRoomApplicationService().changeMatchDraftScore(roomCode, input);
+export const selectMatchSetWinner = (
+  roomCode: string,
+  input: SelectMatchSetWinnerInput,
+) => getRoomApplicationService().selectMatchSetWinner(roomCode, input);
+
 export type {
   ChangeMatchDraftScoreInput,
   MatchDraftSaveResult,
+  RoomMutationResult,
   SaveMatchDraftInput,
   SelectMatchSetWinnerInput,
-} from "./room-match-drafts.ts";
-export {
-  changeMatchDraftScore,
-  saveMatchDraft,
-  selectMatchSetWinner,
-} from "./room-match-drafts.ts";
-export {
-  addMember,
-  deleteMember,
-  moveMember,
-  shuffleMembers,
-  updateMemberSkillLevel,
-} from "./room-members.ts";
-export { generateSchedule } from "./room-schedule.ts";
-export {
-  updateRoomDetailedScoreSetting,
-  updateRoomHandicapSettings,
-  updateRoomMatchFormat,
-} from "./room-settings.ts";
-export { loadRoomSnapshot } from "./room-snapshot.ts";
+} from "./room-application-service.ts";
+export { RoomApplicationService } from "./room-application-service.ts";
 export type {
   MatchDraftSnapshot,
   MatchRow,
-  MemberRow,
-  RoomRow,
+  MemberSnapshot,
   RoomSnapshot,
 } from "./room-types.ts";

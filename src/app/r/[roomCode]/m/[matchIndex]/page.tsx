@@ -36,12 +36,14 @@ export default async function MatchInputPage({
     <MatchInputClient
       match={match}
       members={snapshot.members}
+      revision={snapshot.revision}
       room={snapshot.room}
     />
   ) : (
     <WinnerOnlyMatchInput
       bestOfSets={snapshot.room.scoringRule.bestOfSets}
       match={match}
+      revision={snapshot.revision}
       roomCode={snapshot.room.code}
     />
   );

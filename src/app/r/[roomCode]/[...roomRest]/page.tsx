@@ -9,7 +9,7 @@ export default async function InvalidRoomPathPage({
 }) {
   const { roomCode } = await params;
 
-  if (!getRoomByCode(roomCode)) {
+  if (!(await getRoomByCode(roomCode))) {
     redirect("/");
   }
 

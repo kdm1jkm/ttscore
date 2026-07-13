@@ -38,10 +38,12 @@ type MatchInputRoom = {
 export function MatchInputClient({
   match,
   members,
+  revision,
   room,
 }: {
   match: MatchTableMatch;
   members: MemberSnapshot[];
+  revision: number;
   room: MatchInputRoom;
 }) {
   const router = useRouter();
@@ -95,11 +97,13 @@ export function MatchInputClient({
       }),
     [currentSet, room.scoringRule, sets],
   );
-  const { setDisplaySide, stepDisplaySide } = useMatchScoreSync({
+  const { saveError, setDisplaySide, stepDisplaySide } = useMatchScoreSync({
     activeSetIndex,
     clearRemoteDraft,
     matchId: match.id,
+    refresh: () => router.refresh(),
     replaceWithRemote,
+    revision,
     roomCode,
     scorePort: matchScoreAdapter,
     swapped,
@@ -152,7 +156,7 @@ export function MatchInputClient({
           sets={display.setCards}
         />
 
-        <MatchInputGuidance guidance={guidance} />
+        <MatchInputGuidance guidance={saveError || guidance} />
 
         <section className="grid min-h-0 items-center gap-2 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)]">
           <ScoreSide

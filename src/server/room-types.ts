@@ -68,6 +68,7 @@ export type MemberSnapshot = {
 };
 
 export type RoomSnapshot = {
+  revision: number;
   room: {
     code: string;
     name: string;

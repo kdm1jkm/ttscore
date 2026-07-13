@@ -2,22 +2,25 @@
 
 import { ArrowLeft, Maximize2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { selectMatchSetWinnerAction } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import type { SetScore } from "@/server/tournament";
 import type { MatchTableMatch } from "../../room-match-utils";
 import { roomHref } from "../../room-tabs";
+import { matchScoreAdapter } from "./match-score-adapter";
 
 export function WinnerOnlyMatchInput({
   match,
   roomCode,
   bestOfSets,
+  revision,
 }: {
   match: MatchTableMatch;
   roomCode: string;
   bestOfSets: number;
+  revision: number;
 }) {
   const router = useRouter();
   const { fullscreenAvailable, toggleFullscreen } = useFullscreenWakeLock();
@@ -27,6 +30,35 @@ export function WinnerOnlyMatchInput({
     match.draft?.activeSetIndex ?? Math.min(initialSets.length, 6),
   );
   const [pending, startTransition] = useTransition();
+  const [saveError, setSaveError] = useState("");
+  const revisionRef = useRef(revision);
+  revisionRef.current = Math.max(revisionRef.current, revision);
+
+  useEffect(() => {
+    return matchScoreAdapter.subscribe(roomCode, {
+      onReconnect: () => router.refresh(),
+      onScore: (event) => {
+        if (
+          event.roomCode !== roomCode ||
+          event.matchId !== match.id ||
+          event.revision <= revisionRef.current
+        ) {
+          return;
+        }
+        revisionRef.current = event.revision;
+        if (event.draft) {
+          setSets(event.draft.sets);
+          setActiveSetIndex(event.draft.activeSetIndex);
+        } else {
+          setSets([]);
+          setActiveSetIndex(0);
+        }
+        if (event.refreshRoom) {
+          router.refresh();
+        }
+      },
+    });
+  }, [match.id, roomCode, router]);
 
   function goBack() {
     if (window.history.length > 1) {
@@ -38,15 +70,26 @@ export function WinnerOnlyMatchInput({
 
   function chooseWinner(winner: "A" | "B") {
     startTransition(async () => {
-      const saved = await selectMatchSetWinnerAction({
-        matchId: match.id,
-        roomCode,
-        setIndex: activeSetIndex,
-        winner,
-      });
-      if (saved.kind === "draft" || saved.kind === "final") {
-        setSets(saved.draft.sets);
-        setActiveSetIndex(saved.draft.activeSetIndex);
+      setSaveError("");
+      try {
+        const saved = await selectMatchSetWinnerAction({
+          matchId: match.id,
+          roomCode,
+          setIndex: activeSetIndex,
+          winner,
+        });
+        revisionRef.current = Math.max(revisionRef.current, saved.revision);
+        if (saved.kind === "draft" || saved.kind === "final") {
+          setSets(saved.draft.sets);
+          setActiveSetIndex(saved.draft.activeSetIndex);
+        }
+      } catch (error) {
+        setSaveError(
+          error instanceof Error
+            ? error.message
+            : "점수를 저장하지 못했습니다. 다시 시도해 주세요.",
+        );
+        router.refresh();
       }
     });
   }
@@ -102,7 +145,7 @@ export function WinnerOnlyMatchInput({
         </header>
 
         <p className="m-0 text-center text-sm font-extrabold text-muted-foreground">
-          S{activeSetIndex + 1} 승자를 선택하세요
+          {saveError || `S${activeSetIndex + 1} 승자를 선택하세요`}
         </p>
 
         <section className="grid min-h-0 grid-cols-2 gap-2">

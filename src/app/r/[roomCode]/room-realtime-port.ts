@@ -1,9 +1,12 @@
-import type { MatchDraft, MatchDraftClearPayload } from "./room-match-utils";
+import type {
+  RoomDocumentChangedEvent,
+  RoomScoreChangedEvent,
+} from "@/server/realtime";
 
 export type RoomRealtimeHandlers = {
-  onDraft: (draft: MatchDraft) => void;
-  onDraftClear: (payload: MatchDraftClearPayload) => void;
-  onRefresh: () => void;
+  onDocumentChanged: (event: RoomDocumentChangedEvent) => void;
+  onReconnect: () => void;
+  onScore: (event: RoomScoreChangedEvent) => void;
 };
 
 export type RoomRealtimePort = {
