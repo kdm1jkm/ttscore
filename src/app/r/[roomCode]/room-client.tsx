@@ -17,7 +17,7 @@ import {
   RoomTabContent,
   type RoomTabContentSnapshot,
 } from "./room-view-sections";
-import { socketRoomRealtime } from "./socket-room-realtime";
+import { supabaseRoomRealtime } from "./supabase-room-realtime";
 import { useRoomSortPreferences } from "./use-room-sort-preferences";
 
 type RoomClientSnapshot = RoomTabContentSnapshot & {
@@ -51,10 +51,7 @@ export function RoomClient({
   const refresh = useCallback(() => router.refresh(), [router]);
   const { matchDrafts, snapshot } = useRoomLiveState<RoomClientSnapshot>(
     initialSnapshot,
-    {
-      realtime: socketRoomRealtime,
-      refresh,
-    },
+    { realtime: supabaseRoomRealtime, refresh },
   );
   const roomCode = snapshot.room.code;
   const { matchSortMode, setMatchSortMode, setStatusSortMode, statusSortMode } =
@@ -67,7 +64,6 @@ export function RoomClient({
     toggleFullscreen,
   } = useFullscreenWakeLock();
   const isSetupPhase = snapshot.room.status === "setup";
-
   const members = snapshot.members;
   const memberIndexById = useMemo(() => idIndexById(members), [members]);
 
@@ -111,9 +107,7 @@ export function RoomClient({
         roomCode={roomCode}
         statusSortMode={statusSortMode}
       />
-
       {completedNotice}
-
       {isSetupPhase ? (
         <RoomControlPanel
           hasMatches={snapshot.matches.length > 0}

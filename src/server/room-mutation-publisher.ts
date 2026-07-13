@@ -8,8 +8,8 @@ import type {
 } from "./room-application-service.ts";
 
 export type RoomMutationPublisherEffects = {
-  publishDocument(event: RoomDocumentChangedEvent): void;
-  publishScore(event: RoomScoreChangedEvent): void;
+  publishDocument(event: RoomDocumentChangedEvent): Promise<void> | void;
+  publishScore(event: RoomScoreChangedEvent): Promise<void> | void;
   revalidate(roomCode: string): void;
 };
 
@@ -23,7 +23,7 @@ export function createRoomMutationPublisher(
     ) {
       const result = await mutation();
       if (result.changed) {
-        effects.publishDocument({ roomCode, revision: result.revision });
+        await effects.publishDocument({ roomCode, revision: result.revision });
         effects.revalidate(roomCode);
       }
       return result;
@@ -34,7 +34,7 @@ export function createRoomMutationPublisher(
       mutation: () => Promise<MatchDraftSaveResult>,
     ) {
       const saved = await mutation();
-      effects.publishScore({
+      await effects.publishScore({
         roomCode: input.roomCode,
         matchId: saved.matchId,
         revision: saved.revision,

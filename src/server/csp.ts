@@ -1,4 +1,17 @@
-export function buildContentSecurityPolicy(nonce: string) {
+export function buildContentSecurityPolicy(
+  nonce: string,
+  environment = {
+    nodeEnv: process.env.NODE_ENV,
+    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+  },
+) {
+  const connectSources = [
+    "'self'",
+    ...supabaseConnectSources(environment.supabaseUrl),
+  ];
+  if (environment.nodeEnv === "development") {
+    connectSources.push("ws:", "wss:");
+  }
   const directives = [
     "default-src 'self'",
     "base-uri 'self'",
@@ -7,10 +20,10 @@ export function buildContentSecurityPolicy(nonce: string) {
     "form-action 'self'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    "connect-src 'self' ws: wss:",
+    `connect-src ${connectSources.join(" ")}`,
   ];
 
-  if (process.env.NODE_ENV === "development") {
+  if (environment.nodeEnv === "development") {
     return [
       ...directives,
       "style-src 'self' 'unsafe-inline'",
@@ -23,4 +36,15 @@ export function buildContentSecurityPolicy(nonce: string) {
     `style-src 'self' 'nonce-${nonce}'`,
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
   ].join("; ");
+}
+
+function supabaseConnectSources(value?: string) {
+  if (!value) return [];
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:") return [];
+    return [url.origin, `wss://${url.host}`];
+  } catch {
+    return [];
+  }
 }

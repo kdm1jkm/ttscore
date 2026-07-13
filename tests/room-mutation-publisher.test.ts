@@ -4,8 +4,12 @@ import { createRoomMutationPublisher } from "../src/server/room-mutation-publish
 
 function publisher(log: string[]) {
   return createRoomMutationPublisher({
-    publishDocument: () => log.push("publish-document"),
-    publishScore: () => log.push("publish-score"),
+    publishDocument: () => {
+      log.push("publish-document");
+    },
+    publishScore: () => {
+      log.push("publish-score");
+    },
     revalidate: () => log.push("revalidate"),
   });
 }

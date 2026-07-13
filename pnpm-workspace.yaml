@@ -1,8 +1,5 @@
 allowBuilds:
-  # 공식 CLI가 현재 플랫폼용 Infisical 바이너리를 설치합니다.
   '@infisical/cli': true
-  # drizzle-kit의 개발 전용 transitive dependency입니다. 앱 런타임은 SQLite를 사용하지 않습니다.
-  better-sqlite3: true
   esbuild: true
   sharp: true
 verifyDepsBeforeRun: false

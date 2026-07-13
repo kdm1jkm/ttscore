@@ -6,8 +6,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 ## TTScore data consistency rule
 
-- Room UI must be rendered from `RoomSnapshot` plus persisted live match drafts. Do not keep match scores, aggregate totals, or standings in socket-only state that disappears on refresh.
-- Any user-visible match state update must follow the same path: persist to PostgreSQL first, then broadcast the updated room/match state through Socket.IO/Redis, then let refresh reload the same state from PostgreSQL.
+- Room UI must be rendered from `RoomSnapshot` plus persisted live match drafts. Do not keep match scores, aggregate totals, or standings in realtime-only state that disappears on refresh.
+- Any user-visible match state update must follow the same path: persist to Supabase first, then broadcast the committed room/match revision through Supabase Realtime, then let refresh reload the same state from Supabase.
 - Derived values such as the round-robin matrix, set totals, and point differential must be calculated from the same effective match data that the current UI displays.
 
 ## Local server workflow
