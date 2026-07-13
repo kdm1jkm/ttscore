@@ -1,144 +1,93 @@
-import { and, eq, sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
-import { databaseConnectionUrl } from "./database-config.ts";
-import { rooms } from "./db-schema.ts";
+import "server-only";
+
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { RoomDocumentStore, RoomRecord } from "./room-document-store.ts";
 
-type DatabaseGlobal = typeof globalThis & {
-  __ttscoreDatabase?: PostgresRoomDocumentStore;
+type StoredRoomRecord = {
+  room_id: string;
+  data: unknown;
+  revision: number;
+  created_at: string;
+  updated_at: string;
 };
 
-export class PostgresRoomDocumentStore implements RoomDocumentStore {
-  readonly #client: ReturnType<typeof postgres>;
-  readonly #db: ReturnType<typeof drizzle>;
+let adminClient: SupabaseClient | undefined;
+let documentStore: SupabaseRoomDocumentStore | undefined;
 
-  constructor(connectionUrl = databaseConnectionUrl()) {
-    this.#client = postgres(connectionUrl, {
-      max: 5,
-      prepare: false,
-      ssl: databaseSsl(connectionUrl),
-    });
-    this.#db = drizzle({ client: this.#client });
-  }
+export function getSupabaseAdmin() {
+  if (adminClient) return adminClient;
+  adminClient = createClient(
+    requiredEnvironment("NEXT_PUBLIC_SUPABASE_URL"),
+    requiredEnvironment("SUPABASE_SERVICE_ROLE_KEY"),
+    { auth: { autoRefreshToken: false, persistSession: false } },
+  );
+  return adminClient;
+}
+
+export class SupabaseRoomDocumentStore implements RoomDocumentStore {
+  constructor(private readonly client = getSupabaseAdmin()) {}
 
   async find(roomId: string) {
-    try {
-      const [row] = await this.#db
-        .select()
-        .from(rooms)
-        .where(eq(rooms.roomId, roomId))
-        .limit(1);
-
-      return row ? roomRecord(row) : null;
-    } catch (error) {
-      throw databaseOperationError("read", error);
-    }
+    const result = await this.client
+      .from("rooms")
+      .select("room_id,data,revision,created_at,updated_at")
+      .eq("room_id", roomId)
+      .maybeSingle<StoredRoomRecord>();
+    assertDatabaseSuccess(result.error, "경기방을 읽지 못했습니다.");
+    return result.data ? roomRecord(result.data) : null;
   }
 
   async insert(roomId: string, data: unknown) {
-    try {
-      const [row] = await this.#db
-        .insert(rooms)
-        .values({ roomId, data })
-        .returning();
-
-      if (!row) {
-        throw new Error("Missing inserted row.");
-      }
-
-      return roomRecord(row);
-    } catch (error) {
-      throw databaseOperationError("insert", error);
-    }
+    const result = await this.client
+      .from("rooms")
+      .insert({ data, room_id: roomId })
+      .select("room_id,data,revision,created_at,updated_at")
+      .single<StoredRoomRecord>();
+    assertDatabaseSuccess(result.error, "경기방을 만들지 못했습니다.");
+    return roomRecord(result.data);
   }
 
   async replace(roomId: string, expectedRevision: number, data: unknown) {
-    try {
-      const [row] = await this.#db
-        .update(rooms)
-        .set({
-          data,
-          revision: sql`${rooms.revision} + 1`,
-          updatedAt: sql`now()`,
-        })
-        .where(
-          and(eq(rooms.roomId, roomId), eq(rooms.revision, expectedRevision)),
-        )
-        .returning();
-
-      return row ? roomRecord(row) : null;
-    } catch (error) {
-      throw databaseOperationError("replace", error);
-    }
-  }
-
-  async connect() {
-    try {
-      await this.#client`select 1`;
-    } catch (error) {
-      throw databaseOperationError("connect", error);
-    }
-  }
-
-  async close() {
-    await this.#client.end({ timeout: 5 });
+    const result = await this.client
+      .rpc("replace_room_document", {
+        p_data: data,
+        p_expected_revision: expectedRevision,
+        p_room_id: roomId,
+      })
+      .maybeSingle<StoredRoomRecord>();
+    assertDatabaseSuccess(result.error, "경기방을 저장하지 못했습니다.");
+    return result.data ? roomRecord(result.data) : null;
   }
 }
 
-export function databaseSsl(connectionUrl: string): false | "require" {
-  const hostname = new URL(connectionUrl).hostname.toLowerCase();
-  return hostname === "localhost" ||
-    hostname === "127.0.0.1" ||
-    hostname === "[::1]"
-    ? false
-    : "require";
+export function getRoomDocumentStore() {
+  documentStore ??= new SupabaseRoomDocumentStore();
+  return documentStore;
 }
 
-export function getRoomDocumentStore(): PostgresRoomDocumentStore {
-  const databaseGlobal = globalThis as DatabaseGlobal;
-  databaseGlobal.__ttscoreDatabase ??= new PostgresRoomDocumentStore();
-  return databaseGlobal.__ttscoreDatabase;
+export function requireSuccess(result: { error: { message: string } | null }) {
+  assertDatabaseSuccess(result.error, "데이터를 저장하지 못했습니다.");
 }
 
-export async function connectDatabase() {
-  await getRoomDocumentStore().connect();
-}
-
-export async function closeDatabase() {
-  const databaseGlobal = globalThis as DatabaseGlobal;
-  const store = databaseGlobal.__ttscoreDatabase;
-
-  if (store) {
-    delete databaseGlobal.__ttscoreDatabase;
-    await store.close();
-  }
-}
-
-function roomRecord(row: typeof rooms.$inferSelect): RoomRecord {
+function roomRecord(row: StoredRoomRecord): RoomRecord {
   return {
-    roomId: row.roomId,
+    roomId: row.room_id,
     data: row.data,
-    revision: row.revision,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
+    revision: Number(row.revision),
+    createdAt: new Date(row.created_at),
+    updatedAt: new Date(row.updated_at),
   };
 }
 
-function databaseOperationError(operation: string, error: unknown) {
-  console.error("PostgreSQL operation failed.", {
-    operation,
-    code: databaseErrorCode(error),
-  });
-  return new Error(
-    "경기방 저장소에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.",
-  );
+function assertDatabaseSuccess(
+  error: { message: string } | null,
+  message: string,
+): asserts error is null {
+  if (error) throw new Error(message, { cause: error });
 }
 
-function databaseErrorCode(error: unknown) {
-  if (!error || typeof error !== "object" || !("code" in error)) {
-    return "unknown";
-  }
-  const code = (error as { code?: unknown }).code;
-  return typeof code === "string" && code.length <= 20 ? code : "unknown";
+function requiredEnvironment(name: string) {
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error(`${name} 환경 변수가 설정되지 않았습니다.`);
+  return value;
 }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-test("env example targets the local Compose services", () => {
+test("env example contains only Supabase application credentials", () => {
   const variables = Object.fromEntries(
     readFileSync(".env.example", "utf8")
       .split(/\r?\n/)
@@ -14,16 +14,12 @@ test("env example targets the local Compose services", () => {
       }),
   );
 
-  assert.equal(
-    variables.SUPABASE_DB_URL,
-    "postgresql://127.0.0.1:5432/ttscore",
-  );
-  assert.equal(variables.SUPABASE_DB_ID, variables.POSTGRES_USER);
-  assert.equal(variables.SUPABASE_DB_PASS, variables.POSTGRES_PASSWORD);
-  assert.equal(variables.REDIS_URL, "redis://127.0.0.1:6379");
-  assert.equal(variables.REDIS_ID, "default");
-  assert.ok(variables.REDIS_PASS);
+  assert.match(variables.NEXT_PUBLIC_SUPABASE_URL, /^https:\/\//);
+  assert.ok(variables.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  assert.ok(variables.SUPABASE_SERVICE_ROLE_KEY);
   assert.equal(variables.TTSCORE_TRUST_PROXY, "false");
   assert.ok(variables.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY);
+  assert.equal("POSTGRES_USER" in variables, false);
+  assert.equal("REDIS_URL" in variables, false);
   assert.equal("INFISICAL_TOKEN" in variables, false);
 });

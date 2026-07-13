@@ -1,4 +1,6 @@
-import type { Server } from "socket.io";
+import "server-only";
+
+import { getSupabaseAdmin } from "./db.ts";
 import type { MatchDraftSnapshot } from "./room-types.ts";
 
 export type RoomScoreChangedEvent = {
@@ -15,32 +17,35 @@ export type RoomDocumentChangedEvent = {
   revision: number;
 };
 
-type RealtimeGlobal = typeof globalThis & {
-  __ttscoreIo?: Server;
-};
-
 export function realtimeRoomName(roomCode: string) {
   return `room:${roomCode}`;
 }
 
-export function setRealtimeServer(io: Server) {
-  realtimeGlobal().__ttscoreIo = io;
-}
-
-export function clearRealtimeServer() {
-  delete realtimeGlobal().__ttscoreIo;
-}
-
-export function broadcastRoom(
+export async function broadcastRoom(
   roomCode: string,
   event: "room:score-changed" | "room:document-changed",
   payload: RoomScoreChangedEvent | RoomDocumentChangedEvent,
 ) {
-  realtimeGlobal()
-    .__ttscoreIo?.to(realtimeRoomName(roomCode))
-    .emit(event, payload);
-}
-
-function realtimeGlobal() {
-  return globalThis as RealtimeGlobal;
+  const supabase = getSupabaseAdmin();
+  const channel = supabase.channel(realtimeRoomName(roomCode), {
+    config: { private: true },
+  });
+  try {
+    const result = await channel.send({ event, payload, type: "broadcast" });
+    if (result !== "ok") {
+      console.error("Supabase realtime broadcast was not acknowledged.", {
+        event,
+        roomCode,
+        result,
+      });
+    }
+  } catch (error) {
+    console.error("Supabase realtime broadcast failed.", {
+      error,
+      event,
+      roomCode,
+    });
+  } finally {
+    await supabase.removeChannel(channel);
+  }
 }
