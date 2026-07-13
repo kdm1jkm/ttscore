@@ -8,15 +8,24 @@
     "node": "24.x"
   },
   "scripts": {
-    "dev": "node --disable-warning=ExperimentalWarning server.ts --dev",
-    "build": "next build",
-    "db:generate": "drizzle-kit generate",
-    "db:studio": "drizzle-kit studio",
-    "start": "node --disable-warning=ExperimentalWarning server.ts",
+    "dev": "node --env-file=.env --disable-warning=ExperimentalWarning server.ts --dev",
+    "dev:infisical": "node scripts/with-infisical.mjs node --disable-warning=ExperimentalWarning server.ts --dev",
+    "build": "node scripts/with-infisical.mjs next build",
+    "build:check": "next build",
+    "db:generate": "node --env-file=.env ./node_modules/drizzle-kit/bin.cjs generate",
+    "db:generate:infisical": "node scripts/with-infisical.mjs drizzle-kit generate",
+    "db:migrate": "node scripts/with-infisical.mjs drizzle-kit migrate",
+    "db:migrate:local": "node --env-file=.env ./node_modules/drizzle-kit/bin.cjs migrate",
+    "db:studio": "node --env-file=.env ./node_modules/drizzle-kit/bin.cjs studio",
+    "db:studio:infisical": "node scripts/with-infisical.mjs drizzle-kit studio",
+    "local:up": "podman compose -f docker-compose.yml up -d --wait",
+    "local:down": "podman compose -f docker-compose.yml down",
+    "local:logs": "podman compose -f docker-compose.yml logs -f",
+    "start": "node scripts/with-infisical.mjs node --disable-warning=ExperimentalWarning server.ts",
     "lint": "biome check",
     "format": "biome format --write",
-    "test": "node --test tests/*.test.ts",
-    "verify": "pnpm lint && pnpm test && pnpm build"
+    "test": "node --env-file-if-exists=.env --test tests/*.test.ts",
+    "verify": "pnpm lint && pnpm test && pnpm build:check"
   },
   "dependencies": {
     "@infisical/cli": "^0.43.104",

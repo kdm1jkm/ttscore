@@ -7,30 +7,79 @@
 
 - Next.js 16 App Router
 - React 19
-- SQLite via Drizzle ORM and Node `node:sqlite`
-- Socket.IO custom server
+- Zustand 5 room snapshot/live draft store
+- Supabase PostgreSQL JSONB via Drizzle ORM
+- Socket.IO custom server + Redis Pub/Sub adapter
 - 계정 없는 링크 기반 경기 운영
 
 ## Run
 
 ```bash
 pnpm install
+copy .env.example .env
+pnpm local:up
+pnpm db:migrate:local
 pnpm dev
 ```
 
-기본 주소는 <http://localhost:3000> 입니다. `pnpm dev`와 `pnpm start`는
-`server.ts` custom server를 실행하므로 Socket.IO가 같은 포트에서 동작합니다.
+기본 주소는 <http://localhost:3000> 입니다. 로컬에서는 Podman Compose가
+`postgres:15-alpine`과 `redis:7-alpine`을 실행하고, `pnpm dev`가 `.env`를 읽어
+`server.ts` custom server를 시작합니다. Socket.IO도 같은 포트에서 동작합니다.
+
+```bash
+pnpm local:logs
+pnpm local:down
+```
+
+PostgreSQL과 Redis 포트는 호스트의 `127.0.0.1`에만 열립니다. 데이터는 named
+volume에 유지되므로 `pnpm local:down`만으로 삭제되지 않습니다.
 
 ## Environment
 
-```bash
-TTSCORE_DB_PATH=.data/ttscore.sqlite
-TTSCORE_TRUST_PROXY=false
+`.env.example`은 로컬 Compose에 바로 연결되는 개발 기본값입니다. 이를 복사해 만든
+`.env`는 `.gitignore`에 의해 추적되지 않습니다. 예제 비밀번호는 로컬 개발 전용이며
+외부 환경에서 재사용하면 안 됩니다.
+
+배포 환경에서는 다음 값을 Infisical에 저장합니다.
+
+```text
+SUPABASE_DB_URL
+SUPABASE_DB_ID
+SUPABASE_DB_PASS
+REDIS_URL
+REDIS_ID
+REDIS_PASS
+TTSCORE_TRUST_PROXY
+NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
 ```
 
-`TTSCORE_TRUST_PROXY=true`는 신뢰하는 reverse proxy 뒤에서만 켜세요.
-`TTSCORE_DB_PATH`의 상대경로는 앱 실행 working directory의 `.data` 기준입니다.
-스키마 변경은 `pnpm db:generate`로 Drizzle 마이그레이션을 생성할 수 있습니다.
+배포 플랫폼에는 `INFISICAL_TOKEN`만 직접 설정합니다. 토큰은 별도의 프로젝트 ID나
+환경 지정 없이 사용할 수 있도록 대상 프로젝트·환경·경로에 미리 제한된 service
+token이어야 합니다.
+
+`TTSCORE_TRUST_PROXY=true`는 신뢰하는 reverse proxy 뒤에서만 사용하세요. DB URL에는
+사용자명과 비밀번호를 포함하지 않습니다. Supabase는 transaction pooler 주소를,
+Redis는 TLS를 제공하는 경우 `rediss://` 주소를 사용합니다. Infisical token과 주입된
+비밀값은 서버 전용이며 로그나 클라이언트 번들에 노출하지 않습니다.
+
+`pnpm start`, `pnpm build`, `pnpm db:migrate`는 공식 Infisical CLI로 비밀값을
+주입합니다. 로컬 개발 명령은 `.env`를 사용합니다. 스키마 변경은 로컬에서
+`pnpm db:generate`로 생성하고, 각각 다음 명령으로 적용합니다.
+
+```bash
+pnpm db:migrate:local
+pnpm db:migrate
+```
+
+Infisical 환경으로 개발하거나 Drizzle 명령을 실행해야 할 때는
+`pnpm dev:infisical`, `pnpm db:generate:infisical`,
+`pnpm db:studio:infisical`을 사용합니다.
+
+앱은 시작 시 스키마를 자동 생성하지 않습니다. PostgreSQL과 Redis 연결을 확인한
+후에만 HTTP 서버가 열립니다.
+
+`pnpm verify`는 외부 비밀값 없이 lint, 테스트, 컴파일 검증용 `build:check`를
+실행합니다. 실제 배포 빌드는 반드시 Infisical을 통과하는 `pnpm build`를 사용합니다.
 
 ## Scripts
 
@@ -42,23 +91,25 @@ pnpm verify
 pnpm audit --prod
 ```
 
-## Data
+## Data and realtime
 
-SQLite 파일은 기본적으로 `.data/ttscore.sqlite`에 생성됩니다. 다른 위치를
-쓰려면 `TTSCORE_DB_PATH` 환경 변수를 지정합니다.
+방 하나는 PostgreSQL `rooms` 테이블의 JSONB 문서 한 행으로 저장됩니다. 방 ID
+기본키 외 별도 인덱스는 없으며, standings와 매트릭스 같은 값은 저장된 문서에서
+계산합니다. 모든 변경은 PostgreSQL CAS 저장이 성공한 뒤에만 Socket.IO로
+발행됩니다. Redis Pub/Sub는 알림 전송만 담당하므로 재접속 시 PostgreSQL에서
+최신 snapshot을 다시 읽습니다.
 
-## Railway Deploy
+## Deploy
 
-1. Railway에서 이 저장소를 새 서비스로 배포합니다.
-2. 서비스에 Volume을 추가하고 mount path를 `/data`로 설정합니다.
-3. 환경 변수를 설정합니다.
+1. Supabase와 관리형 Redis 연결 정보를 Infisical secret으로 등록합니다.
+2. 해당 프로젝트·환경·경로만 읽을 수 있는 Infisical service token을 발급합니다.
+3. 배포 플랫폼에는 `INFISICAL_TOKEN` 하나만 설정합니다.
+4. `pnpm db:migrate`를 한 번 실행한 뒤 애플리케이션을 배포합니다.
 
-```bash
-TTSCORE_DB_PATH=/data/ttscore.sqlite
-TTSCORE_TRUST_PROXY=true
-```
-
-Railpack은 `package.json`에서 build와 `pnpm start` 실행을 자동 감지합니다.
+향후 컨테이너를 여러 개 실행할 때는 모든 인스턴스에 같은
+`NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`를 설정하세요. WebSocket 전용 Socket.IO와
+Redis adapter는 인스턴스 간 이벤트를 전달하지만, 현재 메모리 rate limit은
+인스턴스별로 동작하므로 실제 수평 확장 전에 Redis 기반으로 옮겨야 합니다.
 
 ## v1.0 Flow
 
