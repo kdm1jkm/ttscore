@@ -21,6 +21,7 @@ import { socketRoomRealtime } from "./socket-room-realtime";
 import { useRoomSortPreferences } from "./use-room-sort-preferences";
 
 type RoomClientSnapshot = RoomTabContentSnapshot & {
+  revision: number;
   room: RoomTabContentSnapshot["room"] & {
     handicapEnabled: boolean;
     handicapFormula: HandicapFormula;
@@ -48,10 +49,13 @@ export function RoomClient({
 }: Props) {
   const router = useRouter();
   const refresh = useCallback(() => router.refresh(), [router]);
-  const { matchDrafts, snapshot } = useRoomLiveState(initialSnapshot, {
-    realtime: socketRoomRealtime,
-    refresh,
-  });
+  const { matchDrafts, snapshot } = useRoomLiveState<RoomClientSnapshot>(
+    initialSnapshot,
+    {
+      realtime: socketRoomRealtime,
+      refresh,
+    },
+  );
   const roomCode = snapshot.room.code;
   const { matchSortMode, setMatchSortMode, setStatusSortMode, statusSortMode } =
     useRoomSortPreferences(roomCode);

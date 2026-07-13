@@ -1,9 +1,11 @@
-import { useEffect, useReducer } from "react";
-import { initialRoomLiveState, reduceRoomLiveState } from "./room-live-model";
+import { useEffect, useRef } from "react";
+import { useStore } from "zustand";
+import { createRoomLiveStore } from "./room-live-store";
 import type { SnapshotWithMatchDrafts } from "./room-match-utils";
 import type { RoomRealtimePort } from "./room-realtime-port";
 
 type LiveSnapshot = SnapshotWithMatchDrafts & {
+  revision: number;
   room: { code: string };
 };
 
@@ -17,25 +19,39 @@ export function useRoomLiveState<Snapshot extends LiveSnapshot>(
     refresh: () => void;
   },
 ) {
-  const [state, dispatch] = useReducer(
-    reduceRoomLiveState<Snapshot>,
-    initialSnapshot,
-    initialRoomLiveState,
-  );
+  const storeRef = useRef<ReturnType<
+    typeof createRoomLiveStore<Snapshot>
+  > | null>(null);
+  storeRef.current ??= createRoomLiveStore(initialSnapshot);
+  const store = storeRef.current;
+  const state = useStore(store);
+  const revisionRef = useRef(state.revision);
+  revisionRef.current = state.revision;
   const roomCode = state.snapshot.room.code;
 
   useEffect(() => {
-    dispatch({ snapshot: initialSnapshot, type: "snapshot-replaced" });
-  }, [initialSnapshot]);
+    store.getState().replaceSnapshot(initialSnapshot);
+  }, [initialSnapshot, store]);
 
   useEffect(() => {
     return realtime.subscribe(roomCode, {
-      onDraft: (draft) => dispatch({ draft, type: "match-draft-received" }),
-      onDraftClear: (payload) =>
-        dispatch({ payload, type: "match-draft-cleared" }),
-      onRefresh: refresh,
+      onDocumentChanged: (event) => {
+        if (
+          event.roomCode === roomCode &&
+          event.revision > revisionRef.current
+        ) {
+          refresh();
+        }
+      },
+      onReconnect: refresh,
+      onScore: (event) => {
+        store.getState().receiveScore(event);
+        if (event.refreshRoom && event.revision > revisionRef.current) {
+          refresh();
+        }
+      },
     });
-  }, [realtime, refresh, roomCode]);
+  }, [realtime, refresh, roomCode, store]);
 
   return state;
 }

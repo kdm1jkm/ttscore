@@ -1,9 +1,9 @@
 import { defineConfig } from "drizzle-kit";
-import { resolveDatabasePath } from "./src/server/database-path.ts";
+import { databaseConnectionUrl } from "./src/server/database-config.ts";
 
 export default defineConfig({
-  dialect: "sqlite",
+  dialect: "postgresql",
   schema: "./src/server/db-schema.ts",
   out: "./drizzle",
-  dbCredentials: { url: resolveDatabasePath() },
+  dbCredentials: { url: databaseConnectionUrl() },
 });

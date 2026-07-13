@@ -1,0 +1,221 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { RoomApplicationService } from "../src/server/room-application-service.ts";
+import { parseRoomDocument } from "../src/server/room-document.ts";
+import type {
+  RoomDocumentStore,
+  RoomRecord,
+} from "../src/server/room-document-store.ts";
+
+const ids = [
+  "0190f000-0000-7000-8000-000000000001",
+  "0190f000-0000-7000-8000-000000000002",
+  "0190f000-0000-7000-8000-000000000003",
+  "0190f000-0000-7000-8000-000000000004",
+];
+const now = new Date("2026-07-13T12:00:00.000Z");
+
+class MockRoomDocumentStore implements RoomDocumentStore {
+  record: RoomRecord | null = null;
+  findCalls = 0;
+  replaceCalls = 0;
+  conflictsRemaining = 0;
+  onConflict?: (record: RoomRecord) => RoomRecord;
+
+  async find(roomId: string) {
+    this.findCalls += 1;
+    return this.record?.roomId === roomId ? structuredClone(this.record) : null;
+  }
+
+  async insert(roomId: string, data: unknown) {
+    this.record = {
+      roomId,
+      data: structuredClone(data),
+      revision: 1,
+      createdAt: now,
+      updatedAt: now,
+    };
+    return structuredClone(this.record);
+  }
+
+  async replace(roomId: string, expectedRevision: number, data: unknown) {
+    this.replaceCalls += 1;
+    if (!this.record || this.record.roomId !== roomId) {
+      return null;
+    }
+    if (this.conflictsRemaining > 0) {
+      this.conflictsRemaining -= 1;
+      if (this.onConflict) {
+        this.record = this.onConflict(structuredClone(this.record));
+      }
+      return null;
+    }
+    if (this.record.revision !== expectedRevision) {
+      return null;
+    }
+    this.record = {
+      ...this.record,
+      data: structuredClone(data),
+      revision: expectedRevision + 1,
+      updatedAt: now,
+    };
+    return structuredClone(this.record);
+  }
+}
+
+function serviceWith(store: MockRoomDocumentStore) {
+  let idIndex = 0;
+  return new RoomApplicationService(store, {
+    createUuid: () => ids[idIndex++] ?? ids[0],
+    now: () => now,
+    randomInt: () => 0,
+  });
+}
+
+test("snapshot is built from one mocked document read", async () => {
+  const store = new MockRoomDocumentStore();
+  const service = serviceWith(store);
+  const roomCode = await service.createRoom({ name: "League" });
+  const snapshot = await service.loadRoomSnapshot(
+    roomCode,
+    "https://example.com/",
+  );
+
+  assert.equal(store.findCalls, 1);
+  assert.equal(snapshot?.revision, 1);
+  assert.equal(snapshot?.room.shareUrl, `https://example.com/r/${roomCode}`);
+});
+
+test("CAS conflicts re-read the document and reapply score increments", async () => {
+  const store = new MockRoomDocumentStore();
+  const service = serviceWith(store);
+  const roomCode = await service.createRoom({ name: "League" });
+  await service.addMember(roomCode, "Alpha");
+  await service.addMember(roomCode, "Beta");
+  await service.generateSchedule(roomCode);
+  const matchId = (await service.loadRoomSnapshot(roomCode))?.matches[0]?.id;
+  assert.ok(matchId);
+
+  await service.changeMatchDraftScore(roomCode, {
+    delta: 1,
+    matchId,
+    player: "A",
+    setIndex: 0,
+  });
+  store.conflictsRemaining = 1;
+  store.onConflict = (record) => {
+    const document = structuredClone(parseRoomDocument(record.data));
+    const draft = document.matches[0]?.draft;
+    assert.ok(draft);
+    const set = draft.sets[0];
+    assert.ok(set);
+    set.playerAScore += 1;
+    return { ...record, data: document, revision: record.revision + 1 };
+  };
+
+  await service.changeMatchDraftScore(roomCode, {
+    delta: 1,
+    matchId,
+    player: "A",
+    setIndex: 0,
+  });
+  const snapshot = await service.loadRoomSnapshot(roomCode);
+  assert.equal(snapshot?.matches[0]?.draft?.sets[0]?.playerAScore, 3);
+});
+
+test("CAS stops after eight conflicts with a stable user-facing error", async () => {
+  const store = new MockRoomDocumentStore();
+  const service = serviceWith(store);
+  const roomCode = await service.createRoom({ name: "League" });
+  store.conflictsRemaining = 8;
+
+  await assert.rejects(
+    service.addMember(roomCode, "Alpha"),
+    /동시 수정이 많아 저장하지 못했습니다/,
+  );
+  assert.equal(store.replaceCalls, 8);
+});
+
+test("schedule retry never drops a concurrently added member", async () => {
+  const store = new MockRoomDocumentStore();
+  const service = serviceWith(store);
+  const roomCode = await service.createRoom({ name: "League" });
+  await service.addMember(roomCode, "Alpha");
+  await service.addMember(roomCode, "Beta");
+  store.conflictsRemaining = 1;
+  store.onConflict = (record) => {
+    const document = structuredClone(parseRoomDocument(record.data));
+    document.members.push({
+      id: ids[3],
+      displayName: "Gamma",
+      skillLevel: 10,
+    });
+    return { ...record, data: document, revision: record.revision + 1 };
+  };
+
+  await assert.rejects(
+    service.generateSchedule(roomCode),
+    /대진 생성 후에는 참가자 관리를 변경할 수 없습니다/,
+  );
+  const document = parseRoomDocument(store.record?.data);
+  assert.equal(document.members.length, 3);
+  assert.equal(document.matches.length, 0);
+});
+
+test("final sets and standings are projected from the same document", async () => {
+  const store = new MockRoomDocumentStore();
+  const service = serviceWith(store);
+  const roomCode = await service.createRoom({ name: "League" });
+  await service.addMember(roomCode, "Alpha");
+  await service.addMember(roomCode, "Beta");
+  await service.generateSchedule(roomCode);
+  const before = await service.loadRoomSnapshot(roomCode);
+  const match = before?.matches[0];
+  assert.ok(match);
+
+  await service.saveMatchDraft(roomCode, {
+    activeSetIndex: 1,
+    matchId: match.id,
+    sets: [
+      { playerAScore: 11, playerBScore: 7 },
+      { playerAScore: 11, playerBScore: 8 },
+    ],
+  });
+  const snapshot = await service.loadRoomSnapshot(roomCode);
+
+  assert.equal(snapshot?.matches[0]?.draft, null);
+  assert.deepEqual(snapshot?.matches[0]?.sets, [
+    { playerAScore: 11, playerBScore: 7 },
+    { playerAScore: 11, playerBScore: 8 },
+  ]);
+  assert.equal(snapshot?.standings[0]?.wins, 1);
+  assert.equal(snapshot?.standings[0]?.memberId, match.player_a_member_id);
+});
+
+test("persisted live drafts feed snapshot standings before match completion", async () => {
+  const store = new MockRoomDocumentStore();
+  const service = serviceWith(store);
+  const roomCode = await service.createRoom({ name: "League" });
+  await service.addMember(roomCode, "Alpha");
+  await service.addMember(roomCode, "Beta");
+  await service.generateSchedule(roomCode);
+  const match = (await service.loadRoomSnapshot(roomCode))?.matches[0];
+  assert.ok(match);
+
+  await service.saveMatchDraft(roomCode, {
+    activeSetIndex: 1,
+    matchId: match.id,
+    sets: [
+      { playerAScore: 11, playerBScore: 7 },
+      { playerAScore: 0, playerBScore: 0 },
+    ],
+  });
+  const snapshot = await service.loadRoomSnapshot(roomCode);
+  const standing = snapshot?.standings.find(
+    (candidate) => candidate.memberId === match.player_a_member_id,
+  );
+
+  assert.equal(standing?.played, 0);
+  assert.equal(standing?.setDiff, 1);
+  assert.equal(standing?.pointDiff, 4);
+});

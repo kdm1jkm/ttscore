@@ -1,0 +1,707 @@
+import { randomInt } from "node:crypto";
+import {
+  displayNameInput,
+  scheduleMemberCountMessage,
+} from "../lib/room-rules.ts";
+import {
+  base64UrlToUuidBytes,
+  createUuidV7Bytes,
+  createUuidV7String,
+  isUuidV7String,
+  uuidBytesToBase64Url,
+  uuidBytesToString,
+} from "./ids.ts";
+import {
+  cloneRoomDocument,
+  parseRoomDocument,
+  type RoomDocument,
+  type RoomDocumentMatch,
+} from "./room-document.ts";
+import type { RoomDocumentStore, RoomRecord } from "./room-document-store.ts";
+import {
+  clampSkillLevel,
+  defaultHandicapSettings,
+  type HandicapSettings,
+  matchStartingSetScore,
+  memberSkillLevelsById,
+  normalizeHandicapSettings,
+} from "./room-handicap.ts";
+import {
+  matchDraftPersistenceDecision,
+  matchDraftRoomRefreshNeeded,
+} from "./room-match-draft-decision.ts";
+import { createMatchDraftSnapshot } from "./room-match-draft-snapshot.ts";
+import type { MemberMoveDirection } from "./room-member-order.ts";
+import { roomMessages } from "./room-messages.ts";
+import { roomCreateValues } from "./room-model.ts";
+import {
+  applyDraftScoreChangeResult,
+  clampDraftIndex,
+  type DraftScoreChange,
+  sanitizeDraftSets,
+} from "./room-scoring.ts";
+import { projectRoomSnapshot } from "./room-snapshot-projector.ts";
+import type { MatchDraftSnapshot, RoomSnapshot } from "./room-types.ts";
+import {
+  generateRoundRobin,
+  type MatchFormat,
+  nextFinalMatchStatus,
+  type ScoringRule,
+  type SetScore,
+  scoringRuleForFormat,
+} from "./tournament.ts";
+
+const maximumCasAttempts = 8;
+
+export type SaveMatchDraftInput = {
+  activeSetIndex: number;
+  matchId: string;
+  sets: SetScore[];
+};
+
+export type ChangeMatchDraftScoreInput = DraftScoreChange & {
+  matchId: string;
+};
+
+export type SelectMatchSetWinnerInput = {
+  matchId: string;
+  setIndex: number;
+  winner: "A" | "B";
+};
+
+export type RoomMutationResult = {
+  changed: boolean;
+  revision: number;
+};
+
+export type MatchDraftSaveResult =
+  | {
+      draft: MatchDraftSnapshot;
+      kind: "draft" | "final";
+      matchId: string;
+      refreshRoom: boolean;
+      revision: number;
+    }
+  | {
+      kind: "clear";
+      matchId: string;
+      refreshRoom: boolean;
+      revision: number;
+    };
+
+type MutationOutcome<Value> = {
+  changed: boolean;
+  value: Value;
+};
+
+export type LoadedRoom = {
+  code: string;
+  document: RoomDocument;
+  record: RoomRecord;
+};
+
+export class RoomApplicationService {
+  private readonly store: RoomDocumentStore;
+  private readonly dependencies: {
+    createUuid?: () => string;
+    now?: () => Date;
+    randomInt?: (exclusiveMax: number) => number;
+  };
+
+  constructor(
+    store: RoomDocumentStore,
+    dependencies: {
+      createUuid?: () => string;
+      now?: () => Date;
+      randomInt?: (exclusiveMax: number) => number;
+    } = {},
+  ) {
+    this.store = store;
+    this.dependencies = dependencies;
+  }
+
+  async createRoom(input: {
+    name: string;
+    matchFormat?: MatchFormat;
+    scoringRule?: ScoringRule;
+    detailedScoreEnabled?: boolean;
+    handicap?: HandicapSettings;
+  }) {
+    const roomIdBytes = createUuidV7Bytes(this.now());
+    const roomId = uuidBytesToString(roomIdBytes);
+    const code = uuidBytesToBase64Url(roomIdBytes);
+    const matchFormat = input.matchFormat ?? "FT2";
+    const values = roomCreateValues({
+      ...input,
+      date: this.now(),
+      handicap: input.handicap ?? defaultHandicapSettings(),
+      matchFormat,
+      scoringRule: input.scoringRule ?? scoringRuleForFormat(matchFormat),
+    });
+    const document = parseRoomDocument({
+      schemaVersion: 1,
+      room: {
+        name: values.name,
+        matchFormat: values.matchFormat,
+        phase: "setup",
+        scoringRule: JSON.parse(values.scoringRuleJson),
+        handicap: normalizeHandicapSettings({
+          enabled: values.handicapEnabled === 1,
+          formula: values.handicapFormula,
+          maxHandicap: values.maxHandicap,
+        }),
+        detailedScoreEnabled: values.detailedScoreEnabled === 1,
+      },
+      members: [],
+      matches: [],
+    });
+
+    await this.store.insert(roomId, document);
+    return code;
+  }
+
+  async findRoom(roomCode: string): Promise<LoadedRoom | null> {
+    const roomId = roomIdFromCode(roomCode);
+    if (!roomId) {
+      return null;
+    }
+
+    const record = await this.store.find(roomId);
+    return record
+      ? { code: roomCode, document: parseRoomDocument(record.data), record }
+      : null;
+  }
+
+  async loadRoomSnapshot(
+    roomCode: string,
+    origin = "",
+  ): Promise<RoomSnapshot | null> {
+    const loaded = await this.findRoom(roomCode);
+    return loaded ? projectRoomSnapshot({ ...loaded, origin }) : null;
+  }
+
+  async addMember(roomCode: string, displayName: string, skillLevel = 10) {
+    const input = displayNameInput(displayName);
+    if (!input.ok) {
+      throw new Error(input.message);
+    }
+    const memberId = this.createUuid();
+
+    return this.mutateRoom(roomCode, (document) => {
+      assertParticipantSetupEditable(document);
+      if (
+        document.members.some(
+          (member) => member.displayName === input.displayName,
+        )
+      ) {
+        throw new Error(roomMessages.duplicateMemberName);
+      }
+      document.members.push({
+        id: memberId,
+        displayName: input.displayName,
+        skillLevel: clampSkillLevel(skillLevel),
+      });
+      return changed(undefined);
+    });
+  }
+
+  async deleteMember(roomCode: string, memberId: string) {
+    requireMemberId(memberId);
+    return this.mutateRoom(roomCode, (document) => {
+      assertParticipantSetupEditable(document);
+      const index = document.members.findIndex(
+        (member) => member.id === memberId,
+      );
+      if (index < 0) {
+        throw new Error(roomMessages.memberNotFound);
+      }
+      document.members.splice(index, 1);
+      return changed(undefined);
+    });
+  }
+
+  async moveMember(
+    roomCode: string,
+    memberId: string,
+    direction: MemberMoveDirection,
+  ) {
+    requireMemberId(memberId);
+    return this.mutateRoom(roomCode, (document) => {
+      assertParticipantSetupEditable(document);
+      const index = document.members.findIndex(
+        (member) => member.id === memberId,
+      );
+      if (index < 0) {
+        throw new Error(roomMessages.memberNotFound);
+      }
+      const target = direction === "up" ? index - 1 : index + 1;
+      if (!document.members[target]) {
+        return unchanged(undefined);
+      }
+      [document.members[index], document.members[target]] = [
+        document.members[target],
+        document.members[index],
+      ];
+      return changed(undefined);
+    });
+  }
+
+  async shuffleMembers(roomCode: string) {
+    let fixedOrder: string[] | undefined;
+    return this.mutateRoom(roomCode, (document) => {
+      assertParticipantSetupEditable(document);
+      if (document.members.length < 2) {
+        return unchanged(undefined);
+      }
+      fixedOrder ??= shuffledIds(
+        document.members.map((member) => member.id),
+        this.dependencies.randomInt ?? randomInt,
+      );
+      const byId = new Map(
+        document.members.map((member) => [member.id, member]),
+      );
+      if (
+        fixedOrder.length !== document.members.length ||
+        fixedOrder.some((id) => !byId.has(id))
+      ) {
+        throw new Error(roomMessages.participantSetupClosed);
+      }
+      document.members = fixedOrder.map((id) => {
+        const member = byId.get(id);
+        if (!member) {
+          throw new Error(roomMessages.participantSetupClosed);
+        }
+        return member;
+      });
+      return changed(undefined);
+    });
+  }
+
+  async updateMemberSkillLevel(
+    roomCode: string,
+    memberId: string,
+    skillLevel: number,
+  ) {
+    requireMemberId(memberId);
+    return this.mutateRoom(roomCode, (document) => {
+      assertParticipantSetupEditable(document);
+      const member = document.members.find(
+        (candidate) => candidate.id === memberId,
+      );
+      if (!member) {
+        throw new Error(roomMessages.memberNotFound);
+      }
+      member.skillLevel = clampSkillLevel(skillLevel);
+      return changed(undefined);
+    });
+  }
+
+  async updateRoomMatchFormat(
+    roomCode: string,
+    input: { matchFormat: MatchFormat; scoringRule: ScoringRule },
+  ) {
+    return this.mutateRoom(roomCode, (document) => {
+      assertRoomOpen(document);
+      if (document.matches.length > 0) {
+        return unchanged(undefined);
+      }
+      document.room.matchFormat = input.matchFormat;
+      document.room.scoringRule = input.scoringRule;
+      return changed(undefined);
+    });
+  }
+
+  async updateRoomHandicapSettings(roomCode: string, input: HandicapSettings) {
+    const handicap = normalizeHandicapSettings(input);
+    return this.mutateRoom(roomCode, (document) => {
+      assertRoomOpen(document);
+      if (document.matches.length > 0) {
+        return unchanged(undefined);
+      }
+      document.room.handicap = handicap;
+      return changed(undefined);
+    });
+  }
+
+  async updateRoomDetailedScoreSetting(
+    roomCode: string,
+    detailedScoreEnabled: boolean,
+  ) {
+    return this.mutateRoom(roomCode, (document) => {
+      assertRoomOpen(document);
+      if (document.matches.length > 0) {
+        return unchanged(undefined);
+      }
+      document.room.detailedScoreEnabled = detailedScoreEnabled;
+      return changed(undefined);
+    });
+  }
+
+  async generateSchedule(
+    roomCode: string,
+    input: { scheduleVariant?: number } = {},
+  ) {
+    let preparedMatches: RoomDocumentMatch[] | undefined;
+    let preparedMemberIds: string[] | undefined;
+    return this.mutateRoom(roomCode, (document) => {
+      assertRoomOpen(document);
+      if (document.matches.length > 0) {
+        throw new Error(roomMessages.duplicateSchedule);
+      }
+      if (document.members.length < 2) {
+        throw new Error(scheduleMemberCountMessage());
+      }
+      const currentMemberIds = document.members.map((member) => member.id);
+      preparedMemberIds ??= currentMemberIds;
+      if (
+        preparedMemberIds.length !== currentMemberIds.length ||
+        preparedMemberIds.some((id, index) => id !== currentMemberIds[index])
+      ) {
+        throw new Error(roomMessages.participantSetupClosed);
+      }
+      preparedMatches ??= generateRoundRobin(
+        preparedMemberIds,
+        input.scheduleVariant,
+      ).map((match) => ({
+        id: this.createUuid(),
+        roundIndex: match.roundIndex,
+        sequenceIndex: match.sequenceIndex,
+        playerAMemberId: match.playerAId,
+        playerBMemberId: match.playerBId,
+        status: "scheduled" as const,
+        sets: [],
+        draft: null,
+      }));
+      document.matches = structuredClone(preparedMatches);
+      document.room.phase = "league";
+      return changed(undefined);
+    });
+  }
+
+  async completeRoom(roomCode: string) {
+    return this.mutateRoom(roomCode, (document) => {
+      assertRoomOpen(document);
+      document.room.phase = "completed";
+      return changed(undefined);
+    });
+  }
+
+  async saveMatchDraft(roomCode: string, input: SaveMatchDraftInput) {
+    const updatedAt = this.now().toISOString();
+    return this.mutateMatch(roomCode, input.matchId, (document, match) => {
+      assertDraftMode(document, input.sets);
+      const sets = sanitizeDraftSets(input.sets, document.room.scoringRule);
+      return persistMatchDraftDecision({
+        activeSetIndex: input.activeSetIndex,
+        document,
+        match,
+        roomCode,
+        sets,
+        updatedAt,
+      });
+    });
+  }
+
+  async changeMatchDraftScore(
+    roomCode: string,
+    input: ChangeMatchDraftScoreInput,
+  ) {
+    const updatedAt = this.now().toISOString();
+    return this.mutateMatch(roomCode, input.matchId, (document, match) => {
+      if (!document.room.detailedScoreEnabled) {
+        throw new Error("세트 점수만 기록하는 방입니다.");
+      }
+      const currentSets = match.draft?.sets ?? match.sets;
+      const { activeSetIndex, sets } = applyDraftScoreChangeResult(
+        seedHandicapStartingSet(document, match, currentSets),
+        input,
+        document.room.scoringRule,
+      );
+      return persistMatchDraftDecision({
+        activeSetIndex,
+        document,
+        match,
+        roomCode,
+        sets,
+        updatedAt,
+      });
+    });
+  }
+
+  async selectMatchSetWinner(
+    roomCode: string,
+    input: SelectMatchSetWinnerInput,
+  ) {
+    const updatedAt = this.now().toISOString();
+    return this.mutateMatch(roomCode, input.matchId, (document, match) => {
+      if (document.room.detailedScoreEnabled) {
+        throw new Error("세트 세부 점수를 기록하는 방입니다.");
+      }
+      const setIndex = clampDraftIndex(
+        input.setIndex,
+        document.room.scoringRule.bestOfSets,
+      );
+      const sets = structuredClone(match.draft?.sets ?? match.sets).slice(
+        0,
+        document.room.scoringRule.bestOfSets,
+      );
+      while (sets.length <= setIndex) {
+        sets.push({ playerAScore: 0, playerBScore: 0 });
+      }
+      sets[setIndex] = {
+        playerAScore: 0,
+        playerBScore: 0,
+        winner: input.winner,
+      };
+      return persistMatchDraftDecision({
+        activeSetIndex: Math.min(
+          setIndex + 1,
+          document.room.scoringRule.bestOfSets - 1,
+        ),
+        document,
+        match,
+        roomCode,
+        sets,
+        updatedAt,
+      });
+    });
+  }
+
+  private async mutateMatch(
+    roomCode: string,
+    matchId: string,
+    mutate: (
+      document: RoomDocument,
+      match: RoomDocumentMatch,
+    ) => MutationOutcome<Omit<MatchDraftSaveResult, "revision">>,
+  ): Promise<MatchDraftSaveResult> {
+    if (!isUuidV7String(matchId)) {
+      throw new Error(roomMessages.matchNotFound);
+    }
+    const result = await this.mutateRoom(roomCode, (document) => {
+      assertRoomOpen(document);
+      const match = document.matches.find(
+        (candidate) => candidate.id === matchId,
+      );
+      if (!match) {
+        throw new Error(roomMessages.matchNotFound);
+      }
+      return mutate(document, match);
+    });
+    return {
+      ...result.value,
+      revision: result.revision,
+    } as MatchDraftSaveResult;
+  }
+
+  private async mutateRoom<Value>(
+    roomCode: string,
+    mutate: (document: RoomDocument) => MutationOutcome<Value>,
+  ): Promise<RoomMutationResult & { value: Value }> {
+    const roomId = roomIdFromCode(roomCode);
+    if (!roomId) {
+      throw new Error("경기방을 찾을 수 없습니다.");
+    }
+
+    for (let attempt = 0; attempt < maximumCasAttempts; attempt += 1) {
+      const current = await this.store.find(roomId);
+      if (!current) {
+        throw new Error("경기방을 찾을 수 없습니다.");
+      }
+      const document = cloneRoomDocument(parseRoomDocument(current.data));
+      const outcome = mutate(document);
+      if (!outcome.changed) {
+        return {
+          changed: false,
+          revision: current.revision,
+          value: outcome.value,
+        };
+      }
+      const validated = parseRoomDocument(document);
+      const saved = await this.store.replace(
+        roomId,
+        current.revision,
+        validated,
+      );
+      if (saved) {
+        return {
+          changed: true,
+          revision: saved.revision,
+          value: outcome.value,
+        };
+      }
+    }
+
+    throw new Error(
+      "동시 수정이 많아 저장하지 못했습니다. 다시 시도해 주세요.",
+    );
+  }
+
+  private createUuid() {
+    return this.dependencies.createUuid?.() ?? createUuidV7String();
+  }
+
+  private now() {
+    return this.dependencies.now?.() ?? new Date();
+  }
+}
+
+function persistMatchDraftDecision({
+  activeSetIndex,
+  document,
+  match,
+  roomCode,
+  sets,
+  updatedAt,
+}: {
+  activeSetIndex: number;
+  document: RoomDocument;
+  match: RoomDocumentMatch;
+  roomCode: string;
+  sets: SetScore[];
+  updatedAt: string;
+}): MutationOutcome<Omit<MatchDraftSaveResult, "revision">> {
+  if (sets.length === 0) {
+    throw new Error(roomMessages.missingProgressScore);
+  }
+  const nextActiveSetIndex = clampDraftIndex(activeSetIndex, sets.length);
+  const draft = createMatchDraftSnapshot({
+    activeSetIndex: nextActiveSetIndex,
+    matchId: match.id,
+    roomCode,
+    sets,
+    updatedAt,
+  });
+  const decision = matchDraftPersistenceDecision({
+    matchFormat: document.room.matchFormat,
+    scoringRule: document.room.scoringRule,
+    sets,
+  });
+  const refreshRoom =
+    decision.kind === "final" ||
+    matchDraftRoomRefreshNeeded({
+      currentStatus: match.status,
+      decisionKind: decision.kind,
+    });
+
+  if (decision.kind === "final") {
+    match.sets = decision.finalSets;
+    match.draft = null;
+    match.status = nextFinalMatchStatus(match.status);
+    return changed({
+      draft,
+      kind: "final" as const,
+      matchId: match.id,
+      refreshRoom: true,
+    });
+  }
+  if (decision.kind === "clear") {
+    match.sets = [];
+    match.draft = null;
+    match.status = "scheduled";
+    return changed({
+      kind: "clear" as const,
+      matchId: match.id,
+      refreshRoom,
+    });
+  }
+
+  match.sets = [];
+  match.draft = { activeSetIndex: nextActiveSetIndex, sets, updatedAt };
+  match.status = "in_progress";
+  return changed({
+    draft,
+    kind: "draft" as const,
+    matchId: match.id,
+    refreshRoom,
+  });
+}
+
+function assertDraftMode(document: RoomDocument, sets: SetScore[]) {
+  if (
+    (document.room.detailedScoreEnabled && sets.some((set) => set.winner)) ||
+    (!document.room.detailedScoreEnabled && sets.some((set) => !set.winner))
+  ) {
+    throw new Error("방의 세트 기록 방식과 입력이 일치하지 않습니다.");
+  }
+}
+
+function seedHandicapStartingSet(
+  document: RoomDocument,
+  match: RoomDocumentMatch,
+  sets: SetScore[],
+) {
+  if (
+    sets.length > 1 ||
+    (sets.length === 1 &&
+      (sets[0]?.playerAScore !== 0 || sets[0]?.playerBScore !== 0))
+  ) {
+    return sets;
+  }
+  return [
+    matchStartingSetScore({
+      match: {
+        player_a_member_id: match.playerAMemberId,
+        player_b_member_id: match.playerBMemberId,
+      },
+      settings: document.room.handicap,
+      skillLevelsById: memberSkillLevelsById(document.members),
+    }),
+  ];
+}
+
+function assertRoomOpen(document: RoomDocument) {
+  if (document.room.phase === "completed") {
+    throw new Error(roomMessages.roomClosed);
+  }
+}
+
+function assertParticipantSetupEditable(document: RoomDocument) {
+  assertRoomOpen(document);
+  if (document.room.phase !== "setup" || document.matches.length > 0) {
+    throw new Error(roomMessages.participantSetupClosed);
+  }
+}
+
+function requireMemberId(memberId: string) {
+  if (!isUuidV7String(memberId)) {
+    throw new Error(roomMessages.memberNotFound);
+  }
+}
+
+function roomIdFromCode(roomCode: string) {
+  try {
+    return uuidBytesToString(base64UrlToUuidBytes(roomCode));
+  } catch {
+    return null;
+  }
+}
+
+function shuffledIds(
+  memberIds: string[],
+  randomIndex: (exclusiveMax: number) => number,
+) {
+  const shuffled = [...memberIds];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const targetIndex = randomIndex(index + 1);
+    [shuffled[index], shuffled[targetIndex]] = [
+      shuffled[targetIndex],
+      shuffled[index],
+    ];
+  }
+  if (shuffled.every((id, index) => id === memberIds[index])) {
+    const first = shuffled.shift();
+    if (first) {
+      shuffled.push(first);
+    }
+  }
+  return shuffled;
+}
+
+function changed<Value>(value: Value): MutationOutcome<Value> {
+  return { changed: true, value };
+}
+
+function unchanged<Value>(value: Value): MutationOutcome<Value> {
+  return { changed: false, value };
+}

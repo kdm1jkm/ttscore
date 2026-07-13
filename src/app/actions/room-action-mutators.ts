@@ -1,46 +1,44 @@
 import { revalidatePath } from "next/cache";
 import { broadcastRoom } from "@/server/realtime";
-import { createRoomMutationService } from "@/server/room-mutation-service";
-import {
-  getRoomByCode,
-  type MatchDraftSaveResult,
-  type RoomRow,
-} from "@/server/rooms";
-import { roomActionMessages } from "./room-action-messages";
-import { type RoomFormState, readRoomCode } from "./room-form";
+import { createRoomMutationPublisher } from "@/server/room-mutation-publisher";
+import type { MatchDraftSaveResult, RoomMutationResult } from "@/server/rooms";
+import type { RoomFormState } from "./room-form";
 import { assertMatchWriteRateLimit } from "./room-rate-limits";
 
-const roomMutations = createRoomMutationService({
-  assertMatchWriteAllowed: assertMatchWriteRateLimit,
-  findRoomByCode: getRoomByCode,
-  roomNotFoundMessage: roomActionMessages.roomNotFound,
-  broadcastDraft: (roomCode, draft) =>
-    broadcastRoom(roomCode, "room:match-draft", draft),
-  broadcastDraftClear: (roomCode, matchId) =>
-    broadcastRoom(roomCode, "room:match-draft-clear", { roomCode, matchId }),
-  broadcastRoomRefresh: (roomCode) =>
-    broadcastRoom(roomCode, "room:refresh", { roomCode }),
-  revalidateRoom: (roomCode) => revalidatePath(`/r/${roomCode}`),
+const publisher = createRoomMutationPublisher({
+  revalidate: (roomCode) => revalidatePath(`/r/${roomCode}`),
+  publishDocument: (event) =>
+    broadcastRoom(event.roomCode, "room:document-changed", event),
+  publishScore: (event) =>
+    broadcastRoom(event.roomCode, "room:score-changed", event),
 });
 
 export async function mutateRoom(
-  formData: FormData,
-  mutation: (room: RoomRow, roomCode: string) => Promise<void> | void,
+  roomCode: string,
+  mutation: () => Promise<RoomMutationResult>,
 ) {
-  return roomMutations.mutateRoom(readRoomCode(formData), mutation);
+  return publisher.document(roomCode, mutation);
 }
 
 export async function mutateRoomForm(
   roomCode: string,
-  mutation: (room: RoomRow) => Promise<void> | void,
+  mutation: () => Promise<RoomMutationResult>,
   { fallbackMessage }: { fallbackMessage: string },
 ): Promise<RoomFormState> {
-  return roomMutations.mutateRoomForm(roomCode, mutation, fallbackMessage);
+  try {
+    await publisher.document(roomCode, mutation);
+    return { message: "" };
+  } catch (error) {
+    return {
+      message: error instanceof Error ? error.message : fallbackMessage,
+    };
+  }
 }
 
 export async function mutateMatchDraft(
   input: { matchId: string; roomCode: string },
-  mutation: (room: RoomRow) => Promise<MatchDraftSaveResult>,
+  mutation: () => Promise<MatchDraftSaveResult>,
 ) {
-  return roomMutations.mutateMatchDraft(input, mutation);
+  await assertMatchWriteRateLimit(input.roomCode, input.matchId);
+  return publisher.score(input, mutation);
 }

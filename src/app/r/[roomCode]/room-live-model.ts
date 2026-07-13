@@ -1,8 +1,5 @@
+import type { RoomScoreChangedEvent } from "@/server/realtime";
 import {
-  isRoomMatchDraft,
-  isRoomMatchDraftClear,
-  type MatchDraft,
-  type MatchDraftClearPayload,
   type MatchDrafts,
   matchDraftsFromSnapshot,
   type SnapshotWithMatchDrafts,
@@ -12,21 +9,25 @@ import {
 
 export type RoomLiveState<Snapshot> = {
   matchDrafts: MatchDrafts;
+  revision: number;
   snapshot: Snapshot;
 };
 
 export type RoomLiveEvent<Snapshot> =
   | { snapshot: Snapshot; type: "snapshot-replaced" }
-  | { draft: MatchDraft; type: "match-draft-received" }
-  | { payload: MatchDraftClearPayload; type: "match-draft-cleared" };
+  | { event: RoomScoreChangedEvent; type: "score-received" };
 
-type LiveSnapshot = SnapshotWithMatchDrafts & { room: { code: string } };
+type LiveSnapshot = SnapshotWithMatchDrafts & {
+  revision: number;
+  room: { code: string };
+};
 
 export function initialRoomLiveState<Snapshot extends LiveSnapshot>(
   snapshot: Snapshot,
 ): RoomLiveState<Snapshot> {
   return {
     matchDrafts: matchDraftsFromSnapshot(snapshot),
+    revision: snapshot.revision,
     snapshot,
   };
 }
@@ -36,26 +37,25 @@ export function reduceRoomLiveState<Snapshot extends LiveSnapshot>(
   event: RoomLiveEvent<Snapshot>,
 ): RoomLiveState<Snapshot> {
   if (event.type === "snapshot-replaced") {
-    return initialRoomLiveState(event.snapshot);
+    return event.snapshot.revision < state.revision
+      ? state
+      : initialRoomLiveState(event.snapshot);
   }
 
-  const roomCode = state.snapshot.room.code;
-  if (event.type === "match-draft-received") {
-    return isRoomMatchDraft(event.draft, roomCode)
-      ? {
-          ...state,
-          matchDrafts: withMatchDraft(state.matchDrafts, event.draft),
-        }
-      : state;
+  const score = event.event;
+  if (
+    score.roomCode !== state.snapshot.room.code ||
+    score.revision <= state.revision
+  ) {
+    return state;
   }
 
-  return isRoomMatchDraftClear(event.payload, roomCode)
-    ? {
-        ...state,
-        matchDrafts: withoutMatchDraft(
-          state.matchDrafts,
-          event.payload.matchId,
-        ),
-      }
-    : state;
+  return {
+    ...state,
+    revision: score.revision,
+    matchDrafts:
+      score.kind === "clear" || !score.draft
+        ? withoutMatchDraft(state.matchDrafts, score.matchId)
+        : withMatchDraft(state.matchDrafts, score.draft),
+  };
 }

@@ -3,7 +3,10 @@ import {
   countSets,
   isFinalMatchStatus,
   type MatchStatus,
+  type ScoringRule,
   type SetScore,
+  validSetWindow,
+  winnerSideFromSets,
 } from "./tournament.ts";
 
 type MatchForStandings = MatchPlayers & {
@@ -11,11 +14,18 @@ type MatchForStandings = MatchPlayers & {
   status: MatchStatus;
 };
 
-function standingInputFromMatch(match: MatchPlayers, sets: SetScore[]) {
+function standingInputFromMatch(
+  match: MatchPlayers,
+  sets: SetScore[],
+  winnerSide?: "A" | "B" | null,
+) {
   return {
     playerAId: match.player_a_member_id,
     playerBId: match.player_b_member_id,
-    winnerId: winnerFromSets(match, sets),
+    winnerId:
+      winnerSide === undefined
+        ? winnerFromSets(match, sets)
+        : winnerMemberIdForSide(match, winnerSide),
     sets,
   };
 }
@@ -24,6 +34,28 @@ export function standingInputsFromMatches(matches: MatchForStandings[]) {
   return matches
     .filter(isFinalMatchForStandings)
     .map((match) => standingInputFromMatch(match, match.sets));
+}
+
+export function standingInputsFromEffectiveMatches(
+  matches: Array<MatchForStandings & { draft: { sets: SetScore[] } | null }>,
+  scoringRule: ScoringRule,
+) {
+  return matches.flatMap((match) => {
+    const sourceSets = isFinalMatchStatus(match.status)
+      ? match.sets
+      : (match.draft?.sets ?? []);
+    const sets = validSetWindow(sourceSets, scoringRule).completedSets;
+    if (sets.length === 0) {
+      return [];
+    }
+    return [
+      standingInputFromMatch(
+        match,
+        sets,
+        winnerSideFromSets(sets, scoringRule),
+      ),
+    ];
+  });
 }
 
 function isFinalMatchForStandings(match: MatchForStandings) {

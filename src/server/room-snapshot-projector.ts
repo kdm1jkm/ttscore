@@ -1,63 +1,71 @@
-import {
-  isRoomCompleted,
-  parseHandicapSettings,
-  parseScoringRule,
-  roomStatus,
-} from "./room-model.ts";
-import { standingInputsFromMatches } from "./room-standings.ts";
+import type { LoadedRoom } from "./room-application-service.ts";
+import { standingInputsFromEffectiveMatches } from "./room-standings.ts";
 import type {
   MatchSnapshot,
-  MemberRow,
   MemberSnapshot,
-  RoomRow,
   RoomSnapshot,
 } from "./room-types.ts";
 import { calculateStandings } from "./tournament.ts";
 
-export function projectRoomSnapshot(input: {
-  matches: MatchSnapshot[];
-  members: Pick<MemberRow, "display_name" | "id" | "skill_level">[];
-  origin?: string;
-  room: RoomRow;
-}): RoomSnapshot {
-  const members = projectMembers(input.members);
-  const scoringRule = parseScoringRule(input.room);
-  const handicap = parseHandicapSettings(input.room);
+export function projectRoomSnapshot(
+  input: LoadedRoom & { origin?: string },
+): RoomSnapshot {
+  const members: MemberSnapshot[] = input.document.members.map((member) => ({
+    id: member.id,
+    displayName: member.displayName,
+    skillLevel: member.skillLevel,
+  }));
+  const memberNames = new Map(
+    input.document.members.map((member) => [member.id, member.displayName]),
+  );
+  const matches: MatchSnapshot[] = input.document.matches.map((match) => ({
+    id: match.id,
+    round_index: match.roundIndex,
+    sequence_index: match.sequenceIndex,
+    player_a_member_id: match.playerAMemberId,
+    player_b_member_id: match.playerBMemberId,
+    player_a_name: memberNames.get(match.playerAMemberId) ?? "",
+    player_b_name: memberNames.get(match.playerBMemberId) ?? "",
+    status: match.status,
+    sets: match.sets,
+    draft: match.draft
+      ? {
+          roomCode: input.code,
+          matchId: match.id,
+          activeSetIndex: match.draft.activeSetIndex,
+          sets: match.draft.sets,
+          updatedAt: Date.parse(match.draft.updatedAt),
+        }
+      : null,
+  }));
+  const room = input.document.room;
 
   return {
+    revision: input.record.revision,
     room: {
-      code: input.room.code,
-      name: input.room.name,
-      shareUrl: roomShareUrl(input.origin ?? "", input.room.code),
-      matchFormat: input.room.match_format,
-      phase: input.room.phase,
-      scoringRule,
-      handicapEnabled: handicap.enabled,
-      handicapFormula: handicap.formula,
-      maxHandicap: handicap.maxHandicap,
-      detailedScoreEnabled: input.room.detailed_score_enabled === 1,
-      status: roomStatus(input.room),
-      isCompleted: isRoomCompleted(input.room),
+      code: input.code,
+      name: room.name,
+      shareUrl: `${(input.origin ?? "").replace(/\/+$/, "")}/r/${input.code}`,
+      matchFormat: room.matchFormat,
+      phase: room.phase,
+      scoringRule: room.scoringRule,
+      handicapEnabled: room.handicap.enabled,
+      handicapFormula: room.handicap.formula,
+      maxHandicap: room.handicap.maxHandicap,
+      detailedScoreEnabled: room.detailedScoreEnabled,
+      status:
+        room.phase === "setup"
+          ? "setup"
+          : room.phase === "league"
+            ? "running"
+            : "completed",
+      isCompleted: room.phase === "completed",
     },
     members,
-    matches: input.matches,
+    matches,
     standings: calculateStandings(
       members.map((member) => member.id),
-      standingInputsFromMatches(input.matches),
+      standingInputsFromEffectiveMatches(matches, room.scoringRule),
     ),
   };
-}
-
-function projectMembers(
-  members: Pick<MemberRow, "display_name" | "id" | "skill_level">[],
-): MemberSnapshot[] {
-  return members.map((member) => ({
-    id: member.id,
-    displayName: member.display_name,
-    skillLevel: member.skill_level,
-  }));
-}
-
-function roomShareUrl(origin: string, roomCode: string) {
-  return `${origin.replace(/\/+$/, "")}/r/${roomCode}`;
 }
