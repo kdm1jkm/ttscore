@@ -235,7 +235,7 @@ async function changeMatchDraftScoreNow(
 ) {
   assertRoomIsOpen(room);
   if (room.detailed_score_enabled === 0) {
-    throw new Error("세트 승자만 기록하는 방입니다.");
+    throw new Error("세트 점수만 기록하는 방입니다.");
   }
 
   const match = requireMatch(room, input.matchId);

@@ -54,7 +54,7 @@ export function readRoomSettings(formData: FormData) {
   const matchFormat = readMatchFormat(formData);
 
   return {
-    detailedScoreEnabled: formData.get("detailedScoreEnabled") === "on",
+    detailedScoreEnabled: readDetailedScoreEnabled(formData),
     handicap: normalizeHandicapSettings({
       enabled: formData.get("handicapEnabled") === "on",
       formula: readHandicapFormula(formData),
@@ -63,6 +63,10 @@ export function readRoomSettings(formData: FormData) {
     matchFormat,
     scoringRule: scoringRuleForFormat(matchFormat),
   };
+}
+
+export function readDetailedScoreEnabled(formData: FormData) {
+  return formData.get("detailedScoreEnabled") === "on";
 }
 
 export function readScheduleVariant(formData: FormData) {

@@ -27,6 +27,7 @@ test("room create values normalize name and scoring rule", () => {
   assert.equal(actual.matchFormat, "FT1");
   assert.equal(actual.name, "시합: 07/06 12:34");
   assert.deepEqual(JSON.parse(actual.scoringRuleJson), scoringRule);
+  assert.equal(actual.detailedScoreEnabled, 1);
   assert.equal(
     roomCreateValues({
       date,

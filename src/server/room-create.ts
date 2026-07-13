@@ -1,3 +1,4 @@
+import { defaultMatchFormat } from "../lib/match-formats.ts";
 import { getDb, withTransaction } from "./db.ts";
 import { createUuidV7Bytes, uuidBytesToBase64Url } from "./ids.ts";
 import {
@@ -5,20 +6,27 @@ import {
   type HandicapSettings,
 } from "./room-handicap.ts";
 import { roomCreateValues } from "./room-model.ts";
-import type { MatchFormat, ScoringRule } from "./tournament.ts";
+import {
+  type MatchFormat,
+  type ScoringRule,
+  scoringRuleForFormat,
+} from "./tournament.ts";
 
 export async function createRoom(input: {
   name: string;
-  matchFormat: MatchFormat;
-  scoringRule: ScoringRule;
+  matchFormat?: MatchFormat;
+  scoringRule?: ScoringRule;
   detailedScoreEnabled?: boolean;
   handicap?: HandicapSettings;
 }) {
   const roomId = createUuidV7Bytes();
   const code = uuidBytesToBase64Url(roomId);
+  const matchFormat = input.matchFormat ?? defaultMatchFormat;
   const values = roomCreateValues({
     ...input,
     handicap: input.handicap ?? defaultHandicapSettings(),
+    matchFormat,
+    scoringRule: input.scoringRule ?? scoringRuleForFormat(matchFormat),
   });
 
   withTransaction(() => {

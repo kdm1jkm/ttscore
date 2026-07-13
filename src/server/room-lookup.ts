@@ -14,7 +14,9 @@ export function getRoomByCode(roomCode: string): RoomRow | undefined {
   }
 
   const room = getOne<StoredRoomRow>(
-    `SELECT id, name, match_format, phase, scoring_rule_json
+    `SELECT id, name, match_format, phase, scoring_rule_json,
+            handicap_enabled, handicap_formula, max_handicap,
+            detailed_score_enabled
      FROM rooms
      WHERE id = ?`,
     Buffer.from(roomId),

@@ -7,6 +7,7 @@ import { scoringRuleForFormat } from "../src/server/tournament.ts";
 
 const room = {
   code: "room-code",
+  detailed_score_enabled: 1,
   handicap_enabled: 1,
   handicap_formula: "2+1",
   id: new Uint8Array(16),
@@ -68,6 +69,7 @@ test("snapshot projection is pure and derives standings from displayed matches",
   const second = projectRoomSnapshot(input);
 
   assert.deepEqual(first, second);
+  assert.equal(first.room.detailedScoreEnabled, true);
   assert.equal(first.room.handicapEnabled, true);
   assert.equal(first.standings[0]?.memberId, "a");
 });

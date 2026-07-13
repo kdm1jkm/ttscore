@@ -1,5 +1,6 @@
 import { useEffect, useState, useTransition } from "react";
 import {
+  updateDetailedScoreSettingAction,
   updateHandicapSettingsAction,
   updateMatchFormatAction,
 } from "@/app/actions/rooms";
@@ -8,6 +9,7 @@ import {
   PanelBody,
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
+import { ChoiceGroup } from "@/components/ui/choice-group";
 import type { HandicapFormula } from "@/server/room-handicap";
 import type { MemberSnapshot, RoomStatus } from "@/server/room-types";
 import type { MatchFormat } from "@/server/tournament";
@@ -23,6 +25,7 @@ import { RoundRobinSchedulePicker } from "./room-schedule-picker";
 import { useRoomScheduleVariant } from "./use-room-schedule-variant";
 
 type ControlRoom = {
+  detailedScoreEnabled: boolean;
   isCompleted: boolean;
   handicapEnabled: boolean;
   handicapFormula: HandicapFormula;
@@ -43,6 +46,9 @@ export function RoomControlPanel({
   roomCode: string;
 }) {
   const [matchFormat, setMatchFormat] = useState(room.matchFormat);
+  const [detailedScoreEnabled, setDetailedScoreEnabled] = useState(
+    room.detailedScoreEnabled,
+  );
   const [handicapEnabled, setHandicapEnabled] = useState(room.handicapEnabled);
   const [handicapFormula, setHandicapFormula] = useState(room.handicapFormula);
   const [maxHandicap, setMaxHandicap] = useState(room.maxHandicap);
@@ -52,10 +58,12 @@ export function RoomControlPanel({
 
   useEffect(() => {
     setMatchFormat(room.matchFormat);
+    setDetailedScoreEnabled(room.detailedScoreEnabled);
     setHandicapEnabled(room.handicapEnabled);
     setHandicapFormula(room.handicapFormula);
     setMaxHandicap(room.maxHandicap);
   }, [
+    room.detailedScoreEnabled,
     room.handicapEnabled,
     room.handicapFormula,
     room.matchFormat,
@@ -103,6 +111,20 @@ export function RoomControlPanel({
     });
   };
 
+  const saveDetailedScoreSetting = (enabled: boolean) => {
+    const formData = new FormData();
+
+    formData.set("roomCode", roomCode);
+    if (enabled) {
+      formData.set("detailedScoreEnabled", "on");
+    }
+
+    setDetailedScoreEnabled(enabled);
+    startTransition(() => {
+      void updateDetailedScoreSettingAction(formData);
+    });
+  };
+
   return (
     <Panel id="settings">
       <PanelBody className="grid gap-3">
@@ -112,6 +134,11 @@ export function RoomControlPanel({
             canChangeMatchSetup={canChangeMatchSetup}
             matchFormat={matchFormat}
             onChange={saveMatchFormat}
+          />
+          <RoomDetailedScoreControl
+            canChangeMatchSetup={canChangeMatchSetup}
+            enabled={detailedScoreEnabled}
+            onChange={saveDetailedScoreSetting}
           />
           <RoomHandicapControl
             canChangeMatchSetup={canChangeMatchSetup}
@@ -146,6 +173,37 @@ export function RoomControlPanel({
         </div>
       </PanelBody>
     </Panel>
+  );
+}
+
+function RoomDetailedScoreControl({
+  canChangeMatchSetup,
+  enabled,
+  onChange,
+}: {
+  canChangeMatchSetup: boolean;
+  enabled: boolean;
+  onChange: (enabled: boolean) => void;
+}) {
+  return (
+    <div className="mx-auto grid w-full max-w-[30rem] gap-1.5">
+      <ChoiceGroup
+        className="grid-cols-2"
+        disabled={!canChangeMatchSetup}
+        label="세트 점수 기록"
+        onValueChange={(value) => onChange(value === "detailed")}
+        options={[
+          { label: "세부 점수", value: "detailed" },
+          { label: "세트 점수만", value: "sets-only" },
+        ]}
+        value={enabled ? "detailed" : "sets-only"}
+      />
+      <span className="text-[13px] font-bold text-muted-foreground">
+        {canChangeMatchSetup
+          ? "세트 점수만 기록하면 세트별 상세 점수는 기록하지 않습니다."
+          : "대진 생성 후에는 점수 기록 방식을 변경할 수 없습니다."}
+      </span>
+    </div>
   );
 }
 
