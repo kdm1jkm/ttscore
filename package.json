@@ -9,17 +9,14 @@
   },
   "scripts": {
     "dev": "next dev",
-    "dev:infisical": "node scripts/with-infisical.mjs next dev",
-    "build": "node scripts/with-infisical.mjs next build",
-    "build:check": "next build",
-    "start": "node scripts/with-infisical.mjs next start",
+    "build": "next build",
+    "start": "next start",
     "lint": "biome check",
     "format": "biome format --write",
     "test": "node --env-file-if-exists=.env --test tests/*.test.ts",
-    "verify": "pnpm lint && pnpm test && pnpm build:check"
+    "verify": "pnpm lint && pnpm test && pnpm build"
   },
   "dependencies": {
-    "@infisical/cli": "^0.43.104",
     "@supabase/supabase-js": "^2.52.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
