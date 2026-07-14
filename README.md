@@ -29,9 +29,6 @@ Secret Key는 서버 전용이며 `NEXT_PUBLIC_` 접두사를 붙이면 안 됩�
 테이블은 RLS로 보호되고, 브라우저는 private Realtime 이벤트를 수신할 권한만
 가집니다. 룸 문서 저장과 요청 제한은 모두 Supabase RPC로 처리합니다.
 
-배포 환경에서 Infisical을 사용하는 경우 위 값을 secret으로 등록하고 배포
-플랫폼에는 범위가 제한된 `INFISICAL_TOKEN`만 설정합니다.
-
 ## 실행
 
 ```bash
@@ -39,16 +36,16 @@ pnpm install
 pnpm dev
 ```
 
-Infisical 환경으로 개발하려면 `pnpm dev:infisical`을 사용합니다. 운영 빌드와
-실행은 각각 `pnpm build`, `pnpm start`이며 Infisical을 통해 환경값을 주입합니다.
-외부 secret 주입 없이 컴파일만 확인하려면 `pnpm build:check`를 사용합니다.
+운영 빌드와 실행은 각각 `pnpm build`, `pnpm start`를 사용합니다. 로컬 비밀값은
+Git에 포함되지 않는 `.env.local`에 두고, 배포 환경에서는 플랫폼의 환경변수 또는
+secret 기능에 직접 등록합니다.
 
 ## 검증
 
 ```bash
 pnpm lint
 pnpm test
-pnpm build:check
+pnpm build
 pnpm verify
 pnpm audit --prod
 ```

@@ -1,5 +1,4 @@
 allowBuilds:
-  '@infisical/cli': true
   esbuild: true
   sharp: true
 verifyDepsBeforeRun: false

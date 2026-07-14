@@ -26,5 +26,4 @@ test("env example contains only Supabase application credentials", () => {
   assert.equal("REDIS_URL" in variables, false);
   assert.equal("NEXT_PUBLIC_SUPABASE_ANON_KEY" in variables, false);
   assert.equal("SUPABASE_SERVICE_ROLE_KEY" in variables, false);
-  assert.equal("INFISICAL_TOKEN" in variables, false);
 });
