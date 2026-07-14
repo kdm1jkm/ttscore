@@ -18,7 +18,7 @@ export function getSupabaseAdmin() {
   if (adminClient) return adminClient;
   adminClient = createClient(
     requiredEnvironment("NEXT_PUBLIC_SUPABASE_URL"),
-    requiredEnvironment("SUPABASE_SERVICE_ROLE_KEY"),
+    requiredEnvironment("SUPABASE_SECRET_KEY"),
     { auth: { autoRefreshToken: false, persistSession: false } },
   );
   return adminClient;

@@ -19,13 +19,13 @@
 
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your-key
+SUPABASE_SECRET_KEY=sb_secret_your-key
 TTSCORE_TRUST_PROXY=false
 NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=your-stable-encryption-key
 ```
 
-service role key는 서버 전용이며 `NEXT_PUBLIC_` 접두사를 붙이면 안 됩니다.
+Secret Key는 서버 전용이며 `NEXT_PUBLIC_` 접두사를 붙이면 안 됩니다.
 테이블은 RLS로 보호되고, 브라우저는 private Realtime 이벤트를 수신할 권한만
 가집니다. 룸 문서 저장과 요청 제한은 모두 Supabase RPC로 처리합니다.
 
