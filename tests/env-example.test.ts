@@ -15,11 +15,16 @@ test("env example contains only Supabase application credentials", () => {
   );
 
   assert.match(variables.NEXT_PUBLIC_SUPABASE_URL, /^https:\/\//);
-  assert.ok(variables.NEXT_PUBLIC_SUPABASE_ANON_KEY);
-  assert.ok(variables.SUPABASE_SERVICE_ROLE_KEY);
+  assert.match(
+    variables.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    /^sb_publishable_/,
+  );
+  assert.match(variables.SUPABASE_SECRET_KEY, /^sb_secret_/);
   assert.equal(variables.TTSCORE_TRUST_PROXY, "false");
   assert.ok(variables.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY);
   assert.equal("POSTGRES_USER" in variables, false);
   assert.equal("REDIS_URL" in variables, false);
+  assert.equal("NEXT_PUBLIC_SUPABASE_ANON_KEY" in variables, false);
+  assert.equal("SUPABASE_SERVICE_ROLE_KEY" in variables, false);
   assert.equal("INFISICAL_TOKEN" in variables, false);
 });
