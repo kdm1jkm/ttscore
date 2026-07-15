@@ -20,6 +20,7 @@ export async function broadcastRoom(
     config: { private: true },
   });
   try {
+    await subscribeChannel(channel);
     const result = await channel.send({ event, payload, type: "broadcast" });
     if (result !== "ok") {
       console.error("Supabase realtime broadcast was not acknowledged.", {
@@ -37,4 +38,24 @@ export async function broadcastRoom(
   } finally {
     await supabase.removeChannel(channel);
   }
+}
+
+type RoomChannel = ReturnType<ReturnType<typeof getSupabaseAdmin>["channel"]>;
+
+function subscribeChannel(channel: RoomChannel) {
+  return new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error("Supabase realtime subscription timed out.")),
+      5_000,
+    );
+    channel.subscribe((status, error) => {
+      if (status === "SUBSCRIBED") {
+        clearTimeout(timer);
+        resolve();
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        clearTimeout(timer);
+        reject(error ?? new Error(`Supabase realtime returned ${status}.`));
+      }
+    }, 5_000);
+  });
 }

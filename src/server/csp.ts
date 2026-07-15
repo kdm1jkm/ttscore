@@ -42,9 +42,18 @@ function supabaseConnectSources(value?: string) {
   if (!value) return [];
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:") return [];
-    return [url.origin, `wss://${url.host}`];
+    if (url.protocol === "https:") {
+      return [url.origin, `wss://${url.host}`];
+    }
+    if (url.protocol === "http:" && isLoopback(url.hostname)) {
+      return [url.origin, `ws://${url.host}`];
+    }
+    return [];
   } catch {
     return [];
   }
+}
+
+function isLoopback(hostname: string) {
+  return ["127.0.0.1", "[::1]", "localhost"].includes(hostname);
 }

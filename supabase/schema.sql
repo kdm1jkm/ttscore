@@ -1,4 +1,4 @@
-create table public.rooms (
+create table if not exists public.rooms (
   room_id uuid primary key,
   data jsonb not null check (jsonb_typeof(data) = 'object'),
   revision bigint not null default 1 check (revision >= 1),
@@ -6,7 +6,7 @@ create table public.rooms (
   updated_at timestamptz not null default now()
 );
 
-create table public.rate_limit_buckets (
+create table if not exists public.rate_limit_buckets (
   bucket_key text primary key check (char_length(bucket_key) <= 200),
   request_count integer not null check (request_count > 0),
   reset_at timestamptz not null
@@ -16,6 +16,8 @@ alter table public.rooms enable row level security;
 alter table public.rate_limit_buckets enable row level security;
 revoke all on public.rooms, public.rate_limit_buckets from anon, authenticated;
 
+drop policy if exists "authenticated users receive room broadcasts"
+on realtime.messages;
 create policy "authenticated users receive room broadcasts"
 on realtime.messages for select to authenticated
 using (realtime.topic() like 'room:%');

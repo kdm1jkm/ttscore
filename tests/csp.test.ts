@@ -15,3 +15,20 @@ test("CSP permits only the configured Supabase API and realtime host", () => {
   assert.doesNotMatch(csp, /connect-src[^;]* ws:/);
   assert.doesNotMatch(csp, /localhost/);
 });
+
+test("CSP permits insecure Supabase only on a loopback host", () => {
+  const local = buildContentSecurityPolicy("test-nonce", {
+    nodeEnv: "production",
+    supabaseUrl: "http://127.0.0.1:8000",
+  });
+  const remote = buildContentSecurityPolicy("test-nonce", {
+    nodeEnv: "production",
+    supabaseUrl: "http://supabase.example.com:8000",
+  });
+
+  assert.match(
+    local,
+    /connect-src 'self' http:\/\/127\.0\.0\.1:8000 ws:\/\/127\.0\.0\.1:8000/,
+  );
+  assert.doesNotMatch(remote, /supabase\.example\.com/);
+});

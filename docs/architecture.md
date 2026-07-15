@@ -132,6 +132,16 @@ pnpm test
 
 PR 준비 전에는 `pnpm verify`와 `git diff --check`까지 통과해야 한다.
 
+Supabase 저장, Auth 또는 Realtime 경계를 바꿨다면 Docker Desktop에서 다음 로컬
+통합 검증도 실행한다. `.env.local`의 값은 Git에 포함하지 않는다.
+
+```bash
+pnpm env:local
+pnpm supabase:up
+pnpm supabase:verify
+pnpm supabase:down
+```
+
 ## 의도적으로 도입하지 않은 구조
 
 - 단일 핵심 도메인을 `features/**`나 `modules/**`로 다시 감싸지 않는다.

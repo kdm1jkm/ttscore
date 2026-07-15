@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-test("env example contains only Supabase application credentials", () => {
+test("env example is a secret-free local Supabase template", () => {
   const variables = Object.fromEntries(
     readFileSync(".env.example", "utf8")
       .split(/\r?\n/)
@@ -14,14 +14,21 @@ test("env example contains only Supabase application credentials", () => {
       }),
   );
 
-  assert.match(variables.NEXT_PUBLIC_SUPABASE_URL, /^https:\/\//);
-  assert.match(
-    variables.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-    /^sb_publishable_/,
-  );
-  assert.match(variables.SUPABASE_SECRET_KEY, /^sb_secret_/);
+  assert.equal(variables.NEXT_PUBLIC_SUPABASE_URL, "http://127.0.0.1:8000");
+  for (const name of [
+    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+    "SUPABASE_SECRET_KEY",
+    "NEXT_SERVER_ACTIONS_ENCRYPTION_KEY",
+    "POSTGRES_PASSWORD",
+    "JWT_SECRET",
+    "SECRET_KEY_BASE",
+    "REALTIME_DB_ENC_KEY",
+  ]) {
+    assert.equal(variables[name], "generate-with-pnpm-env-local");
+  }
   assert.equal(variables.TTSCORE_TRUST_PROXY, "false");
-  assert.ok(variables.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY);
+  assert.equal(variables.SUPABASE_API_PORT, "8000");
+  assert.equal(variables.SUPABASE_DB_PORT, "54322");
   assert.equal("POSTGRES_USER" in variables, false);
   assert.equal("REDIS_URL" in variables, false);
   assert.equal("NEXT_PUBLIC_SUPABASE_ANON_KEY" in variables, false);
