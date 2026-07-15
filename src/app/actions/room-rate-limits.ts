@@ -1,4 +1,4 @@
-import { assertRateLimit } from "@/server/rate-limit";
+import { assertRateLimit } from "@/server/data/rate-limit";
 
 export async function checkRoomCreateRateLimit() {
   return checkRateLimit("room:create", {

@@ -1,4 +1,3 @@
-import type { HandicapFormula, HandicapSettings } from "./room-handicap.ts";
 import type {
   MatchFormat,
   MatchStatus,
@@ -6,6 +5,14 @@ import type {
   SetScore,
   Standing,
 } from "./tournament.ts";
+
+export type HandicapFormula = "1+1" | "2+1";
+
+export type HandicapSettings = {
+  enabled: boolean;
+  formula: HandicapFormula;
+  maxHandicap: number;
+};
 
 export type RoomPhase = "setup" | "league" | "completed";
 export type RoomStatus = "setup" | "running" | "completed";

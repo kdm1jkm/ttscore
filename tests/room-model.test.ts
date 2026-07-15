@@ -7,12 +7,12 @@ import {
   parseScoringRule,
   roomCreateValues,
   roomSettingsUpdate,
-} from "../src/server/room-model.ts";
-import type { RoomRow } from "../src/server/room-types.ts";
+} from "../src/domain/room-model.ts";
+import type { RoomRow } from "../src/domain/room-types.ts";
 import {
   isScoringRule,
   scoringRuleForFormat,
-} from "../src/server/tournament.ts";
+} from "../src/domain/tournament.ts";
 
 test("room create values normalize name and scoring rule", () => {
   const date = new Date(2026, 6, 6, 12, 34);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createPersistedMatchDraftSnapshot } from "../src/server/room-match-draft-snapshot.ts";
+import { createPersistedMatchDraftSnapshot } from "../src/domain/room-match-draft-snapshot.ts";
 
 test("persisted match draft snapshots parse JSON and clamp active set", () => {
   assert.deepEqual(

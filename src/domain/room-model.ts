@@ -1,9 +1,11 @@
 import { parseJsonOrNull } from "../lib/json.ts";
-import {
-  type HandicapSettings,
-  normalizeHandicapSettings,
-} from "./room-handicap.ts";
-import type { RoomPhase, RoomRow, RoomStatus } from "./room-types.ts";
+import { normalizeHandicapSettings } from "./room-handicap.ts";
+import type {
+  HandicapSettings,
+  RoomPhase,
+  RoomRow,
+  RoomStatus,
+} from "./room-types.ts";
 import {
   isScoringRule,
   type ScoringRule,

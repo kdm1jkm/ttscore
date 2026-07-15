@@ -1,4 +1,4 @@
-import type { SetScore } from "@/server/tournament";
+import type { SetScore } from "@/domain/tournament";
 
 type MatchPlayerNames = {
   player_a_name: string;

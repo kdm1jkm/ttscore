@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   matchStartingSetScore,
   memberSkillLevelsById,
-} from "../src/server/room-handicap.ts";
+} from "../src/domain/room-handicap.ts";
 
 const match = {
   player_a_member_id: "strong",

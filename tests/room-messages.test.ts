@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { roomMessages } from "../src/server/room-messages.ts";
+import { roomMessages } from "../src/domain/room-messages.ts";
 
 test("room domain messages keep lookup failures consistent", () => {
   assert.equal(

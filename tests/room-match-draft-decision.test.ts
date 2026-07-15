@@ -3,8 +3,8 @@ import test from "node:test";
 import {
   matchDraftPersistenceDecision,
   matchDraftRoomRefreshNeeded,
-} from "../src/server/room-match-draft-decision.ts";
-import { scoringRuleForFormat } from "../src/server/tournament.ts";
+} from "../src/domain/room-match-draft-decision.ts";
+import { scoringRuleForFormat } from "../src/domain/tournament.ts";
 
 test("match draft persistence decision separates clear, draft, and final saves", () => {
   const scoringRule = scoringRuleForFormat("FT2");

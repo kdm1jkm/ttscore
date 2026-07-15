@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { emptySetScore } from "@/server/tournament";
+import { emptySetScore } from "@/domain/tournament";
 import { ScoreKeypadGrid } from "./score-keypad-grid";
 import type {
   MatchSetEditPlayer,

@@ -1,4 +1,4 @@
-import type { SetScore } from "@/server/tournament";
+import type { SetScore } from "@/domain/tournament";
 import { setScoreDisplay } from "./set-score-label";
 
 export function MatchSetMiniCards({

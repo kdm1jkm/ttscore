@@ -1,8 +1,8 @@
-import { getSupabaseBrowser } from "@/lib/supabase-browser";
 import type {
   RoomDocumentChangedEvent,
   RoomScoreChangedEvent,
-} from "@/server/realtime";
+} from "@/domain/room-events";
+import { getSupabaseBrowser } from "@/lib/supabase-browser";
 import type { RoomRealtimePort } from "./room-realtime-port";
 
 export const supabaseRoomRealtime: RoomRealtimePort = {

@@ -1,4 +1,4 @@
-import type { ScoringRule } from "@/server/tournament";
+import type { ScoringRule } from "@/domain/tournament";
 import type { MemberIndexById } from "./room-aggregate-ranking";
 import { MatchRow } from "./room-match-row";
 import {

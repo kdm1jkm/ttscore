@@ -1,12 +1,12 @@
 import {
   activeDraftSetIndex,
   clampDraftIndex,
-} from "../../../../../server/room-scoring.ts";
+} from "../../../../../domain/room-scoring.ts";
 import {
   emptySetScore,
   type ScoringRule,
   type SetScore,
-} from "../../../../../server/tournament.ts";
+} from "../../../../../domain/tournament.ts";
 import type { MatchDraft } from "../../room-match-utils.ts";
 
 export type MatchSetsSource = {

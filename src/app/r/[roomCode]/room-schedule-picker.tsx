@@ -2,7 +2,7 @@ import { Eyebrow } from "@/components/ttscore/app-chrome";
 import {
   generatedMatchOrderText,
   type RoundRobinVariant,
-} from "@/server/tournament";
+} from "@/domain/tournament";
 
 const optionIdle =
   "border-border bg-card text-foreground hover:border-primary/40 hover:bg-accent";

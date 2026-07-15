@@ -1,4 +1,4 @@
-import { getRoomDocumentStore } from "./db.ts";
+import { getRoomDocumentStore } from "./data/supabase.ts";
 import {
   type ChangeMatchDraftScoreInput,
   RoomApplicationService,
@@ -78,6 +78,12 @@ export const selectMatchSetWinner = (
 ) => getRoomApplicationService().selectMatchSetWinner(roomCode, input);
 
 export type {
+  MatchDraftSnapshot,
+  MatchRow,
+  MemberSnapshot,
+  RoomSnapshot,
+} from "../domain/room-types.ts";
+export type {
   ChangeMatchDraftScoreInput,
   MatchDraftSaveResult,
   RoomMutationResult,
@@ -85,9 +91,3 @@ export type {
   SelectMatchSetWinnerInput,
 } from "./room-application-service.ts";
 export { RoomApplicationService } from "./room-application-service.ts";
-export type {
-  MatchDraftSnapshot,
-  MatchRow,
-  MemberSnapshot,
-  RoomSnapshot,
-} from "./room-types.ts";

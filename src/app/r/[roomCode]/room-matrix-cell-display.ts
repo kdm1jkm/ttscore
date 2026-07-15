@@ -1,10 +1,10 @@
-import { winnerMemberIdForSide } from "../../../server/room-standings.ts";
+import { winnerMemberIdForSide } from "../../../domain/room-standings.ts";
 import {
   type ScoringRule,
   type SetScore,
   validSetWindow,
   winnerSideFromSets,
-} from "../../../server/tournament.ts";
+} from "../../../domain/tournament.ts";
 import {
   isFinalMatch,
   type MatchDraft,

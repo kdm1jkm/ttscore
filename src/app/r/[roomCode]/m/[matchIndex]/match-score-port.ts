@@ -1,4 +1,4 @@
-import type { RoomScoreChangedEvent } from "@/server/realtime";
+import type { RoomScoreChangedEvent } from "@/domain/room-events";
 import type { MatchDraftSaveResult } from "@/server/rooms";
 import type { displaySideScoreChangeInput } from "./match-display-side";
 

@@ -4,7 +4,7 @@ import {
   type ScoringRule,
   type SetScore,
   winsRequiredForRule,
-} from "../../../../../server/tournament.ts";
+} from "../../../../../domain/tournament.ts";
 
 const matchInputValidationMessages = {
   invalidScore: "잘못된 점수입니다.",

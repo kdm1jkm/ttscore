@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { parseRoomDocument } from "../src/domain/room-document.ts";
 import { RoomApplicationService } from "../src/server/room-application-service.ts";
-import { parseRoomDocument } from "../src/server/room-document.ts";
 import type {
   RoomDocumentStore,
   RoomRecord,

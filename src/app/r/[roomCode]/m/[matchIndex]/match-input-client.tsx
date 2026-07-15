@@ -2,14 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
-import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import {
   type HandicapFormula,
   matchStartingSetScore,
   memberSkillLevelsById,
-} from "@/server/room-handicap";
-import type { MemberSnapshot } from "@/server/room-types";
-import type { ScoringRule } from "@/server/tournament";
+} from "@/domain/room-handicap";
+import type { MemberSnapshot } from "@/domain/room-types";
+import type { ScoringRule } from "@/domain/tournament";
+import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import { isFinalMatch, type MatchTableMatch } from "../../room-match-utils";
 import { roomHref } from "../../room-tabs";
 import { matchInputDisplay } from "./match-input-draft";

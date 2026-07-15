@@ -1,6 +1,8 @@
+import "server-only";
+
 import { headers } from "next/headers";
-import { getSupabaseAdmin, requireSuccess } from "./db.ts";
 import { rateLimitBucketKey } from "./rate-limit-key.ts";
+import { getSupabaseAdmin, requireSuccess } from "./supabase.ts";
 
 export async function assertRateLimit(
   scope: string,

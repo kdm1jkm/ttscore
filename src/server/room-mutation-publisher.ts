@@ -1,7 +1,7 @@
 import type {
   RoomDocumentChangedEvent,
   RoomScoreChangedEvent,
-} from "./realtime.ts";
+} from "../domain/room-events.ts";
 import type {
   MatchDraftSaveResult,
   RoomMutationResult,
