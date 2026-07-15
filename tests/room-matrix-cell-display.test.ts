@@ -5,7 +5,7 @@ import {
   type MatchStatus,
   type SetScore,
   scoringRuleForFormat,
-} from "../src/server/tournament.ts";
+} from "../src/domain/tournament.ts";
 
 type Match = {
   draft: null;

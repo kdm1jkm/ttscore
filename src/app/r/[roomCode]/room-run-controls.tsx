@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import {
   hasEnoughMembersForSchedule,
   minimumScheduleMemberCount,
-} from "@/lib/room-rules";
+} from "@/domain/room-rules";
 import { CompleteRoomDialog } from "./room-complete-dialog";
 
 export function RunControls({

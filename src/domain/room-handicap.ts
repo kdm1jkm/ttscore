@@ -1,17 +1,13 @@
 import type {
+  HandicapFormula,
+  HandicapSettings,
   MatchPlayers,
   MemberSnapshot,
   RoomSnapshot,
 } from "./room-types.ts";
 import type { SetScore } from "./tournament.ts";
 
-export type HandicapFormula = "1+1" | "2+1";
-
-export type HandicapSettings = {
-  enabled: boolean;
-  formula: HandicapFormula;
-  maxHandicap: number;
-};
+export type { HandicapFormula, HandicapSettings } from "./room-types.ts";
 
 export type MatchHandicap = {
   playerA: number;

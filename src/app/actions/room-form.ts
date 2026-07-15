@@ -1,15 +1,15 @@
-import { defaultMatchFormat, isMatchFormat } from "../../lib/match-formats.ts";
-import { integerOrZero } from "../../lib/numbers.ts";
-import { maximumDisplayNameLength } from "../../lib/room-rules.ts";
 import {
   clampSkillLevel,
   isHandicapFormula,
   normalizeHandicapSettings,
-} from "../../server/room-handicap.ts";
+} from "../../domain/room-handicap.ts";
+import { maximumDisplayNameLength } from "../../domain/room-rules.ts";
 import {
   type MatchFormat,
   scoringRuleForFormat,
-} from "../../server/tournament.ts";
+} from "../../domain/tournament.ts";
+import { defaultMatchFormat, isMatchFormat } from "../../lib/match-formats.ts";
+import { integerOrZero } from "../../lib/numbers.ts";
 
 export type RoomFormState = {
   message: string;

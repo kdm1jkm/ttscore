@@ -3,8 +3,8 @@ import {
   PanelBody,
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
+import type { ScoringRule } from "@/domain/tournament";
 import type { MatchSortMode } from "@/lib/room-sort-modes";
-import type { ScoringRule } from "@/server/tournament";
 import type { MemberIndexById } from "./room-aggregate-ranking";
 import { displayMatches } from "./room-match-display";
 import { MatchSetEditModal } from "./room-match-set-editor";

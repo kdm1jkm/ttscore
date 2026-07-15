@@ -6,7 +6,7 @@ import {
   matchInputDisplay,
 } from "../src/app/r/[roomCode]/m/[matchIndex]/match-input-draft.ts";
 import { matchInputGuidance } from "../src/app/r/[roomCode]/m/[matchIndex]/match-input-validation.ts";
-import { scoringRuleForFormat } from "../src/server/tournament.ts";
+import { scoringRuleForFormat } from "../src/domain/tournament.ts";
 
 const match = {
   player_a_name: "A",

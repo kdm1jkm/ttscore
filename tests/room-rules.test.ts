@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   displayNameInput,
   scheduleMemberCountMessage,
-} from "../src/lib/room-rules.ts";
+} from "../src/domain/room-rules.ts";
 
 test("display name input normalizes and reports validation state", () => {
   assert.deepEqual(displayNameInput("  AA  "), {

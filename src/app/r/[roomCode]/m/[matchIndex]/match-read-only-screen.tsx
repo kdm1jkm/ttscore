@@ -1,4 +1,4 @@
-import type { SetScore } from "@/server/tournament";
+import type { SetScore } from "@/domain/tournament";
 import { displayScore } from "./match-display-side";
 import { MatchSetStrip } from "./match-input-layout";
 

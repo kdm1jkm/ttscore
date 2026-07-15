@@ -1,9 +1,9 @@
-import type { WithId } from "../../../lib/id-index.ts";
-import type { AggregateSortMode } from "../../../lib/room-sort-modes.ts";
 import {
   isSameStandingRank,
   type Standing,
-} from "../../../server/tournament.ts";
+} from "../../../domain/tournament.ts";
+import type { WithId } from "../../../lib/id-index.ts";
+import type { AggregateSortMode } from "../../../lib/room-sort-modes.ts";
 
 export type RankedStanding = Standing & {
   rank: number;

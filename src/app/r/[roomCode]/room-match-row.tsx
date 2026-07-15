@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import type { ScoringRule } from "@/server/tournament";
+import type { ScoringRule } from "@/domain/tournament";
 import type { MemberIndexById } from "./room-aggregate-ranking";
 import { MatchMemberPair } from "./room-match-member-pair";
 import { MatchSetMiniCards } from "./room-match-set-mini-cards";

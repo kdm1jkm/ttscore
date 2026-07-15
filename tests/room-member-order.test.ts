@@ -4,7 +4,7 @@ import {
   memberMoveSortOrderUpdates,
   memberSortOrderUpdates,
   shuffledMemberOrder,
-} from "../src/server/room-member-order.ts";
+} from "../src/domain/room-member-order.ts";
 
 test("member shuffle never keeps the same order when multiple members exist", () => {
   const members = [{ id: "a" }, { id: "b" }, { id: "c" }];

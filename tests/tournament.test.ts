@@ -16,8 +16,8 @@ import {
   validSetWindow,
   winnerSideFromSets,
   winsRequiredForRule,
-} from "../src/server/tournament.ts";
-import { winningSetSide } from "../src/server/tournament-scoring.ts";
+} from "../src/domain/tournament.ts";
+import { winningSetSide } from "../src/domain/tournament-scoring.ts";
 
 test("round-robin creates each pair once for even player counts", () => {
   const matches = generateRoundRobin(["a", "b", "c", "d"]);

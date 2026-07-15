@@ -1,6 +1,6 @@
 import { ChoiceGroup } from "@/components/ui/choice-group";
+import type { MatchFormat } from "@/domain/tournament";
 import { matchFormatOptions } from "@/lib/match-formats";
-import type { MatchFormat } from "@/server/tournament";
 
 export function RoomMatchFormatControl({
   canChangeMatchSetup,

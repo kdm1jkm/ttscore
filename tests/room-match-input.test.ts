@@ -4,8 +4,8 @@ import {
   readChangeMatchDraftScoreInput,
   readSaveMatchDraftInput,
 } from "../src/app/actions/room-match-input.ts";
+import { roomMessages } from "../src/domain/room-messages.ts";
 import { createUuidV7String } from "../src/server/ids.ts";
-import { roomMessages } from "../src/server/room-messages.ts";
 
 test("match write target validates room code and match id", () => {
   const matchId = createUuidV7String();

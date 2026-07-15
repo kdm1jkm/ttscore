@@ -1,8 +1,48 @@
 import { randomInt } from "node:crypto";
 import {
+  cloneRoomDocument,
+  parseRoomDocument,
+  type RoomDocument,
+  type RoomDocumentMatch,
+} from "../domain/room-document.ts";
+import {
+  clampSkillLevel,
+  defaultHandicapSettings,
+  matchStartingSetScore,
+  memberSkillLevelsById,
+  normalizeHandicapSettings,
+} from "../domain/room-handicap.ts";
+import {
+  matchDraftPersistenceDecision,
+  matchDraftRoomRefreshNeeded,
+} from "../domain/room-match-draft-decision.ts";
+import { createMatchDraftSnapshot } from "../domain/room-match-draft-snapshot.ts";
+import type { MemberMoveDirection } from "../domain/room-member-order.ts";
+import { roomMessages } from "../domain/room-messages.ts";
+import { roomCreateValues } from "../domain/room-model.ts";
+import {
   displayNameInput,
   scheduleMemberCountMessage,
-} from "../lib/room-rules.ts";
+} from "../domain/room-rules.ts";
+import {
+  applyDraftScoreChangeResult,
+  clampDraftIndex,
+  type DraftScoreChange,
+  sanitizeDraftSets,
+} from "../domain/room-scoring.ts";
+import type {
+  HandicapSettings,
+  MatchDraftSnapshot,
+  RoomSnapshot,
+} from "../domain/room-types.ts";
+import {
+  generateRoundRobin,
+  type MatchFormat,
+  nextFinalMatchStatus,
+  type ScoringRule,
+  type SetScore,
+  scoringRuleForFormat,
+} from "../domain/tournament.ts";
 import {
   base64UrlToUuidBytes,
   createUuidV7Bytes,
@@ -11,45 +51,11 @@ import {
   uuidBytesToBase64Url,
   uuidBytesToString,
 } from "./ids.ts";
+import type { RoomDocumentStore } from "./room-document-store.ts";
 import {
-  cloneRoomDocument,
-  parseRoomDocument,
-  type RoomDocument,
-  type RoomDocumentMatch,
-} from "./room-document.ts";
-import type { RoomDocumentStore, RoomRecord } from "./room-document-store.ts";
-import {
-  clampSkillLevel,
-  defaultHandicapSettings,
-  type HandicapSettings,
-  matchStartingSetScore,
-  memberSkillLevelsById,
-  normalizeHandicapSettings,
-} from "./room-handicap.ts";
-import {
-  matchDraftPersistenceDecision,
-  matchDraftRoomRefreshNeeded,
-} from "./room-match-draft-decision.ts";
-import { createMatchDraftSnapshot } from "./room-match-draft-snapshot.ts";
-import type { MemberMoveDirection } from "./room-member-order.ts";
-import { roomMessages } from "./room-messages.ts";
-import { roomCreateValues } from "./room-model.ts";
-import {
-  applyDraftScoreChangeResult,
-  clampDraftIndex,
-  type DraftScoreChange,
-  sanitizeDraftSets,
-} from "./room-scoring.ts";
-import { projectRoomSnapshot } from "./room-snapshot-projector.ts";
-import type { MatchDraftSnapshot, RoomSnapshot } from "./room-types.ts";
-import {
-  generateRoundRobin,
-  type MatchFormat,
-  nextFinalMatchStatus,
-  type ScoringRule,
-  type SetScore,
-  scoringRuleForFormat,
-} from "./tournament.ts";
+  type LoadedRoom,
+  projectRoomSnapshot,
+} from "./room-snapshot-projector.ts";
 
 const maximumCasAttempts = 8;
 
@@ -92,12 +98,6 @@ export type MatchDraftSaveResult =
 type MutationOutcome<Value> = {
   changed: boolean;
   value: Value;
-};
-
-export type LoadedRoom = {
-  code: string;
-  document: RoomDocument;
-  record: RoomRecord;
 };
 
 export class RoomApplicationService {

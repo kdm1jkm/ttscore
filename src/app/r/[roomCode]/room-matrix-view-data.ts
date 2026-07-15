@@ -1,6 +1,6 @@
+import type { MemberSnapshot } from "@/domain/room-types";
+import type { ScoringRule } from "@/domain/tournament";
 import type { AggregateSortMode } from "@/lib/room-sort-modes";
-import type { MemberSnapshot } from "@/server/room-types";
-import type { ScoringRule } from "@/server/tournament";
 import type { MemberIndexById } from "./room-aggregate-ranking.ts";
 import { sortMembersForAggregate } from "./room-aggregate-ranking.ts";
 import type { MatchDrafts, MatchWithSets } from "./room-match-utils.ts";

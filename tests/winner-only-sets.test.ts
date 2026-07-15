@@ -5,7 +5,7 @@ import {
   countSets,
   validSetWindow,
   winnerSideFromSets,
-} from "../src/server/tournament.ts";
+} from "../src/domain/tournament.ts";
 
 const rule = { bestOfSets: 3, targetPoints: 11, winBy: 2 };
 const sets = [

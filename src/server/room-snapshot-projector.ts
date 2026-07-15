@@ -1,11 +1,18 @@
-import type { LoadedRoom } from "./room-application-service.ts";
-import { standingInputsFromEffectiveMatches } from "./room-standings.ts";
+import type { RoomDocument } from "../domain/room-document.ts";
+import { standingInputsFromEffectiveMatches } from "../domain/room-standings.ts";
 import type {
   MatchSnapshot,
   MemberSnapshot,
   RoomSnapshot,
-} from "./room-types.ts";
-import { calculateStandings } from "./tournament.ts";
+} from "../domain/room-types.ts";
+import { calculateStandings } from "../domain/tournament.ts";
+import type { RoomRecord } from "./room-document-store.ts";
+
+export type LoadedRoom = {
+  code: string;
+  document: RoomDocument;
+  record: RoomRecord;
+};
 
 export function projectRoomSnapshot(
   input: LoadedRoom & { origin?: string },

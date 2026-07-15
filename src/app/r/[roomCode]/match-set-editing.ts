@@ -1,11 +1,11 @@
-import type { WithId } from "../../../lib/id-index.ts";
-import { clampScoreValue } from "../../../lib/score-values.ts";
-import { activeDraftSetIndex } from "../../../server/room-scoring.ts";
+import { activeDraftSetIndex } from "../../../domain/room-scoring.ts";
 import {
   paddedSetSlots,
   type ScoringRule,
   type SetScore,
-} from "../../../server/tournament.ts";
+} from "../../../domain/tournament.ts";
+import type { WithId } from "../../../lib/id-index.ts";
+import { clampScoreValue } from "../../../lib/score-values.ts";
 import {
   type MatchDrafts,
   type MatchTableMatch,

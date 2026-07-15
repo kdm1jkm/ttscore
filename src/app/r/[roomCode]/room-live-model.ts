@@ -1,4 +1,4 @@
-import type { RoomScoreChangedEvent } from "@/server/realtime";
+import type { RoomScoreChangedEvent } from "@/domain/room-events";
 import {
   type MatchDrafts,
   matchDraftsFromSnapshot,

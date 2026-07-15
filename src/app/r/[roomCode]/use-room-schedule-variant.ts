@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { generateRoundRobinVariants } from "@/server/tournament";
+import { generateRoundRobinVariants } from "@/domain/tournament";
 
 export function useRoomScheduleVariant(memberCount: number) {
   const [scheduleVariant, setScheduleVariant] = useState(0);

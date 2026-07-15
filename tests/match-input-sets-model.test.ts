@@ -7,7 +7,7 @@ import {
 import {
   type SetScore,
   scoringRuleForFormat,
-} from "../src/server/tournament.ts";
+} from "../src/domain/tournament.ts";
 
 function draft(sets: SetScore[]) {
   return {

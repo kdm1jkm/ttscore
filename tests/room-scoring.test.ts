@@ -6,8 +6,8 @@ import {
   draftSetsOrFallback,
   parseDraftSetsJson,
   sanitizeDraftSets,
-} from "../src/server/room-scoring.ts";
-import { scoringRuleForFormat } from "../src/server/tournament.ts";
+} from "../src/domain/room-scoring.ts";
+import { scoringRuleForFormat } from "../src/domain/tournament.ts";
 
 test("draft set sanitizing tolerates malformed server action payloads", () => {
   assert.deepEqual(

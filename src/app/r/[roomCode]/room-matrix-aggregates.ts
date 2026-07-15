@@ -1,13 +1,13 @@
-import type { WithId } from "../../../lib/id-index.ts";
-import { winnerMemberIdForSide } from "../../../server/room-standings.ts";
+import { winnerMemberIdForSide } from "../../../domain/room-standings.ts";
 import {
   calculateStandings,
   type ScoringRule,
   type SetScore,
   validSetWindow,
   winnerSideFromSets,
-} from "../../../server/tournament.ts";
-import { winningSetSide } from "../../../server/tournament-scoring.ts";
+} from "../../../domain/tournament.ts";
+import { winningSetSide } from "../../../domain/tournament-scoring.ts";
+import type { WithId } from "../../../lib/id-index.ts";
 import {
   type RankedStandingsByMemberId,
   rankedStandingsByMemberId,

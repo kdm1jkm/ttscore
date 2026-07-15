@@ -1,7 +1,7 @@
 import type {
   RoomDocumentChangedEvent,
   RoomScoreChangedEvent,
-} from "@/server/realtime";
+} from "@/domain/room-events";
 
 export type RoomRealtimeHandlers = {
   onDocumentChanged: (event: RoomDocumentChangedEvent) => void;

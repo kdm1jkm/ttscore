@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { saveMatchDraftAction } from "@/app/actions/rooms";
+import type { ScoringRule, SetScore } from "@/domain/tournament";
 import {
   backspacedScore,
   defaultScoreText,
   pushedScoreDigit,
   scoreTextValue,
 } from "@/lib/score-keypad";
-import type { ScoringRule, SetScore } from "@/server/tournament";
 import {
   editableSetsForMatch,
   keptEditedTargetAfterSave,

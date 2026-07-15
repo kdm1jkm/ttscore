@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { displayNameInput } from "@/lib/room-rules";
+import { displayNameInput } from "@/domain/room-rules";
 import {
   addMember,
   changeMatchDraftScore,

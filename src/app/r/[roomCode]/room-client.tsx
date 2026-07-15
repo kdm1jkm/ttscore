@@ -3,11 +3,11 @@
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { Panel, PanelBody } from "@/components/ttscore/app-chrome";
+import type { HandicapFormula } from "@/domain/room-handicap";
+import type { RoomPhase, RoomStatus } from "@/domain/room-types";
+import type { MatchFormat } from "@/domain/tournament";
 import { idIndexById } from "@/lib/id-index";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
-import type { HandicapFormula } from "@/server/room-handicap";
-import type { RoomPhase, RoomStatus } from "@/server/room-types";
-import type { MatchFormat } from "@/server/tournament";
 import { RoomControlPanel } from "./room-controls";
 import { useRoomLiveState } from "./room-live-state";
 import { RoomPageHeader } from "./room-page-header";

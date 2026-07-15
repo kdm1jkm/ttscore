@@ -3,8 +3,8 @@ import test from "node:test";
 import {
   standingInputsFromMatches,
   winnerMemberIdForSide,
-} from "../src/server/room-standings.ts";
-import type { MatchStatus, SetScore } from "../src/server/tournament.ts";
+} from "../src/domain/room-standings.ts";
+import type { MatchStatus, SetScore } from "../src/domain/tournament.ts";
 
 type Match = {
   player_a_member_id: string;

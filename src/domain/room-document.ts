@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { HandicapSettings } from "./room-handicap.ts";
+import type { HandicapSettings } from "./room-types.ts";
 import type {
   MatchFormat,
   MatchStatus,

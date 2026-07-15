@@ -2,7 +2,7 @@ import {
   paddedSetSlots,
   type ScoringRule,
   type SetScore,
-} from "../../../../../server/tournament.ts";
+} from "../../../../../domain/tournament.ts";
 import { displayName, displayScore } from "./match-display-side.ts";
 
 export type MatchInputNames = {

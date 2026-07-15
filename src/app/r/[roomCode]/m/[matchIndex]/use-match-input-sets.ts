@@ -3,7 +3,7 @@ import {
   emptySetScore,
   type ScoringRule,
   type SetScore,
-} from "@/server/tournament";
+} from "@/domain/tournament";
 import type { MatchDraft } from "../../room-match-utils";
 import {
   clampActiveSetIndex,
