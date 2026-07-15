@@ -3,7 +3,8 @@ name: pr-merge-cleanup
 description: |
   PR merge 확인 후 부산물을 정리하는 절차를 적용한다.
   GitHub 이슈 close, publish/task{N} 원격 브랜치 삭제,
-  로컬 local/task{N} 브랜치와 분리 worktree 정리, main 복귀를 수행한다.
+  로컬 local/task{N} 브랜치 정리와 main 복귀를 수행한다.
+  기존 작업 폴더와 분리 worktree 디렉터리는 보존한다.
   PR이 실제로 merge된 직후에만 호출.
 ---
 
@@ -41,32 +42,34 @@ description: |
    ```bash
    git push origin --delete publish/task{N} 2>&1 || echo "이미 삭제됨"
    ```
-5. 분리 worktree 사용했다면 제거
+5. 기존 작업 폴더와 분리 worktree 디렉터리 보존
+   - 기존 작업 폴더와 분리 worktree 디렉터리는 삭제하지 않는다.
+   - `git worktree remove`, `git worktree prune` 또는 파일 시스템 삭제 명령을 실행하지 않는다.
+   - `git worktree list`에 기존 분리 worktree가 남아 있어도 정상이다.
+6. 로컬 작업 브랜치 삭제
    ```bash
-   git worktree remove ../{repo}-task{N}
-   git worktree prune
+   git branch -D local/task{N}
    ```
-6. 로컬 작업 브랜치 삭제 (재사용 가능성 없을 때만)
-   ```bash
-   git branch -d local/task{N}
-   # 강제 삭제는 작업지시자 명시 승인 후에만: git branch -D local/task{N}
-   ```
+   - rebase merge 뒤에는 Git의 병합 이력 판정 때문에 `git branch -d`가 정상 반영된 작업도 거부할 수 있다. 따라서 정리 대상 `local/task{N}` 브랜치는 `-D`를 표준으로 사용한다.
+   - `-D`는 브랜치 참조만 삭제하며 작업 폴더나 worktree 디렉터리를 삭제하지 않는다.
+   - 보존된 worktree가 대상 브랜치를 체크아웃해 Git이 삭제를 거부하면, worktree를 제거하거나 강제로 checkout하지 않는다. 브랜치가 보존된 이유와 해당 worktree를 결과로 보고한다.
 7. 오늘할일 최종 정리: `mydocs/orders/{yyyymmdd}.md`의 #{N} 행이 `완료` + 시각 기록되어 있는지 재확인
 8. 결과 보고: 정리된 항목 목록을 작업지시자에게 짧게 회신
 
 ## 검증
 
 - `gh pr view {번호}` `state == MERGED` 확인
-- `git branch -vv | grep local/task{N}` 출력 없음 (삭제된 경우)
+- `git branch -vv | grep local/task{N}` 출력 없음 (삭제 성공 시)
+- 대상 브랜치가 보존 worktree에 체크아웃되어 삭제되지 않은 경우, 해당 브랜치와 worktree를 결과에 기록
 - `git ls-remote origin publish/task{N}` 빈 출력 (원격 삭제 확인)
-- `git worktree list` 출력에 정리 대상 worktree 미존재
+- `git worktree list` 출력으로 기존 작업 폴더와 분리 worktree가 보존됐음을 확인
 - `git branch --show-current`가 `main`
 
 ## 절대 하지 말 것
 
 - PR이 merged 상태가 아닌데 이슈 close
-- 작업지시자 다른 task 브랜치(`local/task{다른번호}`)나 메인 worktree 삭제
-- `git branch -D` 강제 삭제 무단 사용 (병합 안 된 커밋이 있을 때 손실 위험)
+- 기존 작업 폴더, 분리 worktree, 작업지시자 다른 task 브랜치(`local/task{다른번호}`) 또는 메인 worktree 삭제
+- `git worktree remove`, `git worktree prune` 또는 파일 시스템 삭제 명령으로 기존 작업 폴더를 정리
 - 다른 작업자의 stash 삭제
 
 ## 호출 방법
