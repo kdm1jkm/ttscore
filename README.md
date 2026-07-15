@@ -11,23 +11,32 @@
 - Supabase Database + private Realtime
 - 계정 없는 링크 기반 경기 운영
 
-## Supabase 설정
+## 로컬 실행
+
+Docker Desktop이 실행 중인 상태에서 로컬 전용 환경값과 Supabase 스택을 준비합니다.
+실제 비밀값은 Git에서 제외되는 `.env.local`에만 생성됩니다.
+
+```bash
+pnpm env:local
+pnpm supabase:up
+pnpm supabase:verify
+pnpm dev
+```
+
+`pnpm supabase:down`은 컨테이너만 내리고 로컬 데이터는 보존합니다. API와 DB는
+각각 `127.0.0.1:8000`, `127.0.0.1:54322`에만 노출됩니다.
+
+## 호스팅 Supabase 설정
 
 1. Supabase 프로젝트를 만들고 SQL Editor에서 `supabase/schema.sql`을 실행합니다.
 2. Supabase Auth에서 Anonymous Sign-ins를 활성화합니다.
-3. `.env.example`을 `.env.local`로 복사하고 프로젝트 값을 설정합니다.
+3. `.env.example`의 변수 이름을 기준으로 배포 환경에 프로젝트 URL과 키를 설정합니다.
 
-```bash
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your-key
-SUPABASE_SECRET_KEY=sb_secret_your-key
-TTSCORE_TRUST_PROXY=false
-NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=your-stable-encryption-key
-```
-
-Secret Key는 서버 전용이며 `NEXT_PUBLIC_` 접두사를 붙이면 안 됩니다.
-테이블은 RLS로 보호되고, 브라우저는 private Realtime 이벤트를 수신할 권한만
-가집니다. 룸 문서 저장과 요청 제한은 모두 Supabase RPC로 처리합니다.
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`에는 Publishable Key,
+`SUPABASE_SECRET_KEY`에는 서버 전용 Secret Key를 넣습니다. Secret Key에는
+`NEXT_PUBLIC_` 접두사를 붙이면 안 됩니다. 테이블은 RLS로 보호되고, 브라우저는
+private Realtime 이벤트를 수신할 권한만 가집니다. 룸 문서 저장과 요청 제한은
+모두 Supabase RPC로 처리합니다.
 
 ## 실행
 
@@ -47,6 +56,7 @@ pnpm lint
 pnpm test
 pnpm build
 pnpm verify
+pnpm supabase:verify
 pnpm audit --prod
 ```
 
