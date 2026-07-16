@@ -339,9 +339,10 @@ export class RoomApplicationService {
 
   async generateSchedule(
     roomCode: string,
-    input: { scheduleVariant?: number } = {},
+    input: { scheduleVariant?: number; shuffleEnabled?: boolean } = {},
   ) {
     let preparedMatches: RoomDocumentMatch[] | undefined;
+    let preparedSourceMemberIds: string[] | undefined;
     let preparedMemberIds: string[] | undefined;
     return this.mutateRoom(roomCode, (document) => {
       assertRoomOpen(document);
@@ -352,13 +353,22 @@ export class RoomApplicationService {
         throw new Error(scheduleMemberCountMessage());
       }
       const currentMemberIds = document.members.map((member) => member.id);
-      preparedMemberIds ??= currentMemberIds;
+      preparedSourceMemberIds ??= currentMemberIds;
       if (
-        preparedMemberIds.length !== currentMemberIds.length ||
-        preparedMemberIds.some((id, index) => id !== currentMemberIds[index])
+        preparedSourceMemberIds.length !== currentMemberIds.length ||
+        preparedSourceMemberIds.some(
+          (id, index) => id !== currentMemberIds[index],
+        )
       ) {
         throw new Error(roomMessages.participantSetupClosed);
       }
+      preparedMemberIds ??=
+        input.shuffleEnabled === true
+          ? shuffledIds(
+              preparedSourceMemberIds,
+              this.dependencies.randomInt ?? randomInt,
+            )
+          : preparedSourceMemberIds;
       preparedMatches ??= generateRoundRobin(
         preparedMemberIds,
         input.scheduleVariant,
