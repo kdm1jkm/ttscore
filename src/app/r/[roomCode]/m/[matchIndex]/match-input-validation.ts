@@ -14,7 +14,7 @@ const matchInputValidationMessages = {
 } as const;
 
 function validateSetCompletion(set: DraftSetScore, rule: ScoringRule) {
-  if (set.playerAScore === undefined || set.playerBScore === undefined) {
+  if (!isCompleteSetScore(set)) {
     return { ok: false, message: matchInputValidationMessages.incompleteSet };
   }
 
