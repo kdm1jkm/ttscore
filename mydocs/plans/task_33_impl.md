@@ -9,7 +9,7 @@ GitHub Issue: [#33](https://github.com/kdm1jkm/ttscore/issues/33)
 |---|---|---|---|
 | 1 | 공식 방식과 정리 대상 확정 | Stage 1 보고서 | Next.js 설치 문서·자산·참조 재확인 |
 | 2 | 활성 변수 폰트 이전과 참조 갱신 | `src/app/fonts/PretendardVariable.woff2`, `src/app/layout.tsx`, Stage 2 보고서 | 이전·새 경로, `next/font/local` 옵션, 정적 검사 |
-| 3 | 미사용 자산 제거와 통합 검증 | `public/web/` 제거, Stage 3 보고서 | 잔존 참조 검색, lint·production build·브라우저 로딩 |
+| 3 | 미사용 자산 제거와 통합 검증 | `public/web/`·`biome.json` 정리, Stage 3 보고서 | 잔존 참조 검색, lint·production build·브라우저 로딩 |
 
 ## 문서 위치 확인
 
@@ -106,6 +106,10 @@ Task #33 Stage 2: 활성 폰트 경로를 앱 소스로 이전
 
 - `mydocs/working/task_33_stage3.md`
 
+수정:
+
+- `biome.json`
+
 삭제:
 
 - `public/web/` 아래의 미사용 Pretendard CSS·WOFF·WOFF2 자산
@@ -114,6 +118,7 @@ Task #33 Stage 2: 활성 폰트 경로를 앱 소스로 이전
 
 - Stage 2의 새 경로 외에 `public/web/`의 CSS, 변수 폰트 경로, 정적·서브셋 WOFF·WOFF2 자산을 참조하는 코드·문서·설정이 없는지 다시 확인한다.
 - 외부 공개 URL을 보존해야 할 근거가 없을 때만 `public/web/` 전체를 제거한다.
+- 삭제된 CSS 경로만을 위해 존재하는 `biome.json`의 `!public/web/**/*.css` 제외 규칙을 함께 제거한다.
 - 린트와 production build를 통과시키고, 개발·프로덕션 서버에서 직접 접근·새로고침 후 Pretendard가 적용되는지 확인한다.
 - 결과와 미실행 검증의 사유를 Stage 3 보고서에 기록한다.
 
