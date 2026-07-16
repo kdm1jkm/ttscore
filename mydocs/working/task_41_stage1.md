@@ -1,4 +1,4 @@
-# Task #41 Stage 1 완료보고서 — JSONB 키 조사와 목표 구조 확정
+# Task #41 Stage 1 완료보고서 — 안정 식별과 문서 의미 보존 방향 보정
 
 GitHub Issue: [#41](https://github.com/kdm1jkm/ttscore/issues/41)
 구현계획서: [`task_41_impl.md`](../plans/task_41_impl.md)
@@ -6,31 +6,37 @@ Stage: 1
 
 ## 단계 목적
 
-현재 v1 JSONB의 모든 키가 생성·읽기·갱신되는 경로와 참가자·대진 생명주기를 조사하고, 관계형 UUID 참조를 제거한 최신 문서 구조를 제품 코드 수정 전에 확정하는 단계다. 참가자 배열 인덱스안, 자연 이름 참조안과 자기완결 대진안을 실제 대표 표본의 바이트·키 수로 비교하고 v1 호환 변환 규칙까지 고정했다.
+현재 v1 JSONB 키의 생성·읽기·갱신 경로를 조사하고 목표 v2 구조를 제품 코드 수정 전에 확정하는 단계다. 최초 보고에서는 참가자 이름과 대진 배열 위치를 식별자로 쓰고 다수 semantic field를 파생하는 공격적 축약안을 제안했으나 작업지시자가 승인하지 않았다.
+
+피드백에 따라 참가자·대진 UUID와 라운드·순서·상태·점수 의미를 유지하고, 대진의 평면 참가자 참조만 안정 ID를 포함한 `playerA`·`playerB` 스냅샷으로 바꾸는 제한적 비정규화안으로 보정했다.
 
 ## 산출물
 
 | 파일 | 변경 요약 |
 |---|---|
-| `mydocs/tech/task_41_jsonb_structure.md` | 335줄 신규 작성. v1 키 사용처, 생명주기, 4개 후보 비교, 키별 제거·중복 판단, setup·진행·종료 v2 표본, v1→v2 변환 규칙과 리스크 기록 |
-| `mydocs/working/task_41_stage1.md` | Stage 1 조사·검증 결과와 Stage 2 전달 사항 기록 |
+| `mydocs/tech/task_41_jsonb_structure.md` | 327줄. 이름·배열 식별 공격안 폐기, 안정 ID·semantic field 보존 기준, 4개 후보 비교, v2 표본과 v1 호환 변환 재작성 |
+| `mydocs/plans/task_41_impl.md` | 267줄. Stage 2·3 산출물과 검증을 UUID 기반 내부 계약 유지 및 player snapshot 적용 방향으로 보정 |
+| `mydocs/working/task_41_stage1.md` | 작업지시자 피드백, 재검증 결과와 Stage 2 전달 사항 반영 |
 
-주요 결정:
+확정 요청안:
 
-- 방 전체를 한 aggregate로 유지하면서 `room` wrapper를 평탄화한다.
-- 참가자 UUID는 중복 금지·변경 불가 이름 자연 키로 대체한다.
-- 대진 UUID는 생성 후 불변인 1-based 배열 `matchIndex`로 대체한다.
-- 대진에 참가자 이름 tuple과 계산된 시작 핸디를 저장해 표시·점수 입력·순위 입력의 ID 맵 조합을 제거한다.
-- `matchFormat`, `roundIndex`, `sequenceIndex`, `status`, `draft.updatedAt`은 파생하거나 제거한다.
-- 상세 점수는 숫자 tuple, 승자 전용 점수는 side 문자열 배열로 저장한다.
-- v1은 호환 읽기하고 신규·갱신 저장은 `version: 2`만 사용하는 dual-read/single-write를 적용한다.
-- `RoomDocumentStore`, Supabase `rooms` 테이블과 CAS RPC는 변경하지 않는다.
+- 참가자 이름은 식별 키나 참조값으로 사용하지 않는다.
+- `members[].id`와 `matches[].id` UUID를 유지한다.
+- `room`, `matchFormat`, `phase`, `roundIndex`, `sequenceIndex`, `status`, `SetScore` 객체와 `draft.updatedAt`을 유지한다.
+- `playerAMemberId`, `playerBMemberId`는 같은 안정 ID를 포함하는 `playerA`·`playerB` 스냅샷으로 바꾼다.
+- player snapshot은 `memberId`, `displayName`, `skillLevel`을 포함해 대진 표시와 핸디 계산의 ID 맵 조합을 제거한다.
+- `scheduled`의 빈 `sets`·null `draft`, `in_progress`의 빈 `sets`, final status의 null `draft`만 제거한다.
+- status와 `sets`·`draft` 모양을 함께 strict 검증한다.
+- UUID 기반 Server Action, rate limit, Realtime과 UI 계약은 변경하지 않는다.
+- v1은 호환 읽기하고 신규·갱신 저장은 `schemaVersion: 2`만 사용한다.
 
-대표 3인·3경기 표본에서 v1 1,434바이트·키 60회가 선택안 467바이트·키 28회로 줄었다. 각각 67.4%, 53.3% 감소다. 가장 작은 배열 인덱스안보다 93바이트 크지만 대진별 참가자 표시와 핸디 계산이 자기완결적이라는 장점을 선택했다.
+대표 3인·3경기 표본에서 선택안은 v1 1,434바이트·키 60회에서 1,646바이트·키 74회로 각각 14.8%, 23.3% 증가한다. 이는 참가자 스냅샷의 의도된 중복 비용이며, 압축보다 안정 식별·도메인 의미와 읽기 지역성을 우선한 결과다.
 
 ## 본문 변경 정도 / 본문 무손실 여부
 
-기술 조사 문서는 신규 작성했다. 승인된 수행·구현계획서, 제품 코드, 테스트, 스크립트와 공식 `docs/` 문서는 수정하지 않았다. 기존 기능 동작과 API에는 영향이 없다.
+기술 조사 문서는 작업지시자 피드백에 따라 목표 구조, 표본, 키별 판단, 변환 규칙과 리스크를 전면 보정했다. 최초 공격안은 후보 비교와 폐기 근거로만 남겼다.
+
+구현계획서는 Stage 1에서 목표 구조가 달라지면 승인받도록 한 기존 규칙에 따라 필요한 부분만 수정했다. 제품 코드, 테스트, 스크립트와 공식 `docs/` 문서는 수정하지 않았으며 기존 기능과 API 동작에는 영향이 없다.
 
 ## 검증 결과
 
@@ -45,37 +51,40 @@ git diff --check
 추가 점검:
 
 ```powershell
+rg -n '자연 키|배열 위치|tuple|matchIndex|player snapshot|playerA|playerB' mydocs/plans/task_41_impl.md mydocs/tech/task_41_jsonb_structure.md
 git status --short
 git diff --name-only -- src tests scripts docs
 ```
 
 결과:
 
-- OK — 첫 번째 검색이 v1 schema, 애플리케이션 서비스, 프로젝터, 도메인 규칙, UI·Realtime 계약과 테스트의 현재 키 사용처를 반환했다.
-- OK — `현재 구조`, `접근 패턴과 생명주기`, `후보 비교`, `키별 판단`, `목표 JSONB 표본`, `v1 호환 변환`, `선택 근거`, `남은 리스크` 8개 필수 섹션이 모두 확인됐다.
-- OK — 모든 v1 저장 키에 최소 한 개의 현재 역할 또는 제거 근거를 연결했다.
-- OK — 목표 표본이 setup, 예정 경기, 진행 초안, 상세 점수 확정, 승자 전용 결과, 교정 결과 교체와 방 종료를 표현한다.
-- OK — 대진 참가자 이름과 시작 핸디 중복은 대진 생성 뒤 참가자·설정 잠금과 문서 전체 CAS로 일관성이 보장됨을 기록했다.
+- OK — 첫 번째 검색이 v1 schema, 서비스, 프로젝터, 도메인, UI·Realtime 계약과 테스트에서 UUID·순서·상태·시간 키의 실제 의미와 사용처를 반환했다.
+- OK — 기술 조사 문서의 8개 Stage 1 필수 섹션이 모두 확인됐다.
+- OK — 이름·배열 위치 식별과 tuple 점수는 선택안이 아니라 폐기안 또는 금지 기준으로만 남았다.
+- OK — 목표 v2 표본에서 참가자 이름은 `displayName` 값이고 안정 `memberId`가 별도로 존재한다.
+- OK — 참가자·대진 UUID, 라운드·순서·상태, 점수와 초안 시각이 v2에 유지된다.
+- OK — status별로 의미 없는 빈 `sets`와 null `draft`만 생략하고 status-data 불일치를 strict 오류로 정의했다.
+- OK — 대표 v1·v2 표본의 바이트와 키 출현 횟수를 다시 측정하고 증가 비용을 문서화했다.
 - OK — `git diff --check`가 경고 없이 통과했다.
-- OK — 단계 보고서 작성 전 `git status --short`에는 기술 조사 문서만 신규 파일로 표시됐고 `src`, `tests`, `scripts`, `docs` diff는 없었다.
+- OK — `src`, `tests`, `scripts`, `docs` diff는 없다.
 
 ## 잔여 위험
 
-- 참가자 이름을 자연 키로 쓰면 같은 이름을 삭제 후 재생성한 참가자를 같은 논리 참가자로 본다. 현재 제품에는 이를 구별할 계정이나 이름 변경 기능이 없다는 전제를 Stage 3 테스트에 고정해야 한다.
-- 대진 `matchIndex`는 대진 생성 후 배열이 불변이라는 현재 규칙에 의존한다. 향후 대진 삭제·재정렬 기능은 저장 버전과 Realtime 계약 재검토가 필요하다.
-- v2 저장 뒤에는 v1 전용 구버전 애플리케이션으로 롤백할 수 없다. 배포·롤백 시 v2 read 지원 버전을 기준으로 해야 한다.
-- 기존 브라우저 세션과 신규 Realtime `matchIndex` 이벤트의 짧은 배포 경계는 Stage 3에서 확인해야 한다.
-- 대표 표본의 감소율은 실제 운영 방의 참가자 수와 이름 길이에 따라 달라진다. Stage 4에서 실제 Supabase 표본으로 다시 측정해야 한다.
+- player snapshot은 원본 참가자 정보를 중복하므로 대진 생성 뒤 참가자 수정 잠금이 유지돼야 한다.
+- 대표 표본에서 문서 크기가 14.8% 증가했다. 참가자가 많은 실제 방의 증가폭은 Stage 4 Supabase 표본으로 재검증해야 한다.
+- v2 저장 뒤에는 v1 전용 구버전 애플리케이션으로 롤백할 수 없다.
+- 기존 v1에 status와 점수 모양이 모순되는 데이터가 있으면 추정 복구하지 않고 호환 변환을 실패시킨다.
 
 ## 다음 단계 영향
 
-- Stage 2는 [`task_41_jsonb_structure.md`](../tech/task_41_jsonb_structure.md)의 `version: 2` 표본을 그대로 strict schema와 fixture의 기준으로 사용한다.
-- v1 strict schema는 유지하고 v1→v2 변환 뒤 v2 strict schema로 다시 검증한다.
-- `matchFormat`과 v1 scoring rule의 `bestOfSets` 일치, 참가자 참조, 점수 모드, final/draft 상호 배타성을 호환 테스트에 포함한다.
-- 저장 tuple과 내부 `SetScore` 객체의 경계를 `room-document.ts` 안에서 우선 캡슐화한다. 내부 도메인 타입 전체 변경은 Stage 3 판단으로 남긴다.
-- Supabase schema 변경은 필요 없으므로 Stage 2 범위에서 제외한다.
-- 현재 `node_modules`가 없으므로 Stage 2 제품 코드 수정 전에 `pnpm install --frozen-lockfile`로 환경을 준비하고 설치된 Next.js 16의 관련 `node_modules/next/dist/docs/` 문서를 읽어야 한다.
+- Stage 2는 [`task_41_jsonb_structure.md`](../tech/task_41_jsonb_structure.md)의 `schemaVersion: 2` 표본과 status별 match 모양을 그대로 strict schema 기준으로 사용한다.
+- v1→v2 변환은 참가자 UUID로 원본 member를 찾아 `memberId`, `displayName`, `skillLevel` 스냅샷을 만든다.
+- v2 super refinement는 player snapshot과 root member의 ID·이름·부수가 모두 같은지 확인한다.
+- `SetScore`, `activeSetIndex`, `updatedAt`, room 설정은 기존 타입과 값을 유지한다.
+- 참가자·대진 UUID 기반 UI·Server Action·Realtime 계약은 Stage 3 변경 대상이 아니다.
+- Supabase schema 변경은 필요 없다.
+- 현재 `node_modules`가 없으므로 Stage 2 제품 코드 수정 전에 `pnpm install --frozen-lockfile`로 환경을 준비하고 설치된 Next.js 16 문서를 읽어야 한다.
 
 ## 승인 요청
 
-- Stage 1의 자기완결 대진안, 키별 제거·중복 판단, v1 호환 변환과 검증 결과를 승인하면 Stage 2 버전 호환 문서 스키마 구현으로 진행한다.
+- 참가자 이름을 키로 사용하지 않고 안정 ID와 semantic field를 보존한 Stage 1 보정안, 수정된 구현계획과 검증 결과를 승인하면 Stage 2 버전 호환 문서 스키마 구현으로 진행한다.
