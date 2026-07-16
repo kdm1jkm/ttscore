@@ -3,6 +3,7 @@ import test from "node:test";
 import type { RoomAccessMode } from "../src/domain/room-access.ts";
 import { parseRoomDocument } from "../src/domain/room-document.ts";
 import { generateRoundRobin } from "../src/domain/tournament.ts";
+import { createUuidV7Bytes, uuidBytesToBase64Url } from "../src/server/ids.ts";
 import { RoomApplicationService } from "../src/server/room-application-service.ts";
 import type {
   NewRoomRecord,
@@ -10,7 +11,6 @@ import type {
   RoomRecord,
 } from "../src/server/room-document-store.ts";
 import { RoomAccessCodeConflictError } from "../src/server/room-document-store.ts";
-import { createUuidV7Bytes, uuidBytesToBase64Url } from "../src/server/ids.ts";
 
 const ids = [
   "0190f000-0000-7000-8000-000000000001",
@@ -42,6 +42,12 @@ class MockRoomDocumentStore implements RoomDocumentStore {
     this.findAccessCodeCalls += 1;
     const access = this.accessCodes.get(code);
     return access ? { code, ...access } : null;
+  }
+
+  async findAccessCodes(roomId: string) {
+    return [...this.accessCodes.entries()]
+      .filter(([, access]) => access.roomId === roomId)
+      .map(([code, access]) => ({ code, mode: access.mode }));
   }
 
   async insert(input: NewRoomRecord) {

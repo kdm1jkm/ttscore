@@ -20,6 +20,8 @@ export const getRoomByCode = (roomCode: string) =>
   getRoomApplicationService().findRoom(roomCode);
 export const loadRoomSnapshot = (roomCode: string, origin = "") =>
   getRoomApplicationService().loadRoomSnapshot(roomCode, origin);
+export const requireRoomWriteTarget = (roomCode: string) =>
+  getRoomApplicationService().requireRoomWriteTarget(roomCode);
 export const addMember = (
   roomCode: string,
   displayName: string,
@@ -85,6 +87,7 @@ export type {
   ChangeMatchDraftScoreInput,
   MatchDraftSaveResult,
   RoomMutationResult,
+  RoomWriteTarget,
   SaveMatchDraftInput,
   SelectMatchSetWinnerInput,
 } from "./room-application-service.ts";

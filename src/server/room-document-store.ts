@@ -31,6 +31,7 @@ export class RoomAccessCodeConflictError extends Error {
 export interface RoomDocumentStore {
   find(roomId: string): Promise<RoomRecord | null>;
   findAccessCode(code: string): Promise<RoomAccessRecord | null>;
+  findAccessCodes(roomId: string): Promise<RoomAccessCode[]>;
   insert(input: NewRoomRecord): Promise<RoomRecord>;
   replace(
     roomId: string,

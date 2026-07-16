@@ -5,6 +5,7 @@ import type {
 import type {
   MatchDraftSaveResult,
   RoomMutationResult,
+  RoomWriteTarget,
 } from "./room-application-service.ts";
 
 export type RoomMutationPublisherEffects = {
@@ -18,31 +19,38 @@ export function createRoomMutationPublisher(
 ) {
   return {
     async document(
-      roomCode: string,
+      target: RoomWriteTarget,
       mutation: () => Promise<RoomMutationResult>,
     ) {
       const result = await mutation();
       if (result.changed) {
-        await effects.publishDocument({ roomCode, revision: result.revision });
-        effects.revalidate(roomCode);
+        await effects.publishDocument({
+          roomCode: target.realtimeKey,
+          revision: result.revision,
+        });
+        for (const roomCode of target.roomCodes) {
+          effects.revalidate(roomCode);
+        }
       }
       return result;
     },
 
     async score(
-      input: { matchId: string; roomCode: string },
+      target: RoomWriteTarget,
       mutation: () => Promise<MatchDraftSaveResult>,
     ) {
       const saved = await mutation();
       await effects.publishScore({
-        roomCode: input.roomCode,
+        roomCode: target.realtimeKey,
         matchId: saved.matchId,
         revision: saved.revision,
         kind: saved.kind,
         draft: "draft" in saved ? saved.draft : null,
         refreshRoom: saved.refreshRoom,
       });
-      effects.revalidate(input.roomCode);
+      for (const roomCode of target.roomCodes) {
+        effects.revalidate(roomCode);
+      }
       return saved;
     },
   };

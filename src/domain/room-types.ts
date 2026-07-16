@@ -1,4 +1,5 @@
 import type { DraftSetScore } from "./room-scoring.ts";
+import type { RoomAccessMode } from "./room-access.ts";
 import type {
   MatchFormat,
   MatchStatus,
@@ -6,7 +7,6 @@ import type {
   SetScore,
   Standing,
 } from "./tournament.ts";
-import type { RoomAccessMode } from "./room-access.ts";
 
 export type HandicapFormula = "1+1" | "2+1";
 

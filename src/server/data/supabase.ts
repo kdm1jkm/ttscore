@@ -3,9 +3,9 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { RoomAccessMode } from "../../domain/room-access.ts";
 import {
-  RoomAccessCodeConflictError,
   type NewRoomRecord,
   type RoomAccessCode,
+  RoomAccessCodeConflictError,
   type RoomAccessRecord,
   type RoomDocumentStore,
   type RoomRecord,
@@ -61,6 +61,19 @@ export class SupabaseRoomDocumentStore implements RoomDocumentStore {
     return result.data ? roomAccessRecord(result.data) : null;
   }
 
+  async findAccessCodes(roomId: string): Promise<RoomAccessCode[]> {
+    const result = await this.client
+      .from("room_access_codes")
+      .select("access_code,access_mode,room_id")
+      .eq("room_id", roomId)
+      .returns<StoredRoomAccessCode[]>();
+    assertDatabaseSuccess(result.error, "경기방을 읽지 못했습니다.");
+    return (result.data ?? []).map((row) => ({
+      code: row.access_code,
+      mode: roomAccessMode(row.access_mode),
+    }));
+  }
+
   async insert(input: NewRoomRecord) {
     const result = await this.client
       .rpc("create_room_with_access_codes", {
@@ -110,20 +123,21 @@ function roomRecord(row: StoredRoomRecord): RoomRecord {
 }
 
 function roomAccessRecord(row: StoredRoomAccessCode): RoomAccessRecord {
-  if (row.access_mode !== "edit" && row.access_mode !== "view") {
-    throw new Error("저장된 공유 코드 권한이 올바르지 않습니다.");
-  }
   return {
     code: row.access_code,
-    mode: row.access_mode,
+    mode: roomAccessMode(row.access_mode),
     roomId: row.room_id,
   };
 }
 
-function accessCodeFor(
-  accessCodes: RoomAccessCode[],
-  mode: RoomAccessMode,
-) {
+function roomAccessMode(value: RoomAccessMode): RoomAccessMode {
+  if (value !== "edit" && value !== "view") {
+    throw new Error("저장된 공유 코드 권한이 올바르지 않습니다.");
+  }
+  return value;
+}
+
+function accessCodeFor(accessCodes: RoomAccessCode[], mode: RoomAccessMode) {
   const accessCode = accessCodes.find((candidate) => candidate.mode === mode);
   if (!accessCode) {
     throw new Error("필수 공유 코드가 없습니다.");
