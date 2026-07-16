@@ -47,6 +47,15 @@ export function base64UrlToUuidBytes(value: string) {
   return bytes;
 }
 
+export function isUuidV7Base64Url(value: string) {
+  try {
+    base64UrlToUuidBytes(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function uuidBytesToString(bytes: Uint8Array) {
   const hex = Buffer.from(bytes).toString("hex");
 

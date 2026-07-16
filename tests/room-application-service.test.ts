@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { RoomAccessMode } from "../src/domain/room-access.ts";
 import { parseRoomDocument } from "../src/domain/room-document.ts";
 import { generateRoundRobin } from "../src/domain/tournament.ts";
 import { RoomApplicationService } from "../src/server/room-application-service.ts";
 import type {
+  NewRoomRecord,
   RoomDocumentStore,
   RoomRecord,
 } from "../src/server/room-document-store.ts";
+import { RoomAccessCodeConflictError } from "../src/server/room-document-store.ts";
+import { createUuidV7Bytes, uuidBytesToBase64Url } from "../src/server/ids.ts";
 
 const ids = [
   "0190f000-0000-7000-8000-000000000001",
@@ -19,8 +23,12 @@ const ids = [
 const now = new Date("2026-07-13T12:00:00.000Z");
 
 class MockRoomDocumentStore implements RoomDocumentStore {
+  accessCodeConflictsRemaining = 0;
+  accessCodes = new Map<string, { mode: RoomAccessMode; roomId: string }>();
+  findAccessCodeCalls = 0;
   record: RoomRecord | null = null;
   findCalls = 0;
+  insertCalls = 0;
   replaceCalls = 0;
   conflictsRemaining = 0;
   onConflict?: (record: RoomRecord) => RoomRecord;
@@ -30,14 +38,32 @@ class MockRoomDocumentStore implements RoomDocumentStore {
     return this.record?.roomId === roomId ? structuredClone(this.record) : null;
   }
 
-  async insert(roomId: string, data: unknown) {
+  async findAccessCode(code: string) {
+    this.findAccessCodeCalls += 1;
+    const access = this.accessCodes.get(code);
+    return access ? { code, ...access } : null;
+  }
+
+  async insert(input: NewRoomRecord) {
+    this.insertCalls += 1;
+    if (this.accessCodeConflictsRemaining > 0) {
+      this.accessCodeConflictsRemaining -= 1;
+      throw new RoomAccessCodeConflictError();
+    }
     this.record = {
-      roomId,
-      data: structuredClone(data),
+      roomId: input.roomId,
+      data: structuredClone(input.data),
       revision: 1,
       createdAt: now,
       updatedAt: now,
     };
+    this.accessCodes.clear();
+    for (const accessCode of input.accessCodes) {
+      this.accessCodes.set(accessCode.code, {
+        mode: accessCode.mode,
+        roomId: input.roomId,
+      });
+    }
     return structuredClone(this.record);
   }
 
@@ -72,12 +98,20 @@ function serviceWith(
     randomInt = () => 0,
   }: { randomInt?: (exclusiveMax: number) => number } = {},
 ) {
+  let accessCodeIndex = 0;
   let idIndex = 0;
   return new RoomApplicationService(store, {
     createUuid: () => ids[idIndex++] ?? ids[0],
+    createRoomAccessCode: () => roomAccessCode(accessCodeIndex++),
     now: () => now,
     randomInt,
   });
+}
+
+function roomAccessCode(index: number) {
+  const bytes = createUuidV7Bytes(now);
+  bytes[15] = index + 1;
+  return uuidBytesToBase64Url(bytes);
 }
 
 test("snapshot is built from one mocked document read", async () => {
@@ -90,8 +124,54 @@ test("snapshot is built from one mocked document read", async () => {
   );
 
   assert.equal(store.findCalls, 1);
+  assert.equal(store.findAccessCodeCalls, 1);
   assert.equal(snapshot?.revision, 1);
+  assert.equal(snapshot?.room.access, "edit");
   assert.equal(snapshot?.room.shareUrl, `https://example.com/r/${roomCode}`);
+});
+
+test("editor and viewer codes resolve one room without exposing the editor code", async () => {
+  const store = new MockRoomDocumentStore();
+  const service = serviceWith(store);
+  const editCode = await service.createRoom({ name: "League" });
+  const viewCode = [...store.accessCodes.entries()].find(
+    ([, access]) => access.mode === "view",
+  )?.[0];
+  assert.ok(viewCode);
+
+  const editSnapshot = await service.loadRoomSnapshot(editCode);
+  const viewSnapshot = await service.loadRoomSnapshot(viewCode);
+
+  assert.equal(editSnapshot?.room.access, "edit");
+  assert.equal(viewSnapshot?.room.access, "view");
+  assert.equal(editSnapshot?.room.name, viewSnapshot?.room.name);
+  assert.equal(editSnapshot?.room.realtimeKey, viewSnapshot?.room.realtimeKey);
+  assert.equal(viewSnapshot?.room.shareUrl, `/r/${viewCode}`);
+  assert.equal(JSON.stringify(viewSnapshot).includes(editCode), false);
+});
+
+test("malformed access codes do not reach the store", async () => {
+  const store = new MockRoomDocumentStore();
+  const service = serviceWith(store);
+
+  assert.equal(await service.findRoom("invalid"), null);
+  assert.equal(store.findAccessCodeCalls, 0);
+});
+
+test("room creation retries a conflicting access code", async () => {
+  const store = new MockRoomDocumentStore();
+  store.accessCodeConflictsRemaining = 1;
+  const service = serviceWith(store);
+
+  const editCode = await service.createRoom({ name: "League" });
+
+  assert.equal(store.insertCalls, 2);
+  assert.equal(store.accessCodes.get(editCode)?.mode, "edit");
+  assert.equal(
+    [...store.accessCodes.values()].filter((access) => access.mode === "view")
+      .length,
+    1,
+  );
 });
 
 test("CAS conflicts re-read the document and reapply score increments", async () => {
