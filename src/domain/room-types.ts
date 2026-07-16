@@ -1,3 +1,4 @@
+import type { DraftSetScore } from "./room-scoring.ts";
 import type {
   MatchFormat,
   MatchStatus,
@@ -59,7 +60,7 @@ export type MatchDraftSnapshot = {
   roomCode: string;
   matchId: string;
   activeSetIndex: number;
-  sets: SetScore[];
+  sets: DraftSetScore[];
   updatedAt: number;
 };
 

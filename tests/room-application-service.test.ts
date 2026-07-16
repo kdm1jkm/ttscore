@@ -131,6 +131,39 @@ test("CAS conflicts re-read the document and reapply score increments", async ()
   assert.equal(snapshot?.matches[0]?.draft?.sets[0]?.playerAScore, 3);
 });
 
+test("explicitly clearing the last entered score removes the persisted draft", async () => {
+  const store = new MockRoomDocumentStore();
+  const service = serviceWith(store);
+  const roomCode = await service.createRoom({ name: "League" });
+  await service.addMember(roomCode, "Alpha");
+  await service.addMember(roomCode, "Beta");
+  await service.generateSchedule(roomCode);
+  const matchId = (await service.loadRoomSnapshot(roomCode))?.matches[0]?.id;
+  assert.ok(matchId);
+
+  const saved = await service.changeMatchDraftScore(roomCode, {
+    matchId,
+    player: "A",
+    score: 0,
+    setIndex: 0,
+  });
+  assert.equal(saved.kind, "draft");
+  assert.deepEqual(saved.draft.sets, [{ playerAScore: 0 }]);
+
+  const cleared = await service.changeMatchDraftScore(roomCode, {
+    matchId,
+    player: "A",
+    score: null,
+    setIndex: 0,
+  });
+  assert.equal(cleared.kind, "clear");
+
+  const snapshot = await service.loadRoomSnapshot(roomCode);
+  assert.equal(snapshot?.matches[0]?.draft, null);
+  assert.deepEqual(snapshot?.matches[0]?.sets, []);
+  assert.equal(snapshot?.matches[0]?.status, "scheduled");
+});
+
 test("CAS stops after eight conflicts with a stable user-facing error", async () => {
   const store = new MockRoomDocumentStore();
   const service = serviceWith(store);

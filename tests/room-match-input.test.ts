@@ -72,3 +72,15 @@ test("match score input player defaults to A unless B is explicit", () => {
     "A",
   );
 });
+
+test("match score input preserves an explicit clear request", () => {
+  const input = readChangeMatchDraftScoreInput({
+    matchId: createUuidV7String(),
+    player: "A",
+    roomCode: "AZ8vV1mMfjmL9aISA9rCOQ",
+    score: null,
+    setIndex: 0,
+  });
+
+  assert.equal(input.score, null);
+});

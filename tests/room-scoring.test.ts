@@ -15,11 +15,7 @@ test("draft set sanitizing tolerates malformed server action payloads", () => {
       [null, "bad", { playerAScore: 200, playerBScore: -5 }],
       scoringRuleForFormat("FT2"),
     ),
-    [
-      { playerAScore: 0, playerBScore: 0 },
-      { playerAScore: 0, playerBScore: 0 },
-      { playerAScore: 99, playerBScore: 0 },
-    ],
+    [{}, {}, { playerAScore: 99, playerBScore: 0 }],
   );
 });
 
@@ -28,6 +24,10 @@ test("draft set JSON parsing rejects malformed or empty drafts", () => {
     parseDraftSetsJson('[{"playerAScore":1,"playerBScore":2}]'),
     [{ playerAScore: 1, playerBScore: 2 }],
   );
+  assert.deepEqual(parseDraftSetsJson('[{"playerAScore":0},{}]'), [
+    { playerAScore: 0 },
+    {},
+  ]);
   assert.equal(parseDraftSetsJson("[]"), null);
   assert.equal(parseDraftSetsJson("bad"), null);
 });
@@ -50,11 +50,7 @@ test("draft score changes extend sets and clamp scores", () => {
       { delta: 3, player: "A", setIndex: 2 },
       scoringRuleForFormat("FT2"),
     ).sets,
-    [
-      { playerAScore: 10, playerBScore: 8 },
-      { playerAScore: 0, playerBScore: 0 },
-      { playerAScore: 3, playerBScore: 0 },
-    ],
+    [{ playerAScore: 10, playerBScore: 8 }, {}, { playerAScore: 3 }],
   );
 
   assert.deepEqual(
@@ -64,6 +60,27 @@ test("draft score changes extend sets and clamp scores", () => {
       scoringRuleForFormat("FT2"),
     ).sets,
     [{ playerAScore: 10, playerBScore: 99 }],
+  );
+});
+
+test("draft score changes preserve zero and remove only an explicitly cleared side", () => {
+  const scoringRule = scoringRuleForFormat("FT2");
+
+  assert.deepEqual(
+    applyDraftScoreChangeResult(
+      [],
+      { player: "A", score: 0, setIndex: 0 },
+      scoringRule,
+    ).sets,
+    [{ playerAScore: 0 }],
+  );
+  assert.deepEqual(
+    applyDraftScoreChangeResult(
+      [{ playerAScore: 0, playerBScore: 4 }],
+      { player: "A", score: null, setIndex: 0 },
+      scoringRule,
+    ).sets,
+    [{ playerBScore: 4 }],
   );
 });
 
@@ -91,6 +108,13 @@ test("active draft set index stays inside the scoring rule range", () => {
       ],
       scoringRuleForFormat("FT1"),
     ),
+    0,
+  );
+});
+
+test("a partial draft score does not complete a set", () => {
+  assert.equal(
+    activeDraftSetIndex([{ playerAScore: 11 }], scoringRuleForFormat("FT2")),
     0,
   );
 });

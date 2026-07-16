@@ -1,3 +1,4 @@
+import type { DraftSetScore } from "../../../domain/room-scoring.ts";
 import type { MatchPlayers, MatchRow } from "../../../domain/room-types.ts";
 import {
   isFinalMatchStatus,
@@ -9,7 +10,7 @@ export type MatchDraft = {
   roomCode: string;
   matchId: string;
   activeSetIndex: number;
-  sets: SetScore[];
+  sets: DraftSetScore[];
   updatedAt?: number;
 };
 
@@ -139,17 +140,25 @@ export function sourceSetsForMatch(
   const draftSets = sourceDraftForMatch(match, matchDrafts)?.sets;
 
   if (shouldUseDraftSets(draftSets, preferEmptyDraft)) {
-    return draftSets;
+    return draftSetScores(draftSets);
   }
 
   return fallbackToMatchSets ? match.sets : [];
 }
 
 function shouldUseDraftSets(
-  draftSets: SetScore[] | undefined,
+  draftSets: DraftSetScore[] | undefined,
   preferEmptyDraft: boolean,
-): draftSets is SetScore[] {
+): draftSets is DraftSetScore[] {
   return Boolean(draftSets && (preferEmptyDraft || draftSets.length > 0));
+}
+
+export function draftSetScores(sets: DraftSetScore[]): SetScore[] {
+  return sets.map((set) => ({
+    playerAScore: set.playerAScore ?? 0,
+    playerBScore: set.playerBScore ?? 0,
+    ...(set.winner ? { winner: set.winner } : {}),
+  }));
 }
 
 export function sourceDraftForMatch(

@@ -40,7 +40,7 @@ export function readChangeMatchDraftScoreInput(
     ...base,
     delta: finiteNumberOrUndefined(input.delta),
     player: playerFromInput(input.player),
-    score: finiteNumberOrUndefined(input.score),
+    score: input.score === null ? null : finiteNumberOrUndefined(input.score),
     setIndex: integerOrZero(input.setIndex),
   };
 }

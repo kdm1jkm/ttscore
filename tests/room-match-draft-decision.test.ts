@@ -13,13 +13,25 @@ test("match draft persistence decision separates clear, draft, and final saves",
     matchDraftPersistenceDecision({
       matchFormat: "FT2",
       scoringRule,
-      sets: [
-        { playerAScore: 0, playerBScore: 0 },
-        { playerAScore: 0, playerBScore: 0 },
-        { playerAScore: 0, playerBScore: 0 },
-      ],
+      sets: [{}, {}, {}],
     }),
     { kind: "clear" },
+  );
+  assert.deepEqual(
+    matchDraftPersistenceDecision({
+      matchFormat: "FT2",
+      scoringRule,
+      sets: [{ playerAScore: 0 }],
+    }),
+    { kind: "draft" },
+  );
+  assert.deepEqual(
+    matchDraftPersistenceDecision({
+      matchFormat: "FT2",
+      scoringRule,
+      sets: [{ playerAScore: 11 }],
+    }),
+    { kind: "draft" },
   );
   assert.deepEqual(
     matchDraftPersistenceDecision({

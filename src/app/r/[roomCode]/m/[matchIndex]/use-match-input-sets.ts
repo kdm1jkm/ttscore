@@ -4,7 +4,7 @@ import {
   type ScoringRule,
   type SetScore,
 } from "@/domain/tournament";
-import type { MatchDraft } from "../../room-match-utils";
+import { draftSetScores, type MatchDraft } from "../../room-match-utils";
 import {
   clampActiveSetIndex,
   initialMatchInputState,
@@ -59,7 +59,7 @@ export function useMatchInputSets({
 
   const replaceWithRemote = useCallback(
     (draft: MatchDraft) => {
-      setSets(createSetDrafts(draft.sets));
+      setSets(createSetDrafts(draftSetScores(draft.sets)));
       setActiveSetIndex(clampActiveSetIndex(draft.activeSetIndex, scoringRule));
     },
     [scoringRule],

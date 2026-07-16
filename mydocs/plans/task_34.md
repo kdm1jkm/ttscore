@@ -66,8 +66,13 @@ GitHub Issue: [#34](https://github.com/kdm1jkm/ttscore/issues/34)
 - `src/domain/room-match-draft-decision.ts`
 - `src/domain/room-match-draft-snapshot.ts`
 - `src/domain/room-types.ts`
+- `src/domain/room-standings.ts`
 - `src/server/room-application-service.ts`
 - `src/app/r/[roomCode]/room-match-utils.ts`
+- `src/app/actions/room-match-input.ts`
+- `src/app/r/[roomCode]/m/[matchIndex]/match-input-sets-model.ts`
+- `src/app/r/[roomCode]/m/[matchIndex]/use-match-input-sets.ts`
+- `src/app/r/[roomCode]/m/[matchIndex]/winner-only-match-input.tsx`
 - `src/app/r/[roomCode]/m/[matchIndex]/match-display-side.ts`
 - `src/app/r/[roomCode]/m/[matchIndex]/match-input-sets-model.ts`
 - `src/app/r/[roomCode]/m/[matchIndex]/use-match-input-sets.ts`
@@ -75,7 +80,7 @@ GitHub Issue: [#34](https://github.com/kdm1jkm/ttscore/issues/34)
 - `src/app/r/[roomCode]/m/[matchIndex]/match-score-controls.tsx`
 - `src/app/r/[roomCode]/number-keypad-field.tsx`
 - `src/app/r/[roomCode]/room-match-set-editor.tsx`
-- 직접 영향을 받는 `tests/room-scoring.test.ts`, `tests/room-match-draft-decision.test.ts`, `tests/match-input-sets-model.test.ts`, `tests/match-input-draft.test.ts`, `tests/score-keypad.test.ts`, `tests/room-application-service.test.ts`
+- 직접 영향을 받는 `tests/room-scoring.test.ts`, `tests/room-match-draft-decision.test.ts`, `tests/room-match-draft-snapshot.test.ts`, `tests/room-match-input.test.ts`, `tests/room-match-display.test.ts`, `tests/match-input-sets-model.test.ts`, `tests/match-input-draft.test.ts`, `tests/score-keypad.test.ts`, `tests/room-application-service.test.ts`
 
 삭제:
 
@@ -93,6 +98,7 @@ GitHub Issue: [#34](https://github.com/kdm1jkm/ttscore/issues/34)
 
 - **Stage 1 — 빈 점수 드래프트 모델 확정**
   - 최종 결과와 분리된 선택적 드래프트 점수 타입, 문서 스키마, 파싱·정규화·저장 결정을 구현한다.
+  - 기존 화면이 Stage 3까지 숫자형 뷰를 유지하도록 선택적 드래프트를 `SetScore`로 투영하는 호환 어댑터만 추가한다. 빈 값 표시·키패드 Variation은 Stage 3으로 미룬다.
   - 기존 숫자 드래프트 호환, 실제 `0` 보존, 모든 값을 지운 드래프트의 `clear` 전환을 자동 검증한다.
 - **Stage 2 — 숫자 키패드 Core 구축**
   - 무상태 숫자 격자 Core와 공통 다이얼로그 Variation을 만들고, 버튼 배열·접근성 레이블·취소·적용 조작을 독립 검증한다.

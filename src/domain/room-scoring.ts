@@ -3,16 +3,21 @@ import { clampZeroBasedIndex } from "../lib/numbers.ts";
 import { clampScoreValue } from "../lib/score-values.ts";
 import { isRecord } from "../lib/type-guards.ts";
 import {
-  emptySetScore,
   type ScoringRule,
   type SetScore,
   validSetWindow,
 } from "./tournament.ts";
 
+export type DraftSetScore = {
+  playerAScore?: number;
+  playerBScore?: number;
+  winner?: "A" | "B";
+};
+
 export type DraftScoreChange = {
   delta?: number;
   player: "A" | "B";
-  score?: number;
+  score?: number | null;
   setIndex: number;
 };
 
@@ -23,13 +28,21 @@ export function sanitizeDraftSets(sets: unknown[], scoringRule: ScoringRule) {
 function sanitizeDraftSetValues(sets: unknown[], maxSetCount: number) {
   return sets.slice(0, maxSetCount).map((set) => {
     const value = isDraftSetInput(set) ? set : {};
+    const playerAScore = sanitizedDraftScore(value.playerAScore);
+    const playerBScore = sanitizedDraftScore(value.playerBScore);
 
     return {
-      playerAScore: clampDraftScore(value.playerAScore),
-      playerBScore: clampDraftScore(value.playerBScore),
+      ...(playerAScore === undefined ? {} : { playerAScore }),
+      ...(playerBScore === undefined ? {} : { playerBScore }),
       ...(isWinner(value.winner) ? { winner: value.winner } : {}),
     };
   });
+}
+
+function sanitizedDraftScore(value: unknown) {
+  return typeof value === "number" && Number.isFinite(value)
+    ? clampDraftScore(value)
+    : undefined;
 }
 
 export function parseDraftSetsJson(value: string) {
@@ -44,7 +57,7 @@ export function parseDraftSetsJson(value: string) {
 
 export function draftSetsOrFallback(
   value: string | null,
-  fallback: SetScore[],
+  fallback: DraftSetScore[],
 ) {
   if (value) {
     const sets = parseDraftSetsJson(value);
@@ -74,17 +87,55 @@ export function clampDraftIndex(value: unknown, setCount: number) {
 }
 
 export function activeDraftSetIndex(
-  sets: SetScore[],
+  sets: DraftSetScore[],
   scoringRule: ScoringRule,
 ) {
   return clampDraftIndex(
-    validSetWindow(sets, scoringRule).progressSetIndex,
+    validDraftSetWindow(sets, scoringRule).progressSetIndex,
     scoringRule.bestOfSets,
   );
 }
 
+export function validDraftSetWindow(
+  sets: DraftSetScore[],
+  scoringRule: ScoringRule,
+) {
+  return validSetWindow(sets.map(draftSetForScoring), scoringRule);
+}
+
+function draftSetForScoring(set: DraftSetScore): SetScore | undefined {
+  if (set.winner) {
+    return {
+      playerAScore: set.playerAScore ?? 0,
+      playerBScore: set.playerBScore ?? 0,
+      winner: set.winner,
+    };
+  }
+
+  if (set.playerAScore === undefined || set.playerBScore === undefined) {
+    return undefined;
+  }
+
+  return {
+    playerAScore: set.playerAScore,
+    playerBScore: set.playerBScore,
+  };
+}
+
+export function hasDraftSetInput(set: DraftSetScore) {
+  return (
+    set.playerAScore !== undefined ||
+    set.playerBScore !== undefined ||
+    set.winner !== undefined
+  );
+}
+
+export function hasDraftInput(sets: DraftSetScore[]) {
+  return sets.some(hasDraftSetInput);
+}
+
 function applyDraftScoreChange(
-  currentSets: SetScore[],
+  currentSets: DraftSetScore[],
   input: DraftScoreChange,
   scoringRule: ScoringRule,
 ) {
@@ -94,14 +145,14 @@ function applyDraftScoreChange(
 
   sets[setIndex] = {
     ...sets[setIndex],
-    [scoreKey]: nextDraftScore(sets[setIndex]?.[scoreKey] ?? 0, input),
+    [scoreKey]: nextDraftScore(sets[setIndex]?.[scoreKey], input),
   };
 
   return sanitizeDraftSets(sets, scoringRule);
 }
 
 export function applyDraftScoreChangeResult(
-  currentSets: SetScore[],
+  currentSets: DraftSetScore[],
   input: DraftScoreChange,
   scoringRule: ScoringRule,
 ) {
@@ -113,20 +164,25 @@ export function applyDraftScoreChangeResult(
   };
 }
 
-function draftSetsWithSlot(currentSets: SetScore[], setIndex: number) {
+function draftSetsWithSlot(currentSets: DraftSetScore[], setIndex: number) {
   const sets = currentSets.map((set) => ({ ...set }));
 
   while (sets.length <= setIndex) {
-    sets.push(emptySetScore());
+    sets.push({});
   }
 
   return sets;
 }
 
-function nextDraftScore(currentScore: number, input: DraftScoreChange) {
+function nextDraftScore(
+  currentScore: number | undefined,
+  input: DraftScoreChange,
+) {
   return typeof input.delta === "number"
-    ? currentScore + Math.trunc(input.delta)
-    : (input.score ?? currentScore);
+    ? (currentScore ?? 0) + Math.trunc(input.delta)
+    : input.score === null
+      ? undefined
+      : (input.score ?? currentScore);
 }
 
 export function clampDraftScore(value: unknown) {

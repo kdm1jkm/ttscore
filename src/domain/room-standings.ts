@@ -1,3 +1,4 @@
+import type { DraftSetScore } from "./room-scoring.ts";
 import type { MatchPlayers } from "./room-types.ts";
 import {
   countSets,
@@ -37,7 +38,9 @@ export function standingInputsFromMatches(matches: MatchForStandings[]) {
 }
 
 export function standingInputsFromEffectiveMatches(
-  matches: Array<MatchForStandings & { draft: { sets: SetScore[] } | null }>,
+  matches: Array<
+    MatchForStandings & { draft: { sets: DraftSetScore[] } | null }
+  >,
   scoringRule: ScoringRule,
 ) {
   return matches.flatMap((match) => {

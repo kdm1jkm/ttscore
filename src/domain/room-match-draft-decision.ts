@@ -1,10 +1,15 @@
+import {
+  type DraftSetScore,
+  hasDraftInput,
+  validDraftSetWindow,
+} from "./room-scoring.ts";
 import type {
   MatchFormat,
   MatchStatus,
   ScoringRule,
   SetScore,
 } from "./tournament.ts";
-import { validateResult, validSetWindow } from "./tournament.ts";
+import { validateResult } from "./tournament.ts";
 
 export type MatchDraftPersistenceDecision =
   | {
@@ -25,9 +30,9 @@ export function matchDraftPersistenceDecision({
 }: {
   matchFormat: MatchFormat;
   scoringRule: ScoringRule;
-  sets: SetScore[];
+  sets: DraftSetScore[];
 }): MatchDraftPersistenceDecision {
-  const setWindow = validSetWindow(sets, scoringRule);
+  const setWindow = validDraftSetWindow(sets, scoringRule);
   const finalSets = setWindow.completedSets;
   const validation = validateResult(matchFormat, finalSets, scoringRule);
 
@@ -35,7 +40,7 @@ export function matchDraftPersistenceDecision({
     return { finalSets, kind: "final" };
   }
 
-  return setWindow.hasProgress ? { kind: "draft" } : { kind: "clear" };
+  return hasDraftInput(sets) ? { kind: "draft" } : { kind: "clear" };
 }
 
 export function matchDraftRoomRefreshNeeded({

@@ -30,4 +30,21 @@ test("persisted match draft snapshots parse JSON and clamp active set", () => {
     }),
     null,
   );
+
+  assert.deepEqual(
+    createPersistedMatchDraftSnapshot({
+      activeSetIndex: 0,
+      matchId: "match",
+      roomCode: "room",
+      setsJson: '[{"playerAScore":0}]',
+      updatedAt: "2026-07-06T00:00:00.000Z",
+    }),
+    {
+      activeSetIndex: 0,
+      matchId: "match",
+      roomCode: "room",
+      sets: [{ playerAScore: 0 }],
+      updatedAt: Date.parse("2026-07-06T00:00:00.000Z"),
+    },
+  );
 });

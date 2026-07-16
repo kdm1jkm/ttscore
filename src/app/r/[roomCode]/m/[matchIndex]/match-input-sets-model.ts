@@ -7,7 +7,7 @@ import {
   type ScoringRule,
   type SetScore,
 } from "../../../../../domain/tournament.ts";
-import type { MatchDraft } from "../../room-match-utils.ts";
+import { draftSetScores, type MatchDraft } from "../../room-match-utils.ts";
 
 export type MatchSetsSource = {
   draft: MatchDraft | null;
@@ -40,7 +40,7 @@ function initialMatchSets(
 
 function initialMatchSetSource(match: MatchSetsSource, isFinal: boolean) {
   if (!isFinal && match.draft?.sets.length) {
-    return match.draft.sets;
+    return draftSetScores(match.draft.sets);
   }
 
   return match.sets;

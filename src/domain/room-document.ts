@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { DraftSetScore } from "./room-scoring.ts";
 import type { HandicapSettings } from "./room-types.ts";
 import type {
   MatchFormat,
@@ -18,6 +19,13 @@ const setScoreSchema = z
     winner: z.enum(["A", "B"]).optional(),
   })
   .strict();
+const draftSetScoreSchema = z
+  .object({
+    playerAScore: z.number().int().min(0).max(99).optional(),
+    playerBScore: z.number().int().min(0).max(99).optional(),
+    winner: z.enum(["A", "B"]).optional(),
+  })
+  .strict();
 const scoringRuleSchema = z
   .object({
     targetPoints: z.number().int().positive().max(99),
@@ -29,7 +37,7 @@ const scoringRuleSchema = z
 const matchDraftSchema = z
   .object({
     activeSetIndex: z.number().int().min(0).max(6),
-    sets: z.array(setScoreSchema).min(1).max(7),
+    sets: z.array(draftSetScoreSchema).min(1).max(7),
     updatedAt: z.string().datetime(),
   })
   .strict();
@@ -143,7 +151,7 @@ export type RoomDocumentData = {
     sets: SetScore[];
     draft: {
       activeSetIndex: number;
-      sets: SetScore[];
+      sets: DraftSetScore[];
       updatedAt: string;
     } | null;
   }>;

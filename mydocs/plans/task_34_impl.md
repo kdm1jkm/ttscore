@@ -38,12 +38,20 @@ GitHub Issue: [#34](https://github.com/kdm1jkm/ttscore/issues/34)
 - src/domain/room-scoring.ts
 - src/domain/room-match-draft-decision.ts
 - src/domain/room-match-draft-snapshot.ts
+- src/domain/room-standings.ts
 - src/server/room-application-service.ts
 - src/server/room-snapshot-projector.ts
+- src/app/actions/room-match-input.ts
+- src/app/r/[roomCode]/room-match-utils.ts
+- src/app/r/[roomCode]/m/[matchIndex]/match-input-sets-model.ts
+- src/app/r/[roomCode]/m/[matchIndex]/use-match-input-sets.ts
+- src/app/r/[roomCode]/m/[matchIndex]/winner-only-match-input.tsx
 - tests/room-scoring.test.ts
 - tests/room-match-draft-decision.test.ts
 - tests/room-match-draft-snapshot.test.ts
 - tests/room-application-service.test.ts
+- tests/room-match-input.test.ts
+- tests/room-match-display.test.ts
 
 ### 변경 내용
 
@@ -51,12 +59,13 @@ GitHub Issue: [#34](https://github.com/kdm1jkm/ttscore/issues/34)
 - 문서 스키마, 스냅샷 타입·생성·투영과 드래프트 정규화가 선택적 점수를 보존하게 한다. 기존 드래프트의 숫자 0은 실제 입력값으로 그대로 읽어 호환하며, 마이그레이션은 추가하지 않는다.
 - 직접 입력 변경은 숫자 또는 명시적 삭제를 구별하는 입력 계약으로 정리한다. 증감 버튼은 기존 delta 경로를 유지하고, 점수 삭제는 해당 선수의 드래프트 점수를 제거한다.
 - 모든 드래프트 세트가 빈 상태이면 저장 결정을 clear로 만들어 문서의 드래프트·실시간 이벤트·경기 상태를 함께 초기화한다. 부분 입력은 드래프트로 유지하고, 양쪽 숫자가 갖춰진 유효한 세트만 기존 확정 결과 검증으로 넘긴다.
+- 기존 화면은 Stage 3 전까지 선택적 드래프트를 필수 숫자 `SetScore`로 투영하는 호환 어댑터를 통해 기존 렌더링을 유지한다. 이 어댑터는 값 표시·키패드·저장 정책을 바꾸지 않으며, 상세 점수의 빈 표기는 Stage 3 Variation에서만 적용한다.
 - 빈 값·0·부분 입력·전체 삭제·기존 숫자 드래프트·완료 결과 전환·CAS 저장 결과를 도메인과 서버 테스트로 고정한다.
 
 ### 검증
 
 ~~~powershell
-node --env-file-if-exists=.env --test tests/room-scoring.test.ts tests/room-match-draft-decision.test.ts tests/room-match-draft-snapshot.test.ts tests/room-application-service.test.ts
+node --env-file-if-exists=.env --test tests/room-scoring.test.ts tests/room-match-draft-decision.test.ts tests/room-match-draft-snapshot.test.ts tests/room-application-service.test.ts tests/room-match-input.test.ts tests/room-match-display.test.ts
 pnpm lint
 git diff --check
 ~~~

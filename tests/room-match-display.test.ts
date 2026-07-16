@@ -3,6 +3,7 @@ import test from "node:test";
 import { displayMatches } from "../src/app/r/[roomCode]/room-match-display.ts";
 import { matchDisplay } from "../src/app/r/[roomCode]/room-match-summary.ts";
 import {
+  draftSetScores,
   matchOrderIndexById,
   sourceDraftForMatch,
   sourceSetsForMatch,
@@ -41,6 +42,13 @@ function match(
     ...input,
   };
 }
+
+test("draft score compatibility view keeps explicit zero while filling legacy slots", () => {
+  assert.deepEqual(draftSetScores([{ playerAScore: 0 }, {}]), [
+    { playerAScore: 0, playerBScore: 0 },
+    { playerAScore: 0, playerBScore: 0 },
+  ]);
+});
 
 test("match display sorting keeps status order before match order", () => {
   const matches = displayMatches({
