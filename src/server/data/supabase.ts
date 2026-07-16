@@ -1,7 +1,15 @@
 import "server-only";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { RoomDocumentStore, RoomRecord } from "../room-document-store.ts";
+import type { RoomAccessMode } from "../../domain/room-access.ts";
+import {
+  RoomAccessCodeConflictError,
+  type NewRoomRecord,
+  type RoomAccessCode,
+  type RoomAccessRecord,
+  type RoomDocumentStore,
+  type RoomRecord,
+} from "../room-document-store.ts";
 
 type StoredRoomRecord = {
   room_id: string;
@@ -9,6 +17,12 @@ type StoredRoomRecord = {
   revision: number;
   created_at: string;
   updated_at: string;
+};
+
+type StoredRoomAccessCode = {
+  access_code: string;
+  access_mode: RoomAccessMode;
+  room_id: string;
 };
 
 let adminClient: SupabaseClient | undefined;
@@ -37,12 +51,28 @@ export class SupabaseRoomDocumentStore implements RoomDocumentStore {
     return result.data ? roomRecord(result.data) : null;
   }
 
-  async insert(roomId: string, data: unknown) {
+  async findAccessCode(code: string): Promise<RoomAccessRecord | null> {
     const result = await this.client
-      .from("rooms")
-      .insert({ data, room_id: roomId })
-      .select("room_id,data,revision,created_at,updated_at")
+      .from("room_access_codes")
+      .select("access_code,access_mode,room_id")
+      .eq("access_code", code)
+      .maybeSingle<StoredRoomAccessCode>();
+    assertDatabaseSuccess(result.error, "경기방을 읽지 못했습니다.");
+    return result.data ? roomAccessRecord(result.data) : null;
+  }
+
+  async insert(input: NewRoomRecord) {
+    const result = await this.client
+      .rpc("create_room_with_access_codes", {
+        p_data: input.data,
+        p_edit_code: accessCodeFor(input.accessCodes, "edit"),
+        p_room_id: input.roomId,
+        p_view_code: accessCodeFor(input.accessCodes, "view"),
+      })
       .single<StoredRoomRecord>();
+    if (result.error?.code === "23505") {
+      throw new RoomAccessCodeConflictError();
+    }
     assertDatabaseSuccess(result.error, "경기방을 만들지 못했습니다.");
     return roomRecord(result.data);
   }
@@ -79,8 +109,30 @@ function roomRecord(row: StoredRoomRecord): RoomRecord {
   };
 }
 
+function roomAccessRecord(row: StoredRoomAccessCode): RoomAccessRecord {
+  if (row.access_mode !== "edit" && row.access_mode !== "view") {
+    throw new Error("저장된 공유 코드 권한이 올바르지 않습니다.");
+  }
+  return {
+    code: row.access_code,
+    mode: row.access_mode,
+    roomId: row.room_id,
+  };
+}
+
+function accessCodeFor(
+  accessCodes: RoomAccessCode[],
+  mode: RoomAccessMode,
+) {
+  const accessCode = accessCodes.find((candidate) => candidate.mode === mode);
+  if (!accessCode) {
+    throw new Error("필수 공유 코드가 없습니다.");
+  }
+  return accessCode.code;
+}
+
 function assertDatabaseSuccess(
-  error: { message: string } | null,
+  error: { code?: string; message: string } | null,
   message: string,
 ): asserts error is null {
   if (error) throw new Error(message, { cause: error });

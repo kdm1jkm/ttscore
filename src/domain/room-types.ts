@@ -6,6 +6,7 @@ import type {
   SetScore,
   Standing,
 } from "./tournament.ts";
+import type { RoomAccessMode } from "./room-access.ts";
 
 export type HandicapFormula = "1+1" | "2+1";
 
@@ -78,8 +79,10 @@ export type MemberSnapshot = {
 export type RoomSnapshot = {
   revision: number;
   room: {
+    access: RoomAccessMode;
     code: string;
     name: string;
+    realtimeKey: string;
     shareUrl: string;
     matchFormat: MatchFormat;
     phase: RoomPhase;

@@ -46,20 +46,24 @@ import {
   scoringRuleForFormat,
 } from "../domain/tournament.ts";
 import {
-  base64UrlToUuidBytes,
   createUuidV7Bytes,
   createUuidV7String,
+  isUuidV7Base64Url,
   isUuidV7String,
   uuidBytesToBase64Url,
   uuidBytesToString,
 } from "./ids.ts";
-import type { RoomDocumentStore } from "./room-document-store.ts";
+import {
+  RoomAccessCodeConflictError,
+  type RoomDocumentStore,
+} from "./room-document-store.ts";
 import {
   type LoadedRoom,
   projectRoomSnapshot,
 } from "./room-snapshot-projector.ts";
 
 const maximumCasAttempts = 8;
+const maximumRoomCreateAttempts = 8;
 
 export type SaveMatchDraftInput = {
   activeSetIndex: number;
@@ -106,6 +110,8 @@ export class RoomApplicationService {
   private readonly store: RoomDocumentStore;
   private readonly dependencies: {
     createUuid?: () => string;
+    createRoomAccessCode?: () => string;
+    createRoomId?: () => string;
     now?: () => Date;
     randomInt?: (exclusiveMax: number) => number;
   };
@@ -114,6 +120,8 @@ export class RoomApplicationService {
     store: RoomDocumentStore,
     dependencies: {
       createUuid?: () => string;
+      createRoomAccessCode?: () => string;
+      createRoomId?: () => string;
       now?: () => Date;
       randomInt?: (exclusiveMax: number) => number;
     } = {},
@@ -129,9 +137,6 @@ export class RoomApplicationService {
     detailedScoreEnabled?: boolean;
     handicap?: HandicapSettings;
   }) {
-    const roomIdBytes = createUuidV7Bytes(this.now());
-    const roomId = uuidBytesToString(roomIdBytes);
-    const code = uuidBytesToBase64Url(roomIdBytes);
     const matchFormat = input.matchFormat ?? "FT2";
     const values = roomCreateValues({
       ...input,
@@ -158,19 +163,47 @@ export class RoomApplicationService {
       matches: [],
     });
 
-    await this.store.insert(roomId, document);
-    return code;
+    for (let attempt = 0; attempt < maximumRoomCreateAttempts; attempt += 1) {
+      const editCode = this.createRoomAccessCode();
+      const viewCode = this.createRoomAccessCode();
+      if (editCode === viewCode) {
+        continue;
+      }
+      try {
+        await this.store.insert({
+          accessCodes: [
+            { code: editCode, mode: "edit" },
+            { code: viewCode, mode: "view" },
+          ],
+          data: document,
+          roomId: this.createRoomId(),
+        });
+        return editCode;
+      } catch (error) {
+        if (error instanceof RoomAccessCodeConflictError) {
+          continue;
+        }
+        throw error;
+      }
+    }
+
+    throw new Error("공유 코드를 만들지 못했습니다. 다시 시도해 주세요.");
   }
 
   async findRoom(roomCode: string): Promise<LoadedRoom | null> {
-    const roomId = roomIdFromCode(roomCode);
-    if (!roomId) {
+    const access = await this.resolveAccessCode(roomCode);
+    if (!access) {
       return null;
     }
-
-    const record = await this.store.find(roomId);
+    const record = await this.store.find(access.roomId);
     return record
-      ? { code: roomCode, document: parseRoomDocument(record.data), record }
+      ? {
+          access: access.mode,
+          code: access.code,
+          document: parseRoomDocument(record.data),
+          realtimeKey: access.roomId,
+          record,
+        }
       : null;
   }
 
@@ -479,10 +512,11 @@ export class RoomApplicationService {
     roomCode: string,
     mutate: (document: RoomDocument) => MutationOutcome<Value>,
   ): Promise<RoomMutationResult & { value: Value }> {
-    const roomId = roomIdFromCode(roomCode);
-    if (!roomId) {
+    const access = await this.resolveAccessCode(roomCode);
+    if (!access) {
       throw new Error("경기방을 찾을 수 없습니다.");
     }
+    const roomId = access.roomId;
 
     for (let attempt = 0; attempt < maximumCasAttempts; attempt += 1) {
       const current = await this.store.find(roomId);
@@ -520,6 +554,27 @@ export class RoomApplicationService {
 
   private createUuid() {
     return this.dependencies.createUuid?.() ?? createUuidV7String();
+  }
+
+  private createRoomAccessCode() {
+    return (
+      this.dependencies.createRoomAccessCode?.() ??
+      uuidBytesToBase64Url(createUuidV7Bytes(this.now()))
+    );
+  }
+
+  private createRoomId() {
+    return (
+      this.dependencies.createRoomId?.() ??
+      uuidBytesToString(createUuidV7Bytes(this.now()))
+    );
+  }
+
+  private async resolveAccessCode(roomCode: string) {
+    if (!isUuidV7Base64Url(roomCode)) {
+      return null;
+    }
+    return this.store.findAccessCode(roomCode);
   }
 
   private now() {
@@ -655,14 +710,6 @@ function assertParticipantSetupEditable(document: RoomDocument) {
 function requireMemberId(memberId: string) {
   if (!isUuidV7String(memberId)) {
     throw new Error(roomMessages.memberNotFound);
-  }
-}
-
-function roomIdFromCode(roomCode: string) {
-  try {
-    return uuidBytesToString(base64UrlToUuidBytes(roomCode));
-  } catch {
-    return null;
   }
 }
 

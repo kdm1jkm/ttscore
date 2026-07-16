@@ -1,3 +1,5 @@
+import type { RoomAccessMode } from "../domain/room-access.ts";
+
 export type RoomRecord = {
   roomId: string;
   data: unknown;
@@ -6,11 +8,30 @@ export type RoomRecord = {
   updatedAt: Date;
 };
 
-export type NewRoomRecord = Pick<RoomRecord, "data" | "roomId">;
+export type RoomAccessCode = {
+  code: string;
+  mode: RoomAccessMode;
+};
+
+export type RoomAccessRecord = RoomAccessCode & {
+  roomId: string;
+};
+
+export type NewRoomRecord = Pick<RoomRecord, "data" | "roomId"> & {
+  accessCodes: RoomAccessCode[];
+};
+
+export class RoomAccessCodeConflictError extends Error {
+  constructor() {
+    super("공유 코드가 이미 사용 중입니다.");
+    this.name = "RoomAccessCodeConflictError";
+  }
+}
 
 export interface RoomDocumentStore {
   find(roomId: string): Promise<RoomRecord | null>;
-  insert(roomId: string, data: unknown): Promise<RoomRecord>;
+  findAccessCode(code: string): Promise<RoomAccessRecord | null>;
+  insert(input: NewRoomRecord): Promise<RoomRecord>;
   replace(
     roomId: string,
     expectedRevision: number,

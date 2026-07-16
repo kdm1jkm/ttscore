@@ -1,4 +1,5 @@
 import type { RoomDocument } from "../domain/room-document.ts";
+import type { RoomAccessMode } from "../domain/room-access.ts";
 import { standingInputsFromEffectiveMatches } from "../domain/room-standings.ts";
 import type {
   MatchSnapshot,
@@ -9,8 +10,10 @@ import { calculateStandings } from "../domain/tournament.ts";
 import type { RoomRecord } from "./room-document-store.ts";
 
 export type LoadedRoom = {
+  access: RoomAccessMode;
   code: string;
   document: RoomDocument;
+  realtimeKey: string;
   record: RoomRecord;
 };
 
@@ -50,8 +53,10 @@ export function projectRoomSnapshot(
   return {
     revision: input.record.revision,
     room: {
+      access: input.access,
       code: input.code,
       name: room.name,
+      realtimeKey: input.realtimeKey,
       shareUrl: `${(input.origin ?? "").replace(/\/+$/, "")}/r/${input.code}`,
       matchFormat: room.matchFormat,
       phase: room.phase,

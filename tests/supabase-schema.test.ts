@@ -8,7 +8,7 @@ const schema = readFileSync(
 );
 
 test("Supabase schema keeps every application table behind RLS", () => {
-  for (const table of ["rooms", "rate_limit_buckets"]) {
+  for (const table of ["rooms", "room_access_codes", "rate_limit_buckets"]) {
     assert.match(
       schema,
       new RegExp(`alter table public\\.${table} enable row level security;`),
@@ -17,7 +17,11 @@ test("Supabase schema keeps every application table behind RLS", () => {
 });
 
 test("Supabase schema exposes compound writes only to service role", () => {
-  for (const routine of ["replace_room_document", "consume_rate_limit"]) {
+  for (const routine of [
+    "replace_room_document",
+    "create_room_with_access_codes",
+    "consume_rate_limit",
+  ]) {
     assert.match(
       schema,
       new RegExp(`revoke all on function public\\.${routine}`),
@@ -27,6 +31,17 @@ test("Supabase schema exposes compound writes only to service role", () => {
       new RegExp(`grant execute on function public\\.${routine}`),
     );
   }
+});
+
+test("Supabase schema stores distinct access modes behind globally unique codes", () => {
+  assert.match(schema, /create table if not exists public\.room_access_codes/);
+  assert.match(schema, /access_code text primary key/);
+  assert.match(
+    schema,
+    /access_mode text not null check \(access_mode in \('edit', 'view'\)\)/,
+  );
+  assert.match(schema, /unique \(room_id, access_mode\)/);
+  assert.match(schema, /if p_edit_code = p_view_code then/);
 });
 
 test("Supabase realtime policy grants authenticated clients receive-only access", () => {
