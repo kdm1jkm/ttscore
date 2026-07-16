@@ -97,14 +97,28 @@ export function matchHandicap({
   settings: HandicapSettings;
   skillLevelsById: Map<string, number>;
 }): MatchHandicap {
+  return matchHandicapFromSkillLevels({
+    playerASkillLevel: skillLevelsById.get(match.player_a_member_id),
+    playerBSkillLevel: skillLevelsById.get(match.player_b_member_id),
+    settings,
+  });
+}
+
+export function matchHandicapFromSkillLevels({
+  playerASkillLevel,
+  playerBSkillLevel,
+  settings,
+}: {
+  playerASkillLevel: number | undefined;
+  playerBSkillLevel: number | undefined;
+  settings: HandicapSettings;
+}): MatchHandicap {
   if (!settings.enabled) {
     return emptyMatchHandicap();
   }
 
-  const playerASkill =
-    skillLevelsById.get(match.player_a_member_id) ?? maxSkillLevel;
-  const playerBSkill =
-    skillLevelsById.get(match.player_b_member_id) ?? maxSkillLevel;
+  const playerASkill = playerASkillLevel ?? maxSkillLevel;
+  const playerBSkill = playerBSkillLevel ?? maxSkillLevel;
   const diff = Math.abs(playerASkill - playerBSkill);
 
   if (diff === 0) {
@@ -125,6 +139,19 @@ export function matchStartingSetScore(input: {
   skillLevelsById: Map<string, number>;
 }): SetScore {
   const handicap = matchHandicap(input);
+
+  return {
+    playerAScore: handicap.playerA,
+    playerBScore: handicap.playerB,
+  };
+}
+
+export function matchStartingSetScoreFromSkillLevels(input: {
+  playerASkillLevel: number;
+  playerBSkillLevel: number;
+  settings: HandicapSettings;
+}): SetScore {
+  const handicap = matchHandicapFromSkillLevels(input);
 
   return {
     playerAScore: handicap.playerA,
