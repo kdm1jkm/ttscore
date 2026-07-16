@@ -1,12 +1,23 @@
 import { Check, Copy, QrCode, Share2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import type { RoomShareUrls } from "@/domain/room-types";
 import { copyText } from "@/lib/copy-text";
 import { RoomShareQrModal } from "./room-share-qr-modal";
 
-export function RoomShare({ shareUrl }: { shareUrl: string }) {
+const shareKinds = [
+  { label: "편집", value: "edit" },
+  { label: "읽기 전용", value: "view" },
+] as const;
+
+export function RoomShare({ shareUrls }: { shareUrls: RoomShareUrls }) {
   const [shareCopied, setShareCopied] = useState(false);
+  const [shareKind, setShareKind] =
+    useState<(typeof shareKinds)[number]["value"]>("edit");
   const [qrOpen, setQrOpen] = useState(false);
+  const shareUrl = shareUrls[shareKind];
+  const shareLabel =
+    shareKinds.find((kind) => kind.value === shareKind)?.label ?? "공유";
 
   async function copyShareUrl() {
     await copyText(shareUrl);
@@ -24,8 +35,24 @@ export function RoomShare({ shareUrl }: { shareUrl: string }) {
           <Share2 className="h-3 w-3" />
           <span className="max-[520px]:sr-only">공유</span>
         </span>
+        <fieldset className="flex overflow-hidden rounded-md border border-border bg-background">
+          <legend className="sr-only">공유 링크 권한</legend>
+          {shareKinds.map((kind) => (
+            <Button
+              aria-pressed={shareKind === kind.value}
+              className="h-7 rounded-none px-2 text-xs first:rounded-l-[5px] last:rounded-r-[5px]"
+              key={kind.value}
+              onClick={() => setShareKind(kind.value)}
+              size="sm"
+              type="button"
+              variant={shareKind === kind.value ? "default" : "ghost"}
+            >
+              {kind.label}
+            </Button>
+          ))}
+        </fieldset>
         <Button
-          aria-label="참가 URL 복사"
+          aria-label={`${shareLabel} URL 복사`}
           onClick={copyShareUrl}
           size="sm"
           type="button"
@@ -37,7 +64,7 @@ export function RoomShare({ shareUrl }: { shareUrl: string }) {
           </span>
         </Button>
         <Button
-          aria-label="참가 QR 표시"
+          aria-label={`${shareLabel} QR 표시`}
           onClick={() => setQrOpen(true)}
           size="sm"
           type="button"
@@ -51,6 +78,7 @@ export function RoomShare({ shareUrl }: { shareUrl: string }) {
       {qrOpen ? (
         <RoomShareQrModal
           onClose={() => setQrOpen(false)}
+          shareLabel={shareLabel}
           shareUrl={shareUrl}
         />
       ) : null}

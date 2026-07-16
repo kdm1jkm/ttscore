@@ -19,7 +19,7 @@ export type RoomLiveEvent<Snapshot> =
 
 type LiveSnapshot = SnapshotWithMatchDrafts & {
   revision: number;
-  room: { code: string };
+  room: { code: string; realtimeKey: string };
 };
 
 export function initialRoomLiveState<Snapshot extends LiveSnapshot>(
@@ -44,7 +44,7 @@ export function reduceRoomLiveState<Snapshot extends LiveSnapshot>(
 
   const score = event.event;
   if (
-    score.roomCode !== state.snapshot.room.code ||
+    score.roomCode !== state.snapshot.room.realtimeKey ||
     score.revision <= state.revision
   ) {
     return state;

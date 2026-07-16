@@ -36,6 +36,7 @@ import {
 import type {
   HandicapSettings,
   MatchDraftSnapshot,
+  RoomShareUrls,
   RoomSnapshot,
 } from "../domain/room-types.ts";
 import {
@@ -218,7 +219,17 @@ export class RoomApplicationService {
     origin = "",
   ): Promise<RoomSnapshot | null> {
     const loaded = await this.findRoom(roomCode);
-    return loaded ? projectRoomSnapshot({ ...loaded, origin }) : null;
+    if (!loaded) {
+      return null;
+    }
+    const shareUrls =
+      loaded.access === "edit"
+        ? roomShareUrls(
+            await this.store.findAccessCodes(loaded.record.roomId),
+            origin,
+          )
+        : undefined;
+    return projectRoomSnapshot({ ...loaded, origin, shareUrls });
   }
 
   async requireRoomWriteTarget(roomCode: string): Promise<RoomWriteTarget> {
@@ -750,6 +761,23 @@ function shuffledIds(
     }
   }
   return shuffled;
+}
+
+function roomShareUrls(
+  accessCodes: Array<{ code: string; mode: "edit" | "view" }>,
+  origin: string,
+): RoomShareUrls {
+  const editCode = accessCodes.find(
+    (accessCode) => accessCode.mode === "edit",
+  )?.code;
+  const viewCode = accessCodes.find(
+    (accessCode) => accessCode.mode === "view",
+  )?.code;
+  if (!editCode || !viewCode) {
+    throw new Error("저장된 공유 코드를 읽을 수 없습니다.");
+  }
+  const baseUrl = `${origin.replace(/\/+$/, "")}/r/`;
+  return { edit: `${baseUrl}${editCode}`, view: `${baseUrl}${viewCode}` };
 }
 
 function changed<Value>(value: Value): MutationOutcome<Value> {

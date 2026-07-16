@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
+import type { RoomAccessMode } from "@/domain/room-access";
 import type { ScoringRule } from "@/domain/tournament";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import { isFinalMatch, type MatchTableMatch } from "../../room-match-utils";
@@ -21,8 +22,10 @@ import { useMatchInputSwapPreference } from "./use-match-input-swap-preference";
 import { useMatchScoreSync } from "./use-match-score-sync";
 
 type MatchInputRoom = {
+  access: RoomAccessMode;
   code: string;
   isCompleted: boolean;
+  realtimeKey: string;
   scoringRule: ScoringRule;
 };
 
@@ -72,6 +75,7 @@ export function MatchInputClient({
     matchId: match.id,
     refresh: () => router.refresh(),
     replaceWithRemote,
+    realtimeKey: room.realtimeKey,
     revision,
     roomCode,
     scorePort: matchScoreAdapter,
@@ -94,7 +98,7 @@ export function MatchInputClient({
     sets,
     swapped,
   });
-  if (isRoomCompleted) {
+  if (isRoomCompleted || room.access === "view") {
     return (
       <MatchReadOnlyScreen
         activeSetIndex={activeSetIndex}
@@ -105,7 +109,7 @@ export function MatchInputClient({
         onToggleFullscreen={toggleFullscreen}
         rightName={display.rightName}
         setCards={display.setCards}
-        sets={match.sets}
+        sets={sets}
         swapped={swapped}
       />
     );

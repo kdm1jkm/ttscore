@@ -2,6 +2,7 @@ import { Maximize2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { RoomHeader } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
+import type { RoomShareUrls } from "@/domain/room-types";
 import type { AggregateSortMode, MatchSortMode } from "@/lib/room-sort-modes";
 import { RunControls } from "./room-run-controls";
 import { RoomShare } from "./room-share";
@@ -10,11 +11,12 @@ import { RoomSortSwitcher, RoomTabSwitcher } from "./room-view-switchers";
 
 type HeaderRoom = {
   isCompleted: boolean;
-  shareUrl: string;
+  shareUrls?: RoomShareUrls;
 };
 
 export function RoomPageHeader({
   activeTab,
+  canEdit,
   fullscreenAvailable,
   hasMatches,
   identity,
@@ -29,6 +31,7 @@ export function RoomPageHeader({
   statusSortMode,
 }: {
   activeTab: RoomTab;
+  canEdit: boolean;
   fullscreenAvailable: boolean;
   hasMatches: boolean;
   identity: ReactNode;
@@ -48,7 +51,7 @@ export function RoomPageHeader({
         <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
           {identity}
           <div className="flex min-w-0 shrink-0 items-center justify-end">
-            {!isSetupPhase && !room.isCompleted ? (
+            {canEdit && !isSetupPhase && !room.isCompleted ? (
               <RunControls
                 hasMatches={hasMatches}
                 isCompleted={room.isCompleted}
@@ -76,7 +79,9 @@ export function RoomPageHeader({
             </>
           ) : null}
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
-            <RoomShare shareUrl={room.shareUrl} />
+            {canEdit && room.shareUrls ? (
+              <RoomShare shareUrls={room.shareUrls} />
+            ) : null}
             {!isSetupPhase ? (
               <Button
                 aria-label={`${roomTabLabel(activeTab)} 전체화면`}

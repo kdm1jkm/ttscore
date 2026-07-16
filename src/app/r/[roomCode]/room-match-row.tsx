@@ -13,6 +13,7 @@ import {
 import { roomMatchHref } from "./room-tabs";
 
 export function MatchRow({
+  canEdit,
   match,
   matchDrafts,
   matchIndex,
@@ -20,8 +21,9 @@ export function MatchRow({
   onEditSet,
   roomCode,
   scoringRule,
-  showInput,
+  showMatchDetail,
 }: {
+  canEdit: boolean;
   match: MatchTableMatch;
   matchDrafts: MatchDrafts;
   matchIndex: number;
@@ -29,7 +31,7 @@ export function MatchRow({
   onEditSet: (match: MatchTableMatch, setIndex: number) => void;
   roomCode: string;
   scoringRule: ScoringRule;
-  showInput: boolean;
+  showMatchDetail: boolean;
 }) {
   const display = matchDisplay(match, matchDrafts, scoringRule);
   const tone = matchTone(display.status);
@@ -55,7 +57,7 @@ export function MatchRow({
           </strong>
           <MatchSetMiniCards
             canEdit={
-              showInput &&
+              canEdit &&
               !display.setDisplay.sets.some((set) => Boolean(set.winner))
             }
             onEdit={(setIndex) => onEditSet(match, setIndex)}
@@ -63,7 +65,7 @@ export function MatchRow({
           />
         </div>
       </td>
-      {showInput ? (
+      {showMatchDetail ? (
         <td className="sticky right-0 z-[60] border-l border-border bg-card px-1.5 py-2 text-center align-middle group-hover:bg-card">
           <Button
             asChild
@@ -71,7 +73,9 @@ export function MatchRow({
             size="sm"
             variant={display.isDone ? "outline" : "default"}
           >
-            <Link href={roomMatchHref({ matchIndex, roomCode })}>진행</Link>
+            <Link href={roomMatchHref({ matchIndex, roomCode })}>
+              {canEdit ? "진행" : "보기"}
+            </Link>
           </Button>
         </td>
       ) : null}

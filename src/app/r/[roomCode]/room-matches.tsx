@@ -13,6 +13,7 @@ import type { MatchDrafts, MatchTableMatch } from "./room-match-utils";
 import { useMatchSetEditor } from "./use-match-set-editor";
 
 export function MatchListSection({
+  canEdit,
   isCompleted,
   matches: allMatches,
   roomCode,
@@ -22,6 +23,7 @@ export function MatchListSection({
   embedded = false,
   sortMode = "index",
 }: {
+  canEdit: boolean;
   isCompleted: boolean;
   matches: MatchTableMatch[];
   roomCode: string;
@@ -43,7 +45,7 @@ export function MatchListSection({
     roomCode,
     scoringRule,
   });
-  const showInput = !isCompleted;
+  const showMatchDetail = !isCompleted;
 
   if (matches.length === 0) {
     return null;
@@ -58,13 +60,14 @@ export function MatchListSection({
       onEditSet={editor.openSetEditor}
       roomCode={roomCode}
       scoringRule={scoringRule}
-      showInput={showInput}
+      canEdit={canEdit}
+      showMatchDetail={showMatchDetail}
     />
   );
   const result = (
     <>
       {content}
-      {editor.editTarget ? (
+      {canEdit && editor.editTarget ? (
         <MatchSetEditModal
           keypadTarget={editor.keypadTarget}
           onApplyKeypad={editor.applyKeypadScore}

@@ -4,6 +4,7 @@ import { standingInputsFromEffectiveMatches } from "../domain/room-standings.ts"
 import type {
   MatchSnapshot,
   MemberSnapshot,
+  RoomShareUrls,
   RoomSnapshot,
 } from "../domain/room-types.ts";
 import { calculateStandings } from "../domain/tournament.ts";
@@ -18,7 +19,7 @@ export type LoadedRoom = {
 };
 
 export function projectRoomSnapshot(
-  input: LoadedRoom & { origin?: string },
+  input: LoadedRoom & { origin?: string; shareUrls?: RoomShareUrls },
 ): RoomSnapshot {
   const members: MemberSnapshot[] = input.document.members.map((member) => ({
     id: member.id,
@@ -58,6 +59,7 @@ export function projectRoomSnapshot(
       name: room.name,
       realtimeKey: input.realtimeKey,
       shareUrl: `${(input.origin ?? "").replace(/\/+$/, "")}/r/${input.code}`,
+      shareUrls: input.shareUrls,
       matchFormat: room.matchFormat,
       phase: room.phase,
       scoringRule: room.scoringRule,

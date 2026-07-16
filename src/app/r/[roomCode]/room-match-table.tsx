@@ -9,22 +9,24 @@ import {
 
 export function MatchTable({
   allMatches,
+  canEdit,
   matchDrafts,
   matches,
   memberIndexById,
   onEditSet,
   roomCode,
   scoringRule,
-  showInput,
+  showMatchDetail,
 }: {
   allMatches: MatchTableMatch[];
+  canEdit: boolean;
   matchDrafts: MatchDrafts;
   matches: MatchTableMatch[];
   memberIndexById: MemberIndexById;
   onEditSet: (match: MatchTableMatch, setIndex: number) => void;
   roomCode: string;
   scoringRule: ScoringRule;
-  showInput: boolean;
+  showMatchDetail: boolean;
 }) {
   const matchIndexById = matchOrderIndexById(allMatches);
 
@@ -39,7 +41,7 @@ export function MatchTable({
             <th className="relative z-0 whitespace-nowrap px-1.5 py-1.5 text-left text-[13px] font-extrabold min-[621px]:py-2">
               스코어
             </th>
-            {showInput ? (
+            {showMatchDetail ? (
               <th className="sticky right-0 z-[70] whitespace-nowrap border-l border-border bg-muted px-1.5 py-1.5 text-center text-[13px] font-extrabold min-[621px]:py-2">
                 진행
               </th>
@@ -57,7 +59,8 @@ export function MatchTable({
               onEditSet={onEditSet}
               roomCode={roomCode}
               scoringRule={scoringRule}
-              showInput={showInput}
+              canEdit={canEdit}
+              showMatchDetail={showMatchDetail}
             />
           ))}
         </tbody>
