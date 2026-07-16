@@ -20,6 +20,7 @@ GitHub Issue: [#34](https://github.com/kdm1jkm/ttscore/issues/34)
 
 - 상세 점수 드래프트에서 미입력과 숫자 `0`을 별도로 표현하는 타입·스키마·정규화 흐름 정비
 - 키패드의 최초 열기, 숫자 입력, 백스페이스, 전체 지우기와 적용 동작에서 빈 상태 유지
+- 흩어진 숫자 키패드의 격자·다이얼로그·기본 조작을 공통 UI 컴포넌트로 통합
 - 드래프트 저장·삭제·실시간 동기화·재접속에서 표시 상태와 저장 데이터 일치
 - 빈 값, `0`, 부분 입력, 전체 삭제와 완료 점수의 자동 검증 추가·수정
 - 키보드와 모바일 키패드의 주요 흐름 수동 확인
@@ -37,6 +38,7 @@ GitHub Issue: [#34](https://github.com/kdm1jkm/ttscore/issues/34)
 - 드래프트 문서 스키마와 파서가 선택적 점수를 안전하게 읽고 쓰도록 바꾼다. 기존에 저장된 숫자 점수는 그대로 유효한 입력으로 해석해 데이터 마이그레이션 없이 호환한다.
 - 점수 변경과 삭제는 드래프트의 빈 값을 기준으로 저장 결정을 내린다. 세트 전체가 미입력이면 경기 드래프트를 `clear`로 전환해 저장 문서와 실시간 상태에서 제거한다.
 - 화면은 선택적 점수를 숫자와 다른 빈 표기로 렌더링한다. 키패드는 빈 상태에서 시작하고, 사용자가 `0`을 누른 경우에만 `0`을 적용한다. 백스페이스와 `C`는 입력 상태를 되돌리되 완료된 확정 결과의 표시 규칙은 바꾸지 않는다.
+- 공통 숫자 키패드 컴포넌트는 숫자 격자와 다이얼로그 표시·취소·적용 동작을 제공한다. 점수·참가자 수준·세트 수정 화면은 각자의 값 정규화와 저장 책임만 유지하고, 중복된 키패드 마크업을 제거한다.
 - 구현 전 설치된 Next.js 16 로컬 가이드에서 클라이언트 컴포넌트와 서버 액션 관련 제약을 확인한다. 새 패키지는 추가하지 않는다.
 
 ## 문서 위치 판단
@@ -52,6 +54,7 @@ GitHub Issue: [#34](https://github.com/kdm1jkm/ttscore/issues/34)
 
 신규:
 
+- `src/components/ui/number-keypad.tsx`
 - `tests/match-input-empty-score.test.ts` 또는 빈 점수 상태를 검증하는 동등 목적의 단일 테스트 파일
 
 수정:
@@ -68,7 +71,13 @@ GitHub Issue: [#34](https://github.com/kdm1jkm/ttscore/issues/34)
 - `src/app/r/[roomCode]/m/[matchIndex]/use-match-input-sets.ts`
 - `src/app/r/[roomCode]/m/[matchIndex]/match-input-draft.ts`
 - `src/app/r/[roomCode]/m/[matchIndex]/match-score-controls.tsx`
+- `src/app/r/[roomCode]/number-keypad-field.tsx`
+- `src/app/r/[roomCode]/room-match-set-editor.tsx`
 - 직접 영향을 받는 `tests/room-scoring.test.ts`, `tests/room-match-draft-decision.test.ts`, `tests/match-input-sets-model.test.ts`, `tests/match-input-draft.test.ts`, `tests/score-keypad.test.ts`, `tests/room-application-service.test.ts`
+
+삭제:
+
+- `src/app/r/[roomCode]/score-keypad-grid.tsx`
 
 이번 task 산출물:
 
@@ -84,7 +93,7 @@ GitHub Issue: [#34](https://github.com/kdm1jkm/ttscore/issues/34)
   - 최종 결과와 분리된 선택적 드래프트 점수 타입, 문서 스키마, 파싱·정규화·저장 결정을 구현한다.
   - 기존 숫자 드래프트 호환, 실제 `0` 보존, 모든 값을 지운 드래프트의 `clear` 전환을 자동 검증한다.
 - **Stage 2 — 점수 입력·동기화 화면 적용**
-  - 점수 표시, 세트 초기 상태, 키패드 입력·삭제와 서버 액션·실시간 동기화가 선택적 값을 전달하도록 연결한다.
+  - 공통 숫자 키패드 컴포넌트로 기존 세 사용처의 중복 마크업을 통합하고, 점수 표시, 세트 초기 상태, 키패드 입력·삭제와 서버 액션·실시간 동기화가 선택적 값을 전달하도록 연결한다.
   - 최초 진입, 부분 입력, `0` 입력, 삭제, 재연결에서 화면과 응답 상태를 검증한다.
 - **Stage 3 — 회귀 검증과 작업 산출물 정리**
   - 상세 점수·승자 전용·완료 경기 흐름의 관련 회귀 검증과 린트·전체 테스트·빌드를 실행한다.
@@ -121,6 +130,7 @@ GitHub Issue: [#34](https://github.com/kdm1jkm/ttscore/issues/34)
 - **확정 결과 오염**: 선택적 값이 완료 결과 검증이나 순위 계산으로 전달되면 규칙이 깨질 수 있다. 드래프트 전용 타입을 경계로 두고, 확정 전에 필수 `SetScore` 검증을 유지한다.
 - **동시 저장 불일치**: 삭제와 실시간 이벤트가 교차하면 오래된 UI가 남을 수 있다. 기존 revision 비교와 `clear` 이벤트 경로를 빈 상태에도 적용하는 테스트를 추가한다.
 - **입력 접근성 회귀**: 빈 값의 키패드 동작이 키보드·모바일 사용성을 떨어뜨릴 수 있다. 기존 버튼 레이블과 포커스 동작을 유지하고 수동 확인한다.
+- **공통화 회귀**: 용도가 다른 세 키패드 화면의 값 교체·범위 제한·저장 시점이 섞일 수 있다. 공통 컴포넌트는 표현과 조작만 맡기고, 각 사용처가 값 정책과 저장 콜백을 계속 소유하게 한다.
 
 ## 승인 요청 사항
 
@@ -129,5 +139,6 @@ GitHub Issue: [#34](https://github.com/kdm1jkm/ttscore/issues/34)
 - 기존 드래프트·확정 결과의 데이터 마이그레이션 없이 파서 호환성으로 처리하는 범위
 - 잠정 3개 Stage와 단계별·통합 검증 계획
 - UI 전면 개편, 점수 규칙 변경, 승자 전용 입력 방식 변경을 제외하는 범위
+- 숫자 키패드 격자와 다이얼로그를 `src/components/ui/number-keypad.tsx`로 공통화하고 기존 라우트 전용 격자 파일을 제거하는 방향
 
 승인되면 `task_34_impl.md`에서 단계별 산출물, 검증 명령과 커밋 메시지를 구체화한다.
