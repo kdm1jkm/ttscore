@@ -13,6 +13,7 @@ type MatrixMember = {
 };
 
 export function RoundRobinCell({
+  canEdit,
   rowMember,
   columnMember,
   match,
@@ -20,8 +21,9 @@ export function RoundRobinCell({
   matchIndex,
   roomCode,
   scoringRule,
-  showInput,
+  showMatchDetail,
 }: {
+  canEdit: boolean;
   rowMember: MatrixMember;
   columnMember: MatrixMember;
   match?: MatchWithSets;
@@ -29,7 +31,7 @@ export function RoundRobinCell({
   matchIndex: number;
   roomCode: string;
   scoringRule: ScoringRule;
-  showInput: boolean;
+  showMatchDetail: boolean;
 }) {
   if (rowMember.id === columnMember.id) {
     return <DiagonalMatrixCell />;
@@ -62,13 +64,13 @@ export function RoundRobinCell({
           {display.scoreText}
         </strong>
         <MatrixSetDetails text={display.activeSetText} />
-        {showInput ? (
+        {showMatchDetail ? (
           <Link
-            aria-label={`M${matchIndex} 경기 입력`}
+            aria-label={`M${matchIndex} 경기 ${canEdit ? "입력" : "보기"}`}
             className="absolute right-0 bottom-0 rounded-sm border border-border/70 bg-background/55 px-1 font-bold text-[10px] leading-4 text-muted-foreground transition hover:border-primary/40 hover:bg-background/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 max-[620px]:text-[8px] max-[620px]:leading-3.5"
             href={roomMatchHref({ matchIndex, roomCode })}
           >
-            입력
+            {canEdit ? "입력" : "보기"}
           </Link>
         ) : null}
       </div>

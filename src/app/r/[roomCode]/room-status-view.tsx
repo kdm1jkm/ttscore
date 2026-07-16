@@ -1,5 +1,6 @@
 import { Shrink } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import type { RoomShareUrls } from "@/domain/room-types";
 import type { AggregateSortMode, MatchSortMode } from "@/lib/room-sort-modes";
 import type { MemberIndexById } from "./room-aggregate-ranking";
 import type { MatchDrafts } from "./room-match-utils";
@@ -12,6 +13,7 @@ import {
 import { RoomSortSwitcher, RoomTabSwitcher } from "./room-view-switchers";
 
 export function StatusOnlyView({
+  canEdit,
   snapshot,
   memberIndexById,
   matchDrafts,
@@ -20,10 +22,11 @@ export function StatusOnlyView({
   onMatchSortModeChange,
   onStatusSortModeChange,
   onViewModeChange,
-  shareUrl,
+  shareUrls,
   viewMode,
   statusSortMode,
 }: {
+  canEdit: boolean;
   snapshot: RoomTabContentSnapshot;
   memberIndexById: MemberIndexById;
   matchDrafts: MatchDrafts;
@@ -32,7 +35,7 @@ export function StatusOnlyView({
   onMatchSortModeChange: (mode: MatchSortMode) => void;
   onStatusSortModeChange: (mode: AggregateSortMode) => void;
   onViewModeChange: (tab: RoomTab) => void;
-  shareUrl: string;
+  shareUrls?: RoomShareUrls;
   viewMode: RoomTab;
   statusSortMode: AggregateSortMode;
 }) {
@@ -62,7 +65,7 @@ export function StatusOnlyView({
             />
           </div>
           <div className="flex items-center justify-end gap-1.5">
-            <RoomShare shareUrl={shareUrl} />
+            {canEdit && shareUrls ? <RoomShare shareUrls={shareUrls} /> : null}
             <Button
               aria-label="전체화면 해제"
               onClick={goBackToRoom}
@@ -78,6 +81,7 @@ export function StatusOnlyView({
         <section className="flex min-h-0 min-w-0 flex-col overflow-y-auto overflow-x-hidden p-2">
           <div className="my-auto w-full min-w-0">
             <RoomTabContent
+              canEdit={canEdit}
               matchDrafts={matchDrafts}
               matchSortMode={matchSortMode}
               memberIndexById={memberIndexById}

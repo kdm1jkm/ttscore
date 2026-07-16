@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { Panel, PanelBody } from "@/components/ttscore/app-chrome";
+import { canEditRoom, type RoomAccessMode } from "@/domain/room-access";
 import type { HandicapFormula } from "@/domain/room-handicap";
-import type { RoomPhase, RoomStatus } from "@/domain/room-types";
+import type { RoomPhase, RoomShareUrls, RoomStatus } from "@/domain/room-types";
 import type { MatchFormat } from "@/domain/tournament";
 import { idIndexById } from "@/lib/id-index";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
@@ -23,13 +24,16 @@ import { useRoomSortPreferences } from "./use-room-sort-preferences";
 type RoomClientSnapshot = RoomTabContentSnapshot & {
   revision: number;
   room: RoomTabContentSnapshot["room"] & {
+    access: RoomAccessMode;
     handicapEnabled: boolean;
     handicapFormula: HandicapFormula;
     matchFormat: MatchFormat;
     maxHandicap: number;
     name: string;
     phase: RoomPhase;
+    realtimeKey: string;
     shareUrl: string;
+    shareUrls?: RoomShareUrls;
     status: RoomStatus;
   };
 };
@@ -64,12 +68,14 @@ export function RoomClient({
     toggleFullscreen,
   } = useFullscreenWakeLock();
   const isSetupPhase = snapshot.room.status === "setup";
+  const canEdit = canEditRoom(snapshot.room.access);
   const members = snapshot.members;
   const memberIndexById = useMemo(() => idIndexById(members), [members]);
 
   if (isFullscreen) {
     return (
       <StatusOnlyView
+        canEdit={canEdit}
         exitFullscreen={exitFullscreen}
         matchDrafts={matchDrafts}
         memberIndexById={memberIndexById}
@@ -77,7 +83,7 @@ export function RoomClient({
         onMatchSortModeChange={setMatchSortMode}
         onStatusSortModeChange={setStatusSortMode}
         onViewModeChange={setFullscreenTab}
-        shareUrl={snapshot.room.shareUrl}
+        shareUrls={snapshot.room.shareUrls}
         snapshot={snapshot}
         statusSortMode={statusSortMode}
         viewMode={fullscreenTab}
@@ -94,6 +100,7 @@ export function RoomClient({
     <>
       <RoomPageHeader
         activeTab={activeTab}
+        canEdit={canEdit}
         fullscreenAvailable={fullscreenAvailable}
         hasMatches={snapshot.matches.length > 0}
         isSetupPhase={isSetupPhase}
@@ -108,7 +115,7 @@ export function RoomClient({
         statusSortMode={statusSortMode}
       />
       {completedNotice}
-      {isSetupPhase ? (
+      {isSetupPhase && canEdit ? (
         <RoomControlPanel
           hasMatches={snapshot.matches.length > 0}
           members={snapshot.members}
@@ -118,7 +125,13 @@ export function RoomClient({
       ) : (
         <Panel className="min-w-0 overflow-visible" id="status">
           <PanelBody className="min-w-0 pt-0 max-[620px]:pt-0">
+            {!canEdit ? (
+              <p className="m-0 py-3 text-center text-sm font-extrabold text-muted-foreground">
+                읽기 전용 링크입니다. 경기 현황과 결과만 확인할 수 있습니다.
+              </p>
+            ) : null}
             <RoomTabContent
+              canEdit={canEdit}
               matchDrafts={matchDrafts}
               matchSortMode={matchSortMode}
               memberIndexById={memberIndexById}

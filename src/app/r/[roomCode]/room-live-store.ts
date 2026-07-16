@@ -10,7 +10,7 @@ import type { SnapshotWithMatchDrafts } from "./room-match-utils.ts";
 
 type LiveSnapshot = SnapshotWithMatchDrafts & {
   revision: number;
-  room: { code: string };
+  room: { code: string; realtimeKey: string };
 };
 
 export type RoomLiveStore<Snapshot extends LiveSnapshot> =

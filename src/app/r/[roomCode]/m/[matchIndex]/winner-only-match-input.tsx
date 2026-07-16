@@ -5,25 +5,32 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { selectMatchSetWinnerAction } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
+import type { RoomAccessMode } from "@/domain/room-access";
 import type { SetScore } from "@/domain/tournament";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import { draftSetScores, type MatchTableMatch } from "../../room-match-utils";
 import { roomHref } from "../../room-tabs";
+import { MatchReadOnlyScreen } from "./match-read-only-screen";
 import { matchScoreAdapter } from "./match-score-adapter";
 
 export function WinnerOnlyMatchInput({
+  access,
   match,
   roomCode,
+  realtimeKey,
   bestOfSets,
   revision,
 }: {
+  access: RoomAccessMode;
   match: MatchTableMatch;
   roomCode: string;
+  realtimeKey: string;
   bestOfSets: number;
   revision: number;
 }) {
   const router = useRouter();
-  const { fullscreenAvailable, toggleFullscreen } = useFullscreenWakeLock();
+  const { fullscreenAvailable, isFullscreen, toggleFullscreen } =
+    useFullscreenWakeLock();
   const initialSets = match.draft?.sets.length
     ? draftSetScores(match.draft.sets)
     : match.sets;
@@ -37,11 +44,11 @@ export function WinnerOnlyMatchInput({
   revisionRef.current = Math.max(revisionRef.current, revision);
 
   useEffect(() => {
-    return matchScoreAdapter.subscribe(roomCode, {
+    return matchScoreAdapter.subscribe(realtimeKey, {
       onReconnect: () => router.refresh(),
       onScore: (event) => {
         if (
-          event.roomCode !== roomCode ||
+          event.roomCode !== realtimeKey ||
           event.matchId !== match.id ||
           event.revision <= revisionRef.current
         ) {
@@ -60,7 +67,7 @@ export function WinnerOnlyMatchInput({
         }
       },
     });
-  }, [match.id, roomCode, router]);
+  }, [match.id, realtimeKey, router]);
 
   function goBack() {
     if (window.history.length > 1) {
@@ -94,6 +101,34 @@ export function WinnerOnlyMatchInput({
         router.refresh();
       }
     });
+  }
+
+  if (access === "view") {
+    const readOnlySets = sets.map((set) =>
+      set.winner === "A"
+        ? { playerAScore: 1, playerBScore: 0 }
+        : set.winner === "B"
+          ? { playerAScore: 0, playerBScore: 1 }
+          : set,
+    );
+    return (
+      <MatchReadOnlyScreen
+        activeSetIndex={activeSetIndex}
+        fullscreenAvailable={fullscreenAvailable}
+        isFullscreen={isFullscreen}
+        leftName={match.player_a_name}
+        onBack={goBack}
+        onToggleFullscreen={toggleFullscreen}
+        rightName={match.player_b_name}
+        setCards={readOnlySets.map((set, index) => ({
+          index,
+          leftScore: set.playerAScore,
+          rightScore: set.playerBScore,
+        }))}
+        sets={readOnlySets}
+        swapped={false}
+      />
+    );
   }
 
   return (

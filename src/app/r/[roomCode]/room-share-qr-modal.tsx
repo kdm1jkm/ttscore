@@ -6,9 +6,11 @@ import { Dialog, DialogPanel } from "@/components/ui/dialog";
 
 export function RoomShareQrModal({
   onClose,
+  shareLabel,
   shareUrl,
 }: {
   onClose: () => void;
+  shareLabel: string;
   shareUrl: string;
 }) {
   const [qrDataUrl, setQrDataUrl] = useState("");
@@ -43,7 +45,7 @@ export function RoomShareQrModal({
   return (
     <Dialog closeLabel="QR 모달 닫기" onClose={onClose}>
       <DialogPanel
-        aria-label="참가 QR"
+        aria-label={`${shareLabel} QR`}
         className="max-w-[360px] gap-3 bg-background"
       >
         <div className="flex justify-end">
@@ -54,7 +56,7 @@ export function RoomShareQrModal({
         <div className="grid place-items-center rounded-lg border border-border bg-qr-background p-4">
           {qrDataUrl ? (
             <Image
-              alt="참가 URL QR 코드"
+              alt={`${shareLabel} URL QR 코드`}
               className="h-72 w-72 max-w-full"
               height={288}
               src={qrDataUrl}

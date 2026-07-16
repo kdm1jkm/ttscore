@@ -6,7 +6,7 @@ import type { RoomRealtimePort } from "./room-realtime-port";
 
 type LiveSnapshot = SnapshotWithMatchDrafts & {
   revision: number;
-  room: { code: string };
+  room: { code: string; realtimeKey: string };
 };
 
 export function useRoomLiveState<Snapshot extends LiveSnapshot>(
@@ -27,17 +27,17 @@ export function useRoomLiveState<Snapshot extends LiveSnapshot>(
   const state = useStore(store);
   const revisionRef = useRef(state.revision);
   revisionRef.current = state.revision;
-  const roomCode = state.snapshot.room.code;
+  const realtimeKey = state.snapshot.room.realtimeKey;
 
   useEffect(() => {
     store.getState().replaceSnapshot(initialSnapshot);
   }, [initialSnapshot, store]);
 
   useEffect(() => {
-    return realtime.subscribe(roomCode, {
+    return realtime.subscribe(realtimeKey, {
       onDocumentChanged: (event) => {
         if (
-          event.roomCode === roomCode &&
+          event.roomCode === realtimeKey &&
           event.revision > revisionRef.current
         ) {
           refresh();
@@ -51,7 +51,7 @@ export function useRoomLiveState<Snapshot extends LiveSnapshot>(
         }
       },
     });
-  }, [realtime, refresh, roomCode, store]);
+  }, [realtime, refresh, realtimeKey, store]);
 
   return state;
 }

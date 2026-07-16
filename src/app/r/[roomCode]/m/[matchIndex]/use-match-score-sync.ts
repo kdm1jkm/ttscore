@@ -11,6 +11,7 @@ export function useMatchScoreSync({
   clearRemoteDraft,
   matchId,
   refresh,
+  realtimeKey,
   replaceWithRemote,
   revision,
   roomCode,
@@ -21,6 +22,7 @@ export function useMatchScoreSync({
   clearRemoteDraft: () => void;
   matchId: string;
   refresh: () => void;
+  realtimeKey: string;
   replaceWithRemote: Parameters<
     typeof applySavedMatchState
   >[1]["replaceWithRemote"];
@@ -107,11 +109,11 @@ export function useMatchScoreSync({
   );
 
   useEffect(() => {
-    return scorePort.subscribe(roomCode, {
+    return scorePort.subscribe(realtimeKey, {
       onReconnect: refresh,
       onScore: (event) => {
         if (
-          event.roomCode !== roomCode ||
+          event.roomCode !== realtimeKey ||
           event.matchId !== matchId ||
           event.revision <= revisionRef.current
         ) {
@@ -133,7 +135,7 @@ export function useMatchScoreSync({
     matchId,
     refresh,
     replaceWithRemote,
-    roomCode,
+    realtimeKey,
     scorePort,
   ]);
 

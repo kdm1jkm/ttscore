@@ -76,6 +76,11 @@ export type MemberSnapshot = {
   skillLevel: number;
 };
 
+export type RoomShareUrls = {
+  edit: string;
+  view: string;
+};
+
 export type RoomSnapshot = {
   revision: number;
   room: {
@@ -84,6 +89,7 @@ export type RoomSnapshot = {
     name: string;
     realtimeKey: string;
     shareUrl: string;
+    shareUrls?: RoomShareUrls;
     matchFormat: MatchFormat;
     phase: RoomPhase;
     scoringRule: ScoringRule;

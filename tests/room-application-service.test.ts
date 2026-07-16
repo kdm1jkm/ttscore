@@ -152,7 +152,12 @@ test("editor and viewer codes resolve one room without exposing the editor code"
   assert.equal(viewSnapshot?.room.access, "view");
   assert.equal(editSnapshot?.room.name, viewSnapshot?.room.name);
   assert.equal(editSnapshot?.room.realtimeKey, viewSnapshot?.room.realtimeKey);
+  assert.deepEqual(editSnapshot?.room.shareUrls, {
+    edit: `/r/${editCode}`,
+    view: `/r/${viewCode}`,
+  });
   assert.equal(viewSnapshot?.room.shareUrl, `/r/${viewCode}`);
+  assert.equal(viewSnapshot?.room.shareUrls, undefined);
   assert.equal(JSON.stringify(viewSnapshot).includes(editCode), false);
 });
 

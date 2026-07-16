@@ -9,7 +9,7 @@ import { createRoomLiveStore } from "../src/app/r/[roomCode]/room-live-store.ts"
 const snapshot = {
   revision: 1,
   matches: [{ draft: null, id: "match-1" }],
-  room: { code: "room-1" },
+  room: { code: "room-1", realtimeKey: "realtime-1" },
 };
 
 function scoreEvent(roomCode: string, revision: number) {
@@ -35,9 +35,12 @@ function scoreEvent(roomCode: string, revision: number) {
 test("room live state accepts only newer score events for its room", () => {
   const initial = initialRoomLiveState(snapshot);
   assert.equal(reduceRoomLiveState(initial, scoreEvent("room-2", 2)), initial);
-  const current = reduceRoomLiveState(initial, scoreEvent("room-1", 2));
+  const current = reduceRoomLiveState(initial, scoreEvent("realtime-1", 2));
   assert.equal(current.matchDrafts["match-1"]?.sets[0]?.playerAScore, 2);
-  assert.equal(reduceRoomLiveState(current, scoreEvent("room-1", 2)), current);
+  assert.equal(
+    reduceRoomLiveState(current, scoreEvent("realtime-1", 2)),
+    current,
+  );
 });
 
 test("room live state rebuilds drafts from a newer persisted snapshot", () => {
@@ -54,7 +57,7 @@ test("room live state rebuilds drafts from a newer persisted snapshot", () => {
         id: "match-1",
       },
     ],
-    room: { code: "room-1" },
+    room: { code: "room-1", realtimeKey: "realtime-1" },
   };
   const state = reduceRoomLiveState(initialRoomLiveState(snapshot), {
     snapshot: nextSnapshot,
@@ -69,7 +72,7 @@ test("room live state rebuilds drafts from a newer persisted snapshot", () => {
 
 test("Zustand room store applies socket events and refreshed snapshots", () => {
   const store = createRoomLiveStore(snapshot);
-  store.getState().receiveScore(scoreEvent("room-1", 2).event);
+  store.getState().receiveScore(scoreEvent("realtime-1", 2).event);
   assert.equal(store.getState().revision, 2);
   assert.equal(
     store.getState().matchDrafts["match-1"]?.sets[0]?.playerAScore,

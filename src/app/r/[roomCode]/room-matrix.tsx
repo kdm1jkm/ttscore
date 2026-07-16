@@ -30,6 +30,7 @@ const desktopAggregateCellClass =
 type MatrixTableSize = ReturnType<typeof matrixViewData>["tableSize"];
 
 export function RoundRobinMatrix({
+  canEdit,
   snapshot,
   members,
   memberIndexById,
@@ -37,6 +38,7 @@ export function RoundRobinMatrix({
   sortMode,
   showAggregateColumns = true,
 }: {
+  canEdit: boolean;
   snapshot: MatrixSnapshot;
   members: MemberSnapshot[];
   memberIndexById: MemberIndexById;
@@ -88,6 +90,7 @@ export function RoundRobinMatrix({
         <tbody>
           {sortedMembers.map((rowMember) => (
             <RoundRobinMatrixRow
+              canEdit={canEdit}
               key={rowMember.id}
               memberIndexById={memberIndexById}
               matchDrafts={matchDrafts}
@@ -180,6 +183,7 @@ function RoundRobinMatrixHeader({
 }
 
 function RoundRobinMatrixRow({
+  canEdit,
   memberIndexById,
   matchDrafts,
   pointTotals,
@@ -192,6 +196,7 @@ function RoundRobinMatrixRow({
   setTotals,
   detailedScoreEnabled,
 }: {
+  canEdit: boolean;
   memberIndexById: MemberIndexById;
   matchDrafts: MatchDrafts;
   pointTotals: AggregateTotals;
@@ -221,6 +226,7 @@ function RoundRobinMatrixRow({
 
         return (
           <RoundRobinCell
+            canEdit={canEdit}
             columnMember={columnMember}
             key={`${rowMember.id}-${columnMember.id}`}
             match={match}
@@ -229,7 +235,7 @@ function RoundRobinMatrixRow({
             rowMember={rowMember}
             roomCode={snapshot.room.code}
             scoringRule={snapshot.room.scoringRule}
-            showInput={!snapshot.room.isCompleted}
+            showMatchDetail={!snapshot.room.isCompleted}
           />
         );
       })}

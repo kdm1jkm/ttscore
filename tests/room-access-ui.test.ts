@@ -1,0 +1,63 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+
+const roomRouteDirectory = join(process.cwd(), "src", "app", "r", "[roomCode]");
+
+function source(...segments: string[]) {
+  return readFileSync(join(roomRouteDirectory, ...segments), "utf8");
+}
+
+test("edit room exposes selectable edit and view share links only", () => {
+  const share = source("room-share.tsx");
+  const header = source("room-page-header.tsx");
+  const statusView = source("room-status-view.tsx");
+
+  assert.match(share, /\{ label: "편집", value: "edit" \}/);
+  assert.match(share, /\{ label: "읽기 전용", value: "view" \}/);
+  assert.match(share, /const shareUrl = shareUrls\[shareKind\]/);
+  assert.match(header, /canEdit && room\.shareUrls/);
+  assert.match(statusView, /canEdit && shareUrls/);
+});
+
+test("view room hides write controls while retaining match detail links", () => {
+  const roomClient = source("room-client.tsx");
+  const header = source("room-page-header.tsx");
+  const matches = source("room-matches.tsx");
+  const matchInput = source("m", "[matchIndex]", "match-input-client.tsx");
+  const winnerInput = source(
+    "m",
+    "[matchIndex]",
+    "winner-only-match-input.tsx",
+  );
+  const matchRow = source("room-match-row.tsx");
+  const matrixCell = source("room-matrix-cell.tsx");
+
+  assert.match(roomClient, /isSetupPhase && canEdit/);
+  assert.match(header, /canEdit && !isSetupPhase && !room\.isCompleted/);
+  assert.match(matches, /canEdit && editor\.editTarget/);
+  assert.match(matchInput, /isRoomCompleted \|\| room\.access === "view"/);
+  assert.match(winnerInput, /if \(access === "view"\)/);
+  assert.match(matchRow, /\{canEdit \? "진행" : "보기"\}/);
+  assert.match(matrixCell, /\{canEdit \? "입력" : "보기"\}/);
+});
+
+test("both access routes subscribe to the room realtime key", () => {
+  const liveState = source("room-live-state.ts");
+  const liveModel = source("room-live-model.ts");
+  const matchSync = source("m", "[matchIndex]", "use-match-score-sync.ts");
+  const winnerInput = source(
+    "m",
+    "[matchIndex]",
+    "winner-only-match-input.tsx",
+  );
+
+  assert.match(liveState, /realtime\.subscribe\(realtimeKey/);
+  assert.match(
+    liveModel,
+    /score\.roomCode !== state\.snapshot\.room\.realtimeKey/,
+  );
+  assert.match(matchSync, /scorePort\.subscribe\(realtimeKey/);
+  assert.match(winnerInput, /matchScoreAdapter\.subscribe\(realtimeKey/);
+});

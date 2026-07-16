@@ -20,6 +20,7 @@ export type RoomTabContentSnapshot = {
 };
 
 export function RoomTabContent({
+  canEdit,
   matchDrafts,
   matchSortMode,
   memberIndexById,
@@ -28,6 +29,7 @@ export function RoomTabContent({
   statusSortMode,
   tab,
 }: {
+  canEdit: boolean;
   matchDrafts: MatchDrafts;
   matchSortMode: MatchSortMode;
   memberIndexById: MemberIndexById;
@@ -39,6 +41,7 @@ export function RoomTabContent({
   if (tab === "matches") {
     return (
       <MatchListSection
+        canEdit={canEdit}
         embedded
         isCompleted={snapshot.room.isCompleted}
         matchDrafts={matchDrafts}
@@ -54,6 +57,7 @@ export function RoomTabContent({
   return (
     <div className="grid gap-3">
       <RoundRobinMatrix
+        canEdit={canEdit}
         matchDrafts={matchDrafts}
         memberIndexById={memberIndexById}
         members={snapshot.members}
