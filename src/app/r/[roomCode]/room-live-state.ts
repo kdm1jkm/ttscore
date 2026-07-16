@@ -1,57 +1,47 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useStore } from "zustand";
+import type { RoomSnapshot } from "@/domain/room-types";
 import { createRoomLiveStore } from "./room-live-store";
-import type { SnapshotWithMatchDrafts } from "./room-match-utils";
 import type { RoomRealtimePort } from "./room-realtime-port";
 
-type LiveSnapshot = SnapshotWithMatchDrafts & {
-  revision: number;
-  room: { code: string; realtimeKey: string };
-};
-
-export function useRoomLiveState<Snapshot extends LiveSnapshot>(
-  initialSnapshot: Snapshot,
+export function useRoomLiveState(
+  initialSnapshot: RoomSnapshot,
   {
     realtime,
-    refresh,
+    recover,
   }: {
     realtime: RoomRealtimePort;
-    refresh: () => void;
+    recover: () => void;
   },
 ) {
-  const storeRef = useRef<ReturnType<
-    typeof createRoomLiveStore<Snapshot>
-  > | null>(null);
+  const storeRef = useRef<ReturnType<typeof createRoomLiveStore> | null>(null);
   storeRef.current ??= createRoomLiveStore(initialSnapshot);
   const store = storeRef.current;
   const state = useStore(store);
-  const revisionRef = useRef(state.revision);
-  revisionRef.current = state.revision;
+  const recoveryInFlightRef = useRef(false);
   const realtimeKey = state.snapshot.room.realtimeKey;
+
+  const startRecovery = useCallback(() => {
+    if (recoveryInFlightRef.current) return;
+    recoveryInFlightRef.current = true;
+    recover();
+  }, [recover]);
 
   useEffect(() => {
     store.getState().replaceSnapshot(initialSnapshot);
+    recoveryInFlightRef.current = false;
   }, [initialSnapshot, store]);
 
   useEffect(() => {
+    if (state.recoveryRequired) startRecovery();
+  }, [startRecovery, state.recoveryRequired]);
+
+  useEffect(() => {
     return realtime.subscribe(realtimeKey, {
-      onDocumentChanged: (event) => {
-        if (
-          event.roomCode === realtimeKey &&
-          event.revision > revisionRef.current
-        ) {
-          refresh();
-        }
-      },
-      onReconnect: refresh,
-      onScore: (event) => {
-        store.getState().receiveScore(event);
-        if (event.refreshRoom && event.revision > revisionRef.current) {
-          refresh();
-        }
-      },
+      onEvent: (event) => store.getState().receiveEvent(event),
+      onReconnect: () => store.getState().requestRecovery(),
     });
-  }, [realtime, refresh, realtimeKey, store]);
+  }, [realtime, realtimeKey, store]);
 
   return state;
 }

@@ -1,5 +1,11 @@
+import type { RoomDocumentMatch } from "../../../domain/room-document.ts";
 import type { DraftSetScore } from "../../../domain/room-scoring.ts";
-import type { MatchPlayers, MatchRow } from "../../../domain/room-types.ts";
+import type {
+  MatchPlayers,
+  MatchRow,
+  MatchSnapshot,
+  MemberSnapshot,
+} from "../../../domain/room-types.ts";
 import {
   isFinalMatchStatus,
   type SetScore,
@@ -74,6 +80,49 @@ export function matchDraftsFromSnapshot(
   }
 
   return drafts;
+}
+
+export function roomDocumentMatchToSnapshot(
+  match: RoomDocumentMatch,
+  members: MemberSnapshot[],
+  roomCode: string,
+): MatchSnapshot | null {
+  const membersById = new Map(members.map((member) => [member.id, member]));
+  const playerA = membersById.get(match.playerA.memberId);
+  const playerB = membersById.get(match.playerB.memberId);
+
+  if (
+    !playerA ||
+    !playerB ||
+    playerA.displayName !== match.playerA.displayName ||
+    playerB.displayName !== match.playerB.displayName
+  ) {
+    return null;
+  }
+
+  const sets = "sets" in match ? match.sets : [];
+  const draft = "draft" in match ? match.draft : null;
+
+  return {
+    id: match.id,
+    round_index: match.roundIndex,
+    sequence_index: match.sequenceIndex,
+    player_a_member_id: match.playerA.memberId,
+    player_b_member_id: match.playerB.memberId,
+    player_a_name: match.playerA.displayName,
+    player_b_name: match.playerB.displayName,
+    status: match.status,
+    sets: structuredClone(sets),
+    draft: draft
+      ? {
+          activeSetIndex: draft.activeSetIndex,
+          matchId: match.id,
+          roomCode,
+          sets: structuredClone(draft.sets),
+          updatedAt: Date.parse(draft.updatedAt),
+        }
+      : null,
+  };
 }
 
 export function withMatchDraft(drafts: MatchDrafts, draft: MatchDraft) {

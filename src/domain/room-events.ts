@@ -6,9 +6,11 @@ import {
   scoringRuleSchema,
   uuidV7Schema,
 } from "./room-document.ts";
-import type { MatchDraftSnapshot } from "./room-types.ts";
 
-export const roomCodeSchema = z.string().regex(/^[A-Za-z0-9_-]{22}$/);
+export const roomCodeSchema = z.union([
+  z.string().regex(/^[A-Za-z0-9_-]{22}$/),
+  uuidV7Schema,
+]);
 
 export const roomRealtimeChangeSchema = z.discriminatedUnion("kind", [
   z
@@ -96,18 +98,3 @@ export function parseRoomRealtimeChange(value: unknown) {
 export function parseRoomRealtimeEvent(value: unknown) {
   return roomRealtimeEventSchema.parse(value);
 }
-
-// Stage 3 replaces the existing client port with RoomRealtimeEvent.
-export type RoomScoreChangedEvent = {
-  roomCode: string;
-  matchId: string;
-  revision: number;
-  kind: "draft" | "final" | "clear";
-  draft: MatchDraftSnapshot | null;
-  refreshRoom: boolean;
-};
-
-export type RoomDocumentChangedEvent = {
-  roomCode: string;
-  revision: number;
-};

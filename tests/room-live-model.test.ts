@@ -5,81 +5,311 @@ import {
   reduceRoomLiveState,
 } from "../src/app/r/[roomCode]/room-live-model.ts";
 import { createRoomLiveStore } from "../src/app/r/[roomCode]/room-live-store.ts";
+import type {
+  RoomRealtimeChange,
+  RoomRealtimeEvent,
+} from "../src/domain/room-events.ts";
+import type { RoomSnapshot } from "../src/domain/room-types.ts";
 
-const snapshot = {
-  revision: 1,
-  matches: [{ draft: null, id: "match-1" }],
-  room: { code: "room-1", realtimeKey: "realtime-1" },
+const roomCode = "A".repeat(22);
+const realtimeKey = "0190f000-0000-7000-8000-000000000010";
+const memberA = {
+  id: "0190f000-0000-7000-8000-000000000001",
+  displayName: "Alpha",
+  skillLevel: 10,
 };
+const memberB = {
+  id: "0190f000-0000-7000-8000-000000000002",
+  displayName: "Beta",
+  skillLevel: 8,
+};
+const matchId = "0190f000-0000-7000-8000-000000000003";
 
-function scoreEvent(roomCode: string, revision: number) {
+function initialSnapshot(): RoomSnapshot {
   return {
-    type: "score-received" as const,
-    event: {
-      roomCode,
-      revision,
-      matchId: "match-1",
-      kind: "draft" as const,
-      refreshRoom: false,
-      draft: {
-        activeSetIndex: 0,
-        matchId: "match-1",
-        roomCode,
-        sets: [{ playerAScore: revision, playerBScore: 0 }],
-        updatedAt: revision,
-      },
+    revision: 1,
+    room: {
+      access: "edit",
+      code: roomCode,
+      name: "League",
+      realtimeKey,
+      shareUrl: `https://example.com/r/${roomCode}`,
+      matchFormat: "FT2",
+      phase: "setup",
+      scoringRule: { targetPoints: 11, winBy: 2, bestOfSets: 3 },
+      handicapEnabled: false,
+      handicapFormula: "1+1",
+      maxHandicap: 10,
+      detailedScoreEnabled: true,
+      status: "setup",
+      isCompleted: false,
     },
+    members: [memberA],
+    matches: [],
+    standings: [],
   };
 }
 
-test("room live state accepts only newer score events for its room", () => {
-  const initial = initialRoomLiveState(snapshot);
-  assert.equal(reduceRoomLiveState(initial, scoreEvent("room-2", 2)), initial);
-  const current = reduceRoomLiveState(initial, scoreEvent("realtime-1", 2));
-  assert.equal(current.matchDrafts["match-1"]?.sets[0]?.playerAScore, 2);
+function roomEvent(
+  revision: number,
+  change: RoomRealtimeChange,
+  code = realtimeKey,
+): RoomRealtimeEvent {
+  return { roomCode: code, revision, change };
+}
+
+function receive(
+  state: ReturnType<typeof initialRoomLiveState>,
+  event: RoomRealtimeEvent,
+) {
+  return reduceRoomLiveState(state, { event, type: "event-received" });
+}
+
+test("all ten change kinds apply contiguously without recovery", () => {
+  let state = initialRoomLiveState(initialSnapshot());
+
+  state = receive(
+    state,
+    roomEvent(2, { kind: "member.added", member: memberB }),
+  );
+  state = receive(
+    state,
+    roomEvent(3, { kind: "member.removed", memberId: memberB.id }),
+  );
+  state = receive(
+    state,
+    roomEvent(4, { kind: "member.added", member: memberB }),
+  );
+  state = receive(
+    state,
+    roomEvent(5, {
+      kind: "members.reordered",
+      memberIds: [memberB.id, memberA.id],
+    }),
+  );
+  state = receive(
+    state,
+    roomEvent(6, {
+      kind: "member.skill-updated",
+      memberId: memberA.id,
+      skillLevel: 4,
+    }),
+  );
+  state = receive(
+    state,
+    roomEvent(7, {
+      kind: "room.match-format-updated",
+      matchFormat: "FT3",
+      scoringRule: { targetPoints: 11, winBy: 2, bestOfSets: 5 },
+    }),
+  );
+  state = receive(
+    state,
+    roomEvent(8, {
+      kind: "room.handicap-updated",
+      enabled: true,
+      formula: "2+1",
+      maxHandicap: 7,
+    }),
+  );
+  state = receive(
+    state,
+    roomEvent(9, {
+      kind: "room.detailed-score-updated",
+      detailedScoreEnabled: false,
+    }),
+  );
+  state = receive(
+    state,
+    roomEvent(10, {
+      kind: "schedule.generated",
+      phase: "league",
+      matches: [
+        {
+          id: matchId,
+          roundIndex: 1,
+          sequenceIndex: 1,
+          playerA: {
+            memberId: memberA.id,
+            displayName: memberA.displayName,
+            skillLevel: 4,
+          },
+          playerB: {
+            memberId: memberB.id,
+            displayName: memberB.displayName,
+            skillLevel: memberB.skillLevel,
+          },
+          status: "scheduled",
+        },
+      ],
+    }),
+  );
+  state = receive(
+    state,
+    roomEvent(11, {
+      kind: "match.updated",
+      match: {
+        id: matchId,
+        roundIndex: 1,
+        sequenceIndex: 1,
+        playerA: {
+          memberId: memberA.id,
+          displayName: memberA.displayName,
+          skillLevel: 4,
+        },
+        playerB: {
+          memberId: memberB.id,
+          displayName: memberB.displayName,
+          skillLevel: memberB.skillLevel,
+        },
+        status: "in_progress",
+        draft: {
+          activeSetIndex: 1,
+          sets: [
+            { playerAScore: 11, playerBScore: 7 },
+            { playerAScore: 0, playerBScore: 0 },
+          ],
+          updatedAt: "2026-07-17T00:00:00.000Z",
+        },
+      },
+    }),
+  );
+  state = receive(
+    state,
+    roomEvent(12, { kind: "room.completed", phase: "completed" }),
+  );
+
+  assert.equal(state.revision, 12);
+  assert.equal(state.recoveryRequired, false);
+  assert.deepEqual(
+    state.snapshot.members.map((member) => member.id),
+    [memberB.id, memberA.id],
+  );
+  assert.equal(state.snapshot.members[1]?.skillLevel, 4);
+  assert.equal(state.snapshot.room.matchFormat, "FT3");
+  assert.equal(state.snapshot.room.handicapEnabled, true);
+  assert.equal(state.snapshot.room.detailedScoreEnabled, false);
+  assert.equal(state.snapshot.room.status, "completed");
+  assert.equal(state.snapshot.matches[0]?.player_a_name, "Alpha");
+  assert.equal(state.matchDrafts[matchId]?.sets[0]?.playerAScore, 11);
+  assert.equal(state.snapshot.standings[0]?.setDiff, 1);
+});
+
+test("wrong-room, duplicate, and past events preserve object identity", () => {
+  const initial = initialRoomLiveState(initialSnapshot());
   assert.equal(
-    reduceRoomLiveState(current, scoreEvent("realtime-1", 2)),
+    receive(
+      initial,
+      roomEvent(
+        2,
+        { kind: "room.completed", phase: "completed" },
+        "B".repeat(22),
+      ),
+    ),
+    initial,
+  );
+  const current = receive(
+    initial,
+    roomEvent(2, {
+      kind: "room.detailed-score-updated",
+      detailedScoreEnabled: false,
+    }),
+  );
+  assert.equal(
+    receive(
+      current,
+      roomEvent(2, { kind: "room.completed", phase: "completed" }),
+    ),
+    current,
+  );
+  assert.equal(
+    receive(
+      current,
+      roomEvent(1, { kind: "room.completed", phase: "completed" }),
+    ),
     current,
   );
 });
 
-test("room live state rebuilds drafts from a newer persisted snapshot", () => {
-  const nextSnapshot = {
-    revision: 3,
-    matches: [
-      {
-        draft: {
-          activeSetIndex: 0,
-          matchId: "match-1",
-          roomCode: "room-1",
-          sets: [{ playerAScore: 11, playerBScore: 8 }],
-        },
-        id: "match-1",
-      },
-    ],
-    room: { code: "room-1", realtimeKey: "realtime-1" },
-  };
-  const state = reduceRoomLiveState(initialRoomLiveState(snapshot), {
-    snapshot: nextSnapshot,
+test("revision gaps buffer events and recover from a database snapshot", () => {
+  let state = initialRoomLiveState(initialSnapshot());
+  state = receive(
+    state,
+    roomEvent(3, {
+      kind: "room.detailed-score-updated",
+      detailedScoreEnabled: false,
+    }),
+  );
+  assert.equal(state.revision, 1);
+  assert.equal(state.pendingEvents.size, 1);
+  assert.equal(state.recoveryRequired, true);
+
+  state = receive(
+    state,
+    roomEvent(2, {
+      kind: "room.handicap-updated",
+      enabled: true,
+      formula: "1+1",
+      maxHandicap: 5,
+    }),
+  );
+  assert.equal(state.revision, 3);
+  assert.equal(state.pendingEvents.size, 0);
+  assert.equal(state.recoveryRequired, true);
+
+  state = reduceRoomLiveState(state, {
+    snapshot: { ...state.snapshot, revision: 3 },
     type: "snapshot-replaced",
   });
+  assert.equal(state.recoveryRequired, false);
 
-  assert.deepEqual(state.matchDrafts["match-1"]?.sets, [
-    { playerAScore: 11, playerBScore: 8 },
-  ]);
-  assert.equal(state.revision, 3);
+  state = receive(
+    state,
+    roomEvent(5, { kind: "room.completed", phase: "completed" }),
+  );
+  state = reduceRoomLiveState(state, {
+    snapshot: { ...state.snapshot, revision: 4 },
+    type: "snapshot-replaced",
+  });
+  assert.equal(state.revision, 5);
+  assert.equal(state.snapshot.room.isCompleted, true);
+  assert.equal(state.recoveryRequired, false);
 });
 
-test("Zustand room store applies socket events and refreshed snapshots", () => {
-  const store = createRoomLiveStore(snapshot);
-  store.getState().receiveScore(scoreEvent("realtime-1", 2).event);
-  assert.equal(store.getState().revision, 2);
-  assert.equal(
-    store.getState().matchDrafts["match-1"]?.sets[0]?.playerAScore,
-    2,
+test("stale snapshots and semantically invalid deltas keep recovery required", () => {
+  let state = initialRoomLiveState(initialSnapshot());
+  state = receive(
+    state,
+    roomEvent(2, {
+      kind: "members.reordered",
+      memberIds: [memberB.id],
+    }),
   );
+  assert.equal(state.revision, 1);
+  assert.equal(state.recoveryRequired, true);
 
-  store.getState().replaceSnapshot({ ...snapshot, revision: 3 });
-  assert.equal(store.getState().revision, 3);
-  assert.deepEqual(store.getState().matchDrafts, {});
+  state = reduceRoomLiveState(state, {
+    snapshot: { ...initialSnapshot(), revision: 0 },
+    type: "snapshot-replaced",
+  });
+  assert.equal(state.recoveryRequired, true);
+});
+
+test("Zustand room store receives events and marks reconnect recovery", () => {
+  const store = createRoomLiveStore(initialSnapshot());
+  store.getState().receiveEvent(
+    roomEvent(2, {
+      kind: "room.detailed-score-updated",
+      detailedScoreEnabled: false,
+    }),
+  );
+  assert.equal(store.getState().revision, 2);
+  assert.equal(store.getState().snapshot.room.detailedScoreEnabled, false);
+
+  store.getState().requestRecovery();
+  assert.equal(store.getState().recoveryRequired, true);
+  store
+    .getState()
+    .replaceSnapshot({ ...store.getState().snapshot, revision: 2 });
+  assert.equal(store.getState().recoveryRequired, false);
 });

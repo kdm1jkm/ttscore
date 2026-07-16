@@ -1,4 +1,4 @@
-import type { RoomScoreChangedEvent } from "@/domain/room-events";
+import type { RoomRealtimeEvent } from "@/domain/room-events";
 import type { MatchDraftSaveResult } from "@/server/rooms";
 import type { displaySideScoreChangeInput } from "./match-display-side";
 
@@ -9,8 +9,8 @@ export type MatchScorePort = {
   subscribe: (
     roomCode: string,
     handlers: {
+      onEvent: (event: RoomRealtimeEvent) => void;
       onReconnect: () => void;
-      onScore: (event: RoomScoreChangedEvent) => void;
     },
   ) => () => void;
 };
