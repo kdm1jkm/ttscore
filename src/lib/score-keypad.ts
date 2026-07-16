@@ -33,6 +33,18 @@ export function scoreTextValue(value: string) {
   return integerOrZero(value);
 }
 
+export function appendOptionalScoreTextDigit(current: string, digit: string) {
+  return appendScoreDigit(current, digit, maximumScoreTextLength);
+}
+
+export function backspaceOptionalScoreText(current: string) {
+  return current.slice(0, -1);
+}
+
+export function optionalScoreTextValue(value: string) {
+  return value === "" ? undefined : integerOrZero(value);
+}
+
 export function pushedScoreDigit(current: number, digit: string) {
   return scoreTextValue(appendScoreDigit(String(current), digit, 2));
 }

@@ -4,12 +4,10 @@ import {
   clampActiveSetIndex,
   initialMatchInputState,
 } from "../src/app/r/[roomCode]/m/[matchIndex]/match-input-sets-model.ts";
-import {
-  type SetScore,
-  scoringRuleForFormat,
-} from "../src/domain/tournament.ts";
+import type { DraftSetScore } from "../src/domain/room-scoring.ts";
+import { scoringRuleForFormat } from "../src/domain/tournament.ts";
 
-function draft(sets: SetScore[]) {
+function draft(sets: DraftSetScore[]) {
   return {
     activeSetIndex: 0,
     matchId: "match",
@@ -41,14 +39,20 @@ test("initial match input sets prefer live draft before final result", () => {
   );
   assert.deepEqual(
     initialMatchInputState({ draft: null, sets: [] }, false, scoringRule).sets,
-    [{ playerAScore: 0, playerBScore: 0 }],
+    [{}],
   );
+});
+
+test("initial match input state preserves partial scores and explicit zero", () => {
+  const scoringRule = scoringRuleForFormat("FT2");
+
   assert.deepEqual(
-    initialMatchInputState({ draft: null, sets: [] }, false, scoringRule, {
-      playerAScore: 0,
-      playerBScore: 4,
-    }).sets,
-    [{ playerAScore: 0, playerBScore: 4 }],
+    initialMatchInputState(
+      { draft: draft([{ playerAScore: 0 }]), sets: [] },
+      false,
+      scoringRule,
+    ).sets,
+    [{ playerAScore: 0 }],
   );
 });
 

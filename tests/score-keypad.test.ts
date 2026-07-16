@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  appendOptionalScoreTextDigit,
   appendScoreTextDigit,
   backspacedScore,
+  backspaceOptionalScoreText,
   backspaceScoreText,
   defaultScoreText,
+  optionalScoreTextValue,
   pushedScoreDigit,
   scoreTextValue,
 } from "../src/lib/score-keypad.ts";
@@ -21,6 +24,14 @@ test("score keypad text editing keeps zero fallback and max length", () => {
   assert.equal(pushedScoreDigit(99, "9"), 99);
   assert.equal(backspacedScore(12), 1);
   assert.equal(backspacedScore(1), 0);
+});
+
+test("optional score keypad text keeps an empty value distinct from zero", () => {
+  assert.equal(appendOptionalScoreTextDigit("", "0"), "0");
+  assert.equal(appendOptionalScoreTextDigit("0", "7"), "7");
+  assert.equal(backspaceOptionalScoreText("7"), "");
+  assert.equal(optionalScoreTextValue(""), undefined);
+  assert.equal(optionalScoreTextValue("0"), 0);
 });
 
 test("score values clamp to the allowed display range", () => {

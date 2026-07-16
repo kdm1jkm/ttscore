@@ -80,14 +80,14 @@ export function useMatchScoreSync({
   );
 
   const setDisplaySide = useCallback(
-    (side: DisplaySide, score: number) => {
+    (side: DisplaySide, score: number | undefined) => {
       void scorePort
         .saveScore(
           displaySideScoreChangeInput({
             activeSetIndex,
             matchId,
             roomCode,
-            score,
+            score: score ?? null,
             side,
             swapped,
           }),

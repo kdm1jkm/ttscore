@@ -1,8 +1,5 @@
-import {
-  paddedSetSlots,
-  type ScoringRule,
-  type SetScore,
-} from "../../../../../domain/tournament.ts";
+import type { DraftSetScore } from "../../../../../domain/room-scoring.ts";
+import type { ScoringRule } from "../../../../../domain/tournament.ts";
 import { displayName, displayScore } from "./match-display-side.ts";
 
 export type MatchInputNames = {
@@ -16,14 +13,18 @@ function matchInputSetCards({
   swapped,
 }: {
   scoringRule: ScoringRule;
-  sets: SetScore[];
+  sets: DraftSetScore[];
   swapped: boolean;
 }) {
-  return paddedSetSlots(sets, scoringRule).map((set, index) => ({
-    index,
-    leftScore: displayScore(set, swapped, "left"),
-    rightScore: displayScore(set, swapped, "right"),
-  }));
+  return Array.from({ length: scoringRule.bestOfSets }, (_, index) => {
+    const set = sets[index] ?? {};
+
+    return {
+      index,
+      leftScore: displayScore(set, swapped, "left"),
+      rightScore: displayScore(set, swapped, "right"),
+    };
+  });
 }
 
 export function matchInputDisplay({
@@ -33,10 +34,10 @@ export function matchInputDisplay({
   sets,
   swapped,
 }: {
-  currentSet: SetScore;
+  currentSet: DraftSetScore;
   match: MatchInputNames;
   scoringRule: ScoringRule;
-  sets: SetScore[];
+  sets: DraftSetScore[];
   swapped: boolean;
 }) {
   const sides = matchInputSides({ currentSet, match, swapped });
@@ -52,7 +53,7 @@ function matchInputSides({
   match,
   swapped,
 }: {
-  currentSet: SetScore;
+  currentSet: DraftSetScore;
   match: MatchInputNames;
   swapped: boolean;
 }) {

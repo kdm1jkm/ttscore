@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { NumberKeypadDialog } from "@/components/ui/number-keypad-dialog";
 import {
-  appendScoreTextDigit,
-  backspaceScoreText,
+  appendOptionalScoreTextDigit,
+  backspaceOptionalScoreText,
   defaultScoreText,
-  scoreTextValue,
+  optionalScoreTextValue,
 } from "@/lib/score-keypad";
-import { ScoreKeypadGrid } from "../../score-keypad-grid";
 
 export function ScoreSide({
   label,
@@ -14,31 +13,31 @@ export function ScoreSide({
   onScoreChange,
 }: {
   label: string;
-  score: number;
-  onScoreChange: (score: number) => void;
+  score: number | undefined;
+  onScoreChange: (score: number | undefined) => void;
 }) {
   const [keypadOpen, setKeypadOpen] = useState(false);
-  const [draftScore, setDraftScore] = useState(String(score));
+  const [draftScore, setDraftScore] = useState("");
 
   function openKeypad() {
-    setDraftScore(defaultScoreText);
+    setDraftScore(score === undefined ? "" : defaultScoreText);
     setKeypadOpen(true);
   }
 
   function pushDigit(digit: string) {
-    setDraftScore((current) => appendScoreTextDigit(current, digit));
+    setDraftScore((current) => appendOptionalScoreTextDigit(current, digit));
   }
 
   function backspace() {
-    setDraftScore(backspaceScoreText);
+    setDraftScore(backspaceOptionalScoreText);
   }
 
   function clearDraft() {
-    setDraftScore(defaultScoreText);
+    setDraftScore("");
   }
 
   function applyDraft() {
-    onScoreChange(scoreTextValue(draftScore));
+    onScoreChange(optionalScoreTextValue(draftScore));
     setKeypadOpen(false);
   }
 
@@ -48,16 +47,18 @@ export function ScoreSide({
         {label}
       </strong>
       <button
-        aria-label={`${label} 점수`}
+        aria-label={`${label} 점수${score === undefined ? " 없음" : ` ${score}`}`}
         className="grid aspect-[4/3] min-h-0 w-full cursor-pointer place-items-center rounded-lg border border-border bg-background/80 text-center font-mono text-[clamp(48px,18vmin,124px)] font-black leading-none text-foreground shadow-inner outline-none transition hover:border-primary/45 hover:bg-accent/55 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-ring/25"
         onClick={openKeypad}
         type="button"
       >
-        {score}
+        {score ?? ""}
       </button>
       {keypadOpen ? (
-        <ScoreKeypad
-          draftScore={draftScore}
+        <NumberKeypadDialog
+          ariaLabel={`${label} 점수 입력`}
+          displayLabel={label}
+          displayValue={draftScore}
           onApply={applyDraft}
           onBackspace={backspace}
           onClear={clearDraft}
@@ -103,57 +104,6 @@ export function ScoreStepButtons({
     <div className="grid grid-cols-2 gap-2">
       <ScoreStepButton label={label} sign="-" onClick={onMinus} />
       <ScoreStepButton label={label} sign="+" onClick={onPlus} />
-    </div>
-  );
-}
-
-function ScoreKeypad({
-  draftScore,
-  onApply,
-  onBackspace,
-  onClear,
-  onClose,
-  onDigit,
-}: {
-  draftScore: string;
-  onApply: () => void;
-  onBackspace: () => void;
-  onClear: () => void;
-  onClose: () => void;
-  onDigit: (digit: string) => void;
-}) {
-  return (
-    <div className="fixed inset-0 z-50 grid place-items-center p-4">
-      <button
-        aria-label="키패드 닫기"
-        className="absolute inset-0 bg-overlay"
-        onClick={onClose}
-        type="button"
-      />
-      <div className="relative z-10 grid w-full max-w-[18rem] gap-3 rounded-xl border border-border bg-card p-3 text-foreground shadow-xl">
-        <div className="rounded-lg border border-border bg-background px-3 py-2 text-center font-mono text-4xl font-black leading-none">
-          {draftScore}
-        </div>
-        <ScoreKeypadGrid
-          buttonClassName="grid h-14 place-items-center rounded-lg border border-border bg-background font-mono text-xl font-black text-foreground shadow-sm transition hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25"
-          onBackspace={onBackspace}
-          onClear={onClear}
-          onDigit={onDigit}
-        />
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            className="h-11"
-            onClick={onClose}
-            type="button"
-            variant="outline"
-          >
-            취소
-          </Button>
-          <Button className="h-11" onClick={onApply} type="button">
-            적용
-          </Button>
-        </div>
-      </div>
     </div>
   );
 }

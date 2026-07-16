@@ -2,12 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
-import {
-  type HandicapFormula,
-  matchStartingSetScore,
-  memberSkillLevelsById,
-} from "@/domain/room-handicap";
-import type { MemberSnapshot } from "@/domain/room-types";
 import type { ScoringRule } from "@/domain/tournament";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import { isFinalMatch, type MatchTableMatch } from "../../room-match-utils";
@@ -28,21 +22,16 @@ import { useMatchScoreSync } from "./use-match-score-sync";
 
 type MatchInputRoom = {
   code: string;
-  handicapEnabled: boolean;
-  handicapFormula: HandicapFormula;
   isCompleted: boolean;
-  maxHandicap: number;
   scoringRule: ScoringRule;
 };
 
 export function MatchInputClient({
   match,
-  members,
   revision,
   room,
 }: {
   match: MatchTableMatch;
-  members: MemberSnapshot[];
   revision: number;
   room: MatchInputRoom;
 }) {
@@ -56,25 +45,6 @@ export function MatchInputClient({
     matchId: match.id,
     roomCode,
   });
-  const startingSetScore = useMemo(
-    () =>
-      matchStartingSetScore({
-        match,
-        settings: {
-          enabled: room.handicapEnabled,
-          formula: room.handicapFormula,
-          maxHandicap: room.maxHandicap,
-        },
-        skillLevelsById: memberSkillLevelsById(members),
-      }),
-    [
-      match,
-      members,
-      room.handicapEnabled,
-      room.handicapFormula,
-      room.maxHandicap,
-    ],
-  );
   const {
     activeSetIndex,
     clearRemoteDraft,
@@ -86,7 +56,6 @@ export function MatchInputClient({
     isFinal,
     match,
     scoringRule: room.scoringRule,
-    startingSetScore,
   });
   const guidance = useMemo(
     () =>
@@ -136,7 +105,7 @@ export function MatchInputClient({
         onToggleFullscreen={toggleFullscreen}
         rightName={display.rightName}
         setCards={display.setCards}
-        sets={sets}
+        sets={match.sets}
         swapped={swapped}
       />
     );

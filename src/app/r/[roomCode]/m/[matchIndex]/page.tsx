@@ -35,7 +35,6 @@ export default async function MatchInputPage({
   return snapshot.room.detailedScoreEnabled ? (
     <MatchInputClient
       match={match}
-      members={snapshot.members}
       revision={snapshot.revision}
       room={snapshot.room}
     />

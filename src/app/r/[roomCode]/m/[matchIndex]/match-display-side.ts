@@ -1,4 +1,4 @@
-import type { SetScore } from "@/domain/tournament";
+import type { DraftSetScore } from "@/domain/room-scoring";
 
 type MatchPlayerNames = {
   player_a_name: string;
@@ -13,7 +13,7 @@ export type DisplaySideScoreChangeInput = {
   delta?: number;
   matchId: string;
   roomCode: string;
-  score?: number;
+  score?: number | null;
   side: DisplaySide;
   swapped: boolean;
 };
@@ -27,7 +27,7 @@ function playerForDisplaySide(swapped: boolean, side: DisplaySide): PlayerKey {
 }
 
 export function displayScore(
-  set: SetScore,
+  set: DraftSetScore,
   swapped: boolean,
   side: DisplaySide,
 ) {
@@ -42,7 +42,7 @@ export function displayName(
   return nameForPlayer(match, playerForDisplaySide(swapped, side));
 }
 
-function scoreForPlayer(set: SetScore, player: PlayerKey) {
+function scoreForPlayer(set: DraftSetScore, player: PlayerKey) {
   return player === "A" ? set.playerAScore : set.playerBScore;
 }
 

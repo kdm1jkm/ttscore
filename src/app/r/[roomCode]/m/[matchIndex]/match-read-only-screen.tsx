@@ -4,8 +4,8 @@ import { MatchSetStrip } from "./match-input-layout";
 
 type SetCard = {
   index: number;
-  leftScore: number;
-  rightScore: number;
+  leftScore?: number;
+  rightScore?: number;
 };
 
 export function MatchReadOnlyScreen({

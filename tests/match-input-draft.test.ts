@@ -29,8 +29,31 @@ test("match input display maps swapped sides and padded set cards", () => {
       rightScore: 3,
       setCards: [
         { index: 0, leftScore: 7, rightScore: 3 },
-        { index: 1, leftScore: 0, rightScore: 0 },
-        { index: 2, leftScore: 0, rightScore: 0 },
+        { index: 1, leftScore: undefined, rightScore: undefined },
+        { index: 2, leftScore: undefined, rightScore: undefined },
+      ],
+    },
+  );
+});
+
+test("match input display keeps a blank score distinct from an entered zero", () => {
+  assert.deepEqual(
+    matchInputDisplay({
+      currentSet: { playerAScore: 0 },
+      match,
+      scoringRule: scoringRuleForFormat("FT2"),
+      sets: [{ playerAScore: 0 }],
+      swapped: false,
+    }),
+    {
+      leftName: "A",
+      leftScore: 0,
+      rightName: "B",
+      rightScore: undefined,
+      setCards: [
+        { index: 0, leftScore: 0, rightScore: undefined },
+        { index: 1, leftScore: undefined, rightScore: undefined },
+        { index: 2, leftScore: undefined, rightScore: undefined },
       ],
     },
   );
@@ -53,6 +76,27 @@ test("match input maps display-side score changes to player payloads", () => {
       roomCode: "room",
       score: undefined,
       setIndex: 2,
+    },
+  );
+});
+
+test("match input maps a cleared display-side score to an explicit delete", () => {
+  assert.deepEqual(
+    displaySideScoreChangeInput({
+      activeSetIndex: 0,
+      matchId: "match",
+      roomCode: "room",
+      score: null,
+      side: "right",
+      swapped: false,
+    }),
+    {
+      delta: undefined,
+      matchId: "match",
+      player: "B",
+      roomCode: "room",
+      score: null,
+      setIndex: 0,
     },
   );
 });

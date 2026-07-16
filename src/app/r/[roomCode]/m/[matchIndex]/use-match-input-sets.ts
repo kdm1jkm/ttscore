@@ -1,30 +1,27 @@
 import { useCallback, useState } from "react";
-import {
-  emptySetScore,
-  type ScoringRule,
-  type SetScore,
-} from "@/domain/tournament";
-import { draftSetScores, type MatchDraft } from "../../room-match-utils";
+import type { DraftSetScore } from "@/domain/room-scoring";
+import type { ScoringRule } from "@/domain/tournament";
+import type { MatchDraft } from "../../room-match-utils";
 import {
   clampActiveSetIndex,
   initialMatchInputState,
   type MatchSetsSource,
 } from "./match-input-sets-model";
 
-type SetDraft = SetScore & { key: string };
+type SetDraft = DraftSetScore & { key: string };
 
 let setDraftCounter = 0;
 
-function createSetDraft(set: SetScore): SetDraft {
+function createSetDraft(set: DraftSetScore): SetDraft {
   setDraftCounter += 1;
   return { ...set, key: `set-${setDraftCounter}` };
 }
 
 function createEmptySetDraft(): SetDraft {
-  return { ...emptySetScore(), key: "pending-set" };
+  return { key: "pending-set" };
 }
 
-function createSetDrafts(sets: SetScore[]) {
+function createSetDrafts(sets: DraftSetScore[]) {
   return sets.map(createSetDraft);
 }
 
@@ -32,19 +29,12 @@ export function useMatchInputSets({
   isFinal,
   match,
   scoringRule,
-  startingSetScore,
 }: {
   isFinal: boolean;
   match: MatchSetsSource;
   scoringRule: ScoringRule;
-  startingSetScore: SetScore;
 }) {
-  const initialState = initialMatchInputState(
-    match,
-    isFinal,
-    scoringRule,
-    startingSetScore,
-  );
+  const initialState = initialMatchInputState(match, isFinal, scoringRule);
   const [sets, setSets] = useState<SetDraft[]>(() =>
     createSetDrafts(initialState.sets),
   );
@@ -59,16 +49,16 @@ export function useMatchInputSets({
 
   const replaceWithRemote = useCallback(
     (draft: MatchDraft) => {
-      setSets(createSetDrafts(draftSetScores(draft.sets)));
+      setSets(createSetDrafts(draft.sets));
       setActiveSetIndex(clampActiveSetIndex(draft.activeSetIndex, scoringRule));
     },
     [scoringRule],
   );
 
   const clearRemoteDraft = useCallback(() => {
-    setSets([createSetDraft(startingSetScore)]);
+    setSets([createEmptySetDraft()]);
     setActiveSetIndex(0);
-  }, [startingSetScore]);
+  }, []);
 
   return {
     activeSetIndex,

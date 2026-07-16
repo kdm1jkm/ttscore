@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { NumberKeypadDialog } from "@/components/ui/number-keypad-dialog";
 import {
   appendScoreTextDigit,
   backspaceScoreText,
@@ -7,7 +7,6 @@ import {
   scoreTextValue,
 } from "@/lib/score-keypad";
 import { cn } from "@/lib/utils";
-import { ScoreKeypadGrid } from "./score-keypad-grid";
 
 function clampNumber(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, Math.trunc(value)));
@@ -83,9 +82,10 @@ export function NumberKeypadField({
         {normalizedValue}
       </button>
       {open ? (
-        <NumberKeypadModal
-          draftValue={draftValue}
-          label={label}
+        <NumberKeypadDialog
+          ariaLabel={`${label} 입력`}
+          displayLabel={label}
+          displayValue={draftValue}
           onApply={applyDraft}
           onBackspace={() => setDraftValue(backspaceScoreText)}
           onClear={() => {
@@ -103,69 +103,6 @@ export function NumberKeypadField({
           }}
         />
       ) : null}
-    </div>
-  );
-}
-
-function NumberKeypadModal({
-  draftValue,
-  label,
-  onApply,
-  onBackspace,
-  onClear,
-  onClose,
-  onDigit,
-}: {
-  draftValue: string;
-  label: string;
-  onApply: () => void;
-  onBackspace: () => void;
-  onClear: () => void;
-  onClose: () => void;
-  onDigit: (digit: string) => void;
-}) {
-  return (
-    <div
-      aria-label={`${label} 입력`}
-      aria-modal="true"
-      className="fixed inset-0 z-50 grid place-items-center p-4"
-      role="dialog"
-    >
-      <button
-        aria-label={`${label} 입력 닫기`}
-        className="absolute inset-0 bg-overlay"
-        onClick={onClose}
-        type="button"
-      />
-      <div className="relative z-10 grid w-full max-w-[18rem] gap-3 rounded-xl border border-border bg-card p-3 text-foreground shadow-xl">
-        <div className="grid gap-1 rounded-lg border border-border bg-background px-3 py-2 text-center">
-          <span className="text-xs font-extrabold text-muted-foreground">
-            {label}
-          </span>
-          <strong className="font-mono text-4xl font-black leading-none">
-            {draftValue}
-          </strong>
-        </div>
-        <ScoreKeypadGrid
-          buttonClassName="grid h-14 place-items-center rounded-lg border border-border bg-background font-mono text-xl font-black text-foreground shadow-sm transition hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25"
-          onBackspace={onBackspace}
-          onClear={onClear}
-          onDigit={onDigit}
-        />
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            className="h-11"
-            onClick={onClose}
-            type="button"
-            variant="outline"
-          >
-            취소
-          </Button>
-          <Button className="h-11" onClick={onApply} type="button">
-            적용
-          </Button>
-        </div>
-      </div>
     </div>
   );
 }
