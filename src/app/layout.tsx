@@ -3,7 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 
 const pretendard = localFont({
-  src: "../../public/web/variable/woff2/PretendardVariable.woff2",
+  src: "./fonts/PretendardVariable.woff2",
   variable: "--font-pretendard",
   weight: "45 920",
   display: "swap",
