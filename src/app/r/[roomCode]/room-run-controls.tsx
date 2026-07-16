@@ -14,12 +14,14 @@ export function RunControls({
   memberCount,
   roomCode,
   scheduleVariant = 0,
+  shuffleEnabled = false,
 }: {
   hasMatches: boolean;
   isCompleted: boolean;
   memberCount: number;
   roomCode: string;
   scheduleVariant?: number;
+  shuffleEnabled?: boolean;
 }) {
   const [confirmCompleteOpen, setConfirmCompleteOpen] = useState(false);
   const {
@@ -34,6 +36,9 @@ export function RunControls({
       <form action={generateScheduleAction} className="shrink-0">
         <input type="hidden" name="roomCode" value={roomCode} />
         <input type="hidden" name="scheduleVariant" value={scheduleVariant} />
+        {shuffleEnabled ? (
+          <input type="hidden" name="shuffleEnabled" value="on" />
+        ) : null}
         <Button
           disabled={!canGenerateSchedule}
           size="sm"

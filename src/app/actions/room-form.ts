@@ -75,6 +75,10 @@ export function readScheduleVariant(formData: FormData) {
   return value >= 0 ? value : 0;
 }
 
+export function readShuffleEnabled(formData: FormData) {
+  return formData.get("shuffleEnabled") === "on";
+}
+
 function sanitizeShortText(value: unknown, maxLength: number) {
   return String(value ?? "")
     .split("")

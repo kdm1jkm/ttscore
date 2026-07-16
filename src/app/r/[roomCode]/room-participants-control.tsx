@@ -1,9 +1,8 @@
-import { ArrowDown, ArrowUp, Shuffle, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import {
   deleteMemberAction,
   moveMemberAction,
-  shuffleMembersAction,
   updateMemberSkillLevelAction,
 } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
@@ -49,15 +48,6 @@ export function RoomParticipantsControl({
       </div>
       {canManageParticipants ? (
         <AddMemberForm handicapEnabled={handicapEnabled} roomCode={roomCode} />
-      ) : null}
-      {canDeleteMembers ? (
-        <form action={shuffleMembersAction} className="flex justify-end">
-          <input type="hidden" name="roomCode" value={roomCode} />
-          <Button size="sm" type="submit" variant="outline">
-            <Shuffle />
-            순서 섞기
-          </Button>
-        </form>
       ) : null}
       <div className="overflow-x-auto rounded-lg border border-border bg-card">
         <table className="w-full min-w-[28rem] border-collapse text-sm">

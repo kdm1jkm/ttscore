@@ -12,7 +12,6 @@ import {
   moveMember,
   saveMatchDraft,
   selectMatchSetWinner,
-  shuffleMembers,
   updateMemberSkillLevel,
   updateRoomDetailedScoreSetting,
   updateRoomHandicapSettings,
@@ -35,6 +34,7 @@ import {
   readRoomName,
   readRoomSettings,
   readScheduleVariant,
+  readShuffleEnabled,
   readSkillLevel,
 } from "./room-form";
 import {
@@ -147,11 +147,6 @@ export async function moveMemberAction(formData: FormData) {
   );
 }
 
-export async function shuffleMembersAction(formData: FormData) {
-  const roomCode = readRoomCode(formData);
-  await mutateRoom(roomCode, () => shuffleMembers(roomCode));
-}
-
 export async function updateMemberSkillLevelAction(formData: FormData) {
   const roomCode = readRoomCode(formData);
   await mutateRoom(roomCode, () =>
@@ -168,6 +163,7 @@ export async function generateScheduleAction(formData: FormData) {
   await mutateRoom(roomCode, () =>
     generateSchedule(roomCode, {
       scheduleVariant: readScheduleVariant(formData),
+      shuffleEnabled: readShuffleEnabled(formData),
     }),
   );
 }

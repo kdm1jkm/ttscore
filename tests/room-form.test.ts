@@ -4,6 +4,7 @@ import {
   readDisplayName,
   readRoomName,
   readRoomSettings,
+  readShuffleEnabled,
 } from "../src/app/actions/room-form.ts";
 
 test("room form text readers trim control characters and length", () => {
@@ -23,4 +24,16 @@ test("room form enables detailed scores only when the toggle is checked", () => 
 
   assert.equal(readRoomSettings(enabled).detailedScoreEnabled, true);
   assert.equal(readRoomSettings(new FormData()).detailedScoreEnabled, false);
+});
+
+test("schedule shuffle is enabled only by its allowed form value", () => {
+  const enabled = new FormData();
+  enabled.set("shuffleEnabled", "on");
+
+  const unexpected = new FormData();
+  unexpected.set("shuffleEnabled", "true");
+
+  assert.equal(readShuffleEnabled(enabled), true);
+  assert.equal(readShuffleEnabled(new FormData()), false);
+  assert.equal(readShuffleEnabled(unexpected), false);
 });

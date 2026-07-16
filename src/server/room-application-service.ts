@@ -246,37 +246,6 @@ export class RoomApplicationService {
     });
   }
 
-  async shuffleMembers(roomCode: string) {
-    let fixedOrder: string[] | undefined;
-    return this.mutateRoom(roomCode, (document) => {
-      assertParticipantSetupEditable(document);
-      if (document.members.length < 2) {
-        return unchanged(undefined);
-      }
-      fixedOrder ??= shuffledIds(
-        document.members.map((member) => member.id),
-        this.dependencies.randomInt ?? randomInt,
-      );
-      const byId = new Map(
-        document.members.map((member) => [member.id, member]),
-      );
-      if (
-        fixedOrder.length !== document.members.length ||
-        fixedOrder.some((id) => !byId.has(id))
-      ) {
-        throw new Error(roomMessages.participantSetupClosed);
-      }
-      document.members = fixedOrder.map((id) => {
-        const member = byId.get(id);
-        if (!member) {
-          throw new Error(roomMessages.participantSetupClosed);
-        }
-        return member;
-      });
-      return changed(undefined);
-    });
-  }
-
   async updateMemberSkillLevel(
     roomCode: string,
     memberId: string,

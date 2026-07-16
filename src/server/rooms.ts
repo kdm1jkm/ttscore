@@ -32,8 +32,6 @@ export const moveMember = (
   memberId: string,
   direction: Parameters<RoomApplicationService["moveMember"]>[2],
 ) => getRoomApplicationService().moveMember(roomCode, memberId, direction);
-export const shuffleMembers = (roomCode: string) =>
-  getRoomApplicationService().shuffleMembers(roomCode);
 export const updateMemberSkillLevel = (
   roomCode: string,
   memberId: string,
