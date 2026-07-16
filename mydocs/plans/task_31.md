@@ -118,4 +118,16 @@ Issue #31은 일부 UI에서 의도한 글꼴과 다른 모양이 표시된다�
 - 잠정 3개 Stage와 브라우저 개발자 도구·데스크톱·모바일 수동 검증을 포함한 검증 계획
 - 실제 원인이 확인된 경우에만 `src/app/layout.tsx`, `src/app/globals.css` 이외의 직접 관련 파일을 추가하는 기준
 
-승인되면 `task_31_impl.md`에서 단계별 산출물, 검증 명령, 커밋 메시지를 구체화한다.
+## 승인 후 범위 보정 — 2026년 7월 16일
+
+작업지시자가 증상을 "특정 Hero UI에서만 기기별로 다른 글꼴로 보임"으로 구체화하고 이 보정 방향을 승인했다. `src/app/page.tsx`의 Hero 제목은 `font-mono`를 명시하며, 전역 CSS의 해당 토큰은 `SFMono-Regular`, `Consolas`, `Liberation Mono`, `monospace` 순의 시스템 글꼴 묶음이다. 따라서 기기별 차이는 로컬 Pretendard 로딩 실패가 아니라 Hero의 시스템 모노스페이스 강제가 직접 원인이다.
+
+이 보정은 위 본문의 일반 UI 전수 조사·`font-mono` 유지 원칙보다 우선한다.
+
+- 포함: Hero 제목의 `font-mono`를 `font-sans`로 교체하고, 데스크톱·모바일에서 계산된 글꼴과 Pretendard WOFF2 요청을 확인한다.
+- 제외: Hero 외 점수·식별자 등의 `font-mono` 사용처, `src/app/layout.tsx`, `src/app/globals.css`, 로컬 폰트 자산, 타이포그래피·레이아웃 전면 개편.
+- 예상 수정 소스는 `src/app/page.tsx` 하나로 한정한다. 기존 로컬 `next/font/local` 구성은 Stage 1에서 설치된 Next.js 16.2.10 가이드와 함께 확인하되, 이상 근거가 없으면 수정하지 않는다.
+
+보정된 3개 Stage는 (1) Next.js 폰트 구성과 Hero 원인 확인, (2) Hero에 `font-sans` 적용, (3) 데스크톱·모바일 회귀 검증이다. Stage별 보고서는 `mydocs/working/task_31_stage{N}.md`에 남기며, 각 Stage 종료 후 승인을 받는다.
+
+승인되면 `task_31_impl.md`에서 보정 범위를 기준으로 단계별 산출물, 검증 명령, 커밋 메시지를 구체화한다.
