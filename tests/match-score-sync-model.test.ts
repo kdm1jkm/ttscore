@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applySavedMatchState } from "../src/app/r/[roomCode]/m/[matchIndex]/match-score-sync-model.ts";
+import {
+  applyMatchRealtimeEvent,
+  applySavedMatchState,
+  initialMatchRealtimeSnapshot,
+} from "../src/app/r/[roomCode]/m/[matchIndex]/match-score-sync-model.ts";
+import type { RoomRealtimeEvent } from "../src/domain/room-events.ts";
 
 const draft = {
   activeSetIndex: 0,
@@ -45,4 +50,124 @@ test("saved clear state clears the transient draft", () => {
     },
   );
   assert.deepEqual(calls, ["clear"]);
+});
+
+const roomCode = "A".repeat(22);
+const matchId = "0190f000-0000-7000-8000-000000000003";
+const memberAId = "0190f000-0000-7000-8000-000000000001";
+const memberBId = "0190f000-0000-7000-8000-000000000002";
+const match = {
+  id: matchId,
+  round_index: 1,
+  sequence_index: 1,
+  player_a_member_id: memberAId,
+  player_b_member_id: memberBId,
+  player_a_name: "Alpha",
+  player_b_name: "Beta",
+  status: "scheduled" as const,
+  sets: [],
+  draft: null,
+};
+
+function matchEvent(
+  revision: number,
+  input:
+    | { status: "scheduled" }
+    | {
+        status: "in_progress";
+        draft: {
+          activeSetIndex: number;
+          sets: Array<{ playerAScore: number; playerBScore: number }>;
+          updatedAt: string;
+        };
+      }
+    | {
+        status: "completed";
+        sets: Array<{ playerAScore: number; playerBScore: number }>;
+      },
+): RoomRealtimeEvent {
+  const identity = {
+    id: matchId,
+    roundIndex: 1,
+    sequenceIndex: 1,
+    playerA: { memberId: memberAId, displayName: "Alpha", skillLevel: 10 },
+    playerB: { memberId: memberBId, displayName: "Beta", skillLevel: 8 },
+  };
+  const updatedMatch =
+    input.status === "scheduled"
+      ? { ...identity, status: input.status }
+      : input.status === "in_progress"
+        ? { ...identity, draft: input.draft, status: input.status }
+        : { ...identity, sets: input.sets, status: input.status };
+
+  return {
+    roomCode,
+    revision,
+    change: {
+      kind: "match.updated" as const,
+      match: updatedMatch,
+    },
+  };
+}
+
+test("match realtime snapshots apply draft, clear, and final states", () => {
+  let snapshot = initialMatchRealtimeSnapshot(match, roomCode, false);
+  snapshot = applyMatchRealtimeEvent(
+    snapshot,
+    matchEvent(2, {
+      status: "in_progress",
+      draft: {
+        activeSetIndex: 0,
+        sets: [{ playerAScore: 3, playerBScore: 1 }],
+        updatedAt: "2026-07-17T00:00:00.000Z",
+      },
+    }),
+    matchId,
+  );
+  assert.equal(snapshot.draft?.sets[0]?.playerAScore, 3);
+  assert.equal(snapshot.matchStatus, "in_progress");
+
+  snapshot = applyMatchRealtimeEvent(
+    snapshot,
+    matchEvent(3, { status: "scheduled" }),
+    matchId,
+  );
+  assert.equal(snapshot.draft, null);
+  assert.equal(snapshot.matchStatus, "scheduled");
+
+  snapshot = applyMatchRealtimeEvent(
+    snapshot,
+    matchEvent(4, {
+      status: "completed",
+      sets: [
+        { playerAScore: 11, playerBScore: 7 },
+        { playerAScore: 11, playerBScore: 8 },
+      ],
+    }),
+    matchId,
+  );
+  assert.equal(snapshot.draft?.activeSetIndex, 1);
+  assert.equal(snapshot.draft?.sets.length, 2);
+  assert.equal(snapshot.matchStatus, "completed");
+});
+
+test("match realtime snapshots apply room completion and ignore other matches", () => {
+  const initial = initialMatchRealtimeSnapshot(match, roomCode, false);
+  const otherMatch = matchEvent(2, {
+    status: "completed",
+    sets: [{ playerAScore: 11, playerBScore: 7 }],
+  });
+  otherMatch.change.match.id = "0190f000-0000-7000-8000-000000000004";
+  assert.equal(applyMatchRealtimeEvent(initial, otherMatch, matchId), initial);
+
+  const completed = applyMatchRealtimeEvent(
+    initial,
+    {
+      roomCode,
+      revision: 3,
+      change: { kind: "room.completed", phase: "completed" },
+    },
+    matchId,
+  );
+  assert.equal(completed.roomCompleted, true);
 });

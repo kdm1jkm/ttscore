@@ -1,47 +1,98 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  initialRoomEventSequence,
+  type RoomEventSequenceState,
+  receiveRoomRealtimeEvent,
+  replaceRoomRealtimeSnapshot,
+  requestRoomRealtimeRecovery,
+} from "../../room-live-model";
+import type { MatchTableMatch } from "../../room-match-utils";
+import {
   type DisplaySide,
   displaySideScoreChangeInput,
 } from "./match-display-side";
 import type { MatchScorePort } from "./match-score-port";
-import { applySavedMatchState } from "./match-score-sync-model";
+import {
+  applyMatchRealtimeEvent,
+  initialMatchRealtimeSnapshot,
+  type MatchRealtimeSnapshot,
+  matchRealtimeSnapshotFromSaved,
+  type SavedMatchStateTarget,
+} from "./match-score-sync-model";
 
 export function useMatchScoreSync({
   activeSetIndex,
   clearRemoteDraft,
-  matchId,
-  refresh,
+  match,
+  recover,
   realtimeKey,
   replaceWithRemote,
   revision,
   roomCode,
+  roomCompleted,
   scorePort,
   swapped,
 }: {
   activeSetIndex: number;
   clearRemoteDraft: () => void;
-  matchId: string;
-  refresh: () => void;
+  match: MatchTableMatch;
+  recover: () => void;
   realtimeKey: string;
-  replaceWithRemote: Parameters<
-    typeof applySavedMatchState
-  >[1]["replaceWithRemote"];
+  replaceWithRemote: SavedMatchStateTarget["replaceWithRemote"];
   revision: number;
   roomCode: string;
+  roomCompleted: boolean;
   scorePort: MatchScorePort;
   swapped: boolean;
 }) {
+  const initialSurface = initialMatchRealtimeSnapshot(
+    match,
+    roomCode,
+    roomCompleted,
+  );
+  const [liveRoomCompleted, setLiveRoomCompleted] = useState(roomCompleted);
   const [saveError, setSaveError] = useState("");
-  const revisionRef = useRef(revision);
-  revisionRef.current = Math.max(revisionRef.current, revision);
-  const applySavedState = useCallback(
-    (saved: Awaited<ReturnType<MatchScorePort["saveScore"]>>) => {
-      setSaveError("");
-      revisionRef.current = Math.max(revisionRef.current, saved.revision);
-      applySavedMatchState(saved, { clearRemoteDraft, replaceWithRemote });
+  const sequenceRef = useRef<RoomEventSequenceState<MatchRealtimeSnapshot>>(
+    initialRoomEventSequence(realtimeKey, revision, initialSurface),
+  );
+  const recoveryInFlightRef = useRef(false);
+
+  const applySurface = useCallback(
+    (surface: MatchRealtimeSnapshot) => {
+      setLiveRoomCompleted(surface.roomCompleted);
+      if (surface.draft) replaceWithRemote(surface.draft);
+      else clearRemoteDraft();
     },
     [clearRemoteDraft, replaceWithRemote],
   );
+
+  const startRecovery = useCallback(() => {
+    sequenceRef.current = requestRoomRealtimeRecovery(sequenceRef.current);
+    if (recoveryInFlightRef.current) return;
+    recoveryInFlightRef.current = true;
+    recover();
+  }, [recover]);
+
+  const applySavedState = useCallback(
+    (saved: Awaited<ReturnType<MatchScorePort["saveScore"]>>) => {
+      setSaveError("");
+      const savedSurface = matchRealtimeSnapshotFromSaved(
+        sequenceRef.current.snapshot,
+        saved,
+      );
+      sequenceRef.current = replaceRoomRealtimeSnapshot(
+        sequenceRef.current,
+        saved.revision,
+        savedSurface,
+        (surface, event) =>
+          applyMatchRealtimeEvent(surface, event, match.id, roomCode),
+      );
+      applySurface(sequenceRef.current.snapshot);
+      if (sequenceRef.current.recoveryRequired) startRecovery();
+    },
+    [applySurface, match.id, roomCode, startRecovery],
+  );
+
   const handleSaveError = useCallback(
     (error: unknown) => {
       setSaveError(
@@ -49,95 +100,90 @@ export function useMatchScoreSync({
           ? error.message
           : "점수를 저장하지 못했습니다. 다시 시도해 주세요.",
       );
-      refresh();
+      startRecovery();
     },
-    [refresh],
+    [startRecovery],
+  );
+
+  const saveDisplaySide = useCallback(
+    (side: DisplaySide, input: { delta?: number; score?: number | null }) => {
+      void scorePort
+        .saveScore(
+          displaySideScoreChangeInput({
+            activeSetIndex,
+            matchId: match.id,
+            roomCode,
+            side,
+            swapped,
+            ...input,
+          }),
+        )
+        .then(applySavedState)
+        .catch(handleSaveError);
+    },
+    [
+      activeSetIndex,
+      applySavedState,
+      handleSaveError,
+      match.id,
+      roomCode,
+      scorePort,
+      swapped,
+    ],
   );
 
   const stepDisplaySide = useCallback(
-    (side: DisplaySide, delta: number) => {
-      void scorePort
-        .saveScore(
-          displaySideScoreChangeInput({
-            activeSetIndex,
-            delta,
-            matchId,
-            roomCode,
-            side,
-            swapped,
-          }),
-        )
-        .then(applySavedState)
-        .catch(handleSaveError);
-    },
-    [
-      activeSetIndex,
-      applySavedState,
-      handleSaveError,
-      matchId,
-      roomCode,
-      scorePort,
-      swapped,
-    ],
+    (side: DisplaySide, delta: number) => saveDisplaySide(side, { delta }),
+    [saveDisplaySide],
   );
 
   const setDisplaySide = useCallback(
-    (side: DisplaySide, score: number | undefined) => {
-      void scorePort
-        .saveScore(
-          displaySideScoreChangeInput({
-            activeSetIndex,
-            matchId,
-            roomCode,
-            score: score ?? null,
-            side,
-            swapped,
-          }),
-        )
-        .then(applySavedState)
-        .catch(handleSaveError);
-    },
-    [
-      activeSetIndex,
-      applySavedState,
-      handleSaveError,
-      matchId,
-      roomCode,
-      scorePort,
-      swapped,
-    ],
+    (side: DisplaySide, score: number | undefined) =>
+      saveDisplaySide(side, { score: score ?? null }),
+    [saveDisplaySide],
   );
 
   useEffect(() => {
-    return scorePort.subscribe(realtimeKey, {
-      onReconnect: refresh,
-      onScore: (event) => {
-        if (
-          event.roomCode !== realtimeKey ||
-          event.matchId !== matchId ||
-          event.revision <= revisionRef.current
-        ) {
-          return;
-        }
-        revisionRef.current = event.revision;
-        if (event.kind === "clear" || !event.draft) {
-          clearRemoteDraft();
-        } else {
-          replaceWithRemote(event.draft);
-        }
-        if (event.refreshRoom) {
-          refresh();
-        }
-      },
-    });
-  }, [
-    clearRemoteDraft,
-    matchId,
-    refresh,
-    replaceWithRemote,
-    realtimeKey,
-    scorePort,
-  ]);
+    const recoveredSurface = initialMatchRealtimeSnapshot(
+      match,
+      roomCode,
+      roomCompleted,
+    );
+    sequenceRef.current = replaceRoomRealtimeSnapshot(
+      sequenceRef.current,
+      revision,
+      recoveredSurface,
+      (surface, event) =>
+        applyMatchRealtimeEvent(surface, event, match.id, roomCode),
+    );
+    recoveryInFlightRef.current = false;
+    applySurface(sequenceRef.current.snapshot);
+    if (sequenceRef.current.recoveryRequired) startRecovery();
+  }, [applySurface, match, revision, roomCode, roomCompleted, startRecovery]);
 
-  return { saveError, setDisplaySide, stepDisplaySide };
+  useEffect(() => {
+    return scorePort.subscribe(realtimeKey, {
+      onEvent: (event) => {
+        const previous = sequenceRef.current;
+        sequenceRef.current = receiveRoomRealtimeEvent(
+          previous,
+          event,
+          (surface, nextEvent) =>
+            applyMatchRealtimeEvent(surface, nextEvent, match.id, roomCode),
+        );
+        if (sequenceRef.current.snapshot !== previous.snapshot) {
+          applySurface(sequenceRef.current.snapshot);
+        }
+        if (sequenceRef.current.recoveryRequired) startRecovery();
+      },
+      onReconnect: startRecovery,
+    });
+  }, [applySurface, match.id, realtimeKey, roomCode, scorePort, startRecovery]);
+
+  return {
+    isRoomCompleted: liveRoomCompleted,
+    saveError,
+    setDisplaySide,
+    stepDisplaySide,
+  };
 }

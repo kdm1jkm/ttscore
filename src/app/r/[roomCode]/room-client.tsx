@@ -2,11 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
-import { Panel, PanelBody } from "@/components/ttscore/app-chrome";
-import { canEditRoom, type RoomAccessMode } from "@/domain/room-access";
-import type { HandicapFormula } from "@/domain/room-handicap";
-import type { RoomPhase, RoomShareUrls, RoomStatus } from "@/domain/room-types";
-import type { MatchFormat } from "@/domain/tournament";
+import { Notice, Panel, PanelBody } from "@/components/ttscore/app-chrome";
+import { canEditRoom } from "@/domain/room-access";
+import type { RoomSnapshot } from "@/domain/room-types";
 import { idIndexById } from "@/lib/id-index";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import { RoomControlPanel } from "./room-controls";
@@ -14,35 +12,15 @@ import { useRoomLiveState } from "./room-live-state";
 import { RoomPageHeader } from "./room-page-header";
 import { StatusOnlyView } from "./room-status-view";
 import type { RoomTab } from "./room-tabs";
-import {
-  RoomTabContent,
-  type RoomTabContentSnapshot,
-} from "./room-view-sections";
+import { RoomTabContent } from "./room-view-sections";
 import { supabaseRoomRealtime } from "./supabase-room-realtime";
 import { useRoomSortPreferences } from "./use-room-sort-preferences";
-
-type RoomClientSnapshot = RoomTabContentSnapshot & {
-  revision: number;
-  room: RoomTabContentSnapshot["room"] & {
-    access: RoomAccessMode;
-    handicapEnabled: boolean;
-    handicapFormula: HandicapFormula;
-    matchFormat: MatchFormat;
-    maxHandicap: number;
-    name: string;
-    phase: RoomPhase;
-    realtimeKey: string;
-    shareUrl: string;
-    shareUrls?: RoomShareUrls;
-    status: RoomStatus;
-  };
-};
 
 type Props = {
   activeTab?: RoomTab;
   completedNotice: ReactNode;
   identity: ReactNode;
-  initialSnapshot: RoomClientSnapshot;
+  initialSnapshot: RoomSnapshot;
 };
 
 export function RoomClient({
@@ -52,11 +30,11 @@ export function RoomClient({
   initialSnapshot,
 }: Props) {
   const router = useRouter();
-  const refresh = useCallback(() => router.refresh(), [router]);
-  const { matchDrafts, snapshot } = useRoomLiveState<RoomClientSnapshot>(
-    initialSnapshot,
-    { realtime: supabaseRoomRealtime, refresh },
-  );
+  const recover = useCallback(() => router.refresh(), [router]);
+  const { matchDrafts, snapshot } = useRoomLiveState(initialSnapshot, {
+    realtime: supabaseRoomRealtime,
+    recover,
+  });
   const roomCode = snapshot.room.code;
   const { matchSortMode, setMatchSortMode, setStatusSortMode, statusSortMode } =
     useRoomSortPreferences(roomCode);
@@ -114,7 +92,11 @@ export function RoomClient({
         roomCode={roomCode}
         statusSortMode={statusSortMode}
       />
-      {completedNotice}
+      {snapshot.room.isCompleted
+        ? (completedNotice ?? (
+            <Notice>종료된 경기방입니다. 결과는 보존됩니다.</Notice>
+          ))
+        : null}
       {isSetupPhase && canEdit ? (
         <RoomControlPanel
           hasMatches={snapshot.matches.length > 0}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import type { RoomAccessMode } from "@/domain/room-access";
 import type { ScoringRule } from "@/domain/tournament";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
@@ -43,8 +43,8 @@ export function MatchInputClient({
   room: MatchInputRoom;
 }) {
   const router = useRouter();
-  const isRoomCompleted = room.isCompleted;
-  const isFinal = isFinalMatch(match.status);
+  const recover = useCallback(() => router.refresh(), [router]);
+  const initialIsFinal = isFinalMatch(match.status);
   const { fullscreenAvailable, isFullscreen, toggleFullscreen } =
     useFullscreenWakeLock();
   const roomCode = room.code;
@@ -60,7 +60,7 @@ export function MatchInputClient({
     replaceWithRemote,
     sets,
   } = useMatchInputSets({
-    isFinal,
+    isFinal: initialIsFinal,
     match,
     scoringRule: room.scoringRule,
   });
@@ -73,18 +73,20 @@ export function MatchInputClient({
       }),
     [currentSet, room.scoringRule, sets],
   );
-  const { saveError, setDisplaySide, stepDisplaySide } = useMatchScoreSync({
-    activeSetIndex,
-    clearRemoteDraft,
-    matchId: match.id,
-    refresh: () => router.refresh(),
-    replaceWithRemote,
-    realtimeKey: room.realtimeKey,
-    revision,
-    roomCode,
-    scorePort: matchScoreAdapter,
-    swapped,
-  });
+  const { isRoomCompleted, saveError, setDisplaySide, stepDisplaySide } =
+    useMatchScoreSync({
+      activeSetIndex,
+      clearRemoteDraft,
+      match,
+      recover,
+      realtimeKey: room.realtimeKey,
+      replaceWithRemote,
+      revision,
+      roomCode,
+      roomCompleted: room.isCompleted,
+      scorePort: matchScoreAdapter,
+      swapped,
+    });
 
   function goBackToPreviousView() {
     if (window.history.length > 1) {

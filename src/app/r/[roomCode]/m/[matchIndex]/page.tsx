@@ -42,6 +42,7 @@ export default async function MatchInputPage({
     <WinnerOnlyMatchInput
       access={snapshot.room.access}
       bestOfSets={snapshot.room.scoringRule.bestOfSets}
+      initialRoomCompleted={snapshot.room.isCompleted}
       match={match}
       revision={snapshot.revision}
       roomCode={snapshot.room.code}

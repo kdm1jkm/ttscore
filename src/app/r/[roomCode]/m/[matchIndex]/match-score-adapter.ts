@@ -4,10 +4,6 @@ import type { MatchScorePort } from "./match-score-port";
 
 export const matchScoreAdapter: MatchScorePort = {
   saveScore: changeMatchDraftScoreAction,
-  subscribe: (roomCode, { onReconnect, onScore }) =>
-    supabaseRoomRealtime.subscribe(roomCode, {
-      onDocumentChanged: () => {},
-      onReconnect,
-      onScore,
-    }),
+  subscribe: (roomCode, handlers) =>
+    supabaseRoomRealtime.subscribe(roomCode, handlers),
 };
