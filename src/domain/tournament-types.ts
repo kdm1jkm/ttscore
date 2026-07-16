@@ -9,7 +9,9 @@ export function isFinalMatchStatus(status: MatchStatus) {
   return status === "completed" || status === "corrected";
 }
 
-export function nextFinalMatchStatus(status: MatchStatus): MatchStatus {
+export function nextFinalMatchStatus(
+  status: MatchStatus,
+): "completed" | "corrected" {
   return isFinalMatchStatus(status) ? "corrected" : "completed";
 }
 

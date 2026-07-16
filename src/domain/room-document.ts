@@ -139,7 +139,7 @@ export const roomDocumentV2Schema = z
   .strict()
   .superRefine(validateLatestDocument);
 
-// Stage 3까지 기존 서비스가 v1 구조로 동작하도록 유지하는 호환 export다.
+// 명시적인 v1 fixture와 호환 검증을 위해 유지하는 legacy export다.
 export const roomDocumentSchema = roomDocumentV1Schema;
 
 export type RoomDocument = z.infer<typeof roomDocumentV1Schema>;
