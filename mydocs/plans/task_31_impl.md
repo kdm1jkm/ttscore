@@ -142,3 +142,56 @@ Task #31 Stage 3: Hero 폰트 회귀 검증
 - Stage 2에서 Hero 제목의 `font-mono`만 `font-sans`로 교체하는 최소 변경
 - Stage 3의 데스크톱·모바일 계산 글꼴·WOFF2 요청 확인 및 lint·test·build 검증
 - Stage별 보고서와 검증 결과를 같은 Stage 커밋에 묶고 매 Stage 종료 후 승인을 받는 절차
+
+## 전체 Pretendard 적용 구현 보정 — 2026년 7월 17일
+
+작업지시자가 모든 자체 글꼴 계열 UI를 Pretendard로 통일하도록 지시했다. 아래 내용은 Hero 한 곳만 다루는 기존 Stage 1~3 설명보다 우선한다.
+
+| Stage | 제목 | 주요 산출 | 검증 |
+|---|---|---|---|
+| 1 | 전역 글꼴 토큰 영향 확인 | Stage 1 보고서 | 19개 컴포넌트·42개 `font-mono` 사용처와 토큰 연결 확인 |
+| 2 | Pretendard 전역 매핑 적용 | `src/app/globals.css`, Stage 2 보고서 | `font-mono`가 Pretendard fallback 묶음을 가리키는지 확인 |
+| 3 | 주요 화면 글꼴 회귀 검증 | Stage 3 보고서 | 홈·룸·경기 화면의 계산된 글꼴과 WOFF2 요청, lint·test·build |
+
+### Stage 1 — 전역 글꼴 토큰 영향 확인
+
+- 의존성을 복원해 설치된 Next.js 16.2.10의 로컬 폰트 가이드를 읽고, `next/font/local`이 제공하는 Pretendard 변수를 확인한다.
+- `font-mono` 사용처 19개 컴포넌트·42개 인스턴스가 모두 `globals.css`의 단일 `--font-mono` 토큰을 사용하는지 확인하고 `task_31_stage1.md`에 기록한다.
+
+```powershell
+pnpm install --frozen-lockfile
+rg -n -- 'next/font/local|--font-sans-body|--font-mono|font-mono' src
+git diff --check
+```
+
+커밋: `Task #31 Stage 1: 전역 글꼴 토큰 영향 확인`
+
+### Stage 2 — Pretendard 전역 매핑 적용
+
+- `src/app/globals.css`에서 더 이상 사용하는 곳이 없는 시스템 모노스페이스 변수 `--font-geist-mono`를 제거한다.
+- Tailwind `--font-mono` 토큰을 `--font-sans-body`로 매핑한다. 이 토큰은 이미 `--font-pretendard`, `Arial`, `Helvetica`, `sans-serif` 순의 대체 글꼴 묶음을 제공한다.
+- 42개 `font-mono` 클래스는 데이터·숫자·메타 정보의 기존 시각적 역할과 크기·두께·간격을 유지하므로 수정하지 않는다.
+
+```powershell
+rg -n -- '--font-geist-mono|--font-mono|--font-sans-body' src/app/globals.css
+pnpm lint
+git diff --check
+```
+
+커밋: `Task #31 Stage 2: Pretendard 전역 글꼴 매핑 적용`
+
+### Stage 3 — 주요 화면 글꼴 회귀 검증
+
+- 로컬 개발 서버에서 홈, 룸 설정·현황, 경기 입력·읽기 전용 화면을 데스크톱·모바일 폭으로 확인한다.
+- 각 대표 `font-mono` UI의 계산된 `font-family`가 Pretendard 기반 묶음이고, Pretendard WOFF2 요청이 성공하는지 확인한 뒤 서버를 종료한다.
+
+```powershell
+pnpm test
+pnpm build
+git diff --check
+git status --short
+```
+
+커밋: `Task #31 Stage 3: 전역 Pretendard 글꼴 회귀 검증`
+
+수정 소스는 `src/app/globals.css` 하나로 한정한다. 폰트 자산, 각 컴포넌트의 `font-mono` 클래스, 글꼴 크기·두께·간격, 외부 의존성은 변경하지 않는다.
