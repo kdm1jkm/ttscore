@@ -50,6 +50,65 @@ Server Action / Server Component
 
 애플리케이션 서비스 안에서 Supabase 클라이언트를 직접 만들지 않는다. 데이터 구현을 바꿀 필요가 생기면 기존 포트를 구현하고 조합 지점에서 연결한다.
 
+## 경기방 JSONB 문서 계약
+
+`rooms`의 한 행과 `data` JSONB는 경기방 aggregate 전체를 나타낸다. 최신 저장 형식은 `schemaVersion: 2`이며 방 설정, 참가자, 대진, 확정 점수와 진행 초안을 한 문서 안에 중첩한다. Supabase 테이블은 JSONB 내부를 관계형 열로 분해하지 않고 `revision` CAS와 RLS 경계만 담당한다.
+
+### 안정 식별과 의미 필드
+
+- 참가자와 대진 UUID는 Server Action, CAS 재시도, Realtime 및 클라이언트 초안을 같은 논리 개체에 연결하므로 유지한다.
+- 참가자 이름은 식별 키가 아니라 `displayName` 값이다. 이름이나 배열 위치로 참가자·대진을 식별하지 않는다.
+- `matchFormat`, `phase`, `roundIndex`, `sequenceIndex`, `status`, 점수 객체와 `draft.updatedAt`은 도메인 의미를 직접 표현하므로 유지한다.
+- `SetScore`는 `playerAScore`, `playerBScore`, 선택적 `winner` 필드를 가진 객체로 저장한다.
+
+### 제한적 비정규화
+
+대진의 `playerA`와 `playerB`에는 `memberId`, `displayName`, `skillLevel`을 함께 저장한다. 이 참가자 스냅샷은 안정 ID를 제거하는 축약이 아니라 대진 표시와 핸디 계산에 필요한 값을 같은 문서 위치에서 읽기 위한 의도적 중복이다.
+
+대진 생성 뒤 참가자 목록·이름·부수 편집이 잠기므로 정상 mutation에서 루트 `members`와 player snapshot이 달라지지 않는다. 저장 경계의 strict 검증도 두 위치의 ID·이름·부수가 정확히 일치하는지 확인한다. 이 잠금 정책을 완화하려면 스냅샷 갱신 또는 과거값 보존 정책을 먼저 별도 결정해야 한다.
+
+### 상태별 대진 구조
+
+대진 UUID, 라운드, 순서, 참가자 스냅샷과 `status`는 모든 상태에서 유지한다. 값이 없는 placeholder만 생략한다.
+
+| 상태 | 추가 저장 필드 | 저장하지 않는 필드 |
+|---|---|---|
+| `scheduled` | 없음 | `sets`, `draft` |
+| `in_progress` | `draft` | `sets` |
+| `completed`, `corrected` | `sets` | `draft` |
+
+```json
+{
+  "id": "018f0000-0000-7000-8000-000000000011",
+  "roundIndex": 1,
+  "sequenceIndex": 1,
+  "playerA": {
+    "memberId": "018f0000-0000-7000-8000-000000000001",
+    "displayName": "민수",
+    "skillLevel": 7
+  },
+  "playerB": {
+    "memberId": "018f0000-0000-7000-8000-000000000002",
+    "displayName": "영희",
+    "skillLevel": 9
+  },
+  "status": "in_progress",
+  "draft": {
+    "activeSetIndex": 0,
+    "sets": [{ "playerAScore": 3, "playerBScore": 4 }],
+    "updatedAt": "2026-07-17T00:00:00.000Z"
+  }
+}
+```
+
+### 버전 호환과 롤백
+
+저장 경계는 dual-read/single-write 정책을 사용한다. v1과 v2 문서를 모두 엄격히 읽지만 신규 방과 mutation 결과는 v2만 저장한다. v1 방의 단순 조회는 운영 데이터를 쓰지 않으며 최초 실제 mutation이 CAS에 성공할 때 문서 전체를 v2로 바꾼다. 운영 데이터 일괄 migration은 수행하지 않는다.
+
+v2가 한 번 저장된 방은 v1 전용 애플리케이션에서 읽을 수 없다. 따라서 롤백 대상 버전도 v2 read를 지원해야 하며, v1 전용 버전으로 직접 롤백해서는 안 된다.
+
+후보 비교, 저장 크기와 키별 판단의 상세 근거는 [Task #41 JSONB 구조 조사](../mydocs/tech/task_41_jsonb_structure.md)에 남긴다.
+
 ## Next.js 런타임 경계
 
 ### App Router 공존 배치
