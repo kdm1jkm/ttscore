@@ -1,4 +1,5 @@
 import { randomInt } from "node:crypto";
+import { canEditRoom } from "../domain/room-access.ts";
 import {
   cloneRoomDocument,
   parseRoomDocument,
@@ -84,6 +85,11 @@ export type SelectMatchSetWinnerInput = {
 export type RoomMutationResult = {
   changed: boolean;
   revision: number;
+};
+
+export type RoomWriteTarget = {
+  realtimeKey: string;
+  roomCodes: string[];
 };
 
 export type MatchDraftSaveResult =
@@ -213,6 +219,21 @@ export class RoomApplicationService {
   ): Promise<RoomSnapshot | null> {
     const loaded = await this.findRoom(roomCode);
     return loaded ? projectRoomSnapshot({ ...loaded, origin }) : null;
+  }
+
+  async requireRoomWriteTarget(roomCode: string): Promise<RoomWriteTarget> {
+    const access = await this.resolveAccessCode(roomCode);
+    if (!access) {
+      throw new Error("경기방을 찾을 수 없습니다.");
+    }
+    if (!canEditRoom(access.mode)) {
+      throw new Error(roomMessages.readOnlyAccess);
+    }
+    const accessCodes = await this.store.findAccessCodes(access.roomId);
+    return {
+      realtimeKey: access.roomId,
+      roomCodes: accessCodes.map((accessCode) => accessCode.code),
+    };
   }
 
   async addMember(roomCode: string, displayName: string, skillLevel = 10) {
@@ -512,11 +533,8 @@ export class RoomApplicationService {
     roomCode: string,
     mutate: (document: RoomDocument) => MutationOutcome<Value>,
   ): Promise<RoomMutationResult & { value: Value }> {
-    const access = await this.resolveAccessCode(roomCode);
-    if (!access) {
-      throw new Error("경기방을 찾을 수 없습니다.");
-    }
-    const roomId = access.roomId;
+    const target = await this.requireRoomWriteTarget(roomCode);
+    const roomId = target.realtimeKey;
 
     for (let attempt = 0; attempt < maximumCasAttempts; attempt += 1) {
       const current = await this.store.find(roomId);

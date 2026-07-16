@@ -79,12 +79,6 @@ export async function addMemberAction(
     return { message: roomActionMessages.roomNotFound };
   }
 
-  const rateLimitMessage = await checkAddMemberRateLimit(roomCode);
-
-  if (rateLimitMessage) {
-    return { message: rateLimitMessage };
-  }
-
   const input = displayNameInput(displayName);
 
   if (!input.ok) {
@@ -95,7 +89,15 @@ export async function addMemberAction(
 
   return mutateRoomForm(
     roomCode,
-    () => addMember(roomCode, input.displayName, readSkillLevel(formData)),
+    async (target) => {
+      const rateLimitMessage = await checkAddMemberRateLimit(
+        target.realtimeKey,
+      );
+      if (rateLimitMessage) {
+        throw new Error(rateLimitMessage);
+      }
+      return addMember(roomCode, input.displayName, readSkillLevel(formData));
+    },
     {
       fallbackMessage: "참가자를 추가할 수 없습니다.",
     },

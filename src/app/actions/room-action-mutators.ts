@@ -1,7 +1,12 @@
 import { revalidatePath } from "next/cache";
 import { broadcastRoom } from "@/server/data/realtime";
 import { createRoomMutationPublisher } from "@/server/room-mutation-publisher";
-import type { MatchDraftSaveResult, RoomMutationResult } from "@/server/rooms";
+import {
+  type MatchDraftSaveResult,
+  type RoomMutationResult,
+  type RoomWriteTarget,
+  requireRoomWriteTarget,
+} from "@/server/rooms";
 import type { RoomFormState } from "./room-form";
 import { assertMatchWriteRateLimit } from "./room-rate-limits";
 
@@ -17,16 +22,18 @@ export async function mutateRoom(
   roomCode: string,
   mutation: () => Promise<RoomMutationResult>,
 ) {
-  return publisher.document(roomCode, mutation);
+  const target = await requireRoomWriteTarget(roomCode);
+  return publisher.document(target, mutation);
 }
 
 export async function mutateRoomForm(
   roomCode: string,
-  mutation: () => Promise<RoomMutationResult>,
+  mutation: (target: RoomWriteTarget) => Promise<RoomMutationResult>,
   { fallbackMessage }: { fallbackMessage: string },
 ): Promise<RoomFormState> {
   try {
-    await publisher.document(roomCode, mutation);
+    const target = await requireRoomWriteTarget(roomCode);
+    await publisher.document(target, () => mutation(target));
     return { message: "" };
   } catch (error) {
     return {
@@ -39,6 +46,7 @@ export async function mutateMatchDraft(
   input: { matchId: string; roomCode: string },
   mutation: () => Promise<MatchDraftSaveResult>,
 ) {
-  await assertMatchWriteRateLimit(input.roomCode, input.matchId);
-  return publisher.score(input, mutation);
+  const target = await requireRoomWriteTarget(input.roomCode);
+  await assertMatchWriteRateLimit(target.realtimeKey, input.matchId);
+  return publisher.score(target, mutation);
 }

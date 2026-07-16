@@ -1,5 +1,5 @@
-import type { RoomDocument } from "../domain/room-document.ts";
 import type { RoomAccessMode } from "../domain/room-access.ts";
+import type { RoomDocument } from "../domain/room-document.ts";
 import { standingInputsFromEffectiveMatches } from "../domain/room-standings.ts";
 import type {
   MatchSnapshot,
