@@ -12,8 +12,8 @@ const invalidStoredRoomMessage = "저장된 경기방 데이터를 읽을 수 �
 const uuidV7Pattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const uuidV7Schema = z.string().regex(uuidV7Pattern);
-const setScoreSchema = z
+export const uuidV7Schema = z.string().regex(uuidV7Pattern);
+export const setScoreSchema = z
   .object({
     playerAScore: z.number().int().min(0).max(99),
     playerBScore: z.number().int().min(0).max(99),
@@ -27,7 +27,7 @@ const draftSetScoreSchema = z
     winner: z.enum(["A", "B"]).optional(),
   })
   .strict();
-const scoringRuleSchema = z
+export const scoringRuleSchema = z
   .object({
     targetPoints: z.number().int().positive().max(99),
     winBy: z.number().int().positive().max(99),
@@ -35,36 +35,42 @@ const scoringRuleSchema = z
   })
   .strict()
   .refine((rule) => rule.bestOfSets % 2 === 1);
-const matchDraftSchema = z
+export const roomDocumentMatchDraftSchema = z
   .object({
     activeSetIndex: z.number().int().min(0).max(6),
     sets: z.array(draftSetScoreSchema).min(1).max(7),
     updatedAt: z.string().datetime(),
   })
   .strict();
-const roomSchema = z
+const matchDraftSchema = roomDocumentMatchDraftSchema;
+
+export const roomDocumentHandicapSchema = z
   .object({
-    name: z.string().min(1).max(120),
-    matchFormat: z.enum(["FT1", "FT2", "FT3", "FT4"]),
-    phase: z.enum(["setup", "league", "completed"]),
-    scoringRule: scoringRuleSchema,
-    handicap: z
-      .object({
-        enabled: z.boolean(),
-        formula: z.enum(["1+1", "2+1"]),
-        maxHandicap: z.number().int().min(0).max(10),
-      })
-      .strict(),
-    detailedScoreEnabled: z.boolean(),
+    enabled: z.boolean(),
+    formula: z.enum(["1+1", "2+1"]),
+    maxHandicap: z.number().int().min(0).max(10),
   })
   .strict();
-const memberSchema = z
+
+export const roomDocumentMemberSchema = z
   .object({
     id: uuidV7Schema,
     displayName: z.string().min(2).max(40),
     skillLevel: z.number().int().min(1).max(10),
   })
   .strict();
+
+const roomSchema = z
+  .object({
+    name: z.string().min(1).max(120),
+    matchFormat: z.enum(["FT1", "FT2", "FT3", "FT4"]),
+    phase: z.enum(["setup", "league", "completed"]),
+    scoringRule: scoringRuleSchema,
+    handicap: roomDocumentHandicapSchema,
+    detailedScoreEnabled: z.boolean(),
+  })
+  .strict();
+const memberSchema = roomDocumentMemberSchema;
 
 const legacyMatchSchema = z
   .object({
@@ -128,6 +134,7 @@ const latestMatchSchema = z.discriminatedUnion("status", [
   inProgressMatchSchema,
   finalMatchSchema,
 ]);
+export const roomDocumentMatchSchema = latestMatchSchema;
 
 export const roomDocumentV2Schema = z
   .object({
@@ -144,9 +151,12 @@ export const roomDocumentSchema = roomDocumentV1Schema;
 
 export type RoomDocument = z.infer<typeof roomDocumentV1Schema>;
 export type RoomDocumentV2 = z.infer<typeof roomDocumentV2Schema>;
-export type RoomDocumentMember = RoomDocument["members"][number];
-export type RoomDocumentMatch = RoomDocument["matches"][number];
-export type RoomDocumentDraft = NonNullable<RoomDocumentMatch["draft"]>;
+export type RoomDocumentMember = RoomDocumentV2["members"][number];
+export type RoomDocumentMatch = RoomDocumentV2["matches"][number];
+export type RoomDocumentDraft = Extract<
+  RoomDocumentMatch,
+  { status: "in_progress" }
+>["draft"];
 
 export type RoomDocumentData = {
   schemaVersion: 1;

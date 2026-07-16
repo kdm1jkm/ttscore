@@ -1,4 +1,5 @@
 import type { RoomAccessMode } from "../domain/room-access.ts";
+import type { RoomRealtimeChange } from "../domain/room-events.ts";
 
 export type RoomRecord = {
   roomId: string;
@@ -35,7 +36,9 @@ export interface RoomDocumentStore {
   insert(input: NewRoomRecord): Promise<RoomRecord>;
   replace(
     roomId: string,
+    roomCode: string,
     expectedRevision: number,
     data: unknown,
+    change: RoomRealtimeChange,
   ): Promise<RoomRecord | null>;
 }

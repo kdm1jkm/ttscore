@@ -31,6 +31,10 @@ test("Supabase schema exposes compound writes only to service role", () => {
       new RegExp(`grant execute on function public\\.${routine}`),
     );
   }
+  assert.match(
+    schema,
+    /replace_room_document\(\s*uuid, text, bigint, jsonb, jsonb\s*\)/,
+  );
 });
 
 test("Supabase schema stores distinct access modes behind globally unique codes", () => {
@@ -46,6 +50,7 @@ test("Supabase schema stores distinct access modes behind globally unique codes"
 
 test("Supabase realtime policy grants authenticated clients receive-only access", () => {
   assert.match(schema, /on realtime\.messages for select to authenticated/);
+  assert.match(schema, /realtime\.messages\.extension = 'broadcast'/);
   assert.doesNotMatch(
     schema,
     /on realtime\.messages for insert to authenticated/,

@@ -78,6 +78,10 @@ export const selectMatchSetWinner = (
 ) => getRoomApplicationService().selectMatchSetWinner(roomCode, input);
 
 export type {
+  RoomRealtimeChange,
+  RoomRealtimeEvent,
+} from "../domain/room-events.ts";
+export type {
   MatchDraftSnapshot,
   MatchRow,
   MemberSnapshot,
