@@ -14,22 +14,27 @@ const publishableKey = requiredEnvironment(
 );
 const secretKey = requiredEnvironment("SUPABASE_SECRET_KEY");
 const verificationId = randomUUID();
+const roomId = randomUUID();
+const roomCode = roomId;
 const legacyRoomBytes = createUuidV7Bytes();
 const legacyRoomId = uuidBytesToString(legacyRoomBytes);
 const legacyRoomCode = uuidBytesToBase64Url(legacyRoomBytes);
+const legacyViewCode = uuidBytesToBase64Url(createUuidV7Bytes());
 const bucketKey = `compose:${verificationId}`;
-const topic = `room:compose-${verificationId}`;
-const event = "compose:verification";
-const token = randomUUID();
-const now = new Date("2026-07-17T00:00:00.000Z");
+const topic = `room:${roomCode}`;
+const event = "room:changed";
+const change = {
+  kind: "room.detailed-score-updated",
+  detailedScoreEnabled: false,
+};
 const options = { auth: { autoRefreshToken: false, persistSession: false } };
 const admin = createClient(url, secretKey, options);
 const subscriberClient = createClient(url, publishableKey, options);
-const cleanupRoomIds = new Set([legacyRoomId]);
+const now = new Date("2026-07-17T00:00:00.000Z");
+const cleanupRoomIds = new Set([legacyRoomId, roomId]);
 const legacyDocument = createLegacyDocument();
 const { stats, store } = createRoomStore(admin, legacyRoomId);
 const service = new RoomApplicationService(store, { now: () => now });
-let publisher;
 let subscriber;
 let anonymousUserId;
 
@@ -41,6 +46,28 @@ try {
     .single();
   assertSuccess(inserted, "legacy room insert");
   assertRevision(inserted.data, 1, "legacy room insert");
+
+  const legacyAccessCodes = await admin.from("room_access_codes").insert([
+    {
+      access_code: legacyRoomCode,
+      access_mode: "edit",
+      room_id: legacyRoomId,
+    },
+    {
+      access_code: legacyViewCode,
+      access_mode: "view",
+      room_id: legacyRoomId,
+    },
+  ]);
+  assertSuccess(legacyAccessCodes, "legacy room access code insert");
+
+  const realtimeRoom = await admin
+    .from("rooms")
+    .insert({ room_id: roomId, data: { status: "created" } })
+    .select("room_id,data,revision,created_at,updated_at")
+    .single();
+  assertSuccess(realtimeRoom, "Realtime verification room insert");
+  assertRevision(realtimeRoom.data, 1, "Realtime verification room insert");
 
   const readSnapshot = await service.loadRoomSnapshot(legacyRoomCode);
   if (
@@ -113,36 +140,99 @@ try {
   anonymousUserId = anonymous.data.user?.id;
   await subscriberClient.realtime.setAuth(anonymous.data.session.access_token);
 
+  const payloads = [];
+  let receiveExpected;
   const received = withTimeout(
     new Promise((resolve) => {
-      subscriber = subscriberClient
-        .channel(topic, { config: { private: true } })
-        .on("broadcast", { event }, ({ payload }) => {
-          if (payload?.token === token) resolve();
-        });
+      receiveExpected = resolve;
     }),
     10_000,
-    "private Realtime broadcast",
+    "database-origin private Realtime broadcast",
   );
+  subscriber = subscriberClient
+    .channel(topic, {
+      config: { broadcast: { ack: true }, private: true },
+    })
+    .on("broadcast", { event }, ({ payload }) => {
+      payloads.push(payload);
+      receiveExpected?.();
+    });
   await subscribe(subscriber, "Realtime subscriber");
+  // A fresh self-hosted tenant starts its Broadcast replication slot lazily.
+  await delay(500);
 
-  publisher = admin.channel(topic, { config: { private: true } });
-  await subscribe(publisher, "Realtime publisher");
-  const sendResult = await publisher.send({
-    type: "broadcast",
-    event,
-    payload: { token },
-  });
-  if (sendResult !== "ok") {
-    throw new Error(`Realtime broadcast returned ${sendResult}`);
+  const replaced = await admin
+    .rpc("replace_room_document", {
+      p_room_id: roomId,
+      p_room_code: roomCode,
+      p_expected_revision: 1,
+      p_data: { status: "replaced" },
+      p_change: change,
+    })
+    .single();
+  assertSuccess(replaced, "room replace and broadcast RPC");
+  if (Number(replaced.data.revision) !== 2) {
+    throw new Error("room replace RPC returned an unexpected revision");
   }
   await received;
+  assertRoomEvent(payloads[0], { change, revision: 2, roomCode });
+
+  const casMiss = await admin
+    .rpc("replace_room_document", {
+      p_room_id: roomId,
+      p_room_code: roomCode,
+      p_expected_revision: 1,
+      p_data: { status: "must-not-commit" },
+      p_change: { kind: "room.completed", phase: "completed" },
+    })
+    .maybeSingle();
+  assertSuccess(casMiss, "room replace CAS miss");
+  if (casMiss.data !== null) {
+    throw new Error("room replace CAS miss unexpectedly returned a row");
+  }
+  await delay(300);
+  if (payloads.length !== 1) {
+    throw new Error("room replace CAS miss unexpectedly broadcast an event");
+  }
+
+  const mismatchedTopic = await admin.rpc("replace_room_document", {
+    p_room_id: roomId,
+    p_room_code: "A".repeat(22),
+    p_expected_revision: 2,
+    p_data: { status: "must-not-commit" },
+    p_change: { kind: "room.completed", phase: "completed" },
+  });
+  if (!mismatchedTopic.error) {
+    throw new Error("room replace accepted a room code for another topic");
+  }
+  const unchangedRoom = await admin
+    .from("rooms")
+    .select("data,revision")
+    .eq("room_id", roomId)
+    .single();
+  assertSuccess(unchangedRoom, "room read after rejected topic");
+  if (
+    Number(unchangedRoom.data.revision) !== 2 ||
+    unchangedRoom.data.data?.status !== "replaced"
+  ) {
+    throw new Error(
+      "rejected room topic did not roll back its database update",
+    );
+  }
+
+  const clientSendResult = await subscriber.send({
+    type: "broadcast",
+    event: "client:forbidden",
+    payload: { roomCode },
+  });
+  if (clientSendResult === "ok") {
+    throw new Error("anonymous client unexpectedly received publish access");
+  }
 
   console.log(
-    "Local Supabase JSONB, RPC, anonymous auth, and Realtime passed.",
+    "Local Supabase JSONB, atomic Broadcast RPC, anonymous auth, and receive-only Realtime passed.",
   );
 } finally {
-  if (publisher) await admin.removeChannel(publisher);
   if (subscriber) await subscriberClient.removeChannel(subscriber);
   await admin.from("rate_limit_buckets").delete().eq("bucket_key", bucketKey);
   await admin
@@ -170,16 +260,55 @@ function createRoomStore(client, conflictRoomId) {
         assertSuccess(result, "room store find");
         return result.data ? roomRecord(result.data) : null;
       },
-      async insert(roomId, data) {
+      async findAccessCode(code) {
         const result = await client
-          .from("rooms")
-          .insert({ data, room_id: roomId })
+          .from("room_access_codes")
+          .select("access_code,access_mode,room_id")
+          .eq("access_code", code)
+          .maybeSingle();
+        assertSuccess(result, "room access code find");
+        return result.data
+          ? {
+              code: result.data.access_code,
+              mode: result.data.access_mode,
+              roomId: result.data.room_id,
+            }
+          : null;
+      },
+      async findAccessCodes(roomId) {
+        const result = await client
+          .from("room_access_codes")
+          .select("access_code,access_mode")
+          .eq("room_id", roomId);
+        assertSuccess(result, "room access codes find");
+        return (result.data ?? []).map((row) => ({
+          code: row.access_code,
+          mode: row.access_mode,
+        }));
+      },
+      async insert(input) {
+        const editCode = input.accessCodes.find(
+          (accessCode) => accessCode.mode === "edit",
+        )?.code;
+        const viewCode = input.accessCodes.find(
+          (accessCode) => accessCode.mode === "view",
+        )?.code;
+        if (!editCode || !viewCode) {
+          throw new Error("room store insert requires edit and view codes");
+        }
+        const result = await client
+          .rpc("create_room_with_access_codes", {
+            p_data: input.data,
+            p_edit_code: editCode,
+            p_room_id: input.roomId,
+            p_view_code: viewCode,
+          })
           .select("room_id,data,revision,created_at,updated_at")
           .single();
         assertSuccess(result, "room store insert");
         return roomRecord(result.data);
       },
-      async replace(roomId, expectedRevision, data) {
+      async replace(roomId, roomCode, expectedRevision, data, change) {
         stats.replaceAttempts += 1;
         if (roomId === conflictRoomId && stats.conflictsInjected === 0) {
           await injectConcurrentRoomChange(client, roomId, expectedRevision);
@@ -187,6 +316,8 @@ function createRoomStore(client, conflictRoomId) {
         }
         const result = await client
           .rpc("replace_room_document", {
+            p_change: change,
+            p_room_code: roomCode,
             p_room_id: roomId,
             p_expected_revision: expectedRevision,
             p_data: data,
@@ -205,6 +336,11 @@ async function injectConcurrentRoomChange(client, roomId, expectedRevision) {
   concurrentData.room.name = "Legacy CAS";
   const result = await client
     .rpc("replace_room_document", {
+      p_change: {
+        kind: "room.detailed-score-updated",
+        detailedScoreEnabled: true,
+      },
+      p_room_code: roomId,
       p_room_id: roomId,
       p_expected_revision: expectedRevision,
       p_data: concurrentData,
@@ -332,6 +468,25 @@ function assertSuccess(result, operation) {
   if (result.error) {
     throw new Error(`${operation} failed: ${result.error.message}`);
   }
+}
+
+function assertRoomEvent(payload, expected) {
+  if (
+    payload?.roomCode !== expected.roomCode ||
+    payload?.revision !== expected.revision ||
+    payload?.change?.kind !== expected.change.kind ||
+    payload?.change?.detailedScoreEnabled !==
+      expected.change.detailedScoreEnabled ||
+    typeof payload?.id !== "string"
+  ) {
+    throw new Error(
+      `database-origin Realtime returned an unexpected payload: ${JSON.stringify(payload)}`,
+    );
+  }
+}
+
+function delay(timeoutMs) {
+  return new Promise((resolve) => setTimeout(resolve, timeoutMs));
 }
 
 function subscribe(channel, operation) {

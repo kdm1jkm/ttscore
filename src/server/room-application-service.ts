@@ -5,6 +5,7 @@ import {
   type RoomDocumentV2,
   serializeRoomDocument,
 } from "../domain/room-document.ts";
+import type { RoomRealtimeChange } from "../domain/room-events.ts";
 import {
   clampSkillLevel,
   defaultHandicapSettings,
@@ -108,10 +109,16 @@ export type MatchDraftSaveResult =
       revision: number;
     };
 
-type MutationOutcome<Value> = {
-  changed: boolean;
-  value: Value;
-};
+type MutationOutcome<Value> =
+  | {
+      changed: true;
+      change: RoomRealtimeChange;
+      value: Value;
+    }
+  | {
+      changed: false;
+      value: Value;
+    };
 
 export class RoomApplicationService {
   private readonly store: RoomDocumentStore;
@@ -263,12 +270,13 @@ export class RoomApplicationService {
       ) {
         throw new Error(roomMessages.duplicateMemberName);
       }
-      document.members.push({
+      const member = {
         id: memberId,
         displayName: input.displayName,
         skillLevel: clampSkillLevel(skillLevel),
-      });
-      return changed(undefined);
+      };
+      document.members.push(member);
+      return changed(undefined, { kind: "member.added", member });
     });
   }
 
@@ -283,7 +291,7 @@ export class RoomApplicationService {
         throw new Error(roomMessages.memberNotFound);
       }
       document.members.splice(index, 1);
-      return changed(undefined);
+      return changed(undefined, { kind: "member.removed", memberId });
     });
   }
 
@@ -309,10 +317,46 @@ export class RoomApplicationService {
         document.members[target],
         document.members[index],
       ];
-      return changed(undefined);
+      return changed(undefined, {
+        kind: "members.reordered",
+        memberIds: document.members.map((member) => member.id),
+      });
     });
   }
 
+  async shuffleMembers(roomCode: string) {
+    let fixedOrder: string[] | undefined;
+    return this.mutateRoom(roomCode, (document) => {
+      assertParticipantSetupEditable(document);
+      if (document.members.length < 2) {
+        return unchanged(undefined);
+      }
+      fixedOrder ??= shuffledIds(
+        document.members.map((member) => member.id),
+        this.dependencies.randomInt ?? randomInt,
+      );
+      const byId = new Map(
+        document.members.map((member) => [member.id, member]),
+      );
+      if (
+        fixedOrder.length !== document.members.length ||
+        fixedOrder.some((id) => !byId.has(id))
+      ) {
+        throw new Error(roomMessages.participantSetupClosed);
+      }
+      document.members = fixedOrder.map((id) => {
+        const member = byId.get(id);
+        if (!member) {
+          throw new Error(roomMessages.participantSetupClosed);
+        }
+        return member;
+      });
+      return changed(undefined, {
+        kind: "members.reordered",
+        memberIds: document.members.map((member) => member.id),
+      });
+    });
+  }
   async updateMemberSkillLevel(
     roomCode: string,
     memberId: string,
@@ -328,7 +372,11 @@ export class RoomApplicationService {
         throw new Error(roomMessages.memberNotFound);
       }
       member.skillLevel = clampSkillLevel(skillLevel);
-      return changed(undefined);
+      return changed(undefined, {
+        kind: "member.skill-updated",
+        memberId,
+        skillLevel: member.skillLevel,
+      });
     });
   }
 
@@ -343,7 +391,11 @@ export class RoomApplicationService {
       }
       document.room.matchFormat = input.matchFormat;
       document.room.scoringRule = input.scoringRule;
-      return changed(undefined);
+      return changed(undefined, {
+        kind: "room.match-format-updated",
+        matchFormat: document.room.matchFormat,
+        scoringRule: document.room.scoringRule,
+      });
     });
   }
 
@@ -355,7 +407,10 @@ export class RoomApplicationService {
         return unchanged(undefined);
       }
       document.room.handicap = handicap;
-      return changed(undefined);
+      return changed(undefined, {
+        kind: "room.handicap-updated",
+        ...document.room.handicap,
+      });
     });
   }
 
@@ -369,7 +424,10 @@ export class RoomApplicationService {
         return unchanged(undefined);
       }
       document.room.detailedScoreEnabled = detailedScoreEnabled;
-      return changed(undefined);
+      return changed(undefined, {
+        detailedScoreEnabled: document.room.detailedScoreEnabled,
+        kind: "room.detailed-score-updated",
+      });
     });
   }
 
@@ -423,7 +481,11 @@ export class RoomApplicationService {
       });
       document.matches = structuredClone(preparedMatches);
       document.room.phase = "league";
-      return changed(undefined);
+      return changed(undefined, {
+        kind: "schedule.generated",
+        matches: structuredClone(document.matches),
+        phase: "league",
+      });
     });
   }
 
@@ -431,7 +493,7 @@ export class RoomApplicationService {
     return this.mutateRoom(roomCode, (document) => {
       assertRoomOpen(document);
       document.room.phase = "completed";
-      return changed(undefined);
+      return changed(undefined, { kind: "room.completed", phase: "completed" });
     });
   }
 
@@ -567,8 +629,10 @@ export class RoomApplicationService {
       const validated = serializeRoomDocument(document);
       const saved = await this.store.replace(
         roomId,
+        target.realtimeKey,
         current.revision,
         validated,
+        outcome.change,
       );
       if (saved) {
         return {
@@ -653,41 +717,50 @@ function persistMatchDraftDecision({
     });
 
   if (decision.kind === "final") {
-    replaceMatch(document, match, {
+    const updatedMatch = replaceMatch(document, match, {
       ...matchIdentity(match),
       sets: decision.finalSets,
       status: nextFinalMatchStatus(match.status),
     });
-    return changed({
-      draft,
-      kind: "final" as const,
-      matchId: match.id,
-      refreshRoom: true,
-    });
+    return changed(
+      {
+        draft,
+        kind: "final" as const,
+        matchId: match.id,
+        refreshRoom: true,
+      },
+      { kind: "match.updated", match: structuredClone(updatedMatch) },
+    );
   }
   if (decision.kind === "clear") {
-    replaceMatch(document, match, {
+    const updatedMatch = replaceMatch(document, match, {
       ...matchIdentity(match),
       status: "scheduled",
     });
-    return changed({
-      kind: "clear" as const,
-      matchId: match.id,
-      refreshRoom,
-    });
+    return changed(
+      {
+        kind: "clear" as const,
+        matchId: match.id,
+        refreshRoom,
+      },
+      { kind: "match.updated", match: structuredClone(updatedMatch) },
+    );
   }
 
-  replaceMatch(document, match, {
+  const updatedMatch = replaceMatch(document, match, {
     ...matchIdentity(match),
     draft: { activeSetIndex: nextActiveSetIndex, sets, updatedAt },
     status: "in_progress",
   });
-  return changed({
-    draft,
-    kind: "draft" as const,
-    matchId: match.id,
-    refreshRoom,
-  });
+  return changed(
+    {
+      draft,
+      kind: "draft" as const,
+      matchId: match.id,
+      refreshRoom,
+    },
+    { kind: "match.updated", match: structuredClone(updatedMatch) },
+  );
 }
 
 function assertDraftMode(document: RoomDocument, sets: DraftSetScore[]) {
@@ -758,6 +831,7 @@ function replaceMatch(
     throw new Error(roomMessages.matchNotFound);
   }
   document.matches[index] = replacement;
+  return replacement;
 }
 
 function persistedPlayerSnapshot(
@@ -830,8 +904,11 @@ function roomShareUrls(
   return { edit: `${baseUrl}${editCode}`, view: `${baseUrl}${viewCode}` };
 }
 
-function changed<Value>(value: Value): MutationOutcome<Value> {
-  return { changed: true, value };
+function changed<Value>(
+  value: Value,
+  change: RoomRealtimeChange,
+): MutationOutcome<Value> {
+  return { changed: true, change, value };
 }
 
 function unchanged<Value>(value: Value): MutationOutcome<Value> {

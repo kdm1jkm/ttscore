@@ -6,6 +6,7 @@ import {
   type RoomDocumentV2,
   serializeRoomDocument,
 } from "../src/domain/room-document.ts";
+import type { RoomRealtimeChange } from "../src/domain/room-events.ts";
 import { generateRoundRobin } from "../src/domain/tournament.ts";
 import { createUuidV7Bytes, uuidBytesToBase64Url } from "../src/server/ids.ts";
 import { RoomApplicationService } from "../src/server/room-application-service.ts";
@@ -35,6 +36,7 @@ class MockRoomDocumentStore implements RoomDocumentStore {
   insertCalls = 0;
   replaceCalls = 0;
   conflictsRemaining = 0;
+  changes: RoomRealtimeChange[] = [];
   onConflict?: (record: RoomRecord) => RoomRecord;
 
   async find(roomId: string) {
@@ -77,7 +79,13 @@ class MockRoomDocumentStore implements RoomDocumentStore {
     return structuredClone(this.record);
   }
 
-  async replace(roomId: string, expectedRevision: number, data: unknown) {
+  async replace(
+    roomId: string,
+    _roomCode: string,
+    expectedRevision: number,
+    data: unknown,
+    change: RoomRealtimeChange,
+  ) {
     this.replaceCalls += 1;
     if (!this.record || this.record.roomId !== roomId) {
       return null;
@@ -98,6 +106,7 @@ class MockRoomDocumentStore implements RoomDocumentStore {
       revision: expectedRevision + 1,
       updatedAt: now,
     };
+    this.changes.push(structuredClone(change));
     return structuredClone(this.record);
   }
 }
@@ -331,6 +340,10 @@ test("CAS conflicts re-read the document and reapply score increments", async ()
   });
   const snapshot = await service.loadRoomSnapshot(roomCode);
   assert.equal(snapshot?.matches[0]?.draft?.sets[0]?.playerAScore, 3);
+  assert.deepEqual(store.changes.at(-1), {
+    kind: "match.updated",
+    match: parseStoredRoomDocument(store.record?.data).matches[0],
+  });
 });
 
 test("explicitly clearing the last entered score removes the persisted draft", async () => {
