@@ -335,7 +335,10 @@ function validatePlayerSnapshot(
   }
 }
 
-function setsMatchRoomMode(sets: SetScore[], detailedScoreEnabled: boolean) {
+function setsMatchRoomMode(
+  sets: Array<Pick<DraftSetScore | SetScore, "winner">>,
+  detailedScoreEnabled: boolean,
+) {
   return detailedScoreEnabled
     ? sets.every((set) => set.winner === undefined)
     : sets.every((set) => set.winner === "A" || set.winner === "B");
