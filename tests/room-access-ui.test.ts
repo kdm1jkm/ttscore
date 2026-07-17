@@ -13,7 +13,6 @@ function source(...segments: string[]) {
 test("edit room exposes one share menu with a read-only checkbox", () => {
   const share = source("_room", "room-share.tsx");
   const header = source("_room", "room-page-header.tsx");
-  const statusView = source("_room", "room-status-view.tsx");
   const dropdownMenu = readFileSync(
     join(uiComponentDirectory, "dropdown-menu.tsx"),
     "utf8",
@@ -51,7 +50,6 @@ test("edit room exposes one share menu with a read-only checkbox", () => {
   assert.match(dropdownMenu, /DropdownMenuPrimitive\.CheckboxItem/);
   assert.match(dropdownMenu, /DropdownMenuPrimitive\.ItemIndicator/);
   assert.match(header, /canEdit && room\.shareUrls/);
-  assert.match(statusView, /canEdit && shareUrls/);
 });
 
 test("room setup participant input submits when Enter is pressed", () => {

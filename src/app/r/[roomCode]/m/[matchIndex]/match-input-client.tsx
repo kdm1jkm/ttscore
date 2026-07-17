@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import type { RoomAccessMode } from "@/domain/room-access";
 import type { ScoringRule } from "@/domain/tournament";
-import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import {
   draftSetScores,
   isFinalMatch,
@@ -42,8 +41,6 @@ export function MatchInputClient({
   const router = useRouter();
   const recover = useCallback(() => router.refresh(), [router]);
   const initialIsFinal = isFinalMatch(match.status);
-  const { fullscreenAvailable, isFullscreen, toggleFullscreen } =
-    useFullscreenWakeLock();
   const roomCode = room.code;
   const { setSwapped, swapped } = useMatchInputSwapPreference({
     matchId: match.id,
@@ -107,11 +104,8 @@ export function MatchInputClient({
     return (
       <MatchReadOnlyScreen
         activeSetIndex={activeSetIndex}
-        fullscreenAvailable={fullscreenAvailable}
-        isFullscreen={isFullscreen}
         leftName={display.leftName}
         onBack={goBackToPreviousView}
-        onToggleFullscreen={toggleFullscreen}
         rightName={display.rightName}
         setCards={display.setCards}
         sets={readOnlySets}
@@ -160,13 +154,10 @@ export function MatchInputClient({
         </section>
 
         <MatchInputActions
-          fullscreenAvailable={fullscreenAvailable}
-          isFullscreen={isFullscreen}
           nextSetIndex={nextSetIndex}
           onBack={goBackToPreviousView}
           onSelectSet={goToSet}
           onSwap={() => setSwapped((current) => !current)}
-          onToggleFullscreen={toggleFullscreen}
         />
       </div>
     </main>

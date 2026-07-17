@@ -10,7 +10,6 @@ import type {
   SetScore,
   WinnerOnlySetResult,
 } from "@/domain/tournament";
-import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import {
   initialRoomEventSequence,
   type RoomEventSequenceState,
@@ -51,8 +50,6 @@ export function WinnerOnlyMatchInput({
   revision: number;
 }) {
   const router = useRouter();
-  const { fullscreenAvailable, isFullscreen, toggleFullscreen } =
-    useFullscreenWakeLock();
   const initialSets = winnerOnlySets(
     match.draft?.sets.length ? match.draft.sets : match.sets,
   );
@@ -203,12 +200,9 @@ export function WinnerOnlyMatchInput({
 
   return (
     <WinnerOnlyMatchLayout
-      fullscreenAvailable={fullscreenAvailable}
-      isFullscreen={isFullscreen}
       onBack={goBack}
       onChooseWinner={chooseWinner}
       onSelectSet={setActiveSetIndex}
-      onToggleFullscreen={toggleFullscreen}
       view={view}
     />
   );
