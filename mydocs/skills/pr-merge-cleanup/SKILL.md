@@ -48,10 +48,10 @@ description: |
    - `git worktree list`에 기존 분리 worktree가 남아 있어도 정상이다.
 6. 로컬 작업 브랜치 삭제
    ```bash
-   git branch -D local/task{N}
+   git branch -d local/task{N}
    ```
-   - rebase merge 뒤에는 Git의 병합 이력 판정 때문에 `git branch -d`가 정상 반영된 작업도 거부할 수 있다. 따라서 정리 대상 `local/task{N}` 브랜치는 `-D`를 표준으로 사용한다.
-   - `-D`는 브랜치 참조만 삭제하며 작업 폴더나 worktree 디렉터리를 삭제하지 않는다.
+   - task PR은 merge commit 방식으로 병합하므로 최신 `main`에 `local/task{N}` 이력이 포함된 것을 확인한 뒤 `-d`로 안전하게 삭제한다.
+   - `-d`가 병합되지 않은 이력을 감지해 거부하면 `-D`로 우회하지 않는다. PR merge commit, 최신 `main`, 대상 브랜치 이력을 다시 확인하고 브랜치가 보존된 이유를 보고한다.
    - 보존된 worktree가 대상 브랜치를 체크아웃해 Git이 삭제를 거부하면, worktree를 제거하거나 강제로 checkout하지 않는다. 브랜치가 보존된 이유와 해당 worktree를 결과로 보고한다.
 7. 오늘할일 최종 정리: `mydocs/orders/{yyyymmdd}.md`의 #{N} 행이 `완료` + 시각 기록되어 있는지 재확인
 8. 결과 보고: 정리된 항목 목록을 작업지시자에게 짧게 회신
@@ -68,6 +68,7 @@ description: |
 ## 절대 하지 말 것
 
 - PR이 merged 상태가 아닌데 이슈 close
+- `git branch -d`가 거부한 로컬 작업 브랜치를 `git branch -D`로 강제 삭제
 - 기존 작업 폴더, 분리 worktree, 작업지시자 다른 task 브랜치(`local/task{다른번호}`) 또는 메인 worktree 삭제
 - `git worktree remove`, `git worktree prune` 또는 파일 시스템 삭제 명령으로 기존 작업 폴더를 정리
 - 다른 작업자의 stash 삭제

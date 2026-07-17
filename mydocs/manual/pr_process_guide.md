@@ -2,14 +2,14 @@
 
 ## 목적
 
-이 문서는 `ttscore` 저장소의 PR 처리 절차를 찾기 위한 entrypoint다. 내부 task PR 작성, PR 생성 명령, 외부 기여자 PR 검토는 역할별 세부 문서를 따른다.
+이 문서는 `ttscore` 저장소의 PR 처리 절차를 찾기 위한 entrypoint다. 내부 task PR 작성, PR 게시·갱신·merge 명령, 외부 기여자 PR 검토는 역할별 세부 문서를 따른다.
 
 브랜치 흐름과 merge 전략은 [`git_workflow_guide.md`](git_workflow_guide.md)를 따른다.
 
 ## 범위
 
 - 내부 task PR 본문 작성 기준 안내
-- PR 생성 명령과 문서 링크 규칙 안내
+- PR 게시·head 갱신·merge 명령과 문서 링크 규칙 안내
 - 외부 기여 PR 검토 절차 안내
 - 검토 완료 후 아카이브 위치 안내
 
@@ -28,8 +28,8 @@
 
 | 주제 | 문서 | 사용 시점 |
 |---|---|---|
-| 내부 task PR 본문 작성 | [`internal_pr_guide.md`](internal_pr_guide.md) | `task-final-report` 이후 `main` 대상 Open PR 본문을 작성할 때 |
-| PR 생성 명령과 문서 링크 | [`pr_command_guide.md`](pr_command_guide.md) | `publish/task{번호}` push, `gh pr create`, PR 본문 문서 링크를 만들 때 |
+| 내부 task PR 본문 작성 | [`internal_pr_guide.md`](internal_pr_guide.md) | `task-final-report`에서 `main` 대상 Open PR 본문을 작성할 때 |
+| PR 게시·갱신·merge 명령과 문서 링크 | [`pr_command_guide.md`](pr_command_guide.md) | 게시 전 rebase, `publish/task{번호}` push, `gh pr create`, 재충돌 head 갱신, merge commit, PR 본문 링크를 처리할 때 |
 | 외부 기여자 PR 검토 | [`external_pr_review_guide.md`](external_pr_review_guide.md) | 외부 contributor fork PR을 검토하고 `mydocs/pr/` 문서를 남길 때 |
 
 ## 내부 task와 외부 PR 경계
