@@ -1,8 +1,9 @@
 import { Check, Copy, QrCode, Share2 } from "lucide-react";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
@@ -37,18 +38,17 @@ export function RoomShare({ shareUrls }: { shareUrls: RoomShareUrls }) {
     [],
   );
 
-  async function copyShareUrl(target: (typeof shareTargets)[number]["value"]) {
-    await copyText(shareUrls[target]);
+  async function copyShareUrl() {
+    await copyText(shareUrls[shareKind]);
     window.clearTimeout(copiedResetTimer.current);
-    setCopiedShareKind(target);
+    setCopiedShareKind(shareKind);
     copiedResetTimer.current = window.setTimeout(
       () => setCopiedShareKind(undefined),
       1600,
     );
   }
 
-  function showShareQr(target: (typeof shareTargets)[number]["value"]) {
-    setShareKind(target);
+  function showShareQr() {
     setQrOpen(true);
   }
 
@@ -65,23 +65,28 @@ export function RoomShare({ shareUrls }: { shareUrls: RoomShareUrls }) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {shareTargets.map((target, index) => (
-              <Fragment key={target.value}>
-                {index > 0 ? <DropdownMenuSeparator /> : null}
-                <DropdownMenuItem
-                  onSelect={() => {
-                    void copyShareUrl(target.value);
-                  }}
-                >
-                  <Copy />
-                  {target.label} 링크 복사
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => showShareQr(target.value)}>
-                  <QrCode />
-                  {target.label} QR 표시
-                </DropdownMenuItem>
-              </Fragment>
-            ))}
+            <DropdownMenuCheckboxItem
+              checked={shareKind === "view"}
+              onCheckedChange={(checked) =>
+                setShareKind(checked ? "view" : "edit")
+              }
+              onSelect={(event) => event.preventDefault()}
+            >
+              읽기 전용
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={() => {
+                void copyShareUrl();
+              }}
+            >
+              <Copy />
+              {shareLabel} 링크 복사
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={showShareQr}>
+              <QrCode />
+              {shareLabel} QR 표시
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </section>
