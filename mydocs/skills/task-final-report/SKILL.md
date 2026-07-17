@@ -1,17 +1,19 @@
 ---
 name: task-final-report
 description: |
-  하이퍼-워터폴 타스크의 최종 보고와 PR 게시 절차를 적용한다.
+  하이퍼-워터폴 타스크의 최종 보고, PR 게시, 승인 후 merge 절차를 적용한다.
   최종 결과 보고서(`_report.md`) 작성, 오늘할일 완료 처리, 최종 커밋,
-  publish/task{N} 원격 push, main 대상 Open PR 생성을 수행한다.
-  모든 단계 완료 후 PR 직전에만 호출.
+  origin/main rebase와 검증, publish/task{N} 원격 push, main 대상 Open PR 생성,
+  merge 승인 후 merge commit 병합과 완료 확인을 수행한다.
+  모든 단계 완료 후 PR 직전 또는 이 Skill이 생성한 PR의 merge 승인을 받은 뒤 호출.
 ---
 
-# 하이퍼-워터폴 최종 보고와 PR 게시
+# 하이퍼-워터폴 최종 보고, PR 게시와 merge
 
 ## 트리거
 
 - 작업지시자가 "최종 보고서 작성", "PR 준비"를 명시 지시한 경우
+- 이 Skill이 생성한 PR에 작업지시자가 merge 또는 재-rebase 후 merge를 명시 승인한 경우
 - 본 SKILL을 직접 호출한 경우
 
 ## 사전 조건
@@ -19,6 +21,7 @@ description: |
 - 구현 계획서의 모든 단계 종료, 각 단계 보고서 커밋 완료
 - 통합 검증(전체 수용 기준) 통과 확인
 - `local/task{N}`에 commit 안 된 변경 없음 또는 본 절차에서 함께 커밋할 것만 남아 있음
+- merge 구간을 이어서 수행할 때는 이 Skill로 만든 Open PR과 작업지시자가 승인한 PR head SHA가 확인됨
 
 ## 절차
 
@@ -48,11 +51,30 @@ description: |
    # 또는
    git commit -m "Task #{N}: 최종 보고서 작성과 오늘할일 완료 처리"
    ```
-6. 원격 게시 브랜치 push
+6. 최초 게시 전 최신 `origin/main` rebase
+   ```bash
+   git status --short
+   git fetch origin
+   git rebase origin/main
+   ```
+   - rebase 전 `git status --short` 결과가 비어 있어야 한다.
+   - 충돌이 발생하면 `git status --short`로 충돌 파일을 확인하고, 승인된 task 결과와 최신 `origin/main`을 함께 보존해 해결한다.
+   - 해결한 파일만 `git add`한 뒤 `git rebase --continue`를 실행하며 rebase가 끝날 때까지 반복한다.
+   - 의미상 선택이 필요하거나 승인된 결과를 보존할 수 없는 충돌은 임의로 해결하지 않고 작업지시자에게 보고한다.
+   - 미해결 충돌, rebase 중단 상태, 검증 실패 상태에서는 push와 PR 생성을 수행하지 않는다.
+7. rebase 후 통합 검증 재실행
+   - 구현 계획서의 전체 수용 기준과 통합 검증 명령을 다시 실행한다.
+   - 다음 상태를 확인한다.
+   ```bash
+   git status --short
+   git log --oneline origin/main..local/task{N}
+   ```
+   - 검증이 모두 통과하고 `git status --short` 결과가 비어 있어야 한다.
+8. 원격 게시 브랜치 최초 push
    ```bash
    git push origin local/task{N}:publish/task{N}
    ```
-7. main 대상 Open PR 생성
+9. main 대상 Open PR 생성
    ```bash
    HEAD_SHA=$(git rev-parse HEAD)
    PR_BODY=/tmp/task{N}-pr-body.md
@@ -75,14 +97,57 @@ description: |
    - 긴 로그는 PR 본문에 붙이지 말고 최종 보고서나 단계 보고서 링크로 넘긴다.
    - 시각적 변경사항이 있을 때만 `스크린샷` Before/After 표를 유지
    - `관련 이슈`에는 대상 타스크가 아니라 선행, 후속, Epic, upstream, 참고 PR/issue만 작성
-8. 작업지시자에게 PR URL 전달과 리뷰·merge 승인 요청
+10. 작업지시자에게 PR URL, `HEAD_SHA`, 검증 결과를 전달하고 리뷰·merge 승인 요청
+    - 여기서 절차를 멈춘다. 같은 스레드에서 현재 `HEAD_SHA`의 merge를 명시 승인받기 전에는 self-merge하지 않는다.
+11. merge 승인 후 PR 상태 재확인
+    ```bash
+    git fetch origin
+    gh pr view {PR번호} --json state,baseRefName,headRefName,headRefOid,mergeable,mergeStateStatus,statusCheckRollup
+    ```
+    - PR이 `OPEN`, base가 `main`, head가 `publish/task{N}`이고 `headRefOid`가 작업지시자가 승인한 SHA와 같은지 확인한다.
+    - 필수 검증이 실패 또는 대기 중이거나 merge 가능 상태를 확정할 수 없으면 merge하지 않는다.
+    - 단순히 `origin/main`이 전진했다는 이유만으로 게시된 PR 이력을 다시 쓰지 않는다. PR이 충돌하거나 저장소 정책상 최신 기준 브랜치가 필요할 때만 다음 재-rebase 절차로 들어간다.
+12. PR 생성 후 재충돌 시 최신 `origin/main` 재-rebase
+    ```bash
+    git rebase origin/main
+    ```
+    - 충돌 해결은 6번과 같은 기준으로 수행하고 `git rebase --continue`를 완료할 때까지 반복한다.
+    - rebase 완료 후 구현 계획서의 전체 수용 기준과 통합 검증 명령을 다시 실행한다.
+    - 검증 통과와 clean working tree를 확인한 뒤에만 기존 PR head를 갱신한다.
+    ```bash
+    git status --short
+    git push --force-with-lease origin local/task{N}:publish/task{N}
+    ```
+    - 게시된 PR head 갱신에는 일반 `--force`를 사용하지 않고 `--force-with-lease`만 사용한다.
+    - lease가 거부되면 원격 상태를 다시 fetch·확인하고, 다른 변경을 덮어쓰지 않는다.
+    - 새 `headRefOid`와 재검증 결과를 작업지시자에게 보고하고 merge 승인을 다시 요청한 뒤 절차를 멈춘다.
+    - 재승인 후 11번부터 상태를 다시 확인한다. 충돌이 재발하면 12번을 반복한다.
+13. 승인된 최신 head를 merge commit 방식으로 병합
+    ```bash
+    gh pr merge {PR번호} --merge
+    ```
+    - 작업지시자가 승인한 `headRefOid`가 현재 PR head와 같고, PR이 merge 가능하며 필수 검증이 통과한 경우에만 실행한다.
+    - merge 명령이 새 충돌, 기준 브랜치 최신화 요구, 검증 상태 변경으로 거부되면 강행하지 않고 11번부터 다시 확인한다.
+    - `--squash`와 `--rebase` merge 옵션은 사용하지 않는다.
+14. merge 완료 확인과 cleanup 인계
+    ```bash
+    gh pr view {PR번호} --json state,mergedAt,mergeCommit,url
+    ```
+    - `state`가 `MERGED`이고 merge commit이 존재하는지 확인한다.
+    - merge 완료 결과를 보고하고 `pr-merge-cleanup` 진입 승인을 요청한다.
+    - 이 Skill에서는 이슈 close, `main` 복귀, 원격·로컬 브랜치 삭제를 수행하지 않는다.
 
 ## 검증
 
 - 모든 단계 보고서 + 최종 보고서 존재
 - 최종 보고서가 `mydocs/_templates/final_report.md`의 필수 섹션을 채움
 - `git status --short` 결과 빈 출력
+- 최초 push 전에 최신 `origin/main` rebase와 rebase 후 통합 검증을 완료
 - `gh pr view` 결과에 draft가 아닌 PR이 정확한 base/head로 등록
+- merge 승인 요청에 현재 PR `headRefOid`와 검증 결과 포함
+- PR 생성 후 재충돌했다면 재-rebase, 전체 재검증, `--force-with-lease` 갱신과 새 head merge 승인 재확인 완료
+- merge 직전 승인된 SHA와 현재 `headRefOid`가 일치하고 필수 검증 통과
+- `gh pr view` 결과가 `MERGED`이며 merge commit 존재
 - PR 본문 `변경 내역`의 Stage별 요약이 단계 보고서 링크와 짧은 commit SHA 링크를 함께 사용
 - PR 본문 `변경 내역`의 작업 문서 항목이 commit SHA 고정 URL과 `[파일명](URL)` 표시 형식을 사용
 - PR 본문 작업 문서 항목에 raw GitHub blob URL, 상대 링크, `blob/publish/task{N}` 링크 없음
@@ -93,9 +158,14 @@ description: |
 ## 절대 하지 말 것
 
 - 통합 검증 실패 상태에서 PR 생성
+- rebase 미완료 또는 미해결 충돌 상태에서 push나 PR 생성
 - `local/task{N}` 브랜치를 원격에 직접 push (반드시 `publish/task{N}`로 명명)
+- PR 생성 후 재-rebase한 head를 일반 `--force`로 push
 - squash merge 강제 옵션 사용 (단계 커밋 의미 보존)
+- rebase merge 방식 사용
+- 작업지시자가 승인한 SHA와 현재 PR head가 다른 상태에서 merge
 - 작업지시자 명시 지시 없이 Draft PR로 생성하거나 self-merge
+- merge 완료 확인 전에 `pr-merge-cleanup` 실행
 
 ## 호출 방법
 
