@@ -43,7 +43,7 @@ Task #41은 `schemaVersion: 1`의 평면 참가자 참조를 `playerA`·`playerB
 | 상태 불일치 placeholder | 모든 대진의 `sets: []`, `draft: null` 가능 | status에 맞는 `draft` 또는 `sets`만 저장 |
 | 3인·3경기 대표 JSONB | 1,434B | 1,646B (+14.8%) |
 | 실제 한 경기 진행 JSONB | 659B (v1) | 834B (v2, +26.6%) |
-| 전체 자동 테스트 | 최종 검증 기준 미실행 | 181건 통과 |
+| 전체 자동 테스트 | 최종 검증 기준 미실행 | 190건 통과 |
 
 크기 증가는 참가자 이름과 부수를 대진 안에서 완결해 읽기 지역성을 얻기 위한 의도적인 비용이다. 표본별 증가율은 고정 루트 필드와 대진 수의 비율에 따라 달라진다.
 
@@ -55,16 +55,16 @@ Task #41은 `schemaVersion: 1`의 평면 참가자 참조를 `playerA`·`playerB
 | 최신 저장 JSONB에 평면 참가자 참조 없음 | OK — v2 직렬화·서비스·Supabase 검증이 `playerAMemberId`·`playerBMemberId` 부재를 확인했다. |
 | 이름은 키가 아니며 UUID·semantic field 보존 | OK — player snapshot의 `memberId`, `displayName`, `skillLevel`과 대진 UUID·라운드·순서·상태·점수·초안 시각을 테스트·실제 JSONB로 확인했다. |
 | v1 호환 읽기와 최초 변경 시 v2 저장 | OK — 단순 조회는 revision 1/v1을 유지하고, 실제 CAS 재시도 뒤 revision 3/v2로 저장됨을 로컬 Supabase에서 확인했다. |
-| CAS·사용자 기능·순위 회귀 | OK — 서비스 테스트와 전체 테스트 181건이 통과했다. |
+| CAS·사용자 기능·순위 회귀 | OK — 서비스 테스트와 전체 테스트 190건이 통과했다. |
 | RLS·RPC·Realtime 경계 유지 | OK — 기존 로컬 Supabase rate limit, 익명 Auth, private Realtime 검증과 schema 검증이 통과했다. |
-| 전체 빌드·정적 검증 | OK — 최신 main 병합 뒤 `pnpm verify`에서 Biome 195개 파일, 테스트 181건, Next.js 16.2.10 프로덕션 빌드가 통과했다. |
+| 전체 빌드·정적 검증 | OK — 최신 main 병합 뒤 `pnpm verify`에서 Biome 199개 파일, 테스트 190건, Next.js 16.2.10 프로덕션 빌드가 통과했다. |
 | 로컬 서버 정리 | OK — 성공한 Stage 4 통합 검증 뒤 `pnpm supabase:down`과 `docker compose ps -a`로 TTScore 컨테이너 미잔존을 확인했다. |
 
 ### 단계별 검증 결과
 
 - Stage 1: [목표 구조와 키별 판단](../working/task_41_stage1.md) — 안정 UUID·semantic field 보존, 이름·배열 위치 식별 금지, 대표 표본 비교를 확정했다.
 - Stage 2: [버전 호환 문서 스키마](../working/task_41_stage2.md) — v1→v2 strict 변환·v2 직렬화와 전용 테스트 7건을 통과했다.
-- Stage 3: [문서 지향 읽기·쓰기 전환](../working/task_41_stage3.md) — 서비스·프로젝터·핸디캡을 snapshot 기반으로 전환했고, 최신 main 병합 뒤 전체 테스트 181건을 통과했다.
+- Stage 3: [문서 지향 읽기·쓰기 전환](../working/task_41_stage3.md) — 서비스·프로젝터·핸디캡을 snapshot 기반으로 전환했고, 최신 main 병합 뒤 전체 테스트 190건을 통과했다.
 - Stage 4: [Supabase 통합 검증과 공식 문서화](../working/task_41_stage4.md) — 실제 JSONB·CAS·Realtime 검증, 크기 비교, 공식 계약 반영과 컨테이너 종료를 완료했다.
 
 ## 잔여 위험과 후속 작업
