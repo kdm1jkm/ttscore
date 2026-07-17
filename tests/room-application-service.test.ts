@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseRoomDocument } from "../src/domain/room-document.ts";
+import { generateRoundRobin } from "../src/domain/tournament.ts";
 import { RoomApplicationService } from "../src/server/room-application-service.ts";
 import type {
   RoomDocumentStore,
@@ -12,6 +13,8 @@ const ids = [
   "0190f000-0000-7000-8000-000000000002",
   "0190f000-0000-7000-8000-000000000003",
   "0190f000-0000-7000-8000-000000000004",
+  "0190f000-0000-7000-8000-000000000005",
+  "0190f000-0000-7000-8000-000000000006",
 ];
 const now = new Date("2026-07-13T12:00:00.000Z");
 
@@ -63,12 +66,17 @@ class MockRoomDocumentStore implements RoomDocumentStore {
   }
 }
 
-function serviceWith(store: MockRoomDocumentStore) {
+function serviceWith(
+  store: MockRoomDocumentStore,
+  {
+    randomInt = () => 0,
+  }: { randomInt?: (exclusiveMax: number) => number } = {},
+) {
   let idIndex = 0;
   return new RoomApplicationService(store, {
     createUuid: () => ids[idIndex++] ?? ids[0],
     now: () => now,
-    randomInt: () => 0,
+    randomInt,
   });
 }
 
@@ -162,6 +170,56 @@ test("schedule retry never drops a concurrently added member", async () => {
   assert.equal(document.matches.length, 0);
 });
 
+test("schedule shuffles only when the request enables it", async () => {
+  const unshuffledStore = new MockRoomDocumentStore();
+  const unshuffledService = serviceWith(unshuffledStore);
+  const unshuffledRoomCode = await addThreeMembers(unshuffledService);
+  await unshuffledService.generateSchedule(unshuffledRoomCode);
+
+  const shuffledStore = new MockRoomDocumentStore();
+  const shuffledService = serviceWith(shuffledStore);
+  const shuffledRoomCode = await addThreeMembers(shuffledService);
+  await shuffledService.generateSchedule(shuffledRoomCode, {
+    shuffleEnabled: true,
+  });
+
+  const originalMemberIds = ids.slice(0, 3);
+  const shuffledMemberIds = [ids[1], ids[2], ids[0]];
+  assert.deepEqual(
+    matchPairs(await unshuffledService.loadRoomSnapshot(unshuffledRoomCode)),
+    matchPairsFrom(generateRoundRobin(originalMemberIds)),
+  );
+  assert.deepEqual(
+    matchPairs(await shuffledService.loadRoomSnapshot(shuffledRoomCode)),
+    matchPairsFrom(generateRoundRobin(shuffledMemberIds)),
+  );
+});
+
+test("shuffled schedule reuses its first random order after a CAS retry", async () => {
+  const store = new MockRoomDocumentStore();
+  let randomCalls = 0;
+  const service = serviceWith(store, {
+    randomInt: () => {
+      randomCalls += 1;
+      return 0;
+    },
+  });
+  const roomCode = await addThreeMembers(service);
+  store.conflictsRemaining = 1;
+  store.onConflict = (record) => ({
+    ...record,
+    revision: record.revision + 1,
+  });
+
+  await service.generateSchedule(roomCode, { shuffleEnabled: true });
+
+  assert.equal(randomCalls, 2);
+  assert.deepEqual(
+    matchPairs(await service.loadRoomSnapshot(roomCode)),
+    matchPairsFrom(generateRoundRobin([ids[1], ids[2], ids[0]])),
+  );
+});
+
 test("final sets and standings are projected from the same document", async () => {
   const store = new MockRoomDocumentStore();
   const service = serviceWith(store);
@@ -219,3 +277,24 @@ test("persisted live drafts feed snapshot standings before match completion", as
   assert.equal(standing?.setDiff, 1);
   assert.equal(standing?.pointDiff, 4);
 });
+
+async function addThreeMembers(service: RoomApplicationService) {
+  const roomCode = await service.createRoom({ name: "League" });
+  await service.addMember(roomCode, "Alpha");
+  await service.addMember(roomCode, "Beta");
+  await service.addMember(roomCode, "Gamma");
+  return roomCode;
+}
+
+function matchPairs(
+  snapshot: Awaited<ReturnType<RoomApplicationService["loadRoomSnapshot"]>>,
+) {
+  return (snapshot?.matches ?? []).map((match) => [
+    match.player_a_member_id,
+    match.player_b_member_id,
+  ]);
+}
+
+function matchPairsFrom(matches: ReturnType<typeof generateRoundRobin>) {
+  return matches.map((match) => [match.playerAId, match.playerBId]);
+}

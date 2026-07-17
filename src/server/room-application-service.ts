@@ -246,37 +246,6 @@ export class RoomApplicationService {
     });
   }
 
-  async shuffleMembers(roomCode: string) {
-    let fixedOrder: string[] | undefined;
-    return this.mutateRoom(roomCode, (document) => {
-      assertParticipantSetupEditable(document);
-      if (document.members.length < 2) {
-        return unchanged(undefined);
-      }
-      fixedOrder ??= shuffledIds(
-        document.members.map((member) => member.id),
-        this.dependencies.randomInt ?? randomInt,
-      );
-      const byId = new Map(
-        document.members.map((member) => [member.id, member]),
-      );
-      if (
-        fixedOrder.length !== document.members.length ||
-        fixedOrder.some((id) => !byId.has(id))
-      ) {
-        throw new Error(roomMessages.participantSetupClosed);
-      }
-      document.members = fixedOrder.map((id) => {
-        const member = byId.get(id);
-        if (!member) {
-          throw new Error(roomMessages.participantSetupClosed);
-        }
-        return member;
-      });
-      return changed(undefined);
-    });
-  }
-
   async updateMemberSkillLevel(
     roomCode: string,
     memberId: string,
@@ -339,9 +308,10 @@ export class RoomApplicationService {
 
   async generateSchedule(
     roomCode: string,
-    input: { scheduleVariant?: number } = {},
+    input: { scheduleVariant?: number; shuffleEnabled?: boolean } = {},
   ) {
     let preparedMatches: RoomDocumentMatch[] | undefined;
+    let preparedSourceMemberIds: string[] | undefined;
     let preparedMemberIds: string[] | undefined;
     return this.mutateRoom(roomCode, (document) => {
       assertRoomOpen(document);
@@ -352,13 +322,22 @@ export class RoomApplicationService {
         throw new Error(scheduleMemberCountMessage());
       }
       const currentMemberIds = document.members.map((member) => member.id);
-      preparedMemberIds ??= currentMemberIds;
+      preparedSourceMemberIds ??= currentMemberIds;
       if (
-        preparedMemberIds.length !== currentMemberIds.length ||
-        preparedMemberIds.some((id, index) => id !== currentMemberIds[index])
+        preparedSourceMemberIds.length !== currentMemberIds.length ||
+        preparedSourceMemberIds.some(
+          (id, index) => id !== currentMemberIds[index],
+        )
       ) {
         throw new Error(roomMessages.participantSetupClosed);
       }
+      preparedMemberIds ??=
+        input.shuffleEnabled === true
+          ? shuffledIds(
+              preparedSourceMemberIds,
+              this.dependencies.randomInt ?? randomInt,
+            )
+          : preparedSourceMemberIds;
       preparedMatches ??= generateRoundRobin(
         preparedMemberIds,
         input.scheduleVariant,

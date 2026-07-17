@@ -52,6 +52,7 @@ export function RoomControlPanel({
   const [handicapEnabled, setHandicapEnabled] = useState(room.handicapEnabled);
   const [handicapFormula, setHandicapFormula] = useState(room.handicapFormula);
   const [maxHandicap, setMaxHandicap] = useState(room.maxHandicap);
+  const [shuffleEnabled, setShuffleEnabled] = useState(false);
   const { scheduleOptions, scheduleVariant, setScheduleVariant } =
     useRoomScheduleVariant(members.length);
   const [, startTransition] = useTransition();
@@ -162,17 +163,62 @@ export function RoomControlPanel({
             selected={scheduleVariant}
           />
         ) : null}
+        <RoomShuffleControl
+          canChangeMatchSetup={canChangeMatchSetup}
+          enabled={shuffleEnabled}
+          onChange={setShuffleEnabled}
+        />
         <div className="mx-auto flex w-full max-w-[42rem] justify-end pt-3">
           <RunControls
             hasMatches={hasMatches}
             isCompleted={room.isCompleted}
             memberCount={members.length}
             scheduleVariant={scheduleVariant}
+            shuffleEnabled={shuffleEnabled}
             roomCode={roomCode}
           />
         </div>
       </PanelBody>
     </Panel>
+  );
+}
+
+function RoomShuffleControl({
+  canChangeMatchSetup,
+  enabled,
+  onChange,
+}: {
+  canChangeMatchSetup: boolean;
+  enabled: boolean;
+  onChange: (enabled: boolean) => void;
+}) {
+  return (
+    <div className="mx-auto grid w-full max-w-[30rem] gap-1.5">
+      <ChoiceGroup
+        className="grid-cols-2"
+        disabled={!canChangeMatchSetup}
+        label="참가자 셔플"
+        onValueChange={(value) => onChange(value === "enabled")}
+        options={[
+          {
+            description: "경기 시작 때 무작위 배치",
+            label: "켜기",
+            value: "enabled",
+          },
+          {
+            description: "현재 입력 순서로 배치",
+            label: "끄기",
+            value: "disabled",
+          },
+        ]}
+        value={enabled ? "enabled" : "disabled"}
+      />
+      <span className="text-[13px] font-bold text-muted-foreground">
+        {canChangeMatchSetup
+          ? "선택은 경기 시작에만 적용되며, 새로고침하면 끄기로 초기화됩니다."
+          : "대진 생성 후에는 참가자 셔플을 변경할 수 없습니다."}
+      </span>
+    </div>
   );
 }
 
