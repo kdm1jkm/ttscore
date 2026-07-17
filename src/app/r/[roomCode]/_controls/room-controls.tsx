@@ -16,7 +16,7 @@ import type { MatchFormat } from "@/domain/tournament";
 import {
   type HandicapMode,
   HandicapModePicker,
-} from "../../handicap-formula-picker";
+} from "../../../handicap-formula-picker";
 import { NumberKeypadField } from "./number-keypad-field";
 import { RoomMatchFormatControl } from "./room-match-format-control";
 import { RoomParticipantsControl } from "./room-participants-control";

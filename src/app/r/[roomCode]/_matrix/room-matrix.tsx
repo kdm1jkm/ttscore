@@ -2,6 +2,12 @@ import type { CSSProperties } from "react";
 import type { MemberSnapshot } from "@/domain/room-types";
 import type { AggregateSortMode } from "@/lib/room-sort-modes";
 import {
+  type MatchDrafts,
+  type MatchWithSets,
+  matchOrderIndex,
+} from "../_matches/room-match-utils";
+import { RoomMemberLabel } from "../_room/room-member-label";
+import {
   AggregateDiffCell,
   AggregateHeaderCells,
   AggregateRankCell,
@@ -12,17 +18,11 @@ import type {
   RankedStandingsByMemberId,
 } from "./room-aggregate-ranking";
 import {
-  type MatchDrafts,
-  type MatchWithSets,
-  matchOrderIndex,
-} from "./room-match-utils";
-import {
   type AggregateTotals,
   aggregateValuesForMember,
 } from "./room-matrix-aggregates";
 import { RoundRobinCell } from "./room-matrix-cell";
 import { type MatrixSnapshot, matrixViewData } from "./room-matrix-view-data";
-import { RoomMemberLabel } from "./room-member-label";
 
 const desktopAggregateCellClass =
   "hidden bg-card px-2 text-center min-[960px]:table-cell";

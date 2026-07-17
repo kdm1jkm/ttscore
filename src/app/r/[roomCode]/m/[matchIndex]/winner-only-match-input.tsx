@@ -14,9 +14,12 @@ import {
   receiveRoomRealtimeEvent,
   replaceRoomRealtimeSnapshot,
   requestRoomRealtimeRecovery,
-} from "../../room-live-model";
-import { draftSetScores, type MatchTableMatch } from "../../room-match-utils";
-import { roomHref } from "../../room-tabs";
+} from "../../_live/room-live-model";
+import {
+  draftSetScores,
+  type MatchTableMatch,
+} from "../../_matches/room-match-utils";
+import { roomHref } from "../../_room/room-tabs";
 import { MatchReadOnlyScreen } from "./match-read-only-screen";
 import { matchScoreAdapter } from "./match-score-adapter";
 import {

@@ -1,6 +1,6 @@
 import { ArrowLeftRight, CornerUpLeft, Maximize2, Shrink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { setScoreDisplay } from "../../set-score-label";
+import { setScoreDisplay } from "../../_matches/set-score-label";
 
 export function MatchSetStrip({
   activeSetIndex,
@@ -104,17 +104,5 @@ export function MatchSetStrip({
         </Button>
       </div>
     </div>
-  );
-}
-
-export function MatchInputGuidance({ guidance }: { guidance: string }) {
-  return (
-    <p
-      className={`m-0 min-h-5 overflow-hidden text-ellipsis whitespace-nowrap px-1 text-[13px] font-extrabold text-foreground [@media(max-height:520px)]:min-h-4 [@media(max-height:520px)]:text-xs ${
-        guidance ? "" : "invisible"
-      }`}
-    >
-      {guidance || "안내"}
-    </p>
   );
 }

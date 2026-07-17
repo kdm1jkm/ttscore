@@ -3,8 +3,8 @@ import test from "node:test";
 import {
   initialRoomLiveState,
   reduceRoomLiveState,
-} from "../src/app/r/[roomCode]/room-live-model.ts";
-import { createRoomLiveStore } from "../src/app/r/[roomCode]/room-live-store.ts";
+} from "../src/app/r/[roomCode]/_live/room-live-model.ts";
+import { createRoomLiveStore } from "../src/app/r/[roomCode]/_live/room-live-store.ts";
 import type {
   RoomRealtimeChange,
   RoomRealtimeEvent,

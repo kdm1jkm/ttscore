@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 import type { RoomAccessMode } from "@/domain/room-access";
 import type { ScoringRule } from "@/domain/tournament";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
@@ -9,10 +9,10 @@ import {
   draftSetScores,
   isFinalMatch,
   type MatchTableMatch,
-} from "../../room-match-utils";
-import { roomHref } from "../../room-tabs";
+} from "../../_matches/room-match-utils";
+import { roomHref } from "../../_room/room-tabs";
 import { matchInputDisplay } from "./match-input-draft";
-import { MatchInputGuidance, MatchSetStrip } from "./match-input-layout";
+import { MatchSetStrip } from "./match-input-layout";
 import { matchInputGuidance } from "./match-input-validation";
 import { MatchReadOnlyScreen } from "./match-read-only-screen";
 import { matchScoreAdapter } from "./match-score-adapter";
@@ -60,15 +60,11 @@ export function MatchInputClient({
     match,
     scoringRule: room.scoringRule,
   });
-  const guidance = useMemo(
-    () =>
-      matchInputGuidance({
-        currentSet,
-        rule: room.scoringRule,
-        sets,
-      }),
-    [currentSet, room.scoringRule, sets],
-  );
+  const guidance = matchInputGuidance({
+    currentSet,
+    rule: room.scoringRule,
+    sets,
+  });
   const { isRoomCompleted, saveError, setDisplaySide, stepDisplaySide } =
     useMatchScoreSync({
       activeSetIndex,
@@ -132,7 +128,13 @@ export function MatchInputClient({
           sets={display.setCards}
         />
 
-        <MatchInputGuidance guidance={saveError || guidance} />
+        <p
+          className={`m-0 min-h-5 overflow-hidden text-ellipsis whitespace-nowrap px-1 text-[13px] font-extrabold text-foreground [@media(max-height:520px)]:min-h-4 [@media(max-height:520px)]:text-xs ${
+            saveError || guidance ? "" : "invisible"
+          }`}
+        >
+          {saveError || guidance || "안내"}
+        </p>
 
         <section className="grid min-h-0 items-center gap-2 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)]">
           <ScoreSide

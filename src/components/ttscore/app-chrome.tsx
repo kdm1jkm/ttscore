@@ -1,5 +1,4 @@
 import type * as React from "react";
-import { Alert } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 
 export function Shell({ className, ...props }: React.ComponentProps<"main">) {
@@ -80,13 +79,15 @@ export function SectionHeading({
   );
 }
 
-export function Notice({
-  className,
-  ...props
-}: React.ComponentProps<typeof Alert>) {
+export function Notice({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <Alert
-      className={cn("border-primary/25 bg-primary/8 font-extrabold", className)}
+    <div
+      className={cn(
+        "relative grid w-full gap-0.5 rounded-lg border border-primary/25 bg-primary/8 px-2.5 py-2 text-left text-sm font-extrabold text-card-foreground",
+        className,
+      )}
+      data-slot="alert"
+      role="alert"
       {...props}
     />
   );

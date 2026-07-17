@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { displayMatches } from "../src/app/r/[roomCode]/room-match-display.ts";
-import { matchDisplay } from "../src/app/r/[roomCode]/room-match-summary.ts";
+import { displayMatches } from "../src/app/r/[roomCode]/_matches/room-match-display.ts";
+import { matchDisplay } from "../src/app/r/[roomCode]/_matches/room-match-summary.ts";
 import {
   draftSetScores,
   matchOrderIndexById,
@@ -9,7 +9,7 @@ import {
   sourceSetsForMatch,
   withMatchDraft,
   withoutMatchDraft,
-} from "../src/app/r/[roomCode]/room-match-utils.ts";
+} from "../src/app/r/[roomCode]/_matches/room-match-utils.ts";
 import {
   type MatchStatus,
   type SetScore,

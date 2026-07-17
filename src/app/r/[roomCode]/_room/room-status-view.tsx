@@ -2,8 +2,8 @@ import { Shrink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { RoomShareUrls } from "@/domain/room-types";
 import type { AggregateSortMode, MatchSortMode } from "@/lib/room-sort-modes";
-import type { MemberIndexById } from "./room-aggregate-ranking";
-import type { MatchDrafts } from "./room-match-utils";
+import type { MatchDrafts } from "../_matches/room-match-utils";
+import type { MemberIndexById } from "../_matrix/room-aggregate-ranking";
 import { RoomShare } from "./room-share";
 import type { RoomTab } from "./room-tabs";
 import {

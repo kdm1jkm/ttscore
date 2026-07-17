@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { integerOrZero } from "@/lib/numbers";
 import { requestOriginFromHeaders } from "@/server/request-origin";
 import { loadRoomSnapshot } from "@/server/rooms";
-import { roomHref } from "../../room-tabs";
+import { roomHref } from "../../_room/room-tabs";
 import { MatchInputClient } from "./match-input-client";
 import { WinnerOnlyMatchInput } from "./winner-only-match-input";
 

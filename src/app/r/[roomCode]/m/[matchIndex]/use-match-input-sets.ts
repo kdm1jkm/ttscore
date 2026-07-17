@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import type { DraftSetScore } from "@/domain/room-scoring";
 import type { ScoringRule } from "@/domain/tournament";
-import type { MatchDraft } from "../../room-match-utils";
+import type { MatchDraft } from "../../_matches/room-match-utils";
 import {
   clampActiveSetIndex,
   initialMatchInputState,

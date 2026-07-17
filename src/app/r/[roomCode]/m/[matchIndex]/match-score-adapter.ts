@@ -1,5 +1,5 @@
 import { changeMatchDraftScoreAction } from "@/app/actions/rooms";
-import { supabaseRoomRealtime } from "../../supabase-room-realtime";
+import { supabaseRoomRealtime } from "../../_live/supabase-room-realtime";
 import type { MatchScorePort } from "./match-score-port";
 
 export const matchScoreAdapter: MatchScorePort = {
