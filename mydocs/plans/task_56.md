@@ -6,7 +6,7 @@ GitHub Issue: [#56](https://github.com/kdm1jkm/ttscore/issues/56)
 
 최종 PR 게시 직전에 작업 브랜치를 최신 `origin/main`에 rebase하고, 충돌이 있으면 해결과 재검증을 끝낸 뒤에만 `publish/task{N}` 브랜치를 push하도록 하이퍼-워터폴 Git 절차를 명문화한다.
 
-PR 생성과 merge 사이의 승인 경계를 유지하면서, 작업지시자의 명시적 merge 승인 후에는 `gh pr merge --merge`를 사용해 merge commit 방식으로 마무리하고 단계별 커밋 이력을 보존한다.
+PR 생성과 merge 사이의 승인 경계를 유지하면서, 작업지시자의 명시적 merge 승인 후에는 `gh pr merge --merge`를 사용해 merge commit 방식으로 마무리하고 단계별 커밋 이력을 보존한다. PR 생성 후 다른 PR이 먼저 merge되어 다시 충돌하면 최신 `origin/main`으로 재-rebase하고 충돌 해결·전체 재검증·PR head 갱신·merge 승인 재확인을 반복한다.
 
 ## 배경
 
@@ -23,6 +23,8 @@ PR 생성과 merge 사이의 승인 경계를 유지하면서, 작업지시자�
 - 미해결 충돌, rebase 미완료, 재검증 실패, dirty working tree 상태에서는 push와 PR 생성을 중단하도록 정의한다.
 - `local/task{N}`을 원격 `publish/task{N}`으로 push한 뒤 `main` 대상 Open PR을 생성한다.
 - PR URL을 보고하고 merge 승인을 기다린 뒤, 명시적 승인과 merge 가능 상태를 확인해 `gh pr merge --merge`로 병합한다.
+- PR 생성 후 다른 PR merge로 현재 PR이 다시 충돌하면 최신 `origin/main`에 재-rebase하고, 충돌 해결과 전체 검증 후 `--force-with-lease`로 기존 `publish/task{N}` PR head를 안전하게 갱신한다.
+- 재-rebase로 PR head가 바뀌면 새 head SHA와 검증 결과를 보고하고 merge 승인을 다시 확인하며, merge 가능 상태가 될 때까지 같은 절차를 반복한다.
 - merge 완료 후 이슈 close와 브랜치 정리는 기존 `pr-merge-cleanup` 절차로 넘긴다.
 - 연결된 Git, task, PR 명령 매뉴얼의 설명과 예시를 같은 순서로 맞춘다.
 
@@ -40,6 +42,8 @@ PR 생성과 merge 사이의 승인 경계를 유지하면서, 작업지시자�
 - 표준 순서를 `최종 커밋 → fetch → rebase origin/main → 충돌 해결 → 통합 재검증 → clean 확인 → publish push → Open PR 생성 → merge 승인 대기 → merge 가능 상태 확인 → merge commit 병합`으로 정의한다.
 - rebase 충돌은 해결 후 `git rebase --continue`로 완료하고 전체 검증을 다시 수행한다. 해결이 불완전하거나 의미상 선택이 필요한 충돌은 임의로 게시하지 않고 작업지시자에게 보고한다.
 - PR 생성과 merge는 하나의 자동 연속 동작으로 취급하지 않는다. PR URL 전달 후 반드시 작업지시자의 명시적 승인을 받아야 merge 구간으로 진행한다.
+- merge 직전 PR 충돌 또는 최신 기준 브랜치 요구가 확인되면 `fetch → rebase → 충돌 해결 → 전체 재검증 → --force-with-lease push → PR 상태 재확인 → merge 승인 재확인` 루프로 돌아간다. 단순히 `origin/main`이 전진했다는 사실만으로 불필요한 이력 재작성을 강제하지 않고, 충돌 또는 병합 정책상 최신화가 필요한 경우에 적용한다.
+- PR 생성 후 rebase는 이미 게시된 head 이력을 바꾸므로 일반 `--force`를 금지하고 원격 예상 상태를 보호하는 `--force-with-lease`만 허용한다.
 - merge 명령은 단계 커밋 보존을 위해 `gh pr merge --merge`를 사용한다. squash와 rebase merge는 금지한다.
 - `task-final-report`는 merge 완료 확인까지 담당하고, 그 이후 이슈 close·`main` 복귀·브랜치 정리는 `pr-merge-cleanup`의 책임으로 유지한다.
 - 절차의 진실 원천은 `mydocs/skills/task-final-report/SKILL.md`로 두고, 매뉴얼은 역할에 맞게 같은 흐름과 명령 예시를 제공한다.
@@ -122,6 +126,7 @@ PR 생성과 merge 사이의 승인 경계를 유지하면서, 작업지시자�
 ### 통합 검증
 
 - `fetch → rebase → 충돌 해결 → 재검증 → push → PR 생성 → merge 승인 → merge commit` 순서가 Skill과 관련 매뉴얼에서 일치한다.
+- PR 생성 후 재충돌 시 `재-rebase → 전체 재검증 → --force-with-lease 갱신 → PR 상태·merge 승인 재확인` 루프가 Skill과 관련 매뉴얼에서 일치한다.
 - 미해결 충돌, rebase 미완료, 검증 실패 상태에서 push 또는 PR 생성을 허용하는 문구가 없다.
 - 작업지시자의 명시적 승인 없이 self-merge를 허용하는 문구가 없다.
 - squash merge 및 rebase merge가 최종 task PR의 표준 방식으로 제시되지 않는다.
@@ -133,12 +138,15 @@ PR 생성과 merge 사이의 승인 경계를 유지하면서, 작업지시자�
 
 - **기존 rebase 승인 규칙과 충돌**: 일반 작업 중 임의 rebase 금지와 승인된 최종 PR 표준 rebase를 구분해 예외 범위를 최종 게시 시점으로 한정한다.
 - **PR 생성과 self-merge의 자동 연결**: 두 동작 사이에 명시적 승인 대기 단계를 유지하고 승인 전 merge 금지를 검증한다.
+- **PR 생성 후 기준 브랜치 전진**: 재충돌 또는 최신화 요구가 생기면 재-rebase와 검증을 반복하고, 변경된 head에 대한 merge 승인을 다시 확인한다.
+- **게시 브랜치 이력 덮어쓰기**: PR 생성 후 재-rebase에는 `--force-with-lease`만 허용하고 일반 `--force`를 금지한다.
 - **merge 후 cleanup 책임 중복**: `task-final-report`는 merge 완료 확인까지만, `pr-merge-cleanup`은 이슈·브랜치·main 정리만 담당하도록 경계를 고정한다.
 - **문서 간 명령 불일치**: Skill을 진실 원천으로 삼고 Stage 3에서 관련 문서를 교차 검색한다.
 
 ## 승인 요청 사항
 
 - 위 표준 Git 순서와 PR 생성·merge 사이의 승인 경계를 승인해 주십시오.
+- PR 생성 후 재충돌 시 재-rebase·전체 재검증·`--force-with-lease` 갱신·merge 승인 재확인을 반복하는 기준을 승인해 주십시오.
 - `task-final-report`가 merge 완료 확인까지 담당하고, merge 이후 정리는 기존 `pr-merge-cleanup`으로 넘기는 책임 분리를 승인해 주십시오.
 - 운영 절차 문서는 기존 `mydocs/skills/`와 `mydocs/manual/`에 유지하고 공식 제품 문서 루트를 변경하지 않는 위치 판단을 승인해 주십시오.
 - 3개 Stage 구성과 예상 변경·검토 파일 범위를 승인해 주십시오.
