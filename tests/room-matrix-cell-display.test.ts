@@ -56,6 +56,7 @@ test("matrix cell score text follows effective set visibility", () => {
 
   assert.equal(progressDisplay.scoreText, "0:0");
   assert.equal(progressDisplay.activeSetText, "4-2");
+  assert.equal(progressDisplay.accessibilityLabel, "진행 중, 세트 0:0");
   assert.equal(
     matrixCellDisplay({
       match: match({
@@ -68,6 +69,21 @@ test("matrix cell score text follows effective set visibility", () => {
     }).scoreText,
     "1:0",
   );
+});
+
+test("matrix cell accessibility labels include winner-only set results", () => {
+  const display = matrixCellDisplay({
+    match: match({
+      sets: [{ winner: "A" }, { winner: "A" }],
+      status: "completed",
+    }),
+    matchDrafts: {},
+    rowMemberId: "a",
+    scoringRule: scoringRuleForFormat("FT2"),
+  });
+
+  assert.equal(display.scoreText, "2:0");
+  assert.equal(display.accessibilityLabel, "승리, 세트 2:0");
 });
 
 test("matrix cell score is visible for completed sets or live drafts", () => {

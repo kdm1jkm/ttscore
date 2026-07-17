@@ -3,6 +3,7 @@ import {
   PanelBody,
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
+import type { ScoreMode } from "@/domain/room-types";
 import type { ScoringRule } from "@/domain/tournament";
 import type { MatchSortMode } from "@/lib/room-sort-modes";
 import type { MemberIndexById } from "../_matrix/room-aggregate-ranking";
@@ -20,6 +21,7 @@ export function MatchListSection({
   memberIndexById,
   matchDrafts,
   scoringRule,
+  scoreMode,
   embedded = false,
   sortMode = "index",
 }: {
@@ -30,6 +32,7 @@ export function MatchListSection({
   memberIndexById: MemberIndexById;
   matchDrafts: MatchDrafts;
   scoringRule: ScoringRule;
+  scoreMode: ScoreMode;
   embedded?: boolean;
   sortMode?: MatchSortMode;
 }) {
@@ -60,6 +63,7 @@ export function MatchListSection({
       onEditSet={editor.openSetEditor}
       roomCode={roomCode}
       scoringRule={scoringRule}
+      scoreMode={scoreMode}
       canEdit={canEdit}
       showMatchDetail={showMatchDetail}
     />
@@ -67,7 +71,7 @@ export function MatchListSection({
   const result = (
     <>
       {content}
-      {canEdit && editor.editTarget ? (
+      {scoreMode === "detailed" && canEdit && editor.editTarget ? (
         <MatchSetEditModal
           keypadTarget={editor.keypadTarget}
           onApplyKeypad={editor.applyKeypadScore}

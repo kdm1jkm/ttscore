@@ -72,12 +72,15 @@ test("view room hides write controls while retaining match detail links", () => 
     header,
     /canEdit && !isSetupPhase && room\.phase !== "completed"/,
   );
-  assert.match(matches, /canEdit && editor\.editTarget/);
+  assert.match(
+    matches,
+    /scoreMode === "detailed" && canEdit && editor\.editTarget/,
+  );
   assert.match(matchInput, /isRoomCompleted \|\| room\.access === "view"/);
   assert.match(winnerInput, /if \(access === "view"\)/);
   assert.doesNotMatch(winnerInput, /playerAScore: 1|playerBScore: 1/);
-  assert.match(matchRow, /\{canEdit \? "진행" : "보기"\}/);
-  assert.match(matrixCell, /\{canEdit \? "입력" : "보기"\}/);
+  assert.match(matchRow, /\{canEdit \? "결과 입력" : "결과 보기"\}/);
+  assert.match(matrixCell, /\{canEdit \? "결과 입력" : "결과 보기"\}/);
 });
 
 test("both access routes subscribe to the room realtime key", () => {

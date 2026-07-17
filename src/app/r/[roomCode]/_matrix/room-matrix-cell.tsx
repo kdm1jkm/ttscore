@@ -51,7 +51,7 @@ export function RoundRobinCell({
 
   return (
     <td
-      aria-label={tone.label}
+      aria-label={`M${matchIndex}, ${display.accessibilityLabel}`}
       className={`${matrixCellSizeClass} align-middle ${tone.toneClass}`}
     >
       <div className="relative grid h-full place-items-center">
@@ -66,11 +66,11 @@ export function RoundRobinCell({
         <MatrixSetDetails text={display.activeSetText} />
         {showMatchDetail ? (
           <Link
-            aria-label={`M${matchIndex} 경기 ${canEdit ? "입력" : "보기"}`}
+            aria-label={`M${matchIndex} 경기 결과 ${canEdit ? "입력" : "보기"}`}
             className="absolute right-0 bottom-0 rounded-sm border border-border/70 bg-background/55 px-1 font-bold text-[10px] leading-4 text-muted-foreground transition hover:border-primary/40 hover:bg-background/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 max-[620px]:text-[8px] max-[620px]:leading-3.5"
             href={roomMatchHref({ matchIndex, roomCode })}
           >
-            {canEdit ? "입력" : "보기"}
+            {canEdit ? "결과 입력" : "결과 보기"}
           </Link>
         ) : null}
       </div>

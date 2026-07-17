@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import test from "node:test";
 import { winnerOnlyMatchView } from "../src/app/r/[roomCode]/m/[matchIndex]/winner-only-match-view.ts";
 import type {
@@ -132,4 +134,28 @@ test("winner-only guidance prioritizes errors and pending state", () => {
   );
   assert.equal(view({ pending: true }).guidance, "승자를 저장하는 중입니다");
   assert.equal(view({ roomCompleted: true }).guidance, "진행 중인 경기입니다");
+});
+
+test("winner-only room surfaces use action language and hide detailed set cards", () => {
+  const roomRoute = join(process.cwd(), "src", "app", "r", "[roomCode]");
+  const controls = readFileSync(
+    join(roomRoute, "_controls", "room-controls.tsx"),
+    "utf8",
+  );
+  const matches = readFileSync(
+    join(roomRoute, "_matches", "room-matches.tsx"),
+    "utf8",
+  );
+  const row = readFileSync(
+    join(roomRoute, "_matches", "room-match-row.tsx"),
+    "utf8",
+  );
+
+  assert.match(controls, /label="경기 결과 기록"/);
+  assert.match(controls, /label: "세트별 점수"/);
+  assert.match(controls, /label: "세트 승자만"/);
+  assert.match(controls, /각 세트에서 이긴 선수만 선택/);
+  assert.match(matches, /scoreMode === "detailed" && canEdit/);
+  assert.match(row, /scoreMode === "detailed" \? \(/);
+  assert.match(row, /\{canEdit \? "결과 입력" : "결과 보기"\}/);
 });

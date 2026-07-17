@@ -1,3 +1,4 @@
+import type { ScoreMode } from "@/domain/room-types";
 import type { ScoringRule } from "@/domain/tournament";
 import type { MemberIndexById } from "../_matrix/room-aggregate-ranking";
 import { MatchRow } from "./room-match-row";
@@ -16,6 +17,7 @@ export function MatchTable({
   onEditSet,
   roomCode,
   scoringRule,
+  scoreMode,
   showMatchDetail,
 }: {
   allMatches: MatchTableMatch[];
@@ -26,6 +28,7 @@ export function MatchTable({
   onEditSet: (match: MatchTableMatch, setIndex: number) => void;
   roomCode: string;
   scoringRule: ScoringRule;
+  scoreMode: ScoreMode;
   showMatchDetail: boolean;
 }) {
   const matchIndexById = matchOrderIndexById(allMatches);
@@ -39,11 +42,11 @@ export function MatchTable({
               매치
             </th>
             <th className="relative z-0 whitespace-nowrap px-1.5 py-1.5 text-left text-[13px] font-extrabold min-[621px]:py-2">
-              스코어
+              {scoreMode === "winner_only" ? "세트" : "스코어"}
             </th>
             {showMatchDetail ? (
               <th className="sticky right-0 z-[70] whitespace-nowrap border-l border-border bg-muted px-1.5 py-1.5 text-center text-[13px] font-extrabold min-[621px]:py-2">
-                진행
+                결과
               </th>
             ) : null}
           </tr>
@@ -59,6 +62,7 @@ export function MatchTable({
               onEditSet={onEditSet}
               roomCode={roomCode}
               scoringRule={scoringRule}
+              scoreMode={scoreMode}
               canEdit={canEdit}
               showMatchDetail={showMatchDetail}
             />
