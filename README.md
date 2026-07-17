@@ -18,32 +18,45 @@ Docker Desktop이 실행 중인 상태에서 로컬 전용 환경값과 Supabase
 
 ```bash
 pnpm env:local
-pnpm supabase:up
+pnpm supabase:up -- -p ttscore-supabase-1
 pnpm supabase:verify
 pnpm dev
 ```
 
-`pnpm supabase:down`은 컨테이너만 내리고 로컬 데이터는 보존합니다. API와 DB는
-각각 기본 후보 `8000`, `54322`부터 Windows 예약 범위와 이미 사용 중인 포트를
-건너뛰어 선택되며, `127.0.0.1`에만 노출됩니다. 선택 결과는 생성 로그와
+로컬 Supabase를 내릴 때도 기동할 때와 같은 프로젝트명을 사용합니다.
+
+```bash
+pnpm supabase:down -- -p ttscore-supabase-1
+```
+
+프로젝트명은 `ttscore-supabase-{N}` 형식이어야 하며 `{N}`에는 0보다 큰 정수를
+사용합니다. 위의 `1`처럼 worktree마다 서로 다른 번호를 선택하고 `up`과 `down`에
+항상 같은 값을 전달합니다. 각 worktree는 자체 `.env.local`을 생성해야 합니다.
+API와 DB는 각각 기본 후보 `8000`, `54322`부터 Windows 예약 범위와 이미 사용 중인
+포트를 건너뛰어 선택되며 `127.0.0.1`에만 노출됩니다. 선택 결과는 생성 로그와
 `.env.local`의 `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_API_PORT`,
-`SUPABASE_DB_PORT`에서 확인할 수 있습니다.
+`SUPABASE_DB_PORT`에서 확인할 수 있습니다. 고유 프로젝트명과 서로 다른 포트를
+사용하면 여러 worktree의 로컬 Supabase를 동시에 실행할 수 있습니다.
+
+DB 데이터 경로는 Docker `tmpfs`를 사용합니다. `pnpm supabase:down`으로 컨테이너를
+제거하면 로컬 경기 데이터도 함께 폐기되며, 다음 `up`은 역할, Realtime,
+애플리케이션 스키마를 빈 DB에 다시 초기화합니다. named 또는 anonymous DB volume은
+생성하지 않습니다.
 
 기존 `.env.local`이 있으면 `pnpm env:local`은 덮어쓰지 않고 종료합니다.
 `pnpm env:local -- --force`는 포트뿐 아니라 로컬 비밀번호와 키도 모두 새로
-생성하며 Docker 볼륨은 자동으로 삭제하지 않습니다. 기존 로컬 데이터를 버리고
-완전히 초기화할 때만 다음 명령을 사용합니다.
+생성합니다. 실행 중인 프로젝트를 기존 환경값으로 먼저 내린 뒤 환경파일을
+재생성하고 같은 프로젝트명으로 다시 기동합니다.
 
 ```bash
-docker compose --env-file .env.local down --volumes
+pnpm supabase:down -- -p ttscore-supabase-1
 pnpm env:local -- --force
-pnpm supabase:up
+pnpm supabase:up -- -p ttscore-supabase-1
 ```
 
-위 초기화는 로컬 경기 데이터를 삭제합니다. 데이터를 보존하려면 `--force`나
-`--volumes`를 사용하지 말고 `pnpm supabase:down`만 실행합니다.
-여러 Git worktree는 같은 `ttscore-supabase` 프로젝트와 DB 볼륨을 공유하므로,
-서로 다른 `.env.local`로 번갈아 스택을 기동하지 않습니다.
+DB는 매번 새로 초기화되므로 환경값을 바꿀 때 별도의 volume 삭제 명령은 필요하지
+않습니다. 로컬 경기 데이터를 보존해야 한다면 컨테이너를 내리기 전에 별도로
+기록해야 합니다.
 
 ## 호스팅 Supabase 설정
 
