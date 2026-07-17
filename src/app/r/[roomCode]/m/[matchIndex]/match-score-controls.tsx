@@ -53,12 +53,17 @@ export function ScoreSide({
         {label}
       </strong>
       <button
-        aria-label={`${label} 점수 ${displayScore}`}
-        className="grid aspect-[4/3] min-h-0 w-full cursor-pointer place-items-center rounded-md border border-border bg-background text-center font-mono text-[clamp(48px,18vmin,124px)] font-black leading-none text-foreground outline-none transition-colors hover:border-primary/45 hover:bg-accent/55 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-ring/25"
+        aria-label={`${label} 점수 수정, ${score === undefined ? "현재 입력 안 됨" : `현재 ${score}점`}`}
+        className="grid aspect-[4/3] min-h-0 w-full cursor-pointer grid-rows-[minmax(0,1fr)_auto] place-items-center rounded-md border border-border bg-background px-2 py-1.5 text-center text-foreground outline-none transition-colors hover:border-primary/45 hover:bg-accent/55 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-ring/25"
         onClick={openKeypad}
         type="button"
       >
-        {displayScore}
+        <span className="self-center font-mono text-[clamp(48px,18vmin,124px)] font-black leading-none">
+          {displayScore}
+        </span>
+        <span className="text-xs font-extrabold text-muted-foreground [@media(max-height:520px)]:text-[11px]">
+          점수 수정
+        </span>
       </button>
       <ScoreStepButtons label={label} onMinus={onMinus} onPlus={onPlus} />
       {keypadOpen ? (
@@ -86,10 +91,12 @@ function ScoreStepButton({
   sign: "+" | "-";
   onClick: () => void;
 }) {
+  const action = sign === "+" ? "1점 추가" : "1점 빼기";
+
   return (
     <button
-      aria-label={`${label} ${sign}`}
-      className={`grid h-12 min-w-0 place-items-center rounded-md border bg-card px-1 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20 ${
+      aria-label={`${label} ${action}`}
+      className={`grid h-12 min-w-0 grid-rows-[auto_auto] place-content-center items-center gap-0 rounded-md border bg-card px-1 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20 sm:grid-cols-[auto_auto] sm:grid-rows-none sm:gap-1 ${
         sign === "+"
           ? "border-primary/45 text-primary"
           : "border-border text-muted-foreground"
@@ -97,7 +104,13 @@ function ScoreStepButton({
       onClick={onClick}
       type="button"
     >
-      <span className="font-mono text-2xl font-black leading-none">{sign}</span>
+      <span
+        aria-hidden="true"
+        className="font-mono text-xl font-black leading-none"
+      >
+        {sign}
+      </span>
+      <span className="text-[11px] font-extrabold sm:text-xs">{action}</span>
     </button>
   );
 }

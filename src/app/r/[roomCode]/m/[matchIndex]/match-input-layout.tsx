@@ -9,24 +9,30 @@ export function MatchSetStrip({
   onToggleFullscreen,
   onBack,
   onSelectSet,
-  onSwap,
   sets,
 }: {
   activeSetIndex: number;
-  fullscreenAvailable: boolean;
-  isFullscreen: boolean;
-  onToggleFullscreen: () => void;
+  fullscreenAvailable?: boolean;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
   onBack?: () => void;
   onSelectSet?: (index: number) => void;
-  onSwap?: () => void;
   sets: Array<{
     index: number;
     leftScore?: number;
     rightScore?: number;
   }>;
 }) {
+  const showUtilities = Boolean(onBack || onToggleFullscreen);
+
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1.5">
+    <div
+      className={
+        showUtilities
+          ? "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1.5"
+          : "min-w-0"
+      }
+    >
       <div className="flex min-w-0 flex-wrap content-start gap-1">
         {sets.map((set) => {
           const active = set.index === activeSetIndex;
@@ -38,10 +44,11 @@ export function MatchSetStrip({
 
           return (
             <button
+              aria-current={active ? "step" : undefined}
               aria-pressed={active}
-              className={`min-h-10 w-[3.75rem] rounded-md border px-1.5 py-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 ${
+              className={`min-h-12 w-[4.5rem] rounded-md border px-1.5 py-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 [@media(max-height:520px)]:min-h-10 ${
                 active
-                  ? "border-border border-b-2 border-b-primary bg-card text-foreground"
+                  ? "border-primary bg-accent text-foreground"
                   : score.hasScore
                     ? "border-border bg-card text-foreground enabled:hover:border-primary/35 enabled:hover:bg-accent"
                     : "border-border bg-background text-muted-foreground enabled:hover:border-primary/30 enabled:hover:bg-accent"
@@ -51,58 +58,123 @@ export function MatchSetStrip({
               onClick={() => onSelectSet?.(set.index)}
               type="button"
             >
-              <div className="flex items-center justify-between gap-0.5">
-                <span className="font-mono text-[11px] font-extrabold uppercase opacity-75">
-                  S{set.index + 1}
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-xs font-extrabold">
+                  {set.index + 1}세트
                 </span>
-                <strong className="font-mono text-sm font-extrabold leading-none [@media(max-height:520px)]:text-[13px]">
-                  {score.label}
-                </strong>
+                {active ? (
+                  <span className="text-[10px] font-extrabold text-primary">
+                    현재
+                  </span>
+                ) : null}
               </div>
+              <strong className="mt-0.5 block font-mono text-sm font-extrabold leading-none [@media(max-height:520px)]:text-[13px]">
+                {score.label}
+              </strong>
             </button>
           );
         })}
       </div>
-      <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border bg-card p-0.5">
-        {onSwap ? (
-          <Button
-            aria-label="좌우 교체"
-            className="size-8"
-            onClick={onSwap}
-            size="icon"
-            title="좌우 교체"
-            type="button"
-            variant="ghost"
-          >
-            <ArrowLeftRight />
-          </Button>
-        ) : null}
-        {onBack ? (
-          <Button
-            aria-label="돌아가기"
-            className="size-8"
-            onClick={onBack}
-            size="icon"
-            title="돌아가기"
-            type="button"
-            variant="ghost"
-          >
-            <CornerUpLeft />
-          </Button>
-        ) : null}
+      {showUtilities ? (
+        <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border bg-card p-0.5">
+          {onBack ? (
+            <Button
+              aria-label="돌아가기"
+              className="size-8"
+              onClick={onBack}
+              size="icon"
+              title="돌아가기"
+              type="button"
+              variant="ghost"
+            >
+              <CornerUpLeft />
+            </Button>
+          ) : null}
+          {onToggleFullscreen ? (
+            <Button
+              aria-label={isFullscreen ? "전체화면 해제" : "전체화면"}
+              className="size-8"
+              disabled={!fullscreenAvailable}
+              onClick={onToggleFullscreen}
+              size="icon"
+              title={isFullscreen ? "전체화면 해제" : "전체화면"}
+              type="button"
+              variant="ghost"
+            >
+              {isFullscreen ? <Shrink /> : <Maximize2 />}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function MatchInputActions({
+  fullscreenAvailable,
+  isFullscreen,
+  nextSetIndex,
+  onBack,
+  onSelectSet,
+  onSwap,
+  onToggleFullscreen,
+}: {
+  fullscreenAvailable: boolean;
+  isFullscreen: boolean;
+  nextSetIndex: number | null;
+  onBack: () => void;
+  onSelectSet: (index: number) => void;
+  onSwap: () => void;
+  onToggleFullscreen: () => void;
+}) {
+  const utilityButtonClassName =
+    "h-11 min-w-0 flex-col gap-0.5 px-1 text-[11px] leading-none lg:flex-row lg:gap-1.5 lg:px-2 lg:text-sm";
+
+  return (
+    <div className="grid gap-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,1fr)]">
+      <div className="grid grid-cols-3 gap-1.5">
         <Button
-          aria-label={isFullscreen ? "전체화면 해제" : "전체화면"}
-          className="size-8"
+          className={utilityButtonClassName}
+          onClick={onSwap}
+          type="button"
+          variant="outline"
+        >
+          <ArrowLeftRight />
+          <span>좌우 교체</span>
+        </Button>
+        <Button
+          className={utilityButtonClassName}
+          onClick={onBack}
+          type="button"
+          variant="outline"
+        >
+          <CornerUpLeft />
+          <span>돌아가기</span>
+        </Button>
+        <Button
+          className={utilityButtonClassName}
           disabled={!fullscreenAvailable}
           onClick={onToggleFullscreen}
-          size="icon"
-          title={isFullscreen ? "전체화면 해제" : "전체화면"}
           type="button"
-          variant="ghost"
+          variant="outline"
         >
           {isFullscreen ? <Shrink /> : <Maximize2 />}
+          <span>{isFullscreen ? "전체화면 해제" : "전체화면"}</span>
         </Button>
       </div>
+      <Button
+        aria-label={
+          nextSetIndex === null ? "다음 세트" : `${nextSetIndex + 1}세트로 이동`
+        }
+        className="h-11 w-full disabled:border-border disabled:bg-card disabled:text-muted-foreground disabled:opacity-100"
+        disabled={nextSetIndex === null}
+        onClick={() => {
+          if (nextSetIndex !== null) onSelectSet(nextSetIndex);
+        }}
+        type="button"
+      >
+        다음 세트
+      </Button>
     </div>
   );
 }

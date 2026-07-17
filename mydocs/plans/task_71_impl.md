@@ -138,7 +138,7 @@ Task #71 Stage 1: 다음 세트 진행 조건 모델링
 ```powershell
 node --env-file-if-exists=.env --test tests/match-input-sets-model.test.ts tests/match-input-draft.test.ts tests/match-score-sync-model.test.ts tests/score-keypad.test.ts tests/room-access-ui.test.ts
 pnpm lint
-if (rg -n 'S[{$]|aria-label=.* [+-]' 'src/app/r/[roomCode]/m/[matchIndex]') { throw '축약 또는 기호 전용 표기가 남았습니다.' }
+if (rg -n 'S[{$]|aria-label=.* [+-]' 'src/app/r/[roomCode]/m/[matchIndex]/match-input-layout.tsx' 'src/app/r/[roomCode]/m/[matchIndex]/match-score-controls.tsx') { throw '축약 또는 기호 전용 표기가 남았습니다.' }
 git diff --check
 ```
 
