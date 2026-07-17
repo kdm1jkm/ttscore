@@ -34,6 +34,16 @@ export type WinnerOnlySetResult = {
 
 export type SetScore = DetailedSetResult | WinnerOnlySetResult;
 
+export function isDetailedSetResult(set: SetScore): set is DetailedSetResult {
+  return "playerAScore" in set;
+}
+
+export function isWinnerOnlySetResult(
+  set: SetScore,
+): set is WinnerOnlySetResult {
+  return "winner" in set;
+}
+
 export type GeneratedMatch = {
   roundIndex: number;
   sequenceIndex: number;

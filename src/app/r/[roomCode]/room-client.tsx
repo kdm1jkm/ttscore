@@ -45,7 +45,8 @@ export function RoomClient({
     isFullscreen,
     toggleFullscreen,
   } = useFullscreenWakeLock();
-  const isSetupPhase = snapshot.room.status === "setup";
+  const isSetupPhase = snapshot.room.phase === "setup";
+  const isCompleted = snapshot.room.phase === "completed";
   const canEdit = canEditRoom(snapshot.room.access);
   const members = snapshot.members;
   const memberIndexById = useMemo(() => idIndexById(members), [members]);
@@ -92,7 +93,7 @@ export function RoomClient({
         roomCode={roomCode}
         statusSortMode={statusSortMode}
       />
-      {snapshot.room.isCompleted
+      {isCompleted
         ? (completedNotice ?? (
             <Notice>종료된 경기방입니다. 결과는 보존됩니다.</Notice>
           ))

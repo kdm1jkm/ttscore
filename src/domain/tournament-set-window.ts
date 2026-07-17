@@ -6,6 +6,12 @@ import {
 } from "./tournament-scoring.ts";
 import type { ScoringRule, SetScore } from "./tournament-types.ts";
 
+type SetScoreInput = {
+  playerAScore?: unknown;
+  playerBScore?: unknown;
+  winner?: unknown;
+};
+
 export function completedSetPrefix(sets: SetScore[], scoringRule: ScoringRule) {
   const firstIncompleteIndex = sets.findIndex(
     (set) => !isValidSetScore(set, scoringRule),
@@ -17,7 +23,7 @@ export function completedSetPrefix(sets: SetScore[], scoringRule: ScoringRule) {
 }
 
 export function validSetWindow(
-  sets: Array<Partial<SetScore> | null | undefined>,
+  sets: Array<SetScoreInput | null | undefined>,
   scoringRule: ScoringRule,
 ) {
   const normalizedSets = normalizeSets(sets).slice(0, scoringRule.bestOfSets);
@@ -34,9 +40,10 @@ export function validSetWindow(
     completedSets.length > 0 ||
     Boolean(
       progressSet &&
-        (progressSet.winner ||
-          progressSet.playerAScore !== 0 ||
-          progressSet.playerBScore !== 0),
+        ("winner" in progressSet ||
+          ("playerAScore" in progressSet &&
+            (progressSet.playerAScore !== 0 ||
+              progressSet.playerBScore !== 0))),
     );
   const validSets =
     hasProgress && progressSet
@@ -54,14 +61,14 @@ export function validSetWindow(
 }
 
 export function validSetSlots(
-  sets: Array<Partial<SetScore> | null | undefined>,
+  sets: Array<SetScoreInput | null | undefined>,
   scoringRule: ScoringRule,
 ) {
   return validSetWindow(sets, scoringRule).validSets;
 }
 
 export function paddedSetSlots(
-  sets: Array<Partial<SetScore> | null | undefined>,
+  sets: Array<SetScoreInput | null | undefined>,
   scoringRule: ScoringRule,
 ) {
   const slots = validSetSlots(sets, scoringRule).slice(
@@ -80,14 +87,16 @@ export function emptySetScore(): SetScore {
   return { playerAScore: 0, playerBScore: 0 };
 }
 
-function normalizeSets(sets: Array<Partial<SetScore> | null | undefined>) {
-  return sets.map((set) => ({
-    playerAScore: normalizeScore(set?.playerAScore),
-    playerBScore: normalizeScore(set?.playerBScore),
-    ...(set?.winner === "A" || set?.winner === "B"
-      ? { winner: set.winner }
-      : {}),
-  }));
+function normalizeSets(sets: Array<SetScoreInput | null | undefined>) {
+  return sets.map(
+    (set): SetScore =>
+      set?.winner === "A" || set?.winner === "B"
+        ? { winner: set.winner }
+        : {
+            playerAScore: normalizeScore(set?.playerAScore),
+            playerBScore: normalizeScore(set?.playerBScore),
+          },
+  );
 }
 
 function completedMatchPrefix(sets: SetScore[], scoringRule: ScoringRule) {

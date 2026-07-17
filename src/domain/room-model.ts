@@ -1,11 +1,6 @@
 import { parseJsonOrNull } from "../lib/json.ts";
 import { normalizeHandicapSettings } from "./room-handicap.ts";
-import type {
-  HandicapSettings,
-  RoomPhase,
-  RoomRow,
-  RoomStatus,
-} from "./room-types.ts";
+import type { HandicapSettings, RoomPhase, RoomRow } from "./room-types.ts";
 import {
   isScoringRule,
   type ScoringRule,
@@ -154,6 +149,8 @@ const roomStatusByPhase = {
   league: "running",
   setup: "setup",
 } satisfies Record<RoomPhase, RoomStatus>;
+
+type RoomStatus = "setup" | "running" | "completed";
 
 export function roomStatus(room: { phase: RoomPhase }): RoomStatus {
   return roomStatusByPhase[room.phase];

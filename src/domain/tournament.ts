@@ -40,6 +40,8 @@ export type {
   WinnerOnlySetResult,
 } from "./tournament-types.ts";
 export {
+  isDetailedSetResult,
   isFinalMatchStatus,
+  isWinnerOnlySetResult,
   nextFinalMatchStatus,
 } from "./tournament-types.ts";

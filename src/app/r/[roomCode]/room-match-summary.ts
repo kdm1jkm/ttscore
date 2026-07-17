@@ -85,12 +85,7 @@ function matchSetWindowStatus(
 }
 
 function matchSetCards(sets: SetScore[]) {
-  return sets.map((set, index) => ({
-    index,
-    playerAScore: set.playerAScore,
-    playerBScore: set.playerBScore,
-    ...(set.winner ? { winner: set.winner } : {}),
-  }));
+  return sets.map((set, index) => ({ index, ...set }));
 }
 
 function matchSetScoreText({

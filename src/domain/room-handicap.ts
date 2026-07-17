@@ -184,15 +184,7 @@ export function effectiveSetScores(sets: SetScore[], handicap: MatchHandicap) {
 export function snapshotHandicapSettings(
   room: RoomSnapshot["room"],
 ): HandicapSettings {
-  if (!room.handicapEnabled) {
-    return { enabled: false };
-  }
-
-  return {
-    enabled: true,
-    formula: room.handicapFormula,
-    maxHandicap: room.maxHandicap,
-  };
+  return structuredClone(room.handicap);
 }
 
 function emptyMatchHandicap(): MatchHandicap {

@@ -2,17 +2,14 @@ import { Maximize2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { RoomHeader } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
-import type { RoomShareUrls } from "@/domain/room-types";
+import type { RoomSnapshot } from "@/domain/room-types";
 import type { AggregateSortMode, MatchSortMode } from "@/lib/room-sort-modes";
 import { RunControls } from "./room-run-controls";
 import { RoomShare } from "./room-share";
 import { type RoomTab, roomTabLabel } from "./room-tabs";
 import { RoomSortSwitcher, RoomTabSwitcher } from "./room-view-switchers";
 
-type HeaderRoom = {
-  isCompleted: boolean;
-  shareUrls?: RoomShareUrls;
-};
+type HeaderRoom = Pick<RoomSnapshot["room"], "phase" | "shareUrls">;
 
 export function RoomPageHeader({
   activeTab,
@@ -51,10 +48,10 @@ export function RoomPageHeader({
         <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
           {identity}
           <div className="flex min-w-0 shrink-0 items-center justify-end">
-            {canEdit && !isSetupPhase && !room.isCompleted ? (
+            {canEdit && !isSetupPhase && room.phase !== "completed" ? (
               <RunControls
                 hasMatches={hasMatches}
-                isCompleted={room.isCompleted}
+                isCompleted={false}
                 memberCount={memberCount}
                 roomCode={roomCode}
               />

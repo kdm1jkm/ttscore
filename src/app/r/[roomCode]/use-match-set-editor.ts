@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { saveMatchDraftAction } from "@/app/actions/rooms";
-import type { ScoringRule, SetScore } from "@/domain/tournament";
+import type { DetailedSetResult, ScoringRule } from "@/domain/tournament";
 import {
   backspacedScore,
   defaultScoreText,
@@ -21,7 +21,7 @@ export type { MatchSetEditPlayer } from "./match-set-editing";
 export type MatchSetEditTarget = {
   match: MatchTableMatch;
   setIndex: number;
-  sets: SetScore[];
+  sets: DetailedSetResult[];
 };
 export type MatchSetKeypadTarget = {
   player: MatchSetEditPlayer;
@@ -127,7 +127,7 @@ export function useMatchSetEditor({
 
   async function persistEditedSets(
     target: MatchSetEditTarget,
-    sets: SetScore[],
+    sets: DetailedSetResult[],
   ) {
     setSaving(true);
     setSaveError("");

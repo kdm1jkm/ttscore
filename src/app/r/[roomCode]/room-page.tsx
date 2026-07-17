@@ -17,7 +17,7 @@ export function RoomPageView({
       <RoomClient
         activeTab={activeTab}
         completedNotice={
-          snapshot.room.isCompleted ? (
+          snapshot.room.phase === "completed" ? (
             <Notice>종료된 경기방입니다. 결과는 보존됩니다.</Notice>
           ) : null
         }

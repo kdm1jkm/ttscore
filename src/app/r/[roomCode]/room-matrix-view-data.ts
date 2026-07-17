@@ -1,4 +1,4 @@
-import type { MemberSnapshot } from "@/domain/room-types";
+import type { MemberSnapshot, RoomPhase, ScoreMode } from "@/domain/room-types";
 import type { ScoringRule } from "@/domain/tournament";
 import type { AggregateSortMode } from "@/lib/room-sort-modes";
 import type { MemberIndexById } from "./room-aggregate-ranking.ts";
@@ -14,9 +14,9 @@ export type MatrixSnapshot = {
   members: MemberSnapshot[];
   room: {
     code: string;
-    isCompleted: boolean;
+    phase: RoomPhase;
     scoringRule: ScoringRule;
-    detailedScoreEnabled: boolean;
+    scoreMode: ScoreMode;
   };
 };
 

@@ -1,9 +1,9 @@
 import type { DraftSetScore } from "../../../../../domain/room-scoring.ts";
 import {
   countSets,
+  type DetailedSetResult,
   isValidSetScore,
   type ScoringRule,
-  type SetScore,
   winsRequiredForRule,
 } from "../../../../../domain/tournament.ts";
 
@@ -62,7 +62,7 @@ function validateLocalSets(sets: DraftSetScore[], rule: ScoringRule) {
   return { ok: true, message: matchInputValidationMessages.ok };
 }
 
-function isCompleteSetScore(set: DraftSetScore): set is SetScore {
+function isCompleteSetScore(set: DraftSetScore): set is DetailedSetResult {
   return set.playerAScore !== undefined && set.playerBScore !== undefined;
 }
 

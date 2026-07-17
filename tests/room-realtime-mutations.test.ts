@@ -275,6 +275,56 @@ test("schedule, score, winner-only, and completion mutations commit match deltas
     kind: "match.updated",
     match: storedDocument(winnerStore).matches[0],
   });
+  const firstWinnerDraft = storedDocument(winnerStore).matches[0];
+  assert.equal(firstWinnerDraft?.status, "in_progress");
+  assert.deepEqual(
+    firstWinnerDraft?.status === "in_progress"
+      ? firstWinnerDraft.draft.sets
+      : undefined,
+    [{ winner: "A" }],
+  );
+
+  await winnerService.selectMatchSetWinner(winnerRoom, {
+    matchId: winnerMatch.id,
+    setIndex: 1,
+    winner: "A",
+  });
+  const completedWinnerMatch = storedDocument(winnerStore).matches[0];
+  assert.equal(completedWinnerMatch?.status, "completed");
+  assert.deepEqual(
+    completedWinnerMatch?.status === "completed"
+      ? completedWinnerMatch.sets
+      : undefined,
+    [{ winner: "A" }, { winner: "A" }],
+  );
+
+  await winnerService.selectMatchSetWinner(winnerRoom, {
+    matchId: winnerMatch.id,
+    setIndex: 0,
+    winner: "B",
+  });
+  const reopenedWinnerMatch = storedDocument(winnerStore).matches[0];
+  assert.equal(reopenedWinnerMatch?.status, "in_progress");
+  assert.deepEqual(
+    reopenedWinnerMatch?.status === "in_progress"
+      ? reopenedWinnerMatch.draft.sets
+      : undefined,
+    [{ winner: "B" }, { winner: "A" }],
+  );
+
+  await winnerService.selectMatchSetWinner(winnerRoom, {
+    matchId: winnerMatch.id,
+    setIndex: 2,
+    winner: "B",
+  });
+  const recompletedWinnerMatch = storedDocument(winnerStore).matches[0];
+  assert.equal(recompletedWinnerMatch?.status, "completed");
+  assert.deepEqual(
+    recompletedWinnerMatch?.status === "completed"
+      ? recompletedWinnerMatch.sets
+      : undefined,
+    [{ winner: "B" }, { winner: "A" }, { winner: "B" }],
+  );
 });
 
 test("unchanged, failed, and conflicted attempts never create extra events", async () => {

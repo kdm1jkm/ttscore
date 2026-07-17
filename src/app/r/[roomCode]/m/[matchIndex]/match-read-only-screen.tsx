@@ -1,5 +1,4 @@
-import type { SetScore } from "@/domain/tournament";
-import { displayScore } from "./match-display-side";
+import type { DraftSetScore } from "@/domain/room-scoring";
 import { MatchSetStrip } from "./match-input-layout";
 
 type SetCard = {
@@ -27,7 +26,7 @@ export function MatchReadOnlyScreen({
   onBack: () => void;
   onToggleFullscreen: () => void;
   rightName: string;
-  sets: SetScore[];
+  sets: DraftSetScore[];
   setCards: SetCard[];
   swapped: boolean;
 }) {
@@ -62,18 +61,14 @@ function ReadOnlyMatchResult({
 }: {
   leftName: string;
   rightName: string;
-  sets: SetScore[];
+  sets: DraftSetScore[];
   swapped: boolean;
 }) {
   const leftSets = sets.filter(
-    (set) =>
-      (displayScore(set, swapped, "left") ?? 0) >
-      (displayScore(set, swapped, "right") ?? 0),
+    (set) => winnerForDisplay(set, swapped) === "left",
   ).length;
   const rightSets = sets.filter(
-    (set) =>
-      (displayScore(set, swapped, "right") ?? 0) >
-      (displayScore(set, swapped, "left") ?? 0),
+    (set) => winnerForDisplay(set, swapped) === "right",
   ).length;
 
   return (
@@ -87,6 +82,20 @@ function ReadOnlyMatchResult({
       </div>
     </section>
   );
+}
+
+function winnerForDisplay(set: DraftSetScore, swapped: boolean) {
+  const winner =
+    set.winner ??
+    (set.playerAScore !== undefined && set.playerBScore !== undefined
+      ? set.playerAScore > set.playerBScore
+        ? "A"
+        : set.playerBScore > set.playerAScore
+          ? "B"
+          : undefined
+      : undefined);
+  if (!winner) return undefined;
+  return (winner === "A") !== swapped ? "left" : "right";
 }
 
 function ReadOnlyScoreSide({ name, sets }: { name: string; sets: number }) {

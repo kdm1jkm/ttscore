@@ -105,11 +105,7 @@ export function validDraftSetWindow(
 
 function draftSetForScoring(set: DraftSetScore): SetScore | undefined {
   if (set.winner) {
-    return {
-      playerAScore: set.playerAScore ?? 0,
-      playerBScore: set.playerBScore ?? 0,
-      winner: set.winner,
-    };
+    return { winner: set.winner };
   }
 
   if (set.playerAScore === undefined || set.playerBScore === undefined) {
