@@ -31,13 +31,15 @@ test("edit room exposes one share menu with a read-only checkbox", () => {
   assert.match(share, /const \[copiedShareKind, setCopiedShareKind\]/);
   assert.match(share, /<span aria-live="polite">/);
   assert.match(share, /`\$\{copiedShareLabel\} 링크 복사됨`/);
-  assert.match(share, /\{shareLabel\} 링크 복사/);
-  assert.match(share, /\{shareLabel\} QR 표시/);
+  assert.match(share, /<Copy \/>\s*링크 복사/);
+  assert.match(share, /<QrCode \/>\s*QR 표시/);
   assert.match(share, /copyText\(shareUrls\[shareKind\]\)/);
   assert.match(share, /window\.clearTimeout\(copiedResetTimer\.current\)/);
   assert.match(share, /setCopiedShareKind\(shareKind\)/);
   assert.match(share, /shareUrl=\{shareUrls\[shareKind\]\}/);
   assert.doesNotMatch(share, /aria-pressed=/);
+  assert.doesNotMatch(share, /\{shareLabel\} 링크 복사/);
+  assert.doesNotMatch(share, /\{shareLabel\} QR 표시/);
   assert.doesNotMatch(share, /\{target\.label\} 링크 복사/);
   assert.match(dropdownMenu, /DropdownMenuPrimitive\.CheckboxItem/);
   assert.match(dropdownMenu, /DropdownMenuPrimitive\.ItemIndicator/);

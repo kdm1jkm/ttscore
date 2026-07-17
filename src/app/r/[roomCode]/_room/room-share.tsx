@@ -81,11 +81,11 @@ export function RoomShare({ shareUrls }: { shareUrls: RoomShareUrls }) {
               }}
             >
               <Copy />
-              {shareLabel} 링크 복사
+              링크 복사
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={showShareQr}>
               <QrCode />
-              {shareLabel} QR 표시
+              QR 표시
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

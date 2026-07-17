@@ -13,7 +13,7 @@ Stage: 2
 | 파일 | 변경 요약 |
 |---|---|
 | `src/components/ui/dropdown-menu.tsx` | Radix `CheckboxItem`과 `ItemIndicator`를 조합한 공통 `DropdownMenuCheckboxItem` 래퍼를 추가했다. 기존 메뉴 토큰과 접근성 역할을 유지하면서 항상 보이는 체크박스 영역과 선택 표시를 제공한다. |
-| `src/app/r/[roomCode]/_room/room-share.tsx` | 편집·읽기 전용별 네 직접 실행 항목을 `읽기 전용` 체크박스, 선택 권한 URL 복사, 선택 권한 QR 표시로 교체했다. 체크박스 토글 시 팝업을 유지하고, 체크 해제는 편집 링크·체크 선택은 읽기 전용 링크를 사용한다. |
+| `src/app/r/[roomCode]/_room/room-share.tsx` | 편집·읽기 전용별 네 직접 실행 항목을 `읽기 전용` 체크박스, 권한 prefix 없는 `링크 복사`, `QR 표시`로 교체했다. 체크박스 토글 시 팝업을 유지하고, 체크 해제는 편집 링크·체크 선택은 읽기 전용 링크를 사용한다. |
 | `tests/room-access-ui.test.ts` | 체크박스 렌더링·상태 매핑·팝업 유지, 선택 권한별 복사·QR URL, 공통 체크박스 래퍼와 읽기 전용 화면 비노출 계약을 테스트한다. |
 | `mydocs/working/task_79_stage2.md` | Stage 2 구현 범위와 자동 검증 결과를 기록했다. |
 
@@ -22,6 +22,8 @@ Stage: 2
 코드 작업이며 기존 제품 문서 본문은 변경하지 않았다. 공유 URL 생성·권한 판별·서버 API·실시간 동기화와 `RoomShareQrModal`의 props 및 닫기 동작은 유지했다. `room-share.tsx`의 복사 피드백 타이머와 읽기 전용 화면에서 `RoomShare`를 렌더링하지 않는 조건도 보존했다.
 
 공통 메뉴 래퍼에는 이번 체크박스에 필요한 최소 export만 추가했다. 전역 팔레트·서체·헤더 구조와 기존 메뉴의 충돌 회피·포커스 처리는 변경하지 않았다.
+
+Stage 3 검토에서 하위 실행 항목의 권한 prefix가 불필요하게 verbose하다는 요구를 반영해, 권한은 체크박스와 결과 피드백에만 남기고 실행 항목 문구는 `링크 복사`, `QR 표시`로 고정한다.
 
 ## 검증 결과
 
