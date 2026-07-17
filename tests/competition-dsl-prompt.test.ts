@@ -16,6 +16,8 @@ test("prompt contains the selected template, request, and JSON-only constraints"
   assert.match(prompt, /"key": "group-a"/);
   assert.match(prompt, /설명이나 Markdown 코드 블록 없이 JSON object 하나만/);
   assert.match(prompt, /access code/);
+  assert.match(prompt, /구조가 아닌 값은 넣지 않습니다/);
+  assert.doesNotMatch(prompt, /"name"|"entryLimit"|"room"/);
   assert.doesNotMatch(prompt, /API_KEY|sk-/);
 });
 

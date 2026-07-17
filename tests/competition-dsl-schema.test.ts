@@ -9,11 +9,15 @@ import {
   createCompetitionDslTemplateJson,
 } from "../src/domain/competition-dsl-templates.ts";
 
-test("all Competition DSL templates are valid drafts but not executable", () => {
+test("all templates are drafts and only structurally complete shapes execute", () => {
   for (const kind of competitionDslTemplateKinds) {
     const json = createCompetitionDslTemplateJson(kind);
     assert.equal(parseCompetitionDslDraft(json).success, true, kind);
-    assert.equal(compileCompetitionDsl(json).success, false, kind);
+    assert.equal(
+      compileCompetitionDsl(json).success,
+      kind === "round_robin_only" || kind === "single_elimination_only",
+      kind,
+    );
   }
 });
 
@@ -41,14 +45,26 @@ test("schema rejects unsupported executable-looking fields", () => {
   const value = JSON.parse(
     createCompetitionDslTemplateJson("single_elimination_only"),
   );
+  value.name = "이름";
+  value.entryLimit = 16;
+  value.root.name = "경기방 이름";
+  value.root.room = { matchFormat: "FT2" };
   value.root.script = "return participants";
-  value.root.room.url = "https://example.com";
+  value.root.settings = { matchFormat: "FT2" };
   const result = parseCompetitionDslDraft(JSON.stringify(value));
 
   assert.equal(result.success, false);
+  if (!result.success) {
+    assert.ok(
+      result.issues.some(
+        (issue) =>
+          issue.code === "schema_unrecognized_keys" && issue.path.length === 0,
+      ),
+    );
+  }
 });
 
-test("schema rejects unsupported versions and overlong labels", () => {
+test("schema rejects unsupported versions and overlong keys", () => {
   const version = JSON.parse(
     createCompetitionDslTemplateJson("round_robin_only"),
   );
@@ -58,9 +74,7 @@ test("schema rejects unsupported versions and overlong labels", () => {
     false,
   );
 
-  const label = JSON.parse(
-    createCompetitionDslTemplateJson("round_robin_only"),
-  );
-  label.name = "가".repeat(121);
-  assert.equal(parseCompetitionDslDraft(JSON.stringify(label)).success, false);
+  const key = JSON.parse(createCompetitionDslTemplateJson("round_robin_only"));
+  key.root.key = `a${"b".repeat(40)}`;
+  assert.equal(parseCompetitionDslDraft(JSON.stringify(key)).success, false);
 });

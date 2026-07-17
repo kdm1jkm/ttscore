@@ -23,16 +23,16 @@ GitHub Issue: [#28](https://github.com/kdm1jkm/ttscore/issues/28)
 ### Competition DSL v1
 
 - canonical 입력은 UTF-8 JSON object다. YAML, 임의 plain-text 문법과 실행 가능한 표현식은 v1에서 지원하지 않는다.
-- 최상위 필드는 `dslVersion`, `name`, `entryLimit`, `root`만 허용하고 unknown key를 거부한다.
-- Room node는 `key`, `name`, `room`, `participants`, `children`을 가진다.
-- `room.kind`는 `round_robin | single_elimination`이며 세트 형식, 상세 점수와 핸디캡 설정은 whitelist enum·숫자로만 표현한다.
+- 최상위 필드는 `dslVersion`, `root`만 허용하고 unknown key를 거부한다.
+- Room node는 `key`, `kind`, `participants`, `children`만 가진다.
+- `kind`는 `round_robin | single_elimination`이다. 이름·설명, 참가 정원·실제 참가자, 세트 형식, 상세 점수와 핸디캡은 DSL에서 제외한다.
 - participant source는 `competition_entries` 또는 `room_result`다. selector는 `all`, `balanced_partition`, `rank`, `winner`의 구조화된 종류만 허용한다.
 - `room_result` source는 현재 node의 descendant key만 참조할 수 있다. compiler는 포함 edge와 결과 source edge를 별도로 검증하고 실행 순서를 child-first topological order로 만든다.
 - DSL에는 DB ID, UUID, access code, revision, URL, JavaScript, SQL, 정규식, 템플릿 표현식과 임의 코드를 넣을 수 없다. 모든 runtime ID와 링크는 서버가 생성한다.
 - draft schema는 template의 `""`, `null`, 빈 positions 같은 미입력 값을 허용한다. executable schema는 필수값과 의미 규칙을 모두 요구한다.
 - parser pipeline은 byte limit -> JSON parse -> draft schema -> executable schema -> tree/source/수량 의미 검증 -> canonical IR 순서다.
-- canonical IR은 node를 `key`, `parentKey`, `depth`, 정규화된 settings·sources와 child-first execution order로 평탄화한다. 원본 canonical DSL, `dslVersion`, IR과 hash를 CompetitionDocument에 저장한다.
-- 입력 상한은 UTF-8 64 KiB, node 64개, 내부 깊이 8, key 40자, 일반 문자열 120자, 참가 엔트리 512명으로 고정한다.
+- canonical IR은 node를 `key`, `kind`, `parentKey`, `depth`, 정규화된 sources와 child-first execution order로 평탄화한다. 원본 canonical DSL, `dslVersion`, IR과 hash를 CompetitionDocument에 저장한다.
+- 입력 상한은 UTF-8 64 KiB, node 64개, 내부 깊이 8, key 40자와 rank 512로 고정한다.
 
 ## 단계 개요
 
@@ -83,7 +83,7 @@ GitHub Issue: [#28](https://github.com/kdm1jkm/ttscore/issues/28)
 ### 변경 내용
 
 - Zod strict schema로 `CompetitionDslDraftV1`과 `CompetitionDslExecutableV1`을 분리한다.
-- draft는 template placeholder를 허용하지만 JSON 구조, enum과 상한은 지킨다. executable은 빈 이름, null 수량, 빈 rank와 불완전 room settings를 거부한다.
+- draft는 template placeholder를 허용하지만 JSON 구조, enum과 상한은 지킨다. executable은 null partition과 빈 rank positions를 거부한다. 구조값이 이미 완전한 단일 Room template은 생성 즉시 executable일 수 있다.
 - recursive input은 parser에서 depth·node budget을 먼저 계산한 뒤 schema와 semantic validation에 전달한다. stack overflow와 과도한 오류 배열을 막고 최대 오류 개수도 제한한다.
 - node key는 `^[a-z][a-z0-9-]{0,39}$`로 제한하고 전체 tree에서 고유해야 한다.
 - `balanced_partition`은 competition entries만, `rank`·`winner`는 room result만 사용할 수 있게 한다. source key는 descendant여야 하고 자기·ancestor·sibling의 순환 참조를 거부한다.
@@ -223,7 +223,7 @@ Task #28 Stage 2: 불변 소유권과 행사·대회 저장 기반 구현
 - `rooms`에 immutable competition owner와 parent view metadata 열을 추가하고 check·trigger·FK RESTRICT를 적용한다.
 - Room snapshot은 Competition 이름·view href만 표시하며 Competition store/action/Realtime을 호출하지 않는다.
 - single-elimination의 안정 match, 부전승, 라운드 승자 전진과 완료 결과를 순수 domain으로 구현한다.
-- canonical IR을 Room 생성 plan으로 바꾸는 함수는 child-first order, node key, parent key, schedule kind, settings와 participant source만 반환한다. DB ID와 access code는 만들지 않는다.
+- canonical IR을 Room 생성 plan으로 바꾸는 함수는 child-first order, node key, parent key, schedule kind와 participant source만 반환한다. 이름과 경기 설정은 별도 입력으로 받고 DB ID와 access code는 만들지 않는다.
 - 모든 Room plan node의 Competition owner가 같음을 전제로 하고 내부 parent/child를 Room owner나 RoomDocument의 상위 데이터 접근으로 표현하지 않는다.
 
 ### 검증
@@ -240,7 +240,7 @@ git diff --check
 
 - 기존 Room fixture·독립 생성·풀리그가 회귀 없이 동작해야 한다.
 - tournament 2명·홀수·부전승·다중 라운드·결과 정정 경계를 검증해야 한다.
-- 대표 DSL의 Room plan이 반복 실행에서 같은 key·order·settings를 만들고 모든 node owner가 하나의 Competition으로 제한돼야 한다.
+- 대표 DSL의 Room plan이 반복 실행에서 같은 key·kind·order를 만들고 모든 node owner가 하나의 Competition으로 제한돼야 한다.
 - Room client graph에서 Competition server/data 접근이 없어야 한다.
 
 ### 커밋
@@ -440,7 +440,7 @@ Task #28 Stage 6: DSL 대회 운영 UI와 통합 검증 완성
 
 - **두 트리 혼동**: 메타 owner와 Competition 내부 node parent를 다른 타입·필드·테스트로 분리하고 내부 edge가 owner 열을 바꾸지 못하게 한다.
 - **DSL 과잉 표현력**: v1은 JSON tree, 2개 room kind, 2개 source와 4개 selector로 제한한다. arbitrary DAG·expression은 추가하지 않는다.
-- **악성·과대 입력**: parse 전 byte 상한, node/depth/string/entry budget, strict schema, 오류 개수 제한과 no-eval 검색·테스트를 적용한다.
+- **악성·과대 입력**: parse 전 byte 상한, node/depth/key/rank budget, strict schema, 오류 개수 제한과 no-eval 검색·테스트를 적용한다.
 - **외부 LLM 환각**: prompt 출력도 불신하고 Server Action에서 동일 compiler를 통과한 executable DSL만 저장·실행한다.
 - **draft와 실행 혼동**: 상태를 판별 union으로 저장하고 실행 전에 null·빈 값과 semantic error가 하나라도 있으면 Room을 만들지 않는다.
 - **DSL 재현성**: canonical JSON·IR·hash·version을 저장하고 실행 시작 뒤 DSL과 internal edge를 잠근다.
@@ -454,6 +454,7 @@ Task #28 Stage 6: DSL 대회 운영 UI와 통합 검증 완성
 
 - 최대 깊이 3의 메타 소유 트리와 CompetitionDocument 내부 Room 진행 트리를 별도 모델로 두는 구조
 - JSON `Competition DSL v1`의 nested children 포함 방향과 child→parent 결과 source 방향
+- DSL에는 node key·kind·participants·children만 허용하고 이름·정원·경기 설정은 별도 계약으로 분리하는 경계
 - draft/executable schema, canonical IR·hash·version 저장과 실행 후 DSL/tree 잠금
 - 64 KiB·64 node·depth 8·512 entries 상한과 no-eval/no-expression/no-access-code 보안 경계
 - 4개 빈 template과 외부 LLM용 복사 prompt를 제공하되 앱에서 LLM API·API key를 다루지 않는 범위

@@ -4,9 +4,7 @@ import {
   type CompetitionDslNodeDraftV1,
   type CompetitionDslNodeV1,
   type CompetitionDslV1,
-  competitionDslHandicapFormulas,
   competitionDslLimits,
-  competitionDslMatchFormats,
   competitionDslRoomKinds,
 } from "./competition-dsl-types.ts";
 
@@ -15,42 +13,6 @@ const nodeKeySchema = z
   .min(1)
   .max(competitionDslLimits.maxKeyLength)
   .regex(/^[a-z][a-z0-9-]*$/);
-const draftNameSchema = z.string().max(competitionDslLimits.maxStringLength);
-const nameSchema = draftNameSchema.min(1);
-const nullableMatchFormatSchema = z.enum(competitionDslMatchFormats).nullable();
-const nullableHandicapFormulaSchema = z
-  .enum(competitionDslHandicapFormulas)
-  .nullable();
-
-const draftRoomSettingsSchema = z
-  .object({
-    kind: z.enum(competitionDslRoomKinds),
-    matchFormat: nullableMatchFormatSchema,
-    detailedScoreEnabled: z.boolean().nullable(),
-    handicap: z
-      .object({
-        enabled: z.boolean().nullable(),
-        formula: nullableHandicapFormulaSchema,
-        maxHandicap: z.number().int().min(0).max(10).nullable(),
-      })
-      .strict(),
-  })
-  .strict();
-
-const roomSettingsSchema = z
-  .object({
-    kind: z.enum(competitionDslRoomKinds),
-    matchFormat: z.enum(competitionDslMatchFormats),
-    detailedScoreEnabled: z.boolean(),
-    handicap: z
-      .object({
-        enabled: z.boolean(),
-        formula: z.enum(competitionDslHandicapFormulas),
-        maxHandicap: z.number().int().min(0).max(10),
-      })
-      .strict(),
-  })
-  .strict();
 
 const allEntriesSourceSchema = z
   .object({
@@ -116,7 +78,7 @@ const draftRoomResultSourceSchema = z
         .object({
           kind: z.literal("rank"),
           positions: z
-            .array(z.number().int().min(1).max(competitionDslLimits.maxEntries))
+            .array(z.number().int().min(1).max(competitionDslLimits.maxRank))
             .max(competitionDslLimits.maxParticipantSources),
         })
         .strict(),
@@ -138,7 +100,7 @@ const roomResultSourceSchema = z
         .object({
           kind: z.literal("rank"),
           positions: z
-            .array(z.number().int().min(1).max(competitionDslLimits.maxEntries))
+            .array(z.number().int().min(1).max(competitionDslLimits.maxRank))
             .min(1)
             .max(competitionDslLimits.maxParticipantSources),
         })
@@ -163,8 +125,7 @@ const draftNodeSchema: z.ZodType<CompetitionDslNodeDraftV1> = z.lazy(() =>
   z
     .object({
       key: nodeKeySchema,
-      name: draftNameSchema,
-      room: draftRoomSettingsSchema,
+      kind: z.enum(competitionDslRoomKinds),
       participants: z
         .array(draftParticipantSourceSchema)
         .min(1)
@@ -178,8 +139,7 @@ const nodeSchema: z.ZodType<CompetitionDslNodeV1> = z.lazy(() =>
   z
     .object({
       key: nodeKeySchema,
-      name: nameSchema,
-      room: roomSettingsSchema,
+      kind: z.enum(competitionDslRoomKinds),
       participants: z
         .array(participantSourceSchema)
         .min(1)
@@ -192,13 +152,6 @@ const nodeSchema: z.ZodType<CompetitionDslNodeV1> = z.lazy(() =>
 export const competitionDslDraftV1Schema: z.ZodType<CompetitionDslDraftV1> = z
   .object({
     dslVersion: z.literal(1),
-    name: draftNameSchema,
-    entryLimit: z
-      .number()
-      .int()
-      .min(2)
-      .max(competitionDslLimits.maxEntries)
-      .nullable(),
     root: draftNodeSchema,
   })
   .strict();
@@ -206,8 +159,6 @@ export const competitionDslDraftV1Schema: z.ZodType<CompetitionDslDraftV1> = z
 export const competitionDslV1Schema: z.ZodType<CompetitionDslV1> = z
   .object({
     dslVersion: z.literal(1),
-    name: nameSchema,
-    entryLimit: z.number().int().min(2).max(competitionDslLimits.maxEntries),
     root: nodeSchema,
   })
   .strict();

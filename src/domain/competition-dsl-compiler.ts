@@ -254,10 +254,9 @@ function compileIr(dsl: CompetitionDslV1) {
     }
     nodes.push({
       key: node.key,
-      name: node.name,
+      kind: node.kind,
       parentKey,
       depth,
-      room: structuredClone(node.room),
       participants: structuredClone(node.participants),
     });
   }
@@ -265,8 +264,6 @@ function compileIr(dsl: CompetitionDslV1) {
   visit(dsl.root, null, 1);
   return {
     dslVersion: 1 as const,
-    name: dsl.name,
-    entryLimit: dsl.entryLimit,
     rootKey: dsl.root.key,
     nodes,
   };

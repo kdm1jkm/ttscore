@@ -97,8 +97,9 @@ GitHub Issue: [#28](https://github.com/kdm1jkm/ttscore/issues/28)
 - 하위 방의 완료 결과를 수집하는 과정과 다음 방 생성은 멱등적인 대회 전이로 구현한다. 동일 완료 이벤트나 재시도가 중복 경기방·중복 진출자를 만들지 않아야 한다.
 - 결과 연결은 “완료된 부모 노드 결과 -> 검증된 진출 엔트리 -> 자식 방 생성/배정” 순서로 처리한다. 부모 방이 미완료이거나 결과가 진출 규칙을 충족하지 않으면 자식 방 생성을 거부한다.
 - 내부 진행 트리의 시각적 포함 방향은 최종 토너먼트 같은 상위 node가 조별리그 node를 children으로 갖는 방식으로 표현할 수 있다. 실제 데이터 흐름은 child 결과가 parent 입력으로 올라가므로 DSL compiler가 포함 edge와 결과 source를 구분해 검증한다.
-- DSL의 canonical 형식은 JSON object인 `Competition DSL v1`으로 한다. `dslVersion`, 안정적인 사용자 정의 node key, room kind, children, entry source, advancement selector와 room settings만 허용하고 DB ID, access code, revision과 실행 코드는 허용하지 않는다.
-- 빈 template은 구조와 enum은 채우되 이름·인원·진출 수 같은 값이 비어 있을 수 있는 draft schema를 따른다. 실제 Room 생성 전에는 executable schema와 의미 검증을 모두 통과해야 한다.
+- DSL의 canonical 형식은 JSON object인 `Competition DSL v1`으로 한다. `dslVersion`, 구조 참조용 node key, room kind, children, entry source와 advancement selector만 허용한다.
+- 이름·설명, 참가 정원·실제 참가자, 세트 형식, 상세 점수와 핸디캡 등 구조가 아닌 값은 DSL에서 제외하고 별도 대회·경기방 설정이 소유한다.
+- 빈 template은 구조 종류를 채우되 진출 순위와 partition 수처럼 아직 정하지 않은 구조값만 비워 둘 수 있는 draft schema를 따른다. 실제 Room 생성 전에는 executable schema와 의미 검증을 모두 통과해야 한다.
 - compiler는 JSON parse -> draft schema -> executable schema -> tree/참조/수량 검증 -> canonical IR 순서로 동작한다. node ID, Room ID, access code와 parent link는 검증 완료 뒤 서버가 생성하며 DSL 입력을 신뢰하지 않는다.
 - DSL 입력은 크기, node 수, 내부 깊이, 문자열 길이와 참가 수 상한을 둔다. `eval`, 동적 import, 정규식/스크립트 실행과 사용자 표현식은 사용하지 않고 whitelist enum과 구조화된 selector만 허용한다.
 - CompetitionDocument에는 적용한 `dslVersion`, canonical DSL snapshot, compiled plan과 hash를 저장해 재현성과 버전 호환을 확보한다. 실행 시작 뒤 DSL을 암묵적으로 다시 컴파일하거나 기존 Room tree를 재작성하지 않는다.
@@ -285,6 +286,7 @@ GitHub Issue: [#28](https://github.com/kdm1jkm/ttscore/issues/28)
 - 작업 용어를 우선 `행사(Event) -> 대회(Competition) -> 경기방(Room)`으로 두는 방향
 - 최대 깊이 3의 메타 소유 트리와 CompetitionDocument 내부의 Room 진행 트리를 별도 자료구조로 두는 방향
 - JSON 기반 `Competition DSL v1`, draft/executable schema, canonical IR와 versioned snapshot을 공식 계약으로 두는 방향
+- DSL에는 node 위계·room kind·참가 source/selector만 남기고 이름·정원·경기 설정을 넣지 않는 구조 전용 경계
 - 빈 형태별 template과 외부 LLM에 복사할 prompt generator를 제공하되 앱 자체는 LLM API·API key를 다루지 않는 범위
 - DSL에서 실행 코드·표현식·DB ID·access code를 금지하고 크기·node·depth 상한을 적용하는 보안 경계
 - 경기방·대회·행사를 모두 독립 생성할 수 있고, 상위가 만든 하위 개체만 생성 순간부터 소속 관계를 갖는 방향

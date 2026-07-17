@@ -15,21 +15,11 @@ import { competitionDslLimits } from "../src/domain/competition-dsl-types.ts";
 test("compiler accepts completed versions of all approved templates", () => {
   for (const kind of competitionDslTemplateKinds) {
     const draft = createCompetitionDslTemplate(kind);
-    draft.name = `완성 ${kind}`;
-    draft.entryLimit = 32;
     const pending = [draft.root];
 
     while (pending.length > 0) {
       const node = pending.pop();
       if (!node) continue;
-      node.name = `경기방 ${node.key}`;
-      node.room.matchFormat = "FT2";
-      node.room.detailedScoreEnabled = true;
-      node.room.handicap = {
-        enabled: false,
-        formula: "1+1",
-        maxHandicap: 0,
-      };
       for (const participant of node.participants) {
         if (participant.selector.kind === "rank") {
           participant.selector.positions = [1, 2];
@@ -63,8 +53,6 @@ test("compiler creates deterministic child-first IR", () => {
   const second = compileCompetitionDsl(
     JSON.stringify({
       root: dsl.root,
-      entryLimit: dsl.entryLimit,
-      name: dsl.name,
       dslVersion: dsl.dslVersion,
     }),
   );
@@ -82,6 +70,19 @@ test("compiler creates deterministic child-first IR", () => {
     first.data.ir.nodes.map((node) => node.parentKey),
     ["finals", "finals", null],
   );
+  assert.deepEqual(
+    first.data.ir.nodes.map((node) => node.kind),
+    ["round_robin", "round_robin", "single_elimination"],
+  );
+  for (const node of first.data.ir.nodes) {
+    assert.deepEqual(Object.keys(node).sort(), [
+      "depth",
+      "key",
+      "kind",
+      "parentKey",
+      "participants",
+    ]);
+  }
 });
 
 test("canonical JSON sorts object keys without reordering arrays", () => {
@@ -158,16 +159,6 @@ test("parser enforces byte, node, and depth budgets before compilation", () => {
 });
 
 function completeGroupsToKnockoutDsl() {
-  const room = (kind: "round_robin" | "single_elimination") => ({
-    kind,
-    matchFormat: "FT2" as const,
-    detailedScoreEnabled: true,
-    handicap: {
-      enabled: false,
-      formula: "1+1" as const,
-      maxHandicap: 0,
-    },
-  });
   const partition = (partitionIndex: number) => ({
     source: { kind: "competition_entries" as const },
     selector: {
@@ -183,25 +174,20 @@ function completeGroupsToKnockoutDsl() {
 
   return {
     dslVersion: 1 as const,
-    name: "여름 대회",
-    entryLimit: 16,
     root: {
       key: "finals",
-      name: "본선",
-      room: room("single_elimination"),
+      kind: "single_elimination" as const,
       participants: [ranked("group-a"), ranked("group-b")],
       children: [
         {
           key: "group-a",
-          name: "A조",
-          room: room("round_robin"),
+          kind: "round_robin" as const,
           participants: [partition(0)],
           children: [],
         },
         {
           key: "group-b",
-          name: "B조",
-          room: room("round_robin"),
+          kind: "round_robin" as const,
           participants: [partition(1)],
           children: [],
         },
@@ -213,8 +199,6 @@ function completeGroupsToKnockoutDsl() {
 function minimalUnknownDsl() {
   return {
     dslVersion: 1,
-    name: "budget",
-    entryLimit: 2,
     root: {
       key: "root",
       children: [] as Array<{ key: string; children: unknown[] }>,

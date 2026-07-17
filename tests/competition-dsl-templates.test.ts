@@ -15,11 +15,11 @@ test("template generator exposes the four approved shapes", () => {
   ]);
 
   assert.equal(
-    createCompetitionDslTemplate("round_robin_only").root.room.kind,
+    createCompetitionDslTemplate("round_robin_only").root.kind,
     "round_robin",
   );
   assert.equal(
-    createCompetitionDslTemplate("single_elimination_only").root.room.kind,
+    createCompetitionDslTemplate("single_elimination_only").root.kind,
     "single_elimination",
   );
   assert.equal(
@@ -33,21 +33,24 @@ test("template generator exposes the four approved shapes", () => {
   );
 });
 
-test("templates keep user-specific values empty and return fresh copies", () => {
+test("templates contain only structure and return fresh copies", () => {
   const first = createCompetitionDslTemplate("groups_to_knockout");
   const second = createCompetitionDslTemplate("groups_to_knockout");
 
-  assert.equal(first.name, "");
-  assert.equal(first.entryLimit, null);
-  assert.equal(first.root.name, "");
-  assert.equal(first.root.room.matchFormat, null);
+  assert.deepEqual(Object.keys(first).sort(), ["dslVersion", "root"]);
+  assert.deepEqual(Object.keys(first.root).sort(), [
+    "children",
+    "key",
+    "kind",
+    "participants",
+  ]);
   assert.deepEqual(first.root.participants[0]?.selector, {
     kind: "rank",
     positions: [],
   });
 
-  first.root.name = "변경";
-  assert.equal(second.root.name, "");
+  first.root.key = "changed";
+  assert.equal(second.root.key, "finals");
   assert.doesNotThrow(() =>
     JSON.parse(createCompetitionDslTemplateJson("groups_to_knockout")),
   );

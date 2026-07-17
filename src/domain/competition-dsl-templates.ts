@@ -4,7 +4,6 @@ import type {
   CompetitionDslNodeDraftV1,
   CompetitionDslParticipantSourceDraft,
   CompetitionDslRoomKind,
-  CompetitionDslRoomSettingsDraft,
 } from "./competition-dsl-types.ts";
 
 export const competitionDslTemplateKinds = [
@@ -88,8 +87,6 @@ function draft(
 ): CompetitionDslDraftV1 {
   return {
     dslVersion: 1,
-    name: "",
-    entryLimit: null,
     root: node(rootKey, kind, participants, children),
   };
 }
@@ -102,25 +99,9 @@ function node(
 ): CompetitionDslNodeDraftV1 {
   return {
     key,
-    name: "",
-    room: emptyRoom(kind),
+    kind,
     participants,
     children,
-  };
-}
-
-function emptyRoom(
-  kind: CompetitionDslRoomKind,
-): CompetitionDslRoomSettingsDraft {
-  return {
-    kind,
-    matchFormat: null,
-    detailedScoreEnabled: null,
-    handicap: {
-      enabled: null,
-      formula: null,
-      maxHandicap: null,
-    },
   };
 }
 
