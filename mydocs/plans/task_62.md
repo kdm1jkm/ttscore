@@ -4,7 +4,7 @@ GitHub Issue: [#62](https://github.com/kdm1jkm/ttscore/issues/62)
 
 ## 목적
 
-프런트엔드 코드 전체의 import·호출 관계와 책임 경계를 확인해 불필요한 파일 분리, 단일 사용 간접 계층, 중복 로직과 보일러플레이트를 줄인다. 파일 수나 줄 수를 목표로 삼지 않고, 코드를 찾고 변경하는 데 드는 비용을 실제로 줄이는 경우에만 통합·삭제·이동한다.
+프런트엔드 코드 전체의 import·호출 관계와 책임 경계를 확인해 불필요한 파일 분리, 단일 사용 간접 계층, 중복 로직과 보일러플레이트를 줄인다. 특히 에디터에서 `src/app/r/[roomCode]`를 열었을 때 route 진입점과 기능 영역을 즉시 구분할 수 있도록 소수의 private folder로 재구성한다. 파일 수나 줄 수 자체가 아니라 코드를 찾고 변경하는 데 드는 비용을 줄이는 것을 목표로 한다.
 
 반응형 구현은 CSS와 웹 플랫폼 기능을 우선하며, JS에서 viewport 또는 요소 크기를 판정하는 코드가 확인될 때만 필요성과 대체 가능성을 검토한다. 기존 사용자 동작과 Task #50에서 정돈한 화면 결과를 유지하면서 새 의존성이나 미래용 추상화 없이 가장 작은 변경으로 마친다.
 
@@ -25,6 +25,7 @@ GitHub Issue: [#62](https://github.com/kdm1jkm/ttscore/issues/62)
 - 단일 사용 래퍼, 중복 변환·렌더링·상태 처리, 불필요한 re-export와 간접 계층 검토
 - CSS breakpoint, viewport·요소 크기 판정과 반응형 분기 방식 검토
 - 근거가 확인된 코드의 삭제·통합·이동·이름 정리와 직접 관련된 최소 테스트 갱신
+- `src/app/r/[roomCode]`의 route 진입 파일과 기능별 private folder 분리
 - 홈, 경기방 운영, 현황표·순위, 점수 입력의 기존 동작과 화면 결과 검증
 
 ### 제외
@@ -41,6 +42,7 @@ GitHub Issue: [#62](https://github.com/kdm1jkm/ttscore/issues/62)
 ## 설계 방향
 
 - 구현계획서 작성 전에 대상 파일과 import·호출 관계를 전체 조사하고, 변경 후보별로 유지·통합·삭제 판단 근거를 기록한다.
+- `[roomCode]` 루트에는 route 진입 파일만 두고 내부 구현은 `_room`, `_live`, `_controls`, `_matches`, `_matrix`의 5개 private folder로 묶는다. 추가 하위 계층과 barrel export는 만들지 않는다.
 - 기존 코드 재사용, 표준 라이브러리, CSS와 웹 플랫폼 기능, 이미 설치된 의존성 순으로 검토한다. 새 코드와 새 파일은 앞선 선택지로 해결되지 않을 때만 추가한다.
 - 한 번만 쓰이는 얇은 래퍼나 전달 전용 모듈은 호출부와 함께 읽는 비용이 줄어드는 경우 인라인 또는 통합한다. 반대로 순수 로직, 독립 테스트 대상, 명확한 계층 경계는 파일이 작아도 유지한다.
 - 반응형 표현은 CSS media/container query와 자연스러운 레이아웃을 우선한다. JS 판정은 CSS로 표현할 수 없는 동작 제어가 실제로 필요한 경우에만 유지한다.
@@ -71,8 +73,14 @@ GitHub Issue: [#62](https://github.com/kdm1jkm/ttscore/issues/62)
 - `src/app/globals.css`
 - `src/app/page.tsx`
 - `src/app/new-room-form.tsx`
-- `src/app/r/[roomCode]/**/*.ts`
-- `src/app/r/[roomCode]/**/*.tsx`
+- `src/app/r/[roomCode]/*.ts`
+- `src/app/r/[roomCode]/*.tsx`
+- `src/app/r/[roomCode]/_room/*`
+- `src/app/r/[roomCode]/_live/*`
+- `src/app/r/[roomCode]/_controls/*`
+- `src/app/r/[roomCode]/_matches/*`
+- `src/app/r/[roomCode]/_matrix/*`
+- `src/app/r/[roomCode]/m/[matchIndex]/*`
 - `src/components/**/*.tsx`
 - 프런트엔드에서 사용하는 `src/lib/*.ts`
 - 변경된 비단순 로직을 검증하는 `tests/*.test.ts`
@@ -81,15 +89,15 @@ GitHub Issue: [#62](https://github.com/kdm1jkm/ttscore/issues/62)
 
 ## 잠정 단계
 
-- **Stage 1 — 공통 컴포넌트와 홈 코드 단순화**
-  - `src/components`, 프런트엔드 공용 `src/lib`, 홈 화면의 경계와 중복을 검토해 근거가 있는 최소 변경만 수행한다.
-  - 공통 변경의 전체 사용처와 홈 생성 흐름을 확인한다.
-- **Stage 2 — 경기방 운영 코드 단순화**
-  - 경기방 헤더, 참가자 관리, 현황표·순위와 관련된 컴포넌트·훅·화면 모델의 경계를 정돈한다.
-  - 경기 전·진행 중·종료 상태와 반응형 표시가 유지되는지 확인한다.
-- **Stage 3 — 점수 입력 코드 단순화와 통합 검증**
-  - 점수 입력 화면의 컴포넌트·훅·모델 경계를 정돈하고 남은 크기 판정·중복 패턴을 재검색한다.
-  - 주요 사용자 흐름, lint, 테스트와 production build를 통합 검증한다.
+- **Stage 1 — route 기반과 실시간 코드 구조화**
+  - route 조합·공유 화면 코드를 `_room`, 실시간 상태 코드를 `_live`로 이동하고 공통 단일 소비 UI를 정리한다.
+  - route 해석, 홈 생성 흐름, 경기방 접속과 실시간 갱신을 확인한다.
+- **Stage 2 — 운영과 경기 목록 코드 구조화**
+  - 경기 설정·참가자 관리를 `_controls`, 경기 목록·편집을 `_matches`로 이동하고 경기 행 전용 표현 파일을 통합한다.
+  - 경기 전·진행 중·종료 상태와 경기 목록 동작을 확인한다.
+- **Stage 3 — 현황표와 점수 입력 정리 및 통합 검증**
+  - 현황표·순위 코드를 `_matrix`로 이동하고 점수 입력의 불필요한 공개 표면을 정리한다.
+  - `[roomCode]` 루트 탐색성, 주요 사용자 흐름, lint, 테스트와 production build를 통합 검증한다.
 
 ## 검증 계획
 
@@ -115,6 +123,7 @@ GitHub Issue: [#62](https://github.com/kdm1jkm/ttscore/issues/62)
 - 모바일·태블릿·데스크톱에서 Task #50의 화면 결과와 접근성 기본 조건이 유지된다.
 - 새 의존성과 요청되지 않은 추상화가 추가되지 않는다.
 - 삭제·이동된 파일과 export의 잔여 참조가 없다.
+- `src/app/r/[roomCode]` 루트에는 `page.tsx`만 남고 내부 구현은 승인된 5개 private folder에서 기능별로 찾을 수 있다.
 - `git diff --check`가 경고 없이 통과한다.
 - PR 준비 전 `git status --short`가 빈 출력이다.
 
@@ -122,12 +131,14 @@ GitHub Issue: [#62](https://github.com/kdm1jkm/ttscore/issues/62)
 
 - **과도한 통합**: 작은 파일을 합치면서 독립 책임과 테스트 경계가 사라질 수 있다. 줄 수가 아니라 호출 관계와 변경 이유를 기준으로 판단하고 가치가 불명확하면 유지한다.
 - **넓은 감사 범위**: 프런트엔드 전체를 한 번에 바꾸면 리뷰와 회귀 확인이 어려워질 수 있다. 전체를 읽되 변경은 세 사용자 흐름으로 나누고 근거가 있는 후보로 제한한다.
+- **폴더 과세분화**: 파일 수 문제를 폴더 수 문제로 바꿀 수 있다. private folder를 5개로 고정하고 추가 하위 폴더와 barrel export를 만들지 않는다.
 - **Task #50 회귀**: 구조 변경이 최근 정돈된 반응형 UI에 영향을 줄 수 있다. 시각 스타일 변경을 제외하고 각 단계에서 주요 폭과 상태를 다시 확인한다.
 - **숨은 동작 결합**: 훅·모델·어댑터 통합이 실시간 동기화나 draft 상태에 영향을 줄 수 있다. 호출부와 테스트를 먼저 추적하고 서버·도메인 계약은 변경하지 않는다.
 
 ## 승인 요청 사항
 
 - 프런트엔드 전체를 감사하되 변경은 근거가 있는 최소 후보로 제한하는 방향
+- `[roomCode]` 루트에는 `page.tsx`만 두고 내부 구현을 5개 private folder로 분류하는 탐색성 기준
 - 파일 크기가 아니라 책임·호출 관계·테스트 가치를 기준으로 유지·통합·삭제를 판단하는 기준
 - CSS와 웹 플랫폼 기능을 우선하고 JS 크기 판정은 발견 및 필요성 확인 후에만 변경하는 방향
 - 공통·홈, 경기방 운영, 점수 입력·통합 검증의 3개 Stage 구성
