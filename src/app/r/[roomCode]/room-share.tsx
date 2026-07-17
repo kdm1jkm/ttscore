@@ -29,7 +29,7 @@ export function RoomShare({ shareUrls }: { shareUrls: RoomShareUrls }) {
     <>
       <section
         aria-label="공유"
-        className="flex w-fit max-w-full flex-wrap items-center justify-end gap-1.5 rounded-lg border border-border/70 bg-background/60 p-1.5 max-[520px]:gap-1 max-[520px]:p-1"
+        className="flex w-fit max-w-full flex-wrap items-center justify-end gap-1.5 rounded-lg border border-border/70 bg-background/60 p-1.5 max-[620px]:w-full max-[620px]:justify-start max-[520px]:gap-1 max-[520px]:p-1"
       >
         <span className="inline-flex items-center gap-1 px-1.5 font-mono text-[11px] font-extrabold uppercase text-muted-foreground max-[520px]:px-1">
           <Share2 className="h-3 w-3" />

@@ -30,19 +30,14 @@ export function RoomParticipantsControl({
   const cellClassName = "px-3 py-1";
 
   return (
-    <div
-      className="mx-auto grid w-full max-w-[42rem] list-none gap-3 p-0"
-      id="participants"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
-        <div className="grid gap-1">
-          {!canManageParticipants ? (
-            <span className="text-[13px] font-bold text-muted-foreground">
-              대진 생성 후에는 참가자를 추가하거나 삭제할 수 없습니다.
-            </span>
-          ) : null}
-        </div>
-        <span className="font-mono text-[13px] font-extrabold text-muted-foreground">
+    <div className="grid w-full min-w-0 list-none gap-3 p-0" id="participants">
+      <div className="flex flex-wrap items-start gap-2">
+        {!canManageParticipants ? (
+          <span className="text-[13px] font-bold text-muted-foreground">
+            대진 생성 후에는 참가자를 추가하거나 삭제할 수 없습니다.
+          </span>
+        ) : null}
+        <span className="ml-auto font-mono text-[13px] font-extrabold text-muted-foreground">
           {members.length}명
         </span>
       </div>
