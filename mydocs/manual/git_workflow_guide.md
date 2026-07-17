@@ -24,22 +24,26 @@
 ## Git 워크플로우
 
 ```
-local/task{N} ── 커밋 · 커밋 · 커밋 ──→ publish/task{N} push
-                                          │
-                                          └─→ main 대상 PR → 리뷰 → merge
-                                                                       │
-                                                                       └─→ main 누적
-                                                                              │
-                                                                              └─→ main PR (릴리즈 시점) → 태그
+local/task{N} ── 커밋 · 커밋 · 커밋 ──→ origin/main rebase · 재검증
+                                                   │
+                                                   └─→ publish/task{N} push → main 대상 PR → merge 승인
+                                                                                                  │
+                                                           재충돌 시 rebase · 재검증 · head 갱신 ─┤
+                                                                                                  │
+                                                                                                  └─→ merge commit → main 누적
+                                                                                                                         │
+                                                                                                                         └─→ main PR (릴리즈 시점) → 태그
 ```
 
 병렬 task는 각각 독립적인 `local/task{N}` 브랜치로 위 흐름을 반복한다.
 
 - **타스크 브랜치**: `local/task{N}`에서 잘게 커밋. 작업 단위마다 커밋.
-- **원격 게시 브랜치**: `local/task{N}` 작업이 리뷰 가능한 상태가 되면 `publish/task{N}` 이름으로 원격에 push하고 `main` 대상 PR을 생성한다.
+- **최초 게시 전 rebase**: 최종 커밋 후 `local/task{N}`을 최신 `origin/main`에 rebase하고 충돌 해결과 통합 검증을 완료한 뒤에만 게시한다.
+- **원격 게시 브랜치**: rebase와 재검증을 마친 `local/task{N}`을 `publish/task{N}` 이름으로 원격에 push하고 `main` 대상 PR을 생성한다.
 - **원격 push**: `local/task` 브랜치는 **로컬 유지 (원격 push 금지)**를 원칙으로 한다. 원격에는 `publish/task{N}`와 merge 결과 브랜치만 유지한다.
 - **`main` 대상 PR**: 작업 단위 PR은 기본적으로 Open PR로 생성하고, 최종 보고와 검증 결과를 PR 본문에 반영한 상태에서 review/merge 한다.
-- **merge 전략**: `main` 대상 PR은 merge commit 유지 또는 `--no-ff` 원칙을 기본으로 한다. squash merge는 단계별 커밋 의미가 사라질 수 있으므로 기본값으로 두지 않는다.
+- **PR 생성 후 재충돌**: 다른 PR merge로 현재 PR이 충돌하거나 저장소 정책상 최신화가 필요하면 최신 `origin/main`에 다시 rebase하고 전체 검증 후 `--force-with-lease`로 기존 PR head를 갱신한다. 새 head 기준 merge 승인을 다시 확인하며 충돌이 재발하면 반복한다.
+- **merge 전략**: `main` 대상 task PR은 `gh pr merge --merge`로 merge commit을 만든다. squash merge와 rebase merge는 단계별 커밋 의미가 사라지므로 사용하지 않는다.
 - **`main` merge (PR 기반)**: 릴리즈 시점에 `main` → `main` PR 생성 → 리뷰(approve) → merge 후 태그 생성.
 
 ## PR 유형 구분
@@ -55,21 +59,42 @@ local/task{N} ── 커밋 · 커밋 · 커밋 ──→ publish/task{N} push
 ## 메인테이너 워크플로우
 
 ```bash
-# 1. local/taskN → publish/taskN push + main 대상 Open PR
+# 1. 최초 게시 전 최신 main rebase + 통합 재검증
 git checkout local/task17
+git status --short
+git fetch origin
+git rebase origin/main
+# 충돌 시 해결한 파일을 git add한 뒤 git rebase --continue 반복
+# 구현계획서의 통합 검증 명령 재실행
+git status --short
+
+# 2. local/taskN → publish/taskN 최초 push + main 대상 Open PR
 git push origin local/task17:publish/task17
 gh pr create --base main --head publish/task17 --title "Task #17: 제목" --body-file /tmp/task17-pr-body.md
 
-# 2. main 대상 PR 리뷰 + merge
-gh pr review --approve
-gh pr merge --merge --delete-branch
+# 3. PR URL·head SHA·검증 결과 보고 + merge 승인 대기
+gh pr view {PR번호} --json number,url,headRefOid,mergeable,mergeStateStatus,statusCheckRollup
 
-# 3. main → main PR (릴리즈 시)
+# 4. 다른 PR merge로 재충돌하거나 최신화가 필요할 때만 반복
+git fetch origin
+git rebase origin/main
+# 충돌 해결 후 통합 검증 재실행
+git status --short
+git push --force-with-lease origin local/task17:publish/task17
+# 새 head SHA·검증 결과 보고 + merge 승인 재확인
+
+# 5. 승인된 최신 head와 검증 상태 확인 후 merge commit 병합
+gh pr view {PR번호} --json state,headRefOid,mergeable,mergeStateStatus,statusCheckRollup
+gh pr merge {PR번호} --merge
+gh pr view {PR번호} --json state,mergedAt,mergeCommit,url
+# MERGED와 merge commit 확인 후 pr-merge-cleanup으로 인계
+
+# 6. main → main PR (릴리즈 시)
 gh pr create --base main --head main --title "Release: 제목"
 gh pr review --approve
 gh pr merge --merge --delete-branch=false
 
-# 4. 릴리즈 tag 생성 전 manifest/migration 확인
+# 7. 릴리즈 tag 생성 전 manifest/migration 확인
 ruby -rjson -e 'JSON.parse(File.read("templates/manifest.json"))'
 grep -nE '대상 버전|추가 파일|수정 파일|수동 확인|충돌 가능성|검증' docs/migrations/v{from}-to-v{to}.md
 ```
@@ -98,7 +123,11 @@ gh pr create --repo kdm1jkm/ttscore --base main --head {contributor}:feature/my-
 
 ### `main`에 rebase가 필요해 보일 때
 
-기본 흐름은 `main`을 `git pull --ff-only`로 최신화하고, 새 `local/taskN` 브랜치를 최신 `origin/main`에서 만드는 것이다. 진행 중인 작업 브랜치를 임의로 rebase하지 않는다. PR 충돌이나 오래된 기준 브랜치 문제가 생기면 먼저 `git fetch origin`과 충돌 파일 목록을 확인하고, rebase/merge 중 어떤 방식으로 회복할지 작업지시자 승인 후 진행한다.
+기본 흐름은 `main`을 `git pull --ff-only`로 최신화하고, 새 `local/taskN` 브랜치를 최신 `origin/main`에서 만드는 것이다. 진행 중인 작업 브랜치를 임의로 rebase하지 않는다. 예외는 모든 단계와 최종 커밋이 승인된 뒤 `task-final-report`로 수행하는 최초 PR 게시·merge 준비 구간이다. 이 구간에서는 최신 `origin/main` rebase, 충돌 해결과 통합 재검증을 표준 절차로 수행한다.
+
+### PR 생성 후 다른 PR이 먼저 merge되어 충돌할 때
+
+먼저 `git fetch origin`과 PR의 `headRefOid`, `mergeable`, `mergeStateStatus`, 필수 검증 상태를 확인한다. 현재 PR이 충돌하거나 저장소 정책상 최신 기준 브랜치가 필요하면 `local/taskN`을 최신 `origin/main`에 다시 rebase하고, 충돌 해결 후 전체 검증을 재실행한다. 게시된 `publish/taskN`은 일반 `--force`가 아니라 `--force-with-lease`로만 갱신한다. 새 head SHA와 검증 결과를 보고해 merge 승인을 다시 확인하고, 충돌이 재발하면 같은 절차를 반복한다. 단순히 `origin/main`이 전진했다는 사실만으로 불필요한 이력 재작성을 강제하지 않는다.
 
 ### 잘못된 브랜치를 원격에 push했을 때
 

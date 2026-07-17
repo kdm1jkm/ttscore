@@ -2,16 +2,22 @@
 
 ## 목적
 
-이 문서는 내부 task PR을 생성할 때 사용하는 `publish/task{번호}` push, `gh pr create` 명령, PR 본문 문서 링크 규칙을 정의한다.
+이 문서는 내부 task PR을 생성할 때 사용하는 게시 전 rebase, `publish/task{번호}` push, `gh pr create`, 게시 후 재충돌 시 PR head 갱신, merge commit 명령과 PR 본문 문서 링크 규칙을 정의한다.
 
 내부 task PR 본문 구조는 [`internal_pr_guide.md`](internal_pr_guide.md)를 따른다.
 
 ## PR 생성 명령
 
-기본 PR 생성은 `publish/task{번호}`를 원격에 push한 뒤 실행한다.
+기본 PR 생성은 `local/task{번호}`을 최신 `origin/main`에 rebase하고 통합 검증을 다시 실행한 뒤, `publish/task{번호}`를 원격에 최초 push하고 실행한다.
 
 ```bash
 git checkout local/task24
+git status --short
+git fetch origin
+git rebase origin/main
+# 충돌 시 해결한 파일을 git add한 뒤 git rebase --continue 반복
+# 구현계획서의 통합 검증 명령 재실행
+git status --short
 git push origin local/task24:publish/task24
 gh pr create \
   --base main \
@@ -38,6 +44,43 @@ gh pr create \
 - 최종 보고서 기반으로 본문을 확정했을 때: `--body-file <작성한 PR 본문 파일>` 우선
 - `--fill`은 커밋 메시지만으로 본문을 만들기 때문에 이 저장소의 기본 방식으로 쓰지 않는다.
 - `--body`에 긴 본문을 직접 넣는 방식은 재사용과 검토가 어렵기 때문에 피한다.
+
+## PR 생성 후 재충돌과 head 갱신
+
+다른 PR이 먼저 merge되어 현재 PR이 충돌하거나 저장소 정책상 최신 기준 브랜치가 필요하면 최신 `origin/main`에 다시 rebase한다. 단순히 `origin/main`이 전진했다는 사실만으로 게시된 PR 이력을 다시 쓰지 않는다.
+
+```bash
+git fetch origin
+gh pr view {PR번호} --json state,headRefOid,mergeable,mergeStateStatus,statusCheckRollup
+git rebase origin/main
+# 충돌 시 해결한 파일을 git add한 뒤 git rebase --continue 반복
+# 구현계획서의 통합 검증 명령 재실행
+git status --short
+git push --force-with-lease origin local/task24:publish/task24
+gh pr view {PR번호} --json state,headRefOid,mergeable,mergeStateStatus,statusCheckRollup
+```
+
+운영 기준은 다음과 같다.
+
+- 미해결 충돌, rebase 미완료, 통합 검증 실패, dirty working tree 상태에서는 기존 PR head를 갱신하지 않는다.
+- 게시 후 재-rebase한 head는 일반 `--force`가 아니라 `--force-with-lease`로만 갱신한다.
+- lease가 거부되면 다시 fetch해 원격 상태를 확인하고 다른 변경을 덮어쓰지 않는다.
+- 새 `headRefOid`와 검증 결과를 작업지시자에게 보고하고 merge 승인을 다시 확인한다.
+- 충돌이 재발하면 rebase·충돌 해결·전체 검증·head 갱신·승인 재확인을 반복한다.
+
+## merge commit 명령
+
+작업지시자가 현재 `headRefOid`의 merge를 명시 승인하고 PR이 merge 가능하며 필수 검증을 통과한 경우에만 merge commit 방식으로 병합한다.
+
+```bash
+gh pr view {PR번호} --json state,headRefOid,mergeable,mergeStateStatus,statusCheckRollup
+gh pr merge {PR번호} --merge
+gh pr view {PR번호} --json state,mergedAt,mergeCommit,url
+```
+
+- `--squash`와 `--rebase` merge 옵션은 사용하지 않는다.
+- merge 명령이 새 충돌이나 최신화 요구로 거부되면 강행하지 않고 PR 상태 확인과 재-rebase 판단으로 돌아간다.
+- `MERGED` 상태와 merge commit 확인 뒤 이슈·브랜치 정리는 `pr-merge-cleanup`으로 넘긴다.
 
 ## PR 본문 문서 링크 규칙
 
@@ -73,5 +116,8 @@ Stage별 요약에서는 Stage 제목을 단계 보고서로 링크하고, 옆�
 - `blob/publish/task{번호}/...` 링크 사용
 - URL만 그대로 노출하는 문서 링크 사용
 - `--fill`을 기본 PR 본문 작성 방식으로 사용
+- PR 생성 후 재-rebase한 head를 일반 `--force`로 push
+- 작업지시자가 승인한 SHA와 현재 PR head가 다른 상태에서 merge
+- squash merge 또는 rebase merge 사용
 
-위 방식은 merge 후 탐색성과 가독성을 떨어뜨리므로 사용하지 않는다.
+위 방식은 merge 후 탐색성과 가독성을 떨어뜨리거나, 원격 이력과 승인 경계를 훼손할 수 있으므로 사용하지 않는다.
