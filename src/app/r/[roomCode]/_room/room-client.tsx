@@ -7,13 +7,13 @@ import { canEditRoom } from "@/domain/room-access";
 import type { RoomSnapshot } from "@/domain/room-types";
 import { idIndexById } from "@/lib/id-index";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
-import { RoomControlPanel } from "./room-controls";
-import { useRoomLiveState } from "./room-live-state";
+import { useRoomLiveState } from "../_live/room-live-state";
+import { supabaseRoomRealtime } from "../_live/supabase-room-realtime";
+import { RoomControlPanel } from "../room-controls";
 import { RoomPageHeader } from "./room-page-header";
 import { StatusOnlyView } from "./room-status-view";
 import type { RoomTab } from "./room-tabs";
 import { RoomTabContent } from "./room-view-sections";
-import { supabaseRoomRealtime } from "./supabase-room-realtime";
 import { useRoomSortPreferences } from "./use-room-sort-preferences";
 
 type Props = {

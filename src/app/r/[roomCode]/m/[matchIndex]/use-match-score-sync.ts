@@ -5,7 +5,7 @@ import {
   receiveRoomRealtimeEvent,
   replaceRoomRealtimeSnapshot,
   requestRoomRealtimeRecovery,
-} from "../../room-live-model";
+} from "../../_live/room-live-model";
 import type { MatchTableMatch } from "../../room-match-utils";
 import {
   type DisplaySide,

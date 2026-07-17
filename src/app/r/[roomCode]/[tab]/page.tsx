@@ -2,8 +2,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requestOriginFromHeaders } from "@/server/request-origin";
 import { loadRoomSnapshot } from "@/server/rooms";
-import { RoomPageView } from "../room-page";
-import { roomHref, roomTabFromSegment } from "../room-tabs";
+import { RoomPageView } from "../_room/room-page";
+import { roomHref, roomTabFromSegment } from "../_room/room-tabs";
 
 export default async function RoomTabPage({
   params,

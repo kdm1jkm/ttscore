@@ -10,9 +10,9 @@ function source(...segments: string[]) {
 }
 
 test("edit room exposes selectable edit and view share links only", () => {
-  const share = source("room-share.tsx");
-  const header = source("room-page-header.tsx");
-  const statusView = source("room-status-view.tsx");
+  const share = source("_room", "room-share.tsx");
+  const header = source("_room", "room-page-header.tsx");
+  const statusView = source("_room", "room-status-view.tsx");
 
   assert.match(share, /\{ label: "편집", value: "edit" \}/);
   assert.match(share, /\{ label: "읽기 전용", value: "view" \}/);
@@ -22,8 +22,8 @@ test("edit room exposes selectable edit and view share links only", () => {
 });
 
 test("view room hides write controls while retaining match detail links", () => {
-  const roomClient = source("room-client.tsx");
-  const header = source("room-page-header.tsx");
+  const roomClient = source("_room", "room-client.tsx");
+  const header = source("_room", "room-page-header.tsx");
   const matches = source("room-matches.tsx");
   const matchInput = source("m", "[matchIndex]", "match-input-client.tsx");
   const winnerInput = source(
@@ -48,8 +48,8 @@ test("view room hides write controls while retaining match detail links", () => 
 });
 
 test("both access routes subscribe to the room realtime key", () => {
-  const liveState = source("room-live-state.ts");
-  const liveModel = source("room-live-model.ts");
+  const liveState = source("_live", "room-live-state.ts");
+  const liveModel = source("_live", "room-live-model.ts");
   const matchSync = source("m", "[matchIndex]", "use-match-score-sync.ts");
   const winnerInput = source(
     "m",

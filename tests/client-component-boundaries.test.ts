@@ -12,9 +12,9 @@ test("room routes expose only intentional client component entry points", () => 
     .sort();
 
   assert.deepEqual(clientEntryPoints, [
+    "_room/room-client.tsx",
     "m/[matchIndex]/match-input-client.tsx",
     "m/[matchIndex]/winner-only-match-input.tsx",
-    "room-client.tsx",
   ]);
 });
 
@@ -25,7 +25,7 @@ test("room route pages render through the server page composition", () => {
     "utf8",
   );
   const serverComposition = readFileSync(
-    join(roomRouteDirectory, "room-page.tsx"),
+    join(roomRouteDirectory, "_room", "room-page.tsx"),
     "utf8",
   );
 

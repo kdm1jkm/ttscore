@@ -1,6 +1,6 @@
+import { RoomMemberLabel } from "./_room/room-member-label";
 import type { MemberIndexById } from "./room-aggregate-ranking";
 import type { MatchTableMatch } from "./room-match-utils";
-import { RoomMemberLabel } from "./room-member-label";
 
 export function MatchMemberPair({
   match,

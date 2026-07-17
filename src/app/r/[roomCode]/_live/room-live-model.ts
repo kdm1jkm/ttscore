@@ -1,18 +1,18 @@
 import type {
   RoomRealtimeChange,
   RoomRealtimeEvent,
-} from "../../../domain/room-events.ts";
-import { standingInputsFromEffectiveMatches } from "../../../domain/room-standings.ts";
-import type { RoomSnapshot } from "../../../domain/room-types.ts";
+} from "../../../../domain/room-events.ts";
+import { standingInputsFromEffectiveMatches } from "../../../../domain/room-standings.ts";
+import type { RoomSnapshot } from "../../../../domain/room-types.ts";
 import {
   calculateStandings,
   scoringRuleForFormat,
-} from "../../../domain/tournament.ts";
+} from "../../../../domain/tournament.ts";
 import {
   type MatchDrafts,
   matchDraftsFromSnapshot,
   roomDocumentMatchToSnapshot,
-} from "./room-match-utils.ts";
+} from "../room-match-utils.ts";
 
 const maximumPendingEvents = 64;
 

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getRoomByCode } from "@/server/rooms";
-import { roomHref } from "../room-tabs";
+import { roomHref } from "../_room/room-tabs";
 
 export default async function InvalidRoomPathPage({
   params,

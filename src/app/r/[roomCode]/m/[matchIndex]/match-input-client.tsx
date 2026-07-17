@@ -5,12 +5,12 @@ import { useCallback, useMemo } from "react";
 import type { RoomAccessMode } from "@/domain/room-access";
 import type { ScoringRule } from "@/domain/tournament";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
+import { roomHref } from "../../_room/room-tabs";
 import {
   draftSetScores,
   isFinalMatch,
   type MatchTableMatch,
 } from "../../room-match-utils";
-import { roomHref } from "../../room-tabs";
 import { matchInputDisplay } from "./match-input-draft";
 import { MatchInputGuidance, MatchSetStrip } from "./match-input-layout";
 import { matchInputGuidance } from "./match-input-validation";

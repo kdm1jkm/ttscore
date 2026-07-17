@@ -1,5 +1,5 @@
-import { roomRealtimeEventSchema } from "../../../domain/room-events.ts";
-import { getSupabaseBrowser } from "../../../lib/supabase-browser.ts";
+import { roomRealtimeEventSchema } from "../../../../domain/room-events.ts";
+import { getSupabaseBrowser } from "../../../../lib/supabase-browser.ts";
 import type { RoomRealtimePort } from "./room-realtime-port";
 
 const replayWindowMs = 5 * 60 * 1_000;

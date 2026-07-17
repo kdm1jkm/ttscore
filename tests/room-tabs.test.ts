@@ -6,7 +6,7 @@ import {
   roomTabFromSegment,
   roomTabHref,
   roomTabLabel,
-} from "../src/app/r/[roomCode]/room-tabs.ts";
+} from "../src/app/r/[roomCode]/_room/room-tabs.ts";
 
 test("room tabs map labels, segments, and hrefs from one tab source", () => {
   assert.equal(roomTabLabel("status"), "현황");

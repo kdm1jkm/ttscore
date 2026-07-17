@@ -1,11 +1,11 @@
 import type { MemberSnapshot, RoomPhase, ScoreMode } from "@/domain/room-types";
 import type { ScoringRule } from "@/domain/tournament";
 import type { AggregateSortMode, MatchSortMode } from "@/lib/room-sort-modes";
-import type { MemberIndexById } from "./room-aggregate-ranking";
-import type { MatchDrafts, MatchTableMatch } from "./room-match-utils";
-import { MatchListSection } from "./room-matches";
-import { RoundRobinMatrix } from "./room-matrix";
-import { RoundRobinSummary } from "./room-matrix-summary";
+import type { MemberIndexById } from "../room-aggregate-ranking";
+import type { MatchDrafts, MatchTableMatch } from "../room-match-utils";
+import { MatchListSection } from "../room-matches";
+import { RoundRobinMatrix } from "../room-matrix";
+import { RoundRobinSummary } from "../room-matrix-summary";
 import type { RoomTab } from "./room-tabs";
 
 export type RoomTabContentSnapshot = {

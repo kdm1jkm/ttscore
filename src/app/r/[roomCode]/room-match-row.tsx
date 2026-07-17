@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import type { ScoringRule } from "@/domain/tournament";
+import { roomMatchHref } from "./_room/room-tabs";
 import type { MemberIndexById } from "./room-aggregate-ranking";
 import { MatchMemberPair } from "./room-match-member-pair";
 import { MatchSetMiniCards } from "./room-match-set-mini-cards";
@@ -10,7 +11,6 @@ import {
   type MatchDrafts,
   type MatchTableMatch,
 } from "./room-match-utils";
-import { roomMatchHref } from "./room-tabs";
 
 export function MatchRow({
   canEdit,

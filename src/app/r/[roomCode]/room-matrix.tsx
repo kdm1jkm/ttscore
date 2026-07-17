@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { MemberSnapshot } from "@/domain/room-types";
 import type { AggregateSortMode } from "@/lib/room-sort-modes";
+import { RoomMemberLabel } from "./_room/room-member-label";
 import {
   AggregateDiffCell,
   AggregateHeaderCells,
@@ -22,7 +23,6 @@ import {
 } from "./room-matrix-aggregates";
 import { RoundRobinCell } from "./room-matrix-cell";
 import { type MatrixSnapshot, matrixViewData } from "./room-matrix-view-data";
-import { RoomMemberLabel } from "./room-member-label";
 
 const desktopAggregateCellClass =
   "hidden bg-card px-2 text-center min-[960px]:table-cell";

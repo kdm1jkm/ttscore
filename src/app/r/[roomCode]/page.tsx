@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requestOriginFromHeaders } from "@/server/request-origin";
 import { loadRoomSnapshot } from "@/server/rooms";
-import { RoomPageView } from "./room-page";
+import { RoomPageView } from "./_room/room-page";
 
 export async function generateMetadata({
   params,

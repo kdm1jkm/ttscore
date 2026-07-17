@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createSupabaseRoomRealtime } from "../src/app/r/[roomCode]/supabase-room-realtime.ts";
+import { createSupabaseRoomRealtime } from "../src/app/r/[roomCode]/_live/supabase-room-realtime.ts";
 
 const roomCode = "A".repeat(22);
 
