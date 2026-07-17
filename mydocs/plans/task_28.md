@@ -4,78 +4,114 @@ GitHub Issue: [#28](https://github.com/kdm1jkm/ttscore/issues/28)
 
 ## 목적
 
-하나의 공유 경기방에서 예선과 토너먼트를 연속된 대회 단계로 구성하고, 각 단계의 경기 결과에 따라 진출자와 다음 대진 및 최종 순위를 일관되게 갱신할 수 있게 한다.
+`/r`의 단일 경기방보다 상위에 독립적인 대회 운영 도메인을 도입한다. 대회에 등록한 참가 엔트리를 규칙에 따라 여러 경기방으로 자동 배정하고, 각 경기방의 진행 상태와 결과를 취합해 다음 경기방을 생성하는 트리형 진행 구조를 제공한다.
 
-기존 단일 풀리그 경기방의 사용 흐름과 저장 데이터를 유지하면서 대회 모드를 추가하고, 참가자와 운영자가 동일한 공유 화면에서 현재 단계, 경기 진행 상태, 진출 결과와 최종 결과를 확인할 수 있게 한다.
+데이터상 직접 연관되지 않은 여러 대회도 같은 날짜·장소·주최 행사라는 외부 관계로 묶어 한 화면에서 운영할 수 있게 한다. 예를 들어 상위부, 하위부와 단체전은 서로 참가자·진출·결과를 공유하지 않아도 하나의 개최 행사 아래에서 동시에 현황을 확인할 수 있어야 한다.
 
 ## 배경
 
-현재 TTScore의 경기방 aggregate는 참가자, 단일 풀리그 대진, 점수와 순위를 `rooms.data` JSONB 문서 하나에 저장하며 revision 기반 CAS와 private Realtime으로 공유한다. `src/domain/tournament-*`는 풀리그 대진, 점수 검증과 순위 계산을 담당하지만, 여러 단계의 구성, 단계 전환, 진출자 결정과 토너먼트 bracket 진행 상태는 표현하지 않는다.
+현재 TTScore의 최상위 운영 단위는 `/r/[roomCode]` 경기방이다. 한 경기방 aggregate가 참가자, 단일 풀리그 대진, 점수와 순위를 `rooms.data` JSONB에 저장하고 revision 기반 CAS와 private Realtime으로 공유한다. 여러 경기방을 하나의 참가 명단과 진출 규칙으로 연결하거나, 별개의 여러 대회를 개최 단위로 묶는 상위 모델은 없다.
 
-이 task는 검증된 경기방 저장·접근·Realtime 경계를 재사용하면서 대회 단계 모델을 확장한다. 이슈 #28의 범위에 따라 참가비, 외부 대회 시스템, 시설 예약과 영상 중계는 다루지 않는다.
+초기 수행계획서는 하나의 RoomDocument 안에 예선과 토너먼트를 넣는 방향이었으나 작업지시자 피드백과 다르다. 이번 task의 핵심은 경기방 내부 단계 확장이 아니라 `행사 -> 대회 -> 경기방`의 독립 aggregate 계층과, 대회가 소유하는 경기방 진행 트리다.
+
+## 용어와 계층
+
+구현 전 승인받을 작업 용어는 다음과 같다.
+
+| 계층 | 작업 용어 | 영문 모델명 | 책임 | 데이터 관계 |
+|---|---|---|---|---|
+| A | 행사 | `Event` | 같은 시각·장소·주최 맥락의 여러 대회를 묶고 전체 현황을 표시 | 하위 대회 사이의 참가자·진출·결과 연관을 요구하지 않음 |
+| B | 대회 | `Competition` | 참가 엔트리, 경기방 생성 규칙과 경기방 진행 트리를 소유 | 하위 경기방의 배정·결과·진출을 연결 |
+| C | 경기방 | `Room` | 실제 대진 생성, 점수 입력, 경기 진행과 결과 산출 | 하나의 대회 진행 노드로 연결되거나 기존처럼 독립 실행 |
+
+`행사`는 “대회 묶음”, `대회`는 “부문”으로 표시할 수도 있다. 다만 내부 책임상 물리적 개최 단위와 결과가 연결되는 경쟁 단위를 구분해야 하므로, 수행계획서에서는 `Event = 행사`, `Competition = 대회`를 우선안으로 사용한다. 최종 사용자 표시 명칭은 구현계획서 승인 전에 확정한다.
 
 ## 범위
 
 ### 포함
 
-- 경기방 생성 시 기존 단일 리그와 예선·토너먼트 대회 방식을 구분하는 기본 설정
-- 한 개 이상의 예선 조와 조별 풀리그 대진 구성 및 결과 집계
-- 조별 진출 인원, 순위와 동률 규칙에 따른 토너먼트 진출자 결정
-- 단일 탈락 토너먼트 bracket 생성, 부전승 처리, 라운드별 승자 진출과 결승 결과 반영
-- `설정 -> 예선 -> 토너먼트 -> 완료` 단계 상태와 미완료 경기·잘못된 전환 차단
-- 대회 전체 현황, 현재 단계, 진출 상태, 토너먼트 대진과 최종 순위 표시
-- 기존 단일 풀리그 경기방 데이터와 URL의 읽기·수정 호환
-- 대회 구성·단계·대진·결과 변경의 revision 기반 저장과 Realtime 동기화
+- `/r`과 분리된 행사·대회 생성, 조회와 운영 라우트
+- 데이터 연관성이 없는 여러 대회를 하나의 행사에 추가·정렬하고 전체 현황을 조회하는 기능
+- 대회별 참가 엔트리 등록, 수정, 삭제와 안정 ID 관리
+- 대회 설정을 기준으로 하위 경기방을 자동 생성하고 참가 엔트리를 배정하는 기능
+- 경기방 속성에 풀리그와 단일 탈락 토너먼트 방식을 구분하는 형식 추가
+- 예선 조별 풀리그 방, 토너먼트 방 등 역할이 다른 경기방을 대회 진행 트리의 노드로 연결
+- 하위 경기방의 진행 상태, 순위와 결과를 대회에서 취합하는 기능
+- 완료된 경기방 결과와 진출 규칙을 바탕으로 다음 경기방을 생성·배정하는 기능
+- 대회별 전체 진행 트리, 각 경기방 현황, 진출 상태와 최종 결과 표시
+- 행사 화면에서 독립적인 각 대회의 상태·진행률·주의 필요 항목을 한 번에 표시
+- 기존 독립 경기방과 `/r/[roomCode]` URL, 저장 데이터와 공유 기능의 호환
+- 행사·대회·경기방별 편집/읽기 접근 경계, revision 저장과 Realtime 동기화
 - 도메인, 저장 계약, 애플리케이션 서비스, UI와 통합 시나리오 검증
 
 ### 제외
 
 - 참가비 결제와 환불
 - 협회·외부 대회 시스템 연동
-- 경기장 및 테이블 예약
+- 경기장, 테이블과 시간표 예약
 - 라이브 영상 중계
-- 복식, 패자부활전, 더블 엘리미네이션과 사용자 정의 bracket
-- 예선·토너먼트 외 리그 종류와 복잡한 시드 배정 최적화
+- 서로 독립적인 대회 사이의 자동 참가자·결과 병합
+- 자유 형식 그래프 편집기와 순환 진행 구조
+- 패자부활전, 더블 엘리미네이션과 임의 bracket 편집
 - 계정, 조직별 권한과 별도 운영자 관리 기능
+- 단체전 내부의 팀 구성·오더·팀 점수 규칙 자체
 - 새 상태 관리, 메시지 브로커 또는 테스트 프레임워크 도입
+
+상위 행사 모델은 향후 단체전처럼 참가 엔트리 구조가 다른 대회도 함께 묶을 수 있도록 하위 대회의 내부 데이터에 의존하지 않는다. 다만 이번 task에서 실제 경기방으로 자동 배정하는 엔트리는 현재 경기방이 지원하는 개인 참가자를 기준으로 한다.
 
 ## 설계 방향
 
-- 별도 대회 백엔드나 저장 테이블을 만들지 않고 기존 경기방 aggregate, 공유 코드, 접근 모드, revision CAS와 private Realtime 경계를 확장한다. 대회 전체 구성과 단계 상태는 한 번의 저장으로 일관성을 보장한다.
-- 기존 단일 풀리그 방은 계속 지원한다. 최신 문서 계약에는 경기 방식과 단계별 데이터를 판별 가능한 구조로 추가하고, 기존 저장 문서는 dual-read/single-write 방식으로 최신 구조에 정규화한다.
-- 대회 단계는 명시적인 상태 기계로 관리한다. 예선의 필수 경기가 완료되지 않았거나 진출자 수가 bracket 조건을 만족하지 않으면 토너먼트 전환을 거부하며, 완료된 이전 단계의 구성과 결과는 임의로 다시 쓰지 않는다.
-- 예선은 조별 풀리그를 기본 단위로 삼고 기존 순위 계산 규칙을 재사용한다. 진출자 선정과 토너먼트 시드는 동일 입력에 항상 같은 결과를 내는 순수 도메인 함수로 구현하며, 정확한 동률 우선순위와 조 간 시드 배치 규칙은 구현계획서에서 고정한다.
-- 토너먼트는 단일 탈락 방식으로 제한한다. 안정 ID를 가진 라운드·대진·슬롯을 저장하고, 승자가 확정될 때 다음 라운드 슬롯을 도메인 전이로 채운다. 부전승은 경기 결과를 위조하지 않고 별도 진출 상태로 표현한다.
-- 기존 세트 점수, 경기 상태와 결과 검증 구조를 재사용하되, 단계·조·bracket 위치를 식별하는 필드와 전환 불변조건을 추가한다. 배열 위치나 참가자 이름을 식별자로 사용하지 않는다.
-- 서버 mutation은 입력 검증 후 애플리케이션 서비스에서 전환 규칙을 적용하고, 저장 성공 뒤 확정된 revision과 typed change만 발행한다. 읽기 전용 링크는 대회 설정·전환·점수 변경을 계속 차단한다.
-- 화면은 기존 `/r/[roomCode]` 라우트에 공존 배치한다. 설정, 예선 현황과 토너먼트 bracket을 단계에 맞게 보여 주며, 모바일에서도 현재 경기와 진출 상태를 먼저 파악할 수 있도록 구성한다.
-- 새 런타임 의존성은 추가하지 않고 현재 Next.js, React, Zod와 Node test 기반을 사용한다. 구현 전에는 `node_modules/next/dist/docs/`의 관련 App Router, Server Action과 데이터 보안 문서를 확인한다.
+- `Event`, `Competition`, `Room`을 별도 aggregate로 둔다. 행사가 대회 문서 전체를 중첩 저장하거나 대회가 경기방 문서 전체를 복제하지 않고 안정 ID와 필요한 운영 요약만 참조한다.
+- 행사는 하위 대회의 공통 진행 규칙이나 참가자 SOT가 아니다. 대회 목록, 표시 순서와 집계 가능한 상태 요약만 소유하며, 한 대회의 변경이 관련 없는 다른 대회의 revision이나 결과를 바꾸지 않는다.
+- 대회는 참가 엔트리와 경기방 진행 트리의 SOT다. 각 노드는 경기방 ID, 역할, 부모·자식 관계, 입력 엔트리, 진출 규칙과 집계 상태를 가지며 순환을 허용하지 않는다.
+- 경기방은 기존처럼 독립적으로 실행 가능한 aggregate로 유지한다. 대회가 생성한 방에는 소유 대회와 트리 노드를 식별하는 연결 메타데이터를 추가하되, 경기 점수와 대진의 SOT는 해당 경기방에 둔다.
+- 경기방의 경기 방식은 기존 풀리그와 신규 단일 탈락 토너먼트를 판별 가능한 값으로 구분한다. 세트 형식인 기존 `matchFormat`과 혼동하지 않도록 정확한 필드명은 구현계획서에서 정한다.
+- 대회가 방을 생성할 때 참가 엔트리 스냅샷과 방 설정을 명시적으로 확정한다. 이후 대회 참가 명단 변경이 이미 시작된 방을 암묵적으로 다시 쓰지 않으며, 재배정은 별도 검증된 전이로 처리한다.
+- 하위 방의 완료 결과를 수집하는 과정과 다음 방 생성은 멱등적인 대회 전이로 구현한다. 동일 완료 이벤트나 재시도가 중복 경기방·중복 진출자를 만들지 않아야 한다.
+- 결과 연결은 “완료된 부모 노드 결과 -> 검증된 진출 엔트리 -> 자식 방 생성/배정” 순서로 처리한다. 부모 방이 미완료이거나 결과가 진출 규칙을 충족하지 않으면 자식 방 생성을 거부한다.
+- 저장은 Supabase에 행사·대회용 별도 영속 경계를 추가하고, 기존 경기방 저장 경계를 재사용한다. aggregate마다 독립 revision CAS를 사용하며 여러 aggregate를 바꾸는 조정은 재시도 가능한 명령과 멱등 키로 보호한다.
+- Realtime은 행사·대회·경기방별 채널을 분리한다. 상위 화면에는 전체 하위 문서를 전송하지 않고 상태 요약 change만 전달하며, revision 공백 시 해당 aggregate snapshot으로 복구한다.
+- 새 화면은 `/r`과 다른 route namespace에 둔다. 작업 경로는 `/e/[eventCode]`(행사), `/c/[competitionCode]`(대회)를 우선안으로 삼되 사용자 표시 명칭과 함께 구현계획서에서 확정한다.
+- 편집 링크와 읽기 전용 링크는 행사·대회에도 분리한다. Server Action 입력, 상위-하위 ID 연결과 자동 방 생성 요청을 런타임 검증하고, 브라우저에는 서버 비밀값을 노출하지 않는다.
+- 새 런타임 의존성은 추가하지 않고 현재 Next.js, React, Zod, Supabase와 Node test 기반을 사용한다. 구현 전에 `node_modules/next/dist/docs/`의 관련 App Router, Server Action과 데이터 보안 문서를 확인한다.
 
 ## 문서 위치 판단
 
-대회 aggregate와 단계 상태가 프로젝트의 장기 아키텍처 계약을 바꾸므로 기존 공식 문서 루트의 `docs/architecture.md`를 갱신한다. 이 task의 계획, 단계별 결과와 최종 결과는 Hyper-Waterfall 작업 산출물이므로 `mydocs/`의 정해진 폴더에 둔다. 별도 사용자 가이드나 API 문서는 이번 범위에서 만들지 않는다.
+새 aggregate 계층, 저장 경계, route와 결과 전달 구조가 프로젝트의 장기 아키텍처 계약을 바꾸므로 기존 공식 문서 루트의 `docs/architecture.md`를 갱신한다. 이 task의 계획, 단계별 결과와 최종 결과는 Hyper-Waterfall 작업 산출물이므로 `mydocs/`의 정해진 폴더에 둔다. 사용자용 대회 운영 가이드는 실제 UI와 용어가 확정된 뒤 별도 task 필요성을 판단한다.
 
 | 파일 | 분류 | 대상 독자 | 선택 위치 | 대안 위치 | 선택 이유 |
 |---|---|---|---|---|---|
-| `docs/architecture.md` | 공식 아키텍처 문서 | 기여자·에이전트 | `docs/architecture.md` | `mydocs/tech/` | 기존 aggregate·저장·의존 경계의 공식 진실 원천을 같은 위치에서 갱신해야 한다. |
+| `docs/architecture.md` | 공식 아키텍처 문서 | 기여자·에이전트 | `docs/architecture.md` | `mydocs/tech/` | Event·Competition·Room aggregate와 저장·의존 경계를 공식 구조에 반영해야 한다. |
 | `mydocs/plans/task_28*.md` 및 단계·최종 보고서 | 작업 산출물 | 작업지시자·내부 작업자 | `mydocs/`의 표준 산출물 폴더 | `docs/` | 승인 근거와 수행 기록은 제품 공식 문서가 아니라 task 작업 기억이다. |
+| 사용자용 대회 운영 가이드 | 공식 사용자 문서 후보 | 대회 운영자 | 이번 task에서는 생성하지 않음 | 별도 공식 문서 루트 | 사용자 표시 용어와 실제 운영 흐름이 확정된 뒤 별도 task에서 위치를 승인받아야 한다. |
 
 ## 예상 변경 파일
 
 신규:
 
+- `src/domain/event-types.ts`
+- `src/domain/event-document.ts`
 - `src/domain/competition-types.ts`
-- `src/domain/competition-qualification.ts`
-- `src/domain/competition-knockout.ts`
-- `src/domain/competition-transitions.ts`
-- `src/app/r/[roomCode]/room-competition-setup.tsx`
-- `src/app/r/[roomCode]/room-qualification-view.tsx`
-- `src/app/r/[roomCode]/room-knockout-view.tsx`
+- `src/domain/competition-document.ts`
+- `src/domain/competition-tree.ts`
+- `src/domain/competition-advancement.ts`
+- `src/domain/room-tournament.ts`
+- `src/server/event-application-service.ts`
+- `src/server/competition-application-service.ts`
+- `src/server/event-document-store.ts`
+- `src/server/competition-document-store.ts`
+- `src/app/actions/events.ts`
+- `src/app/actions/competitions.ts`
+- `src/app/e/[eventCode]/page.tsx`
+- `src/app/c/[competitionCode]/page.tsx`
+- `tests/event-document.test.ts`
 - `tests/competition-document.test.ts`
-- `tests/competition-qualification.test.ts`
-- `tests/competition-knockout.test.ts`
-- `tests/competition-transitions.test.ts`
-- `tests/room-competition-ui.test.ts`
+- `tests/competition-tree.test.ts`
+- `tests/competition-advancement.test.ts`
+- `tests/room-tournament.test.ts`
+- `tests/event-application-service.test.ts`
+- `tests/competition-application-service.test.ts`
+- `tests/event-competition-ui.test.ts`
 
 수정:
 
@@ -83,23 +119,21 @@ GitHub Issue: [#28](https://github.com/kdm1jkm/ttscore/issues/28)
 - `src/domain/room-document.ts`
 - `src/domain/room-events.ts`
 - `src/domain/room-model.ts`
-- `src/domain/tournament-standings.ts`
+- `src/server/rooms.ts`
 - `src/server/room-snapshot-projector.ts`
 - `src/server/room-application-service.ts`
-- `src/app/actions/room-form.ts`
-- `src/app/actions/room-action-mutators.ts`
+- `src/server/data/supabase.ts`
 - `src/app/actions/rooms.ts`
-- `src/app/new-room-form.tsx`
 - `src/app/r/[roomCode]/room-client.tsx`
 - `src/app/r/[roomCode]/room-view-sections.tsx`
-- `src/app/r/[roomCode]/room-tabs.ts`
 - `tests/room-document.test.ts`
-- `tests/room-events.test.ts`
 - `tests/room-application-service.test.ts`
 - `tests/room-realtime-mutations.test.ts`
+- `tests/supabase-schema.test.ts`
+- `supabase/schema.sql`
 - `docs/architecture.md`
 
-구현계획서 작성 과정에서 책임별 파일 분할을 확정하며, 기존 경계를 유지하는 범위에서 파일 수를 줄이거나 테스트 파일을 재배치할 수 있다. Supabase 테이블과 RPC 계약 변경 필요성이 확인되면 `supabase/schema.sql`과 로컬 통합 검증을 해당 단계에 명시하고 별도로 보고한다.
+구현계획서 작성 과정에서 aggregate별 실제 저장 포트와 화면 책임을 조사해 파일 분할을 확정한다. 새 route와 Server Action을 구현하는 단계에서는 `security-review` 체크리스트를 함께 적용한다.
 
 이번 task 산출물:
 
@@ -111,67 +145,82 @@ GitHub Issue: [#28](https://github.com/kdm1jkm/ttscore/issues/28)
 
 ## 잠정 단계
 
-- **Stage 1 — 대회 aggregate와 저장 계약 확장**
-  - 기존 단일 리그 호환을 포함한 대회·단계·조·bracket 타입, 런타임 검증과 최신 문서 정규화
-  - 잘못된 문서와 상태 조합 거부, 기존 문서 호환 검증
-- **Stage 2 — 예선 집계와 토너먼트 전이 규칙 구현**
-  - 예선 대진·순위·진출자 결정, 시드 배치, 부전승과 라운드별 승자 전진 순수 도메인 규칙
-  - 동률, 미완료 경기, 비정상 전환과 최종 순위 검증
-- **Stage 3 — 서버 mutation·저장·Realtime 통합**
-  - 생성 설정, 단계 시작·전환, 경기 결과 반영과 typed Realtime change의 애플리케이션 서비스 연결
-  - CAS 충돌, 읽기 전용 접근, 중복·순서 역전 이벤트와 복구 검증
-- **Stage 4 — 대회 화면과 통합 흐름 완성**
-  - 대회 설정, 예선 현황, 토너먼트 bracket, 단계 전환 제어와 전체·최종 결과 UI
-  - 반응형 화면, 접근성, 생성부터 완료까지의 통합 시나리오와 아키텍처 문서 갱신
+- **Stage 1 — 행사·대회·경기방 계약과 저장 경계 확정**
+  - 용어, aggregate 책임, 참조 무결성, 별도 문서 schema와 Supabase 저장·접근 계약
+  - 기존 독립 경기방 호환, 잘못된 상위-하위 연결과 권한 거부 검증
+- **Stage 2 — 경기방 토너먼트 방식 도입**
+  - 기존 풀리그와 구분되는 단일 탈락 토너먼트 대진, 부전승, 라운드 진행과 결과 모델
+  - 기존 점수 입력·공유·Realtime 흐름과 독립 경기방 회귀 검증
+- **Stage 3 — 대회 참가 배정과 경기방 진행 트리 구현**
+  - 참가 엔트리 등록, 방 설정 생성, 자동 배정, 트리 노드 상태와 결과 취합
+  - 부모 결과에서 자식 방 생성·진출자 배정, 멱등성, 동시 요청과 잘못된 전이 검증
+- **Stage 4 — 행사 묶음과 상위 현황 집계 구현**
+  - 관련 없는 여러 대회의 추가·정렬·분리, 독립 revision과 행사 수준 상태 요약
+  - 한 대회 변경이 다른 대회의 데이터·결과에 영향을 주지 않는 격리 검증
+- **Stage 5 — 새 운영 화면과 통합 흐름 완성**
+  - 행사·대회 route, 참가 등록, 경기방 트리, 각 방 현황, 진출과 최종 결과 UI
+  - 편집/읽기 전용 접근, 반응형·접근성, 전체 Realtime 시나리오와 아키텍처 문서 갱신
 
 ## 검증 계획
 
 ### 단계별 검증
 
 - Stage 1
-  - `node --env-file-if-exists=.env --test tests/competition-document.test.ts tests/room-document.test.ts`
-  - 기존 단일 리그 fixture와 신규 대회 문서의 dual-read/single-write 호환 확인
+  - `node --env-file-if-exists=.env --test tests/event-document.test.ts tests/competition-document.test.ts tests/room-document.test.ts tests/supabase-schema.test.ts`
+  - 행사·대회·경기방의 독립 revision, 참조 무결성, 기존 RoomDocument 호환 확인
+  - `pnpm supabase:verify`
 - Stage 2
-  - `node --env-file-if-exists=.env --test tests/competition-qualification.test.ts tests/competition-knockout.test.ts tests/competition-transitions.test.ts`
-  - 예선 동률, 진출 인원 경계, 부전승, 라운드 승자 전진과 미완료 경기 차단 확인
+  - `node --env-file-if-exists=.env --test tests/room-tournament.test.ts tests/tournament.test.ts tests/room-application-service.test.ts`
+  - 토너먼트 부전승, 라운드 승자 전진, 결과 정정과 기존 풀리그 회귀 확인
 - Stage 3
-  - `node --env-file-if-exists=.env --test tests/room-application-service.test.ts tests/room-events.test.ts tests/room-realtime-mutations.test.ts`
-  - `node --env-file-if-exists=.env --test tests/architecture-boundaries.test.ts tests/client-component-boundaries.test.ts`
+  - `node --env-file-if-exists=.env --test tests/competition-tree.test.ts tests/competition-advancement.test.ts tests/competition-application-service.test.ts`
+  - 자동 방 생성·참가 배정·결과 취합·다음 방 생성의 멱등성과 미완료 부모 차단 확인
 - Stage 4
-  - `node --env-file-if-exists=.env --test tests/room-competition-ui.test.ts`
-  - 로컬 브라우저에서 대회 생성, 예선 결과 입력, 진출 확정, 토너먼트 각 라운드 진행과 최종 결과 확인
-  - 편집 링크와 읽기 전용 링크를 동시에 열어 단계·대진·결과의 Realtime 동기화 확인
+  - `node --env-file-if-exists=.env --test tests/event-application-service.test.ts tests/competition-application-service.test.ts`
+  - 관련 없는 대회 간 참가자·결과·revision 격리와 행사 현황 집계 확인
+- Stage 5
+  - `node --env-file-if-exists=.env --test tests/event-competition-ui.test.ts tests/room-realtime-mutations.test.ts`
+  - `node --env-file-if-exists=.env --test tests/architecture-boundaries.test.ts tests/client-component-boundaries.test.ts`
+  - 로컬 브라우저에서 행사 생성, 복수 대회 추가, 참가 등록, 방 자동 생성, 결과 취합과 다음 방 생성 확인
+  - 편집 링크와 읽기 전용 링크에서 행사·대회·경기방 현황의 Realtime 동기화 확인
 
 ### 통합 검증
 
-- 하나의 대회에 예선과 토너먼트를 구성하고 예선 결과에서 토너먼트 진출자를 결정할 수 있다.
-- 토너먼트 각 라운드 결과에 따라 다음 대진과 최종 순위가 정확히 갱신된다.
-- 참가자와 운영자가 현재 단계, 남은 경기, 진출 상태와 최종 결과를 확인할 수 있다.
-- 미완료 경기와 잘못된 단계 전환이 서버와 UI 양쪽에서 차단된다.
-- 기존 단일 풀리그 경기방을 조회하고 수정해도 동작과 결과가 유지된다.
+- `/r`과 분리된 상위 화면에서 행사와 대회를 만들고 운영할 수 있다.
+- 하나의 행사에서 데이터상 관련 없는 여러 대회의 상태를 함께 보되 참가자·진출·결과는 격리된다.
+- 대회 참가 엔트리를 규칙에 따라 여러 경기방에 자동 배정할 수 있다.
+- 경기방은 풀리그 또는 단일 탈락 토너먼트 방식으로 실행되고 독립 공유 링크로 접근할 수 있다.
+- 완료된 방 결과가 대회에 취합되고 검증된 진출자가 다음 방에 중복 없이 배정된다.
+- 대회 화면에서 전체 진행 트리, 각 경기방 현황, 진출 상태와 최종 결과를 확인할 수 있다.
+- 기존 독립 경기방을 조회하고 수정해도 동작과 결과가 유지된다.
+- 미완료 경기방, 잘못된 연결, 중복 완료 이벤트와 권한 없는 변경이 차단된다.
 - `pnpm lint`
 - `pnpm test`
 - `pnpm build`
 - `pnpm verify`
-- 저장·Realtime 스키마가 변경된 경우 `pnpm supabase:verify`
+- `pnpm supabase:verify`
 - `git status --short`가 PR 준비 전 빈 출력이다.
 - `git diff --check`가 경고 없이 통과한다.
 
 ## 리스크
 
-- **기존 데이터 호환**: 단계 구조 추가가 현재 v1·v2 문서 읽기를 깨뜨릴 수 있다. 명시적 최신 schema와 변환 fixture로 이전 문서를 계속 읽고 최초 실제 mutation에서만 최신 형식으로 저장한다.
-- **진출 규칙의 모호성**: 동률과 조 간 시드 배치가 정해지지 않으면 결과가 사용자 기대와 달라질 수 있다. 구현계획서에서 우선순위, 추첨 여부와 안정 tie-break를 고정하고 테스트 예시를 승인받는다.
-- **단계 전환 원자성**: 예선 완료와 bracket 생성이 분리되면 중복 대진이나 잘못된 진출자가 생길 수 있다. 하나의 도메인 전이와 CAS 저장으로 처리하고 재시도·동시 요청을 검증한다.
-- **Realtime 이벤트 확대**: 새 단계 change가 누락되거나 순서가 뒤집히면 화면 일부만 갱신될 수 있다. 판별 가능한 event, revision 공백 감지와 DB snapshot 복구 경로를 유지한다.
-- **UI 정보 밀도**: 조별 순위와 bracket을 한 화면에 무리하게 표시하면 모바일 사용성이 나빠질 수 있다. 단계 중심 탐색과 요약 우선 배치로 나누고 실제 좁은 화면에서 검증한다.
-- **작업 범위 크기**: 저장 계약, 도메인, 서버와 UI가 함께 바뀌므로 단계 경계를 엄격히 유지하고 각 단계 보고·승인 뒤 다음 단계로 진행한다.
+- **용어 혼동**: 행사, 대회, 부문과 토너먼트가 사용자에게 비슷하게 들릴 수 있다. 내부 aggregate 책임을 먼저 고정하고 사용자 표시 명칭과 route를 구현계획서 승인 항목으로 분리한다.
+- **분산 aggregate 일관성**: 대회 결과 취합과 경기방 생성은 여러 문서를 변경하므로 단일 RoomDocument 전이처럼 원자적이지 않다. 멱등 키, 기대 revision, 생성 상태와 재시도 가능한 조정 명령으로 중복과 부분 실패를 복구한다.
+- **상위 집계 결합**: 행사 문서가 하위 대회 세부 데이터를 복제하면 관련 없는 대회까지 갱신 충돌이 전파될 수 있다. 행사는 안정 ID와 작은 상태 요약만 갖고 세부 SOT는 대회에 유지한다.
+- **참가자 스냅샷 불일치**: 대회 등록 뒤 생성된 방의 참가자를 암묵적으로 수정하면 진행 중 결과가 깨질 수 있다. 생성 시점을 기준으로 엔트리를 확정하고 시작 후 변경 정책을 명시적인 전이로 제한한다.
+- **진출 규칙의 모호성**: 동률, 조 간 시드와 다음 방 배치 규칙이 정해지지 않으면 결과가 달라질 수 있다. 구현계획서에서 우선순위와 안정 tie-break를 예시와 함께 승인받는다.
+- **Realtime 구독 규모**: 행사 화면이 모든 하위 방 채널을 직접 구독하면 연결과 payload가 커질 수 있다. 행사·대회에는 운영 요약 이벤트를 두고 상세 방은 해당 화면에서만 구독한다.
+- **단체전 확장성**: 현재 개인 참가자만 전제로 구현하면 향후 팀 엔트리 추가 시 변경이 필요하다. Event는 하위 참가자 구조를 모르게 유지하고 Competition 엔트리 계약의 확장 지점을 문서화하되, 이번 task에서 팀 경기 규칙까지 구현하지 않는다.
+- **작업 범위 크기**: 새 aggregate, 저장, 방 형식, 오케스트레이션과 화면이 함께 바뀐다. 5개 Stage를 독립 검증·승인하고 승인 없는 다음 단계 변경을 만들지 않는다.
 
 ## 승인 요청 사항
 
-- 기존 경기방 aggregate와 공유·저장·Realtime 경계를 확장하고, 기존 단일 리그 방을 호환하는 방향
-- 예선은 조별 풀리그, 본선은 단일 탈락 토너먼트로 제한하며 복잡한 대회 형식은 제외하는 범위
-- `설정 -> 예선 -> 토너먼트 -> 완료` 상태 전환과 미완료 경기 차단을 서버 도메인 규칙으로 강제하는 방향
-- 대회 구조를 최신 RoomDocument 계약에 포함하고 dual-read/single-write 호환을 적용하는 방향
-- 잠정 4개 Stage와 `docs/architecture.md` 공식 문서 갱신 위치
+- 작업 용어를 우선 `행사(Event) -> 대회(Competition) -> 경기방(Room)`으로 두는 방향
+- 행사는 데이터상 관련 없는 대회를 물리적 개최 맥락으로만 묶고, 참가자·진출·결과 SOT를 소유하지 않는 경계
+- 대회가 참가 엔트리와 경기방 진행 트리를 소유하고, 경기방을 자동 생성·배정·집계해 다음 방으로 진출시키는 방향
+- 경기방은 독립 aggregate로 유지하면서 풀리그와 단일 탈락 토너먼트 방식을 속성으로 구분하는 방향
+- 행사·대회용 별도 저장 계약과 `/r` 외 새 route namespace를 도입하는 방향
+- 현재 개인 참가자를 구현 대상으로 하고 단체전 내부 규칙은 제외하되, 관련 없는 단체전 대회를 행사에 묶을 수 있도록 상위 모델을 비결합으로 유지하는 범위
+- 잠정 5개 Stage와 `docs/architecture.md` 공식 문서 갱신 위치
 
-승인되면 `task_28_impl.md`에서 단계별 산출물, 세부 진출·시드 규칙, 검증 명령과 커밋 메시지를 구체화한다.
+승인되면 `task_28_impl.md`에서 사용자 표시 용어와 route, aggregate schema, 방 형식 필드명, 진출·시드 규칙, 단계별 산출물, 검증 명령과 커밋 메시지를 구체화한다.
