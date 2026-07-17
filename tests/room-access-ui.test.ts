@@ -18,10 +18,14 @@ test("edit room exposes one share menu with edit and view actions only", () => {
   assert.match(share, /\{ label: "편집", value: "edit" \}/);
   assert.match(share, /\{ label: "읽기 전용", value: "view" \}/);
   assert.match(share, /<DropdownMenuTrigger asChild>/);
-  assert.match(share, /\{shareCopied \? "복사됨" : "공유"\}/);
+  assert.match(share, /const \[copiedShareKind, setCopiedShareKind\]/);
+  assert.match(share, /<span aria-live="polite">/);
+  assert.match(share, /`\$\{copiedShareLabel\} 링크 복사됨`/);
   assert.match(share, /\{target\.label\} 링크 복사/);
   assert.match(share, /\{target\.label\} QR 표시/);
   assert.match(share, /copyText\(shareUrls\[target\]\)/);
+  assert.match(share, /window\.clearTimeout\(copiedResetTimer\.current\)/);
+  assert.match(share, /setCopiedShareKind\(target\)/);
   assert.match(share, /shareUrl=\{shareUrls\[shareKind\]\}/);
   assert.doesNotMatch(share, /aria-pressed=/);
   assert.match(header, /canEdit && room\.shareUrls/);

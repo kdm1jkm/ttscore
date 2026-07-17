@@ -1,5 +1,5 @@
 import { Check, Copy, QrCode, Share2 } from "lucide-react";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -18,17 +18,33 @@ const shareTargets = [
 ] as const;
 
 export function RoomShare({ shareUrls }: { shareUrls: RoomShareUrls }) {
-  const [shareCopied, setShareCopied] = useState(false);
+  const [copiedShareKind, setCopiedShareKind] =
+    useState<(typeof shareTargets)[number]["value"]>();
   const [shareKind, setShareKind] =
     useState<(typeof shareTargets)[number]["value"]>("edit");
   const [qrOpen, setQrOpen] = useState(false);
+  const copiedResetTimer = useRef<number>(undefined);
   const shareLabel =
     shareTargets.find((target) => target.value === shareKind)?.label ?? "공유";
+  const copiedShareLabel = shareTargets.find(
+    (target) => target.value === copiedShareKind,
+  )?.label;
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(copiedResetTimer.current);
+    },
+    [],
+  );
 
   async function copyShareUrl(target: (typeof shareTargets)[number]["value"]) {
     await copyText(shareUrls[target]);
-    setShareCopied(true);
-    window.setTimeout(() => setShareCopied(false), 1600);
+    window.clearTimeout(copiedResetTimer.current);
+    setCopiedShareKind(target);
+    copiedResetTimer.current = window.setTimeout(
+      () => setCopiedShareKind(undefined),
+      1600,
+    );
   }
 
   function showShareQr(target: (typeof shareTargets)[number]["value"]) {
@@ -42,8 +58,10 @@ export function RoomShare({ shareUrls }: { shareUrls: RoomShareUrls }) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button size="sm" type="button" variant="outline">
-              {shareCopied ? <Check /> : <Share2 />}
-              {shareCopied ? "복사됨" : "공유"}
+              {copiedShareLabel ? <Check /> : <Share2 />}
+              <span aria-live="polite">
+                {copiedShareLabel ? `${copiedShareLabel} 링크 복사됨` : "공유"}
+              </span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
