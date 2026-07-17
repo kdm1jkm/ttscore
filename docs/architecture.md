@@ -150,13 +150,14 @@ Server Action
      -> expected revision으로 public.rooms CAS update
      -> 새 revision과 typed change를 realtime.messages에 strict insert
      -> 한 transaction으로 commit
-  -> private room:{roomCode} 구독자가 room:changed 수신
+  -> private room:{realtimeKey} 구독자가 room:changed 수신
   -> 클라이언트 snapshot에 변경분만 적용
 ```
 
 - 모든 공유 mutation은 `src/domain/room-events.ts`의 10개 change kind 중 하나를 사용한다. 범용 JSON Patch와 전체 경기방 JSON은 전송하지 않는다.
 - RPC는 CAS update와 Broadcast message insert를 같은 transaction에서 수행한다. update가 없거나 message insert가 실패하면 둘 다 커밋하지 않는다.
-- 채널은 `room:{roomCode}`, event는 `room:changed` 하나다. 브라우저는 anonymous authenticated JWT로 private 채널을 구독하며 `realtime.messages`의 Broadcast select 권한만 가진다. client insert 정책은 두지 않는다.
+- 편집·읽기 전용 URL의 access code는 서로 다르지만 같은 DB room UUID를 `realtimeKey`로 사용한다. 따라서 두 링크는 `room:{realtimeKey}` private 채널 하나를 구독한다. event 이름은 `room:changed`이며 기존 envelope의 `roomCode` 필드에는 이 공통 key가 담긴다.
+- 브라우저는 anonymous authenticated JWT로 private 채널을 구독하며 `realtime.messages`의 Broadcast select 권한만 가진다. client insert 정책은 두지 않는다.
 - 운영 Supabase Realtime은 public channel 허용을 비활성화한다.
 
 클라이언트는 방 단위 revision 하나로 모든 설정·대진·점수·완료 event를 정렬한다.

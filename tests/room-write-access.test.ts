@@ -50,7 +50,12 @@ class MemoryRoomStore implements RoomDocumentStore {
     return structuredClone(this.record);
   }
 
-  async replace(roomId: string, expectedRevision: number, data: unknown) {
+  async replace(
+    roomId: string,
+    _roomCode: string,
+    expectedRevision: number,
+    data: unknown,
+  ) {
     this.replaceCalls += 1;
     if (!this.record || this.record.roomId !== roomId) return null;
     if (this.record.revision !== expectedRevision) return null;
