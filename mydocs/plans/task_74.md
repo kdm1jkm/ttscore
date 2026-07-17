@@ -38,6 +38,12 @@ Compose 실행 시 `-p ttscore-supabase-{N}` 형식의 고유 프로젝트명을
 - Docker 외 별도 영속 로컬 DB 도입
 - Supabase 이미지와 서비스 구성 전면 교체
 
+### 승인된 범위 조정
+
+- 2026-07-18 Stage 3 완료 후 작업지시자 승인에 따라 기존 `ttscore-supabase_supabase-db` 볼륨의 1회 정리를 최종 완료 범위에서 제외한다.
+- 해당 볼륨은 `f824` worktree의 기존 `ttscore-supabase` 프로젝트가 실제 사용 중이어서 다른 작업 자원 보호 규칙에 따라 변경하지 않는다.
+- Task #74의 완료 기준은 새 Compose 구성이 named·anonymous DB volume을 생성하지 않고, Task #74가 만든 프로젝트 자원을 모두 정리하는 것으로 확정한다.
+
 ## 설계 방향
 
 - Compose의 장문 `tmpfs` mount 문법으로 `/var/lib/postgresql/data`를 명시해 이미지의 anonymous volume 생성을 차단하고, 실행 중 DB 쓰기는 허용하되 컨테이너 제거 시 데이터를 폐기한다.

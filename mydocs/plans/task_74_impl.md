@@ -11,6 +11,11 @@ GitHub Issue: [#74](https://github.com/kdm1jkm/ttscore/issues/74)
 | 2 | 병렬 기동과 재초기화 실환경 검증 | 두 고유 Compose 프로젝트의 실행 결과, `task_74_stage2.md` | 독립 포트·컨테이너·네트워크, 데이터 폐기, volume 부재, 1회 레거시 정리 |
 | 3 | 사용자 안내와 전체 회귀 검증 | `README.md`, `task_74_stage3.md` | lint, 전체 test, 최종 Supabase 기동·계약 검증 |
 
+### 승인된 범위 조정
+
+- 2026-07-18 Stage 3 완료 후 작업지시자가 다른 worktree에서 사용 중인 기존 `ttscore-supabase_supabase-db` 볼륨 정리를 제외하고 최종 절차로 진행하도록 승인했다.
+- Stage 2의 점유 확인과 미삭제 판단은 유효한 안전 검증 결과로 유지하며, 해당 레거시 볼륨 삭제는 Task #74 최종 수용 기준에서 제외한다.
+
 ## 문서 위치 확인
 
 수행계획서에서 승인된 대로 사용자와 기여자의 로컬 Supabase 실행 계약은 저장소 루트 `README.md`에 둔다. 실행 래퍼의 내부 설계나 일회성 Docker 검증 결과는 공식 사용자 문서에 누적하지 않고 구현 코드·자동 테스트와 단계 보고서에 기록한다.
@@ -199,6 +204,7 @@ Task #74 Stage 3: 비영속 병렬 실행 안내와 회귀 검증
 - Stage 2의 레거시 volume 정리는 대상·미점유 확인 뒤에만 수행한다.
 - Stage 3은 Stage 2의 병렬 기동, 재초기화, volume 부재 검증과 단계 보고서가 승인된 뒤 진행한다.
 - 최종 결과보고서와 PR 게시 절차는 Stage 3 보고서 승인 뒤 `task-final-report` 절차로 진행한다.
+- 승인된 범위 조정에 따라 레거시 volume 미삭제는 최종 보고와 PR 게시를 막지 않는다.
 
 ## 위험과 대응
 
