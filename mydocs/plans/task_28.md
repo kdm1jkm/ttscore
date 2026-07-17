@@ -13,6 +13,8 @@ GitHub Issue: [#28](https://github.com/kdm1jkm/ttscore/issues/28)
 
 복잡한 대회 구조는 JSON 기반 `Competition DSL v1`으로 정의한다. 사용자는 빈 값이 있는 형태별 템플릿을 받아 편집하거나, 앱이 생성한 자연어 프롬프트를 복사해 자신이 선택한 외부 LLM으로 DSL 초안을 만든 뒤 앱에서 검증·적용할 수 있어야 한다.
 
+DSL 검증은 JSON schema 통과 여부에서 끝나지 않는다. 확장된 tree가 실제 graph로서 유한·연결·단일 부모·비순환인지, 각 하위 경기방 결과에서 몇 명을 어떤 규칙으로 상위에 올리는지, slot 수와 source 결과 수가 맞는지, 반복 조의 빈자리와 진출 순위가 일관적인지를 semantic하게 확인해야 한다.
+
 ## 배경
 
 현재 TTScore의 최상위 운영 단위는 `/r/[roomCode]` 경기방이다. 한 경기방 aggregate가 참가자, 단일 풀리그 대진, 점수와 순위를 `rooms.data` JSONB에 저장하고 revision 기반 CAS와 private Realtime으로 공유한다. 여러 경기방을 하나의 참가 명단과 진출 규칙으로 연결하거나, 별개의 여러 대회를 개최 단위로 묶는 상위 모델은 없다.
@@ -48,6 +50,9 @@ GitHub Issue: [#28](https://github.com/kdm1jkm/ttscore/issues/28)
 - 조별리그만, 토너먼트만, 복수 조별리그→토너먼트 등 여러 형태의 빈 값 template 생성기
 - 선택한 template과 사용자 요구를 포함해 외부 LLM에 복사할 자연어 프롬프트 생성기
 - 외부 LLM이 만든 JSON DSL을 붙여 넣고 오류 위치·원인을 확인한 뒤 적용하는 기능
+- `slots`, `repeat`, `partitionSize`, `partitionCount`, `emptyPolicy`를 통한 구조적 자리·반복·분할 규칙
+- 반복된 각 조의 같은 순위를 진출시키는 `rank_per_repeat`과 반복 인덱스를 분할 인덱스로 쓰는 제한된 `repeat_index` 구조 토큰
+- schema 이후 graph invariant, 반복 확장, source cardinality, slot capacity, 중복 진출과 빈자리 정책을 계산하는 semantic validator
 - 경기방 속성에 풀리그와 단일 탈락 토너먼트 방식을 구분하는 형식 추가
 - 예선 조별 풀리그 방, 토너먼트 방 등 역할이 다른 경기방을 대회 진행 트리의 노드로 연결
 - 하위 경기방의 진행 상태, 순위와 결과를 대회에서 취합하는 기능
@@ -74,6 +79,7 @@ GitHub Issue: [#28](https://github.com/kdm1jkm/ttscore/issues/28)
 - 앱에서 직접 LLM API를 호출하거나 API key를 저장하는 기능
 - DSL 안에서 JavaScript, SQL, 템플릿 표현식이나 임의 코드를 실행하는 기능
 - DSL v1에서 다중 부모 DAG, 순환 edge와 메타 소유 관계 변경을 표현하는 기능
+- 실행 중인 대회에서 반복 횟수·slot·분할·진출 규칙을 바꾸는 기능
 - 패자부활전, 더블 엘리미네이션과 임의 bracket 편집
 - 계정, 조직별 권한과 별도 운영자 관리 기능
 - 단체전 내부의 팀 구성·오더·팀 점수 규칙 자체
@@ -100,6 +106,13 @@ GitHub Issue: [#28](https://github.com/kdm1jkm/ttscore/issues/28)
 - DSL의 canonical 형식은 JSON object인 `Competition DSL v1`으로 한다. `dslVersion`, 구조 참조용 node key, room kind, children, entry source와 advancement selector만 허용한다.
 - 이름·설명, 참가 정원·실제 참가자, 세트 형식, 상세 점수와 핸디캡 등 구조가 아닌 값은 DSL에서 제외하고 별도 대회·경기방 설정이 소유한다.
 - 빈 template은 구조 종류를 채우되 진출 순위와 partition 수처럼 아직 정하지 않은 구조값만 비워 둘 수 있는 draft schema를 따른다. 실제 Room 생성 전에는 executable schema와 의미 검증을 모두 통과해야 한다.
+- node의 `slots`는 해당 경기방의 구조적 자리 수, `repeat`는 같은 node 형식의 반복 횟수다. 반복 node의 key는 template key이며 compiler가 `key-01`부터 확장된 실제 node key를 만든다.
+- `balanced_partition`은 `partitionCount`, `partitionSize`, `partitionIndex`와 `emptyPolicy: allow | reject`를 가진다. `repeat_index`는 반복 node 내부에서만 허용하며 반복 index를 partition index로 치환한다.
+- 반복 node를 참조하는 `room_result`에는 `rank_per_repeat`를 사용한다. 이는 각 반복 Room에서 같은 positions를 뽑으므로 반복 횟수×positions 수의 결과를 만든다.
+- compiler는 확장 후 graph의 root 1개, 고유 key, 단일 parent, 연결성, 비순환, descendant source만 허용한다. 결과 source는 child-first 방향이어야 하며 sibling·ancestor·자기 참조를 거부한다.
+- semantic validator는 각 node의 입력 cardinality와 slots를 symbolic하게 계산한다. 예를 들어 repeat 16·round_robin·slots 3·partitionSize 3은 최대 48명이고, parent의 rank_per_repeat positions [1,2]는 32명을 만든다. parent single_elimination slots 32와 일치하지 않으면 거부한다.
+- `emptyPolicy: allow`는 각 반복 조가 0~partitionSize명을 받을 수 있게 하고, `reject`는 각 조가 정확히 partitionSize명을 받아야 하게 한다. 실제 등록 수와 결과 충족 여부는 runtime에서 다시 확인한다.
+- source가 같은 child rank·winner를 중복 선택하거나 partition 범위가 겹치면 semantic 오류로 거부한다. 실제 참가자 ID 중복도 실행 시 결과 취합 단계에서 다시 거부한다.
 - compiler는 JSON parse -> draft schema -> executable schema -> tree/참조/수량 검증 -> canonical IR 순서로 동작한다. node ID, Room ID, access code와 parent link는 검증 완료 뒤 서버가 생성하며 DSL 입력을 신뢰하지 않는다.
 - DSL 입력은 크기, node 수, 내부 깊이, 문자열 길이와 참가 수 상한을 둔다. `eval`, 동적 import, 정규식/스크립트 실행과 사용자 표현식은 사용하지 않고 whitelist enum과 구조화된 selector만 허용한다.
 - CompetitionDocument에는 적용한 `dslVersion`, canonical DSL snapshot, compiled plan과 hash를 저장해 재현성과 버전 호환을 확보한다. 실행 시작 뒤 DSL을 암묵적으로 다시 컴파일하거나 기존 Room tree를 재작성하지 않는다.
@@ -152,6 +165,7 @@ GitHub Issue: [#28](https://github.com/kdm1jkm/ttscore/issues/28)
 - `tests/competition-document.test.ts`
 - `tests/competition-dsl-schema.test.ts`
 - `tests/competition-dsl-compiler.test.ts`
+- `tests/competition-dsl-semantic.test.ts`
 - `tests/competition-dsl-templates.test.ts`
 - `tests/competition-dsl-prompt.test.ts`
 - `tests/competition-dsl-hash.test.ts`
@@ -274,8 +288,9 @@ GitHub Issue: [#28](https://github.com/kdm1jkm/ttscore/issues/28)
 - **표시 메타데이터 불일치**: 하위가 가진 상위 이름 스냅샷은 상위 이름 변경 뒤 오래될 수 있다. 이 값은 탐색용 표시로만 사용하고 소유권·권한·결과 판단에는 불변 ID만 사용하며 갱신 정책은 구현계획서에서 확정한다.
 - **참가자 스냅샷 불일치**: 대회 등록 뒤 생성된 방의 참가자를 암묵적으로 수정하면 진행 중 결과가 깨질 수 있다. 생성 시점을 기준으로 엔트리를 확정하고 시작 후 변경 정책을 명시적인 전이로 제한한다.
 - **진출 규칙의 모호성**: 동률, 조 간 시드와 다음 방 배치 규칙이 정해지지 않으면 결과가 달라질 수 있다. 구현계획서에서 우선순위와 안정 tie-break를 예시와 함께 승인받는다.
-- **DSL 계약 확장**: v1에 너무 많은 표현력을 넣으면 검증과 migration이 어려워진다. JSON의 제한된 enum·tree·selector만 허용하고 version과 canonical compiler 결과를 저장한다.
-- **악성 DSL 입력**: 큰 JSON, 깊은 재귀, 중복 참조와 표현식이 자원 고갈이나 코드 실행으로 이어질 수 있다. byte·node·depth·string 상한, iterative 검증과 no-eval 정책을 자동 테스트한다.
+- **DSL 계약 확장**: v1에 너무 많은 표현력을 넣으면 검증과 migration이 어려워진다. JSON의 제한된 enum·tree·repeat·selector만 허용하고 version과 canonical compiler 결과를 저장한다.
+- **악성 DSL 입력**: 큰 JSON, 깊은 재귀, 반복 확장, 중복 참조와 표현식이 자원 고갈이나 코드 실행으로 이어질 수 있다. byte·expanded-node·depth·repeat·key·rank 상한, iterative 검증과 no-eval 정책을 자동 테스트한다.
+- **경기 semantic 불일치**: schema가 맞아도 16조×3명과 32강의 흐름이 맞지 않을 수 있다. symbolic cardinality, slot power-of-two, source overlap, emptyPolicy와 graph invariant를 compiler에서 계산하고 runtime에서 실제 참가·결과를 재검증한다.
 - **LLM 출력 신뢰**: 외부 LLM 출력은 정확하거나 안전하다고 가정하지 않는다. prompt는 편의 기능일 뿐이며 동일 parser·schema·semantic validation을 통과한 DSL만 적용한다.
 - **Realtime 구독 규모**: 행사 화면이 모든 하위 방 채널을 직접 구독하면 연결과 payload가 커질 수 있다. 행사·대회에는 운영 요약 이벤트를 두고 상세 방은 해당 화면에서만 구독한다.
 - **단체전 확장성**: 현재 개인 참가자만 전제로 구현하면 향후 팀 엔트리 추가 시 변경이 필요하다. Event는 하위 참가자 구조를 모르게 유지하고 Competition 엔트리 계약의 확장 지점을 문서화하되, 이번 task에서 팀 경기 규칙까지 구현하지 않는다.
@@ -287,6 +302,7 @@ GitHub Issue: [#28](https://github.com/kdm1jkm/ttscore/issues/28)
 - 최대 깊이 3의 메타 소유 트리와 CompetitionDocument 내부의 Room 진행 트리를 별도 자료구조로 두는 방향
 - JSON 기반 `Competition DSL v1`, draft/executable schema, canonical IR와 versioned snapshot을 공식 계약으로 두는 방향
 - DSL에는 node 위계·room kind·참가 source/selector만 남기고 이름·정원·경기 설정을 넣지 않는 구조 전용 경계
+- 반복 node와 `slots`, 분할·빈자리·반복별 진출 규칙을 구조값으로 허용하고, 확장 graph와 symbolic 경기 흐름을 semantic validator로 검증하는 방향
 - 빈 형태별 template과 외부 LLM에 복사할 prompt generator를 제공하되 앱 자체는 LLM API·API key를 다루지 않는 범위
 - DSL에서 실행 코드·표현식·DB ID·access code를 금지하고 크기·node·depth 상한을 적용하는 보안 경계
 - 경기방·대회·행사를 모두 독립 생성할 수 있고, 상위가 만든 하위 개체만 생성 순간부터 소속 관계를 갖는 방향

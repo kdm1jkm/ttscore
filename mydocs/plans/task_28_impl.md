@@ -24,15 +24,20 @@ GitHub Issue: [#28](https://github.com/kdm1jkm/ttscore/issues/28)
 
 - canonical 입력은 UTF-8 JSON object다. YAML, 임의 plain-text 문법과 실행 가능한 표현식은 v1에서 지원하지 않는다.
 - 최상위 필드는 `dslVersion`, `root`만 허용하고 unknown key를 거부한다.
-- Room node는 `key`, `kind`, `participants`, `children`만 가진다.
+- Room node는 `key`, `kind`, `slots`, 선택적 `repeat`, `participants`, `children`만 가진다.
 - `kind`는 `round_robin | single_elimination`이다. 이름·설명, 참가 정원·실제 참가자, 세트 형식, 상세 점수와 핸디캡은 DSL에서 제외한다.
-- participant source는 `competition_entries` 또는 `room_result`다. selector는 `all`, `balanced_partition`, `rank`, `winner`의 구조화된 종류만 허용한다.
-- `room_result` source는 현재 node의 descendant key만 참조할 수 있다. compiler는 포함 edge와 결과 source edge를 별도로 검증하고 실행 순서를 child-first topological order로 만든다.
+- `slots`는 구조적 자리 수이며 executable node에서 필수다. single elimination은 2 이상인 2의 거듭제곱, round robin은 2 이상이어야 한다.
+- `repeat`가 1보다 크면 node는 반복 template이 된다. compiler는 template key를 virtual reference로 유지하면서 `key-01`부터 확장된 node를 만들고 확장 node 수 상한을 적용한다. v1에서는 repeat 안에 또 다른 repeat를 넣지 않는다.
+- participant source는 `competition_entries` 또는 `room_result`다. selector는 `all`, `balanced_partition`, `rank`, `rank_per_repeat`, `winner`의 구조화된 종류만 허용한다.
+- `balanced_partition`은 partitionCount·partitionSize·partitionIndex와 `emptyPolicy: allow | reject`를 가진다. partitionIndex는 숫자 또는 반복 node 내부의 `repeat_index` 구조 토큰이다.
+- `rank_per_repeat`는 반복 virtual reference에서 각 반복 Room의 같은 positions를 선택한다. 일반 `rank`는 반복되지 않은 Room reference에서만 사용한다.
+- `room_result` source는 현재 node의 descendant key 또는 descendant repeat template key만 참조할 수 있다. compiler는 포함 edge와 결과 source edge를 별도로 검증하고 실행 순서를 child-first topological order로 만든다.
 - DSL에는 DB ID, UUID, access code, revision, URL, JavaScript, SQL, 정규식, 템플릿 표현식과 임의 코드를 넣을 수 없다. 모든 runtime ID와 링크는 서버가 생성한다.
 - draft schema는 template의 `""`, `null`, 빈 positions 같은 미입력 값을 허용한다. executable schema는 필수값과 의미 규칙을 모두 요구한다.
-- parser pipeline은 byte limit -> JSON parse -> draft schema -> executable schema -> tree/source/수량 의미 검증 -> canonical IR 순서다.
-- canonical IR은 node를 `key`, `kind`, `parentKey`, `depth`, 정규화된 sources와 child-first execution order로 평탄화한다. 원본 canonical DSL, `dslVersion`, IR과 hash를 CompetitionDocument에 저장한다.
-- 입력 상한은 UTF-8 64 KiB, node 64개, 내부 깊이 8, key 40자와 rank 512로 고정한다.
+- parser pipeline은 byte limit -> JSON parse -> draft schema -> repeat expansion -> graph invariant·source cardinality·slot capacity semantic 검증 -> canonical IR 순서다.
+- canonical IR은 node를 `key`, `kind`, `slots`, `parentKey`, `depth`, 정규화된 sources와 child-first execution order로 평탄화한다. 원본 canonical DSL, `dslVersion`, IR과 hash를 CompetitionDocument에 저장한다.
+- 입력 상한은 UTF-8 64 KiB, 확장 node 64개, 내부 깊이 8, repeat 64회, key 40자와 rank 512로 고정한다.
+- semantic compiler는 확장 graph의 root 1개·연결성·단일 parent·비순환·고유 key·descendant source를 확인한다. 각 source의 symbolic cardinality와 node slots를 계산하고 source overlap, rank 범위, partition 범위, emptyPolicy, single-elimination slot power-of-two와 parent 입력 수를 함께 검증한다.
 
 ## 단계 개요
 
@@ -74,6 +79,7 @@ GitHub Issue: [#28](https://github.com/kdm1jkm/ttscore/issues/28)
 - `src/server/competition-dsl-hash.ts`
 - `tests/competition-dsl-schema.test.ts`
 - `tests/competition-dsl-compiler.test.ts`
+- `tests/competition-dsl-semantic.test.ts`
 - `tests/competition-dsl-templates.test.ts`
 - `tests/competition-dsl-prompt.test.ts`
 - `tests/competition-dsl-hash.test.ts`
@@ -83,17 +89,17 @@ GitHub Issue: [#28](https://github.com/kdm1jkm/ttscore/issues/28)
 ### 변경 내용
 
 - Zod strict schema로 `CompetitionDslDraftV1`과 `CompetitionDslExecutableV1`을 분리한다.
-- draft는 template placeholder를 허용하지만 JSON 구조, enum과 상한은 지킨다. executable은 null partition과 빈 rank positions를 거부한다. 구조값이 이미 완전한 단일 Room template은 생성 즉시 executable일 수 있다.
+- draft는 template placeholder를 허용하지만 JSON 구조, enum과 상한은 지킨다. executable은 null partition·slot과 빈 rank positions를 거부한다. 구조값이 이미 완전한 단일 Room template은 생성 즉시 executable일 수 있다.
 - recursive input은 parser에서 depth·node budget을 먼저 계산한 뒤 schema와 semantic validation에 전달한다. stack overflow와 과도한 오류 배열을 막고 최대 오류 개수도 제한한다.
 - node key는 `^[a-z][a-z0-9-]{0,39}$`로 제한하고 전체 tree에서 고유해야 한다.
-- `balanced_partition`은 competition entries만, `rank`·`winner`는 room result만 사용할 수 있게 한다. source key는 descendant여야 하고 자기·ancestor·sibling의 순환 참조를 거부한다.
+- `balanced_partition`은 competition entries만, `rank`·`rank_per_repeat`·`winner`는 room result만 사용할 수 있게 한다. source key는 descendant여야 하고 자기·ancestor·sibling의 순환 참조를 거부한다.
 - compiler는 같은 JSON에서 항상 같은 canonical JSON과 IR을 만든다. `src/server/competition-dsl-hash.ts`가 canonical JSON의 SHA-256 hash를 만들며, Node crypto와 순수 canonicalization을 분리해 client bundle 경계를 지킨다.
 - template generator는 최소 다음 4종을 제공한다.
   - `round_robin_only`
   - `single_elimination_only`
   - `groups_to_knockout`
   - `multi_stage_groups_to_finals`
-- template은 JSON 문법과 draft schema를 통과하지만 실행 전 채워야 할 값은 `""`, `null`, 빈 배열로 둔다. executable validation 오류가 UI 필드 경로와 연결될 수 있어야 한다.
+- template은 JSON 문법과 draft schema를 통과하지만 실행 전 채워야 할 구조값은 `null`, 빈 배열로 둔다. executable validation 오류가 UI 필드 경로와 연결될 수 있어야 한다.
 - prompt generator는 DSL v1 요약, 상한, 선택한 template, 사용자 요구 입력과 “설명 없이 JSON object만 출력” 제약을 plain text로 만든다.
 - prompt 생성은 순수 문자열 조립과 복사 기능만 제공한다. LLM API 호출, 네트워크 요청, API key 입력·저장과 vendor별 SDK는 도입하지 않는다.
 - 공식 DSL 문서에 v1 schema 의미, draft/executable 차이, 4개 template, child 포함 방향과 child→parent 결과 방향, 오류와 호환 정책을 기록한다.
@@ -107,10 +113,10 @@ pnpm lint
 git diff --check
 ```
 
-- 4개 template이 JSON parse와 draft schema를 통과하고 의도적으로 executable validation은 실패해야 한다.
-- 완성된 대표 4개 fixture는 executable validation과 compiler를 통과하고 canonical result/hash가 반복 실행에서 같아야 한다.
+- 4개 template이 JSON parse와 draft schema를 통과하고 구조값이 완전한 template은 executable validation도 통과해야 한다.
+- 완성된 대표 fixture와 repeat 16·slots 3·partitionSize 3·rank_per_repeat [1,2]·parent slots 32 fixture가 executable validation과 compiler를 통과해야 한다.
 - 중복 key, 깨진 descendant source, 자기·ancestor·sibling 참조, 잘못된 selector, unknown key와 cycle이 거부돼야 한다.
-- 64 KiB 초과, 65 node, depth 9, 과도한 문자열·참가 수가 빠르게 거부돼야 한다.
+- 확장 node 65개, depth 9, repeat 65회, source cardinality·slot 불일치, partition overlap, 중복 rank 선택과 잘못된 emptyPolicy가 거부돼야 한다.
 - `eval`, `Function`, dynamic import와 사용자 정규식·표현식을 사용하는 코드가 없어야 한다.
 - prompt snapshot에는 template과 안전 제약이 포함되고 access code, 비밀값과 네트워크 호출은 없어야 한다.
 
