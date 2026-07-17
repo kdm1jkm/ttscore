@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { RoomShareUrls } from "@/domain/room-types";
 import { copyText } from "@/lib/copy-text";
+import { roomShareUrlAtOrigin } from "@/lib/room-share-url";
 import { RoomShareQrModal } from "./room-share-qr-modal";
 
 const shareTargets = [
@@ -24,6 +25,7 @@ export function RoomShare({ shareUrls }: { shareUrls: RoomShareUrls }) {
   const [shareKind, setShareKind] =
     useState<(typeof shareTargets)[number]["value"]>("edit");
   const [qrOpen, setQrOpen] = useState(false);
+  const [qrShareUrl, setQrShareUrl] = useState<string | null>(null);
   const copiedResetTimer = useRef<number>(undefined);
   const shareLabel =
     shareTargets.find((target) => target.value === shareKind)?.label ?? "공유";
@@ -39,7 +41,7 @@ export function RoomShare({ shareUrls }: { shareUrls: RoomShareUrls }) {
   );
 
   async function copyShareUrl() {
-    await copyText(shareUrls[shareKind]);
+    await copyText(currentShareUrl(shareKind));
     window.clearTimeout(copiedResetTimer.current);
     setCopiedShareKind(shareKind);
     copiedResetTimer.current = window.setTimeout(
@@ -49,7 +51,17 @@ export function RoomShare({ shareUrls }: { shareUrls: RoomShareUrls }) {
   }
 
   function showShareQr() {
+    setQrShareUrl(currentShareUrl(shareKind));
     setQrOpen(true);
+  }
+
+  function currentShareUrl(target: (typeof shareTargets)[number]["value"]) {
+    return roomShareUrlAtOrigin(shareUrls[target], window.location.origin);
+  }
+
+  function closeQr() {
+    setQrOpen(false);
+    setQrShareUrl(null);
   }
 
   return (
@@ -91,11 +103,11 @@ export function RoomShare({ shareUrls }: { shareUrls: RoomShareUrls }) {
         </DropdownMenu>
       </section>
 
-      {qrOpen ? (
+      {qrOpen && qrShareUrl ? (
         <RoomShareQrModal
-          onClose={() => setQrOpen(false)}
+          onClose={closeQr}
           shareLabel={shareLabel}
-          shareUrl={shareUrls[shareKind]}
+          shareUrl={qrShareUrl}
         />
       ) : null}
     </>

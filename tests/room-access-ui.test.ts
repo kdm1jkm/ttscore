@@ -33,10 +33,17 @@ test("edit room exposes one share menu with a read-only checkbox", () => {
   assert.match(share, /`\$\{copiedShareLabel\} 링크 복사됨`/);
   assert.match(share, /<Copy \/>\s*링크 복사/);
   assert.match(share, /<QrCode \/>\s*QR 표시/);
-  assert.match(share, /copyText\(shareUrls\[shareKind\]\)/);
+  assert.match(share, /import \{ roomShareUrlAtOrigin \}/);
+  assert.match(
+    share,
+    /roomShareUrlAtOrigin\(shareUrls\[target\], window\.location\.origin\)/,
+  );
+  assert.match(share, /copyText\(currentShareUrl\(shareKind\)\)/);
   assert.match(share, /window\.clearTimeout\(copiedResetTimer\.current\)/);
   assert.match(share, /setCopiedShareKind\(shareKind\)/);
-  assert.match(share, /shareUrl=\{shareUrls\[shareKind\]\}/);
+  assert.match(share, /setQrShareUrl\(currentShareUrl\(shareKind\)\)/);
+  assert.match(share, /shareUrl=\{qrShareUrl\}/);
+  assert.doesNotMatch(share, /useState\(window\.location\.origin\)/);
   assert.doesNotMatch(share, /aria-pressed=/);
   assert.doesNotMatch(share, /\{shareLabel\} 링크 복사/);
   assert.doesNotMatch(share, /\{shareLabel\} QR 표시/);
