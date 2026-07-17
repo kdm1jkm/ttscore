@@ -65,8 +65,8 @@ F11 사용이 곤란한 모바일 환경에서는 점수판 상태에 한해서�
 
 수정:
 
-- `src/app/r/[roomCode]/room-client.tsx`
-- `src/app/r/[roomCode]/room-page-header.tsx`
+- `src/app/r/[roomCode]/_room/room-client.tsx`
+- `src/app/r/[roomCode]/_room/room-page-header.tsx`
 - `src/app/r/[roomCode]/m/[matchIndex]/match-input-client.tsx`
 - `src/app/r/[roomCode]/m/[matchIndex]/match-input-layout.tsx`
 - `src/app/r/[roomCode]/m/[matchIndex]/match-read-only-screen.tsx`
@@ -75,7 +75,7 @@ F11 사용이 곤란한 모바일 환경에서는 점수판 상태에 한해서�
 
 삭제 후보:
 
-- `src/app/r/[roomCode]/room-status-view.tsx`
+- `src/app/r/[roomCode]/_room/room-status-view.tsx`
 - `src/lib/use-fullscreen-wake-lock.ts`
 
 이번 task 산출물:
