@@ -77,7 +77,7 @@ function ReadOnlyMatchResult({
   ).length;
 
   return (
-    <section className="grid min-h-0 items-center gap-3 rounded-lg border border-border bg-card p-4 shadow-sm">
+    <section className="grid min-h-0 items-center gap-3">
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
         <ReadOnlyScoreSide name={leftName} sets={leftSets} />
         <span className="font-mono text-3xl font-black text-muted-foreground/45">
@@ -91,7 +91,7 @@ function ReadOnlyMatchResult({
 
 function ReadOnlyScoreSide({ name, sets }: { name: string; sets: number }) {
   return (
-    <div className="grid min-w-0 gap-2 rounded-lg border border-border bg-background p-3 text-center shadow-inner">
+    <div className="grid min-w-0 gap-2 rounded-lg border border-border bg-card p-3 text-center">
       <strong className="truncate text-lg font-extrabold text-foreground sm:text-xl">
         {name}
       </strong>
