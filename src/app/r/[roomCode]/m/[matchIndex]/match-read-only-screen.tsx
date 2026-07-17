@@ -9,16 +9,24 @@ type SetCard = {
 
 export function MatchReadOnlyScreen({
   activeSetIndex,
+  fullscreenAvailable,
+  isFullscreen,
   leftName,
   onBack,
+  onReturnToInput,
+  onToggleFullscreen,
   rightName,
   sets,
   setCards,
   swapped,
 }: {
   activeSetIndex: number;
+  fullscreenAvailable?: boolean;
+  isFullscreen?: boolean;
   leftName: string;
-  onBack: () => void;
+  onBack?: () => void;
+  onReturnToInput?: () => void | Promise<void>;
+  onToggleFullscreen?: () => void;
   rightName: string;
   sets: DraftSetScore[];
   setCards: SetCard[];
@@ -29,7 +37,11 @@ export function MatchReadOnlyScreen({
       <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)]">
         <MatchSetStrip
           activeSetIndex={activeSetIndex}
+          fullscreenAvailable={fullscreenAvailable}
+          isFullscreen={isFullscreen}
           onBack={onBack}
+          onReturnToInput={onReturnToInput}
+          onToggleFullscreen={onToggleFullscreen}
           sets={setCards}
         />
 

@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import type { RoomAccessMode } from "@/domain/room-access";
 import type { ScoringRule } from "@/domain/tournament";
+import { useScoreboardFullscreen } from "@/lib/use-scoreboard-fullscreen";
 import {
   draftSetScores,
   isFinalMatch,
@@ -40,6 +41,7 @@ export function MatchInputClient({
 }) {
   const router = useRouter();
   const recover = useCallback(() => router.refresh(), [router]);
+  const [viewMode, setViewMode] = useState<"input" | "scoreboard">("input");
   const initialIsFinal = isFinalMatch(match.status);
   const roomCode = room.code;
   const { setSwapped, swapped } = useMatchInputSwapPreference({
@@ -82,6 +84,14 @@ export function MatchInputClient({
       scorePort: matchScoreAdapter,
       swapped,
     });
+  const scoreboardActive =
+    viewMode === "scoreboard" && !isRoomCompleted && room.access !== "view";
+  const {
+    exitFullscreen,
+    fullscreenAvailable,
+    isFullscreen,
+    toggleFullscreen,
+  } = useScoreboardFullscreen(scoreboardActive);
 
   function goBackToPreviousView() {
     if (window.history.length > 1) {
@@ -90,6 +100,11 @@ export function MatchInputClient({
     }
 
     router.push(roomHref(roomCode));
+  }
+
+  async function returnToInput() {
+    await exitFullscreen();
+    setViewMode("input");
   }
 
   const display = matchInputDisplay({
@@ -114,12 +129,30 @@ export function MatchInputClient({
     );
   }
 
+  if (scoreboardActive) {
+    return (
+      <MatchReadOnlyScreen
+        activeSetIndex={activeSetIndex}
+        fullscreenAvailable={fullscreenAvailable}
+        isFullscreen={isFullscreen}
+        leftName={display.leftName}
+        onReturnToInput={returnToInput}
+        onToggleFullscreen={toggleFullscreen}
+        rightName={display.rightName}
+        setCards={display.setCards}
+        sets={draftSetScores(sets)}
+        swapped={swapped}
+      />
+    );
+  }
+
   return (
     <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground sm:p-3">
       <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_auto_minmax(0,1fr)_auto]">
         <MatchSetStrip
           activeSetIndex={activeSetIndex}
           onSelectSet={goToSet}
+          onShowScoreboard={() => setViewMode("scoreboard")}
           sets={display.setCards}
         />
 

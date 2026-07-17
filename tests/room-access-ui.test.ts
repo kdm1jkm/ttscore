@@ -110,3 +110,21 @@ test("both access routes subscribe to the room realtime key", () => {
   assert.match(matchSync, /scorePort\.subscribe\(realtimeKey/);
   assert.match(winnerInput, /matchScoreAdapter\.subscribe\(realtimeKey/);
 });
+
+test("detailed score edit toggles a local scoreboard without changing access", () => {
+  const matchInput = source("m", "[matchIndex]", "match-input-client.tsx");
+  const matchLayout = source("m", "[matchIndex]", "match-input-layout.tsx");
+  const winnerInput = source(
+    "m",
+    "[matchIndex]",
+    "winner-only-match-input.tsx",
+  );
+
+  assert.match(matchInput, /useState<"input" \| "scoreboard">\("input"\)/);
+  assert.match(matchInput, /setViewMode\("scoreboard"\)/);
+  assert.match(matchInput, /room\.access !== "view"/);
+  assert.match(matchInput, /useScoreboardFullscreen\(scoreboardActive\)/);
+  assert.match(matchLayout, />\s*점수판으로 전환\s*</);
+  assert.match(matchLayout, />\s*점수 입력으로 돌아가기\s*</);
+  assert.doesNotMatch(winnerInput, /점수판으로 전환/);
+});
