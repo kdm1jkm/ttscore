@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  parseStoredRoomDocument,
-  type RoomDocumentV2,
-  serializeRoomDocument,
-} from "../src/domain/room-document.ts";
+  decodeStoredRoomDocument,
+  encodeStoredRoomDocument,
+  type StoredRoomDocument,
+} from "../src/domain/room-document-codec.ts";
 
 const memberAId = "018f0000-0000-7000-8000-000000000001";
 const memberBId = "018f0000-0000-7000-8000-000000000002";
@@ -12,9 +12,280 @@ const matchIds = [
   "018f0000-0000-7000-8000-000000000011",
   "018f0000-0000-7000-8000-000000000012",
   "018f0000-0000-7000-8000-000000000013",
-  "018f0000-0000-7000-8000-000000000014",
 ] as const;
 const updatedAt = "2026-07-16T10:00:00.000Z";
+
+test("v1 rows decode into storage-version-independent detailed domain unions", () => {
+  const decoded = decodeStoredRoomDocument(legacyRow());
+
+  assert.equal("schemaVersion" in decoded.document, false);
+  assert.deepEqual(decoded.document.room, {
+    name: "League",
+    matchFormat: "FT2",
+    pointRule: { targetPoints: 11, winBy: 2 },
+    handicap: { enabled: true, formula: "1+1", maxHandicap: 5 },
+    phase: "league",
+    scoreMode: "detailed",
+  });
+  assert.deepEqual(decoded.document.matches[0], {
+    id: matchIds[0],
+    roundIndex: 1,
+    sequenceIndex: 1,
+    playerA: player(memberAId, "Alpha", 7),
+    playerB: player(memberBId, "Beta", 9),
+    status: "scheduled",
+  });
+  assert.deepEqual(decoded.document.matches[1], {
+    id: matchIds[1],
+    roundIndex: 1,
+    sequenceIndex: 2,
+    playerA: player(memberBId, "Beta", 9),
+    playerB: player(memberAId, "Alpha", 7),
+    status: "in_progress",
+    draft: {
+      activeSetIndex: 0,
+      sets: [{ playerAScore: 3, playerBScore: 4 }],
+      updatedAt,
+    },
+  });
+});
+
+test("v2 snapshot rows decode through the same canonical domain model", () => {
+  const v1 = legacyRow();
+  const data = structuredClone(v1.data) as ReturnType<typeof legacyDocument>;
+  const membersById = new Map(
+    data.members.map((member) => [member.id, member]),
+  );
+  const v2Matches = data.matches.map((match) => {
+    const identity = {
+      id: match.id,
+      roundIndex: match.roundIndex,
+      sequenceIndex: match.sequenceIndex,
+      playerA: snapshot(membersById.get(match.playerAMemberId)),
+      playerB: snapshot(membersById.get(match.playerBMemberId)),
+    };
+    if (match.status === "scheduled")
+      return { ...identity, status: match.status };
+    if (match.status === "in_progress") {
+      return { ...identity, status: match.status, draft: match.draft };
+    }
+    return { ...identity, status: match.status, sets: match.sets };
+  });
+  const row: StoredRoomDocument = {
+    metadata: { ...v1.metadata, schemaVersion: 2 },
+    data: { ...data, schemaVersion: 2, matches: v2Matches },
+  };
+
+  const decoded = decodeStoredRoomDocument(row).document;
+  assert.equal(decoded.room.scoreMode, "detailed");
+  assert.deepEqual(decoded.matches[2], {
+    id: matchIds[2],
+    roundIndex: 2,
+    sequenceIndex: 3,
+    playerA: player(memberAId, "Alpha", 7),
+    playerB: player(memberBId, "Beta", 9),
+    status: "completed",
+    sets: [
+      { playerAScore: 11, playerBScore: 8 },
+      { playerAScore: 11, playerBScore: 9 },
+    ],
+  });
+});
+
+test("v3 writer splits five metadata columns from JSONB settings and aggregate", () => {
+  const decoded = decodeStoredRoomDocument(legacyRow());
+  const stored = encodeStoredRoomDocument(decoded.document, decoded.source);
+
+  assert.deepEqual(stored.metadata, {
+    schemaVersion: 3,
+    name: "League",
+    phase: "league",
+    scoreMode: "detailed",
+    handicapEnabled: true,
+  });
+  assert.deepEqual((stored.data as { settings: unknown }).settings, {
+    matchFormat: "FT2",
+    pointRule: { targetPoints: 11, winBy: 2 },
+    handicap: { formula: "1+1", maxHandicap: 5 },
+  });
+  const json = JSON.stringify(stored.data);
+  assert.doesNotMatch(
+    json,
+    /schemaVersion|detailedScoreEnabled|handicapEnabled|bestOfSets/,
+  );
+  assert.doesNotMatch(json, /playerAMemberId|playerBMemberId/);
+  assert.deepEqual(decodeStoredRoomDocument(stored).document, decoded.document);
+});
+
+test("winner-only legacy fake scores normalize to winner-only result objects", () => {
+  const decoded = decodeStoredRoomDocument(legacyRow(false));
+  const progress = decoded.document.matches[1];
+  const completed = decoded.document.matches[2];
+
+  assert.equal(decoded.document.room.scoreMode, "winner_only");
+  assert.deepEqual(
+    progress?.status === "in_progress" ? progress.draft.sets[0] : null,
+    { winner: "A" },
+  );
+  assert.deepEqual(
+    completed?.status === "completed" ? completed.sets[0] : null,
+    { winner: "A" },
+  );
+  const stored = encodeStoredRoomDocument(decoded.document, decoded.source);
+  assert.doesNotMatch(JSON.stringify(stored.data), /playerAScore|playerBScore/);
+});
+
+test("disabled handicap omits conditional details instead of storing empty fields", () => {
+  const row = legacyRow();
+  const data = row.data as ReturnType<typeof legacyDocument>;
+  data.room.handicap = { enabled: false, formula: "2+1", maxHandicap: 9 };
+  row.metadata.handicapEnabled = false;
+  const decoded = decodeStoredRoomDocument(row);
+  const stored = encodeStoredRoomDocument(decoded.document, decoded.source);
+  const settings = (stored.data as { settings: Record<string, unknown> })
+    .settings;
+
+  assert.deepEqual(decoded.document.room.handicap, { enabled: false });
+  assert.equal("handicap" in settings, false);
+});
+
+test("unknown root and nested fields survive unrelated canonical writes", () => {
+  const row = legacyRow();
+  const data = row.data as ReturnType<typeof legacyDocument> & {
+    futureRoot?: unknown;
+  };
+  data.futureRoot = { token: "root" };
+  Object.assign(data.room, { futureSetting: "setting" });
+  Object.assign(data.members[0], { futureMember: "member" });
+  Object.assign(data.matches[1], { futureMatch: "match" });
+  Object.assign(data.matches[1].draft ?? {}, { futureDraft: "draft" });
+  Object.assign(data.matches[1].draft?.sets[0] ?? {}, { futureSet: "set" });
+
+  const decoded = decodeStoredRoomDocument(row);
+  const stored = encodeStoredRoomDocument(decoded.document, decoded.source);
+  const output = stored.data as {
+    futureRoot: unknown;
+    settings: Record<string, unknown>;
+    members: Array<Record<string, unknown>>;
+    matches: Array<
+      Record<string, unknown> & {
+        draft: Record<string, unknown> & {
+          sets: Array<Record<string, unknown>>;
+        };
+      }
+    >;
+  };
+
+  assert.deepEqual(output.futureRoot, { token: "root" });
+  assert.equal(output.settings.futureSetting, "setting");
+  assert.equal(output.members[0].futureMember, "member");
+  assert.equal(output.matches[1].futureMatch, "match");
+  assert.equal(output.matches[1].draft.futureDraft, "draft");
+  assert.equal(output.matches[1].draft.sets[0].futureSet, "set");
+});
+
+test("decoded unknown-field source is isolated from later input mutation", () => {
+  const row = legacyRow();
+  const decoded = decodeStoredRoomDocument(row);
+  Object.assign(row.data as Record<string, unknown>, { injectedLater: true });
+
+  const stored = encodeStoredRoomDocument(decoded.document, decoded.source);
+  assert.equal(
+    "injectedLater" in (stored.data as Record<string, unknown>),
+    false,
+  );
+});
+
+test("codec rejects metadata mismatches and impossible setting variants", () => {
+  const wrongName = legacyRow();
+  wrongName.metadata.name = "Other";
+  assertInvalid(wrongName);
+
+  const wrongBestOf = legacyRow();
+  (
+    wrongBestOf.data as ReturnType<typeof legacyDocument>
+  ).room.scoringRule.bestOfSets = 5;
+  assertInvalid(wrongBestOf);
+
+  const mixedDetailed = legacyRow();
+  Object.assign(
+    (mixedDetailed.data as ReturnType<typeof legacyDocument>).matches[2]
+      .sets[0],
+    { winner: "A" },
+  );
+  assertInvalid(mixedDetailed);
+
+  const nonzeroWinner = legacyRow(false);
+  (
+    nonzeroWinner.data as ReturnType<typeof legacyDocument>
+  ).matches[2].sets[0].playerAScore = 11;
+  assertInvalid(nonzeroWinner);
+});
+
+test("v3 rejects duplicated column metadata and disabled handicap details", () => {
+  const stored = encodeStoredRoomDocument(
+    decodeStoredRoomDocument(legacyRow()).document,
+  );
+  const duplicated = structuredClone(stored);
+  (duplicated.data as { settings: Record<string, unknown> }).settings.phase =
+    "league";
+  assertInvalid(duplicated);
+
+  const disabled = legacyRow();
+  const data = disabled.data as ReturnType<typeof legacyDocument>;
+  data.room.handicap = { enabled: false, formula: "1+1", maxHandicap: 5 };
+  disabled.metadata.handicapEnabled = false;
+  const disabledStored = encodeStoredRoomDocument(
+    decodeStoredRoomDocument(disabled).document,
+  );
+  (
+    disabledStored.data as { settings: Record<string, unknown> }
+  ).settings.handicap = {
+    formula: "1+1",
+    maxHandicap: 5,
+  };
+  assertInvalid(disabledStored);
+});
+
+test("codec errors remain generic and do not expose stored payloads", () => {
+  assert.throws(
+    () =>
+      decodeStoredRoomDocument({
+        metadata: {
+          schemaVersion: 3,
+          name: "Secret room",
+          phase: "setup",
+          scoreMode: "detailed",
+          handicapEnabled: false,
+        },
+        data: { secretDetail: "do-not-leak" },
+      }),
+    { message: "저장된 경기방 데이터를 읽을 수 없습니다." },
+  );
+  assertInvalid({
+    metadata: {
+      schemaVersion: 3,
+      name: "Room",
+      phase: "setup",
+      scoreMode: "detailed",
+      handicapEnabled: false,
+    },
+    data: { settings: [], members: [], matches: [] },
+  });
+});
+
+function legacyRow(detailedScoreEnabled = true): StoredRoomDocument {
+  return {
+    metadata: {
+      schemaVersion: 1,
+      name: "League",
+      phase: "league",
+      scoreMode: detailedScoreEnabled ? "detailed" : "winner_only",
+      handicapEnabled: true,
+    },
+    data: legacyDocument(detailedScoreEnabled),
+  };
+}
 
 function legacyDocument(detailedScoreEnabled = true) {
   const progressSet = detailedScoreEnabled
@@ -29,7 +300,6 @@ function legacyDocument(detailedScoreEnabled = true) {
         { playerAScore: 0, playerBScore: 0, winner: "A" as const },
         { playerAScore: 0, playerBScore: 0, winner: "A" as const },
       ];
-
   return {
     schemaVersion: 1 as const,
     room: {
@@ -52,7 +322,7 @@ function legacyDocument(detailedScoreEnabled = true) {
         playerAMemberId: memberAId,
         playerBMemberId: memberBId,
         status: "scheduled" as const,
-        sets: [],
+        sets: [] as Array<Record<string, unknown>>,
         draft: null,
       },
       {
@@ -62,7 +332,7 @@ function legacyDocument(detailedScoreEnabled = true) {
         playerAMemberId: memberBId,
         playerBMemberId: memberAId,
         status: "in_progress" as const,
-        sets: [],
+        sets: [] as Array<Record<string, unknown>>,
         draft: { activeSetIndex: 0, sets: [progressSet], updatedAt },
       },
       {
@@ -75,200 +345,23 @@ function legacyDocument(detailedScoreEnabled = true) {
         sets: finalSets,
         draft: null,
       },
-      {
-        id: matchIds[3],
-        roundIndex: 2,
-        sequenceIndex: 4,
-        playerAMemberId: memberBId,
-        playerBMemberId: memberAId,
-        status: "corrected" as const,
-        sets: finalSets,
-        draft: null,
-      },
     ],
   };
 }
 
-test("v1 documents convert to semantic v2 player snapshots", () => {
-  const latest = parseStoredRoomDocument(legacyDocument());
+function player(memberId: string, displayName: string, skillLevel: number) {
+  return { memberId, displayName, skillLevel };
+}
 
-  assert.equal(latest.schemaVersion, 2);
-  assert.deepEqual(latest.room, legacyDocument().room);
-  assert.deepEqual(latest.members, legacyDocument().members);
-  assert.deepEqual(latest.matches[0], {
-    id: matchIds[0],
-    roundIndex: 1,
-    sequenceIndex: 1,
-    playerA: {
-      memberId: memberAId,
-      displayName: "Alpha",
-      skillLevel: 7,
-    },
-    playerB: {
-      memberId: memberBId,
-      displayName: "Beta",
-      skillLevel: 9,
-    },
-    status: "scheduled",
-  });
-  assert.deepEqual(latest.matches[1], {
-    id: matchIds[1],
-    roundIndex: 1,
-    sequenceIndex: 2,
-    playerA: {
-      memberId: memberBId,
-      displayName: "Beta",
-      skillLevel: 9,
-    },
-    playerB: {
-      memberId: memberAId,
-      displayName: "Alpha",
-      skillLevel: 7,
-    },
-    status: "in_progress",
-    draft: {
-      activeSetIndex: 0,
-      sets: [{ playerAScore: 3, playerBScore: 4 }],
-      updatedAt,
-    },
-  });
-  assert.deepEqual(latest.matches[2], {
-    id: matchIds[2],
-    roundIndex: 2,
-    sequenceIndex: 3,
-    playerA: {
-      memberId: memberAId,
-      displayName: "Alpha",
-      skillLevel: 7,
-    },
-    playerB: {
-      memberId: memberBId,
-      displayName: "Beta",
-      skillLevel: 9,
-    },
-    status: "completed",
-    sets: [
-      { playerAScore: 11, playerBScore: 8 },
-      { playerAScore: 11, playerBScore: 9 },
-    ],
-  });
-  assert.equal(latest.matches[3]?.status, "corrected");
-});
-
-test("v2 parsing and serialization preserve IDs and semantic fields", () => {
-  const latest = parseStoredRoomDocument(legacyDocument());
-  const reparsed = parseStoredRoomDocument(latest);
-  const serialized = serializeRoomDocument(reparsed);
-  const json = JSON.stringify(serialized);
-
-  assert.deepEqual(serialized, latest);
-  assert.match(json, new RegExp(memberAId));
-  assert.match(json, new RegExp(matchIds[0]));
-  assert.match(json, /"roundIndex":1/);
-  assert.match(json, /"sequenceIndex":1/);
-  assert.match(json, /"status":"scheduled"/);
-  assert.match(json, /"updatedAt":"2026-07-16T10:00:00.000Z"/);
-  assert.doesNotMatch(json, /playerAMemberId|playerBMemberId/);
-  assert.equal("sets" in serialized.matches[0], false);
-  assert.equal("draft" in serialized.matches[0], false);
-  assert.equal("sets" in serialized.matches[1], false);
-  assert.equal("draft" in serialized.matches[2], false);
-});
-
-test("winner-only v1 score objects retain their semantic winner field", () => {
-  const latest = parseStoredRoomDocument(legacyDocument(false));
-  const progress = latest.matches[1];
-  const completed = latest.matches[2];
-
-  assert.equal(progress?.status, "in_progress");
-  assert.equal(
-    progress?.status === "in_progress" ? progress.draft.sets[0]?.winner : null,
-    "A",
-  );
-  assert.equal(completed?.status, "completed");
-  assert.equal(
-    completed?.status === "completed" ? completed.sets[0]?.winner : null,
-    "A",
-  );
-});
-
-test("v2 rejects player snapshots that diverge from the stable member ID", () => {
-  const wrongName = latestDocument();
-  wrongName.matches[0].playerA.displayName = "Changed";
-  assertInvalid(wrongName);
-
-  const wrongSkill = latestDocument();
-  wrongSkill.matches[0].playerA.skillLevel = 10;
-  assertInvalid(wrongSkill);
-
-  const unknownMember = latestDocument();
-  unknownMember.matches[0].playerA.memberId =
-    "018f0000-0000-7000-8000-000000000099";
-  assertInvalid(unknownMember);
-
-  const samePlayers = latestDocument();
-  samePlayers.matches[0].playerB = structuredClone(
-    samePlayers.matches[0].playerA,
-  );
-  assertInvalid(samePlayers);
-});
-
-test("v2 rejects unknown, mixed-version, and status-inconsistent keys", () => {
-  const unknownRoot = Object.assign(latestDocument(), { unexpected: true });
-  assertInvalid(unknownRoot);
-
-  const mixedMatch = latestDocument();
-  Object.assign(mixedMatch.matches[0], { playerAMemberId: memberAId });
-  assertInvalid(mixedMatch);
-
-  const scheduledWithSets = latestDocument();
-  Object.assign(scheduledWithSets.matches[0], {
-    sets: [{ playerAScore: 11, playerBScore: 8 }],
-  });
-  assertInvalid(scheduledWithSets);
-
-  const progressWithoutDraft = latestDocument();
-  Reflect.deleteProperty(progressWithoutDraft.matches[1], "draft");
-  assertInvalid(progressWithoutDraft);
-
-  const finalWithoutSets = latestDocument();
-  Reflect.deleteProperty(finalWithoutSets.matches[2], "sets");
-  assertInvalid(finalWithoutSets);
-});
-
-test("v1 compatibility rejects app-impossible status and score shapes", () => {
-  const scheduledWithDraft = legacyDocument();
-  scheduledWithDraft.matches[0].draft = {
-    activeSetIndex: 0,
-    sets: [{ playerAScore: 1, playerBScore: 0 }],
-    updatedAt,
-  };
-  assertInvalid(scheduledWithDraft);
-
-  const finalWithoutSets = legacyDocument();
-  finalWithoutSets.matches[2].sets = [];
-  assertInvalid(finalWithoutSets);
-});
-
-test("v2 errors remain generic and serialization refuses v1 documents", () => {
-  assert.throws(
-    () => parseStoredRoomDocument({ schemaVersion: 2, room: "secret-detail" }),
-    { message: "저장된 경기방 데이터를 읽을 수 없습니다." },
-  );
-  assert.throws(
-    () => serializeRoomDocument(legacyDocument() as unknown as RoomDocumentV2),
-    { message: "저장된 경기방 데이터를 읽을 수 없습니다." },
-  );
-});
-
-function latestDocument() {
-  return structuredClone(
-    parseStoredRoomDocument(legacyDocument()),
-  ) as RoomDocumentV2;
+function snapshot(
+  member: { id: string; displayName: string; skillLevel: number } | undefined,
+) {
+  assert.ok(member);
+  return player(member.id, member.displayName, member.skillLevel);
 }
 
 function assertInvalid(value: unknown) {
-  assert.throws(() => parseStoredRoomDocument(value), {
+  assert.throws(() => decodeStoredRoomDocument(value), {
     message: "저장된 경기방 데이터를 읽을 수 없습니다.",
   });
 }

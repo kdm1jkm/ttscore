@@ -1,54 +1,79 @@
 import { z } from "zod";
-import type { DraftSetScore } from "./room-scoring.ts";
-import type { HandicapSettings } from "./room-types.ts";
-import type {
-  MatchFormat,
-  MatchStatus,
-  ScoringRule,
-  SetScore,
-} from "./tournament.ts";
+import { bestOfSetsForFormat } from "./tournament-rules.ts";
 
-const invalidStoredRoomMessage = "저장된 경기방 데이터를 읽을 수 없습니다.";
+const invalidRoomMessage = "경기방 도메인 데이터를 읽을 수 없습니다.";
 const uuidV7Pattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export const uuidV7Schema = z.string().regex(uuidV7Pattern);
-export const setScoreSchema = z
-  .object({
-    playerAScore: z.number().int().min(0).max(99),
-    playerBScore: z.number().int().min(0).max(99),
-    winner: z.enum(["A", "B"]).optional(),
-  })
-  .strict();
-const draftSetScoreSchema = z
-  .object({
-    playerAScore: z.number().int().min(0).max(99).optional(),
-    playerBScore: z.number().int().min(0).max(99).optional(),
-    winner: z.enum(["A", "B"]).optional(),
-  })
-  .strict();
-export const scoringRuleSchema = z
+export const scoreModeSchema = z.enum(["detailed", "winner_only"]);
+export const matchFormatSchema = z.enum(["FT1", "FT2", "FT3", "FT4"]);
+export const pointRuleSchema = z
   .object({
     targetPoints: z.number().int().positive().max(99),
     winBy: z.number().int().positive().max(99),
-    bestOfSets: z.number().int().min(1).max(7),
-  })
-  .strict()
-  .refine((rule) => rule.bestOfSets % 2 === 1);
-export const roomDocumentMatchDraftSchema = z
-  .object({
-    activeSetIndex: z.number().int().min(0).max(6),
-    sets: z.array(draftSetScoreSchema).min(1).max(7),
-    updatedAt: z.string().datetime(),
   })
   .strict();
-const matchDraftSchema = roomDocumentMatchDraftSchema;
 
-export const roomDocumentHandicapSchema = z
+// Realtime 전환 전까지 기존 effective rule parser가 참조하는 호환 schema다.
+export const scoringRuleSchema = pointRuleSchema
+  .extend({ bestOfSets: z.number().int().min(1).max(7) })
+  .strict()
+  .refine((rule) => rule.bestOfSets % 2 === 1);
+
+const disabledHandicapSchema = z.object({ enabled: z.literal(false) }).strict();
+const enabledHandicapSchema = z
   .object({
-    enabled: z.boolean(),
+    enabled: z.literal(true),
     formula: z.enum(["1+1", "2+1"]),
     maxHandicap: z.number().int().min(0).max(10),
+  })
+  .strict();
+export const roomDocumentHandicapSchema = z.discriminatedUnion("enabled", [
+  disabledHandicapSchema,
+  enabledHandicapSchema,
+]);
+
+export const detailedSetResultSchema = z
+  .object({
+    playerAScore: z.number().int().min(0).max(99),
+    playerBScore: z.number().int().min(0).max(99),
+  })
+  .strict();
+export const winnerOnlySetResultSchema = z
+  .object({ winner: z.enum(["A", "B"]) })
+  .strict();
+export const setScoreSchema = z.union([
+  detailedSetResultSchema,
+  winnerOnlySetResultSchema,
+]);
+
+const detailedDraftSetSchema = z
+  .object({
+    playerAScore: z.number().int().min(0).max(99).optional(),
+    playerBScore: z.number().int().min(0).max(99).optional(),
+  })
+  .strict();
+const winnerOnlyDraftSetSchema = z
+  .object({ winner: z.enum(["A", "B"]).optional() })
+  .strict();
+
+function draftSchema(setSchema: typeof detailedDraftSetSchema) {
+  return z
+    .object({
+      activeSetIndex: z.number().int().min(0).max(6),
+      sets: z.array(setSchema).min(1).max(7),
+      updatedAt: z.string().datetime(),
+    })
+    .strict();
+}
+
+const detailedDraftSchema = draftSchema(detailedDraftSetSchema);
+const winnerOnlyDraftSchema = z
+  .object({
+    activeSetIndex: z.number().int().min(0).max(6),
+    sets: z.array(winnerOnlyDraftSetSchema).min(1).max(7),
+    updatedAt: z.string().datetime(),
   })
   .strict();
 
@@ -60,41 +85,6 @@ export const roomDocumentMemberSchema = z
   })
   .strict();
 
-const roomSchema = z
-  .object({
-    name: z.string().min(1).max(120),
-    matchFormat: z.enum(["FT1", "FT2", "FT3", "FT4"]),
-    phase: z.enum(["setup", "league", "completed"]),
-    scoringRule: scoringRuleSchema,
-    handicap: roomDocumentHandicapSchema,
-    detailedScoreEnabled: z.boolean(),
-  })
-  .strict();
-const memberSchema = roomDocumentMemberSchema;
-
-const legacyMatchSchema = z
-  .object({
-    id: uuidV7Schema,
-    roundIndex: z.number().int().positive(),
-    sequenceIndex: z.number().int().positive(),
-    playerAMemberId: uuidV7Schema,
-    playerBMemberId: uuidV7Schema,
-    status: z.enum(["scheduled", "in_progress", "completed", "corrected"]),
-    sets: z.array(setScoreSchema).max(7),
-    draft: matchDraftSchema.nullable(),
-  })
-  .strict();
-
-export const roomDocumentV1Schema = z
-  .object({
-    schemaVersion: z.literal(1),
-    room: roomSchema,
-    members: z.array(memberSchema),
-    matches: z.array(legacyMatchSchema),
-  })
-  .strict()
-  .superRefine(validateLegacyDocument);
-
 const playerSnapshotSchema = z
   .object({
     memberId: uuidV7Schema,
@@ -102,230 +92,205 @@ const playerSnapshotSchema = z
     skillLevel: z.number().int().min(1).max(10),
   })
   .strict();
-const latestMatchIdentity = {
+const matchIdentity = {
   id: uuidV7Schema,
   roundIndex: z.number().int().positive(),
   sequenceIndex: z.number().int().positive(),
   playerA: playerSnapshotSchema,
   playerB: playerSnapshotSchema,
 };
-const scheduledMatchSchema = z
-  .object({
-    ...latestMatchIdentity,
-    status: z.literal("scheduled"),
-  })
-  .strict();
-const inProgressMatchSchema = z
-  .object({
-    ...latestMatchIdentity,
-    status: z.literal("in_progress"),
-    draft: matchDraftSchema,
-  })
-  .strict();
-const finalMatchSchema = z
-  .object({
-    ...latestMatchIdentity,
-    status: z.enum(["completed", "corrected"]),
-    sets: z.array(setScoreSchema).min(1).max(7),
-  })
-  .strict();
-const latestMatchSchema = z.discriminatedUnion("status", [
-  scheduledMatchSchema,
-  inProgressMatchSchema,
-  finalMatchSchema,
+
+function matchSchema(
+  resultSchema: typeof detailedSetResultSchema,
+  progressDraftSchema: typeof detailedDraftSchema,
+) {
+  return z.discriminatedUnion("status", [
+    z.object({ ...matchIdentity, status: z.literal("scheduled") }).strict(),
+    z
+      .object({
+        ...matchIdentity,
+        status: z.literal("in_progress"),
+        draft: progressDraftSchema,
+      })
+      .strict(),
+    z
+      .object({
+        ...matchIdentity,
+        status: z.enum(["completed", "corrected"]),
+        sets: z.array(resultSchema).min(1).max(7),
+      })
+      .strict(),
+  ]);
+}
+
+const detailedMatchSchema = matchSchema(
+  detailedSetResultSchema,
+  detailedDraftSchema,
+);
+const winnerOnlyMatchSchema = z.discriminatedUnion("status", [
+  z.object({ ...matchIdentity, status: z.literal("scheduled") }).strict(),
+  z
+    .object({
+      ...matchIdentity,
+      status: z.literal("in_progress"),
+      draft: winnerOnlyDraftSchema,
+    })
+    .strict(),
+  z
+    .object({
+      ...matchIdentity,
+      status: z.enum(["completed", "corrected"]),
+      sets: z.array(winnerOnlySetResultSchema).min(1).max(7),
+    })
+    .strict(),
 ]);
-export const roomDocumentMatchSchema = latestMatchSchema;
+export const roomDocumentMatchSchema = z.union([
+  detailedMatchSchema,
+  winnerOnlyMatchSchema,
+]);
 
-export const roomDocumentV2Schema = z
-  .object({
-    schemaVersion: z.literal(2),
-    room: roomSchema,
-    members: z.array(memberSchema),
-    matches: z.array(latestMatchSchema),
-  })
-  .strict()
-  .superRefine(validateLatestDocument);
+const roomSettingsShape = {
+  name: z.string().min(1).max(120),
+  matchFormat: matchFormatSchema,
+  pointRule: pointRuleSchema,
+  handicap: roomDocumentHandicapSchema,
+};
 
-// 명시적인 v1 fixture와 호환 검증을 위해 유지하는 legacy export다.
-export const roomDocumentSchema = roomDocumentV1Schema;
+function documentVariant({
+  match,
+  phase,
+  scoreMode,
+}: {
+  match: typeof detailedMatchSchema | typeof winnerOnlyMatchSchema;
+  phase: "setup" | "league" | "completed";
+  scoreMode: "detailed" | "winner_only";
+}) {
+  const matches =
+    phase === "setup" ? z.array(match).length(0) : z.array(match).min(1);
+  return z
+    .object({
+      room: z
+        .object({
+          ...roomSettingsShape,
+          phase: z.literal(phase),
+          scoreMode: z.literal(scoreMode),
+        })
+        .strict(),
+      members: z.array(roomDocumentMemberSchema),
+      matches,
+    })
+    .strict();
+}
 
-export type RoomDocument = z.infer<typeof roomDocumentV1Schema>;
-export type RoomDocumentV2 = z.infer<typeof roomDocumentV2Schema>;
-export type RoomDocumentMember = RoomDocumentV2["members"][number];
-export type RoomDocumentMatch = RoomDocumentV2["matches"][number];
+const documentVariants = [
+  documentVariant({
+    match: detailedMatchSchema,
+    phase: "setup",
+    scoreMode: "detailed",
+  }),
+  documentVariant({
+    match: detailedMatchSchema,
+    phase: "league",
+    scoreMode: "detailed",
+  }),
+  documentVariant({
+    match: detailedMatchSchema,
+    phase: "completed",
+    scoreMode: "detailed",
+  }),
+  documentVariant({
+    match: winnerOnlyMatchSchema,
+    phase: "setup",
+    scoreMode: "winner_only",
+  }),
+  documentVariant({
+    match: winnerOnlyMatchSchema,
+    phase: "league",
+    scoreMode: "winner_only",
+  }),
+  documentVariant({
+    match: winnerOnlyMatchSchema,
+    phase: "completed",
+    scoreMode: "winner_only",
+  }),
+] as const;
+
+export const roomDocumentSchema = z
+  .union(documentVariants)
+  .superRefine(validateDocument);
+
+export type RoomDocument = z.infer<typeof roomDocumentSchema>;
+// Stage 3 전환 전 기존 import 경로를 식별하기 위한 임시 type alias다.
+export type RoomDocumentV2 = RoomDocument;
+export type RoomDocumentMember = RoomDocument["members"][number];
+export type RoomDocumentMatch = RoomDocument["matches"][number];
 export type RoomDocumentDraft = Extract<
   RoomDocumentMatch,
   { status: "in_progress" }
 >["draft"];
 
-export type RoomDocumentData = {
-  schemaVersion: 1;
-  room: {
-    name: string;
-    matchFormat: MatchFormat;
-    phase: "setup" | "league" | "completed";
-    scoringRule: ScoringRule;
-    handicap: HandicapSettings;
-    detailedScoreEnabled: boolean;
-  };
-  members: Array<{
-    id: string;
-    displayName: string;
-    skillLevel: number;
-  }>;
-  matches: Array<{
-    id: string;
-    roundIndex: number;
-    sequenceIndex: number;
-    playerAMemberId: string;
-    playerBMemberId: string;
-    status: MatchStatus;
-    sets: SetScore[];
-    draft: {
-      activeSetIndex: number;
-      sets: DraftSetScore[];
-      updatedAt: string;
-    } | null;
-  }>;
-};
-
 export function parseRoomDocument(value: unknown): RoomDocument {
-  return parseWithSchema(roomDocumentV1Schema, value);
+  const parsed = roomDocumentSchema.safeParse(value);
+  if (!parsed.success) {
+    throw new Error(invalidRoomMessage);
+  }
+  return parsed.data;
 }
 
-export function parseStoredRoomDocument(value: unknown): RoomDocumentV2 {
-  const latest = roomDocumentV2Schema.safeParse(value);
-  if (latest.success) {
-    return latest.data;
-  }
-
-  const legacy = roomDocumentV1Schema.safeParse(value);
-  if (!legacy.success) {
-    return invalidStoredRoom();
-  }
-
-  return parseWithSchema(
-    roomDocumentV2Schema,
-    convertLegacyDocument(legacy.data),
-  );
-}
-
-export function serializeRoomDocument(document: RoomDocumentV2) {
-  return parseWithSchema(roomDocumentV2Schema, document);
-}
-
-export function cloneRoomDocument(document: RoomDocument): RoomDocument {
-  return structuredClone(document);
-}
-
-function validateLegacyDocument(
-  document: z.infer<typeof roomDocumentV1Schema>,
-  context: z.RefinementCtx,
-) {
-  const memberIds = validateMembers(document.members, context);
-  const matchIds = new Set<string>();
-
-  for (const [index, match] of document.matches.entries()) {
-    if (
-      matchIds.has(match.id) ||
-      match.playerAMemberId === match.playerBMemberId ||
-      !memberIds.has(match.playerAMemberId) ||
-      !memberIds.has(match.playerBMemberId) ||
-      match.sets.length > document.room.scoringRule.bestOfSets ||
-      (match.draft?.sets.length ?? 0) > document.room.scoringRule.bestOfSets
-    ) {
-      addDocumentIssue(context, ["matches", index]);
-    }
-    matchIds.add(match.id);
-  }
-}
-
-function validateLatestDocument(
-  document: z.infer<typeof roomDocumentV2Schema>,
-  context: z.RefinementCtx,
-) {
-  const memberIds = validateMembers(document.members, context);
-  const membersById = new Map(
-    document.members.map((member) => [member.id, member]),
-  );
-  const matchIds = new Set<string>();
-
-  if (document.room.phase === "setup" && document.matches.length > 0) {
-    addDocumentIssue(context, ["room", "phase"]);
-  }
-  if (document.room.phase === "league" && document.matches.length === 0) {
-    addDocumentIssue(context, ["room", "phase"]);
-  }
-
-  for (const [index, match] of document.matches.entries()) {
-    if (
-      matchIds.has(match.id) ||
-      match.playerA.memberId === match.playerB.memberId ||
-      !memberIds.has(match.playerA.memberId) ||
-      !memberIds.has(match.playerB.memberId) ||
-      match.sequenceIndex !== index + 1
-    ) {
-      addDocumentIssue(context, ["matches", index]);
-    }
-    validatePlayerSnapshot(
-      match.playerA,
-      membersById,
-      context,
-      index,
-      "playerA",
-    );
-    validatePlayerSnapshot(
-      match.playerB,
-      membersById,
-      context,
-      index,
-      "playerB",
-    );
-
-    const sets =
-      match.status === "in_progress"
-        ? match.draft.sets
-        : match.status === "scheduled"
-          ? []
-          : match.sets;
-    if (
-      sets.length > document.room.scoringRule.bestOfSets ||
-      !setsMatchRoomMode(sets, document.room.detailedScoreEnabled)
-    ) {
-      addDocumentIssue(context, ["matches", index]);
-    }
-    if (
-      match.status === "in_progress" &&
-      match.draft.activeSetIndex >= match.draft.sets.length
-    ) {
-      addDocumentIssue(context, ["matches", index, "draft", "activeSetIndex"]);
-    }
-    matchIds.add(match.id);
-  }
-}
-
-function validateMembers(
-  members: Array<{ id: string; displayName: string }>,
+function validateDocument(
+  document: z.infer<(typeof documentVariants)[number]>,
   context: z.RefinementCtx,
 ) {
   const memberIds = new Set<string>();
   const memberNames = new Set<string>();
+  const membersById = new Map(
+    document.members.map((member) => [member.id, member]),
+  );
 
-  for (const [index, member] of members.entries()) {
+  for (const [index, member] of document.members.entries()) {
     if (memberIds.has(member.id)) {
-      addDocumentIssue(context, ["members", index, "id"]);
+      addIssue(context, ["members", index, "id"]);
     }
     if (memberNames.has(member.displayName)) {
-      addDocumentIssue(context, ["members", index, "displayName"]);
+      addIssue(context, ["members", index, "displayName"]);
     }
     memberIds.add(member.id);
     memberNames.add(member.displayName);
   }
 
-  return memberIds;
+  const matchIds = new Set<string>();
+  const bestOfSets = bestOfSetsForFormat(document.room.matchFormat);
+  for (const [index, match] of document.matches.entries()) {
+    if (
+      matchIds.has(match.id) ||
+      match.sequenceIndex !== index + 1 ||
+      match.playerA.memberId === match.playerB.memberId
+    ) {
+      addIssue(context, ["matches", index]);
+    }
+    validatePlayer(match.playerA, membersById, context, index, "playerA");
+    validatePlayer(match.playerB, membersById, context, index, "playerB");
+
+    const sets =
+      match.status === "scheduled"
+        ? []
+        : match.status === "in_progress"
+          ? match.draft.sets
+          : match.sets;
+    if (sets.length > bestOfSets) {
+      addIssue(context, ["matches", index]);
+    }
+    if (
+      match.status === "in_progress" &&
+      match.draft.activeSetIndex >= match.draft.sets.length
+    ) {
+      addIssue(context, ["matches", index, "draft", "activeSetIndex"]);
+    }
+    matchIds.add(match.id);
+  }
 }
 
-function validatePlayerSnapshot(
+function validatePlayer(
   player: { memberId: string; displayName: string; skillLevel: number },
   membersById: Map<
     string,
@@ -341,88 +306,10 @@ function validatePlayerSnapshot(
     member.displayName !== player.displayName ||
     member.skillLevel !== player.skillLevel
   ) {
-    addDocumentIssue(context, ["matches", matchIndex, side]);
+    addIssue(context, ["matches", matchIndex, side]);
   }
 }
 
-function setsMatchRoomMode(
-  sets: Array<Pick<DraftSetScore | SetScore, "winner">>,
-  detailedScoreEnabled: boolean,
-) {
-  return detailedScoreEnabled
-    ? sets.every((set) => set.winner === undefined)
-    : sets.every((set) => set.winner === "A" || set.winner === "B");
-}
-
-function convertLegacyDocument(document: RoomDocument): RoomDocumentV2 {
-  const membersById = new Map(
-    document.members.map((member) => [member.id, member]),
-  );
-  const matches = document.matches.map((match) => {
-    const playerA = memberSnapshot(membersById.get(match.playerAMemberId));
-    const playerB = memberSnapshot(membersById.get(match.playerBMemberId));
-    const identity = {
-      id: match.id,
-      roundIndex: match.roundIndex,
-      sequenceIndex: match.sequenceIndex,
-      playerA,
-      playerB,
-    };
-
-    if (match.status === "scheduled") {
-      if (match.sets.length > 0 || match.draft !== null) {
-        return invalidStoredRoom();
-      }
-      return { ...identity, status: match.status };
-    }
-
-    if (match.status === "in_progress") {
-      if (match.sets.length > 0 || match.draft === null) {
-        return invalidStoredRoom();
-      }
-      return { ...identity, status: match.status, draft: match.draft };
-    }
-
-    if (match.sets.length === 0 || match.draft !== null) {
-      return invalidStoredRoom();
-    }
-    return { ...identity, status: match.status, sets: match.sets };
-  });
-
-  return {
-    schemaVersion: 2,
-    room: document.room,
-    members: document.members,
-    matches,
-  };
-}
-
-function memberSnapshot(member: RoomDocumentMember | undefined) {
-  if (!member) {
-    return invalidStoredRoom();
-  }
-  return {
-    memberId: member.id,
-    displayName: member.displayName,
-    skillLevel: member.skillLevel,
-  };
-}
-
-function parseWithSchema<Schema extends z.ZodType>(
-  schema: Schema,
-  value: unknown,
-): z.infer<Schema> {
-  const parsed = schema.safeParse(value);
-  return parsed.success ? parsed.data : invalidStoredRoom();
-}
-
-function invalidStoredRoom(): never {
-  throw new Error(invalidStoredRoomMessage);
-}
-
-function addDocumentIssue(
-  context: z.RefinementCtx,
-  path: Array<string | number>,
-) {
+function addIssue(context: z.RefinementCtx, path: Array<string | number>) {
   context.addIssue({ code: "custom", message: "Invalid room document.", path });
 }

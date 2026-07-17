@@ -22,18 +22,18 @@ const minMaxHandicap = 0;
 const maxMaxHandicap = 10;
 
 export function defaultHandicapSettings(): HandicapSettings {
-  return {
-    enabled: false,
-    formula: defaultHandicapFormula,
-    maxHandicap: defaultMaxHandicap,
-  };
+  return { enabled: false };
 }
 
 export function normalizeHandicapSettings(
   input: { enabled?: boolean; formula?: unknown; maxHandicap?: unknown } = {},
 ): HandicapSettings {
+  if (!input.enabled) {
+    return { enabled: false };
+  }
+
   return {
-    enabled: Boolean(input.enabled),
+    enabled: true,
     formula: isHandicapFormula(input.formula)
       ? input.formula
       : defaultHandicapFormula,
@@ -163,6 +163,10 @@ export function effectiveSetScore(
   set: SetScore,
   handicap: MatchHandicap,
 ): SetScore {
+  if ("winner" in set) {
+    return set;
+  }
+
   return {
     playerAScore: set.playerAScore + handicap.playerA,
     playerBScore: set.playerBScore + handicap.playerB,
@@ -180,8 +184,12 @@ export function effectiveSetScores(sets: SetScore[], handicap: MatchHandicap) {
 export function snapshotHandicapSettings(
   room: RoomSnapshot["room"],
 ): HandicapSettings {
+  if (!room.handicapEnabled) {
+    return { enabled: false };
+  }
+
   return {
-    enabled: room.handicapEnabled,
+    enabled: true,
     formula: room.handicapFormula,
     maxHandicap: room.maxHandicap,
   };

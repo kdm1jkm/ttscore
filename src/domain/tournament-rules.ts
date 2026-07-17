@@ -1,5 +1,9 @@
 import { isRecord } from "../lib/type-guards.ts";
-import type { MatchFormat, ScoringRule } from "./tournament-types.ts";
+import type {
+  MatchFormat,
+  PointRule,
+  ScoringRule,
+} from "./tournament-types.ts";
 
 const bestOfSetsByFormat = {
   FT1: 1,
@@ -8,10 +12,14 @@ const bestOfSetsByFormat = {
   FT4: 7,
 } as const satisfies Record<MatchFormat, number>;
 
-export function scoringRuleForFormat(format: MatchFormat): ScoringRule {
+const defaultPointRule = { targetPoints: 11, winBy: 2 } satisfies PointRule;
+
+export function scoringRuleForFormat(
+  format: MatchFormat,
+  pointRule: PointRule = defaultPointRule,
+): ScoringRule {
   return {
-    targetPoints: 11,
-    winBy: 2,
+    ...pointRule,
     bestOfSets: bestOfSetsForFormat(format),
   };
 }
@@ -33,7 +41,7 @@ export function isScoringRule(value: unknown): value is ScoringRule {
   );
 }
 
-function bestOfSetsForFormat(format: MatchFormat) {
+export function bestOfSetsForFormat(format: MatchFormat) {
   return bestOfSetsByFormat[format];
 }
 

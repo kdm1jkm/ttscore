@@ -39,6 +39,19 @@ test("room create values normalize name and scoring rule", () => {
   );
 });
 
+test("room create values omit disabled handicap details", () => {
+  const actual = roomCreateValues({
+    handicap: { enabled: false },
+    matchFormat: "FT2",
+    name: "League",
+    scoringRule: scoringRuleForFormat("FT2"),
+  });
+
+  assert.equal(actual.handicapEnabled, 0);
+  assert.equal("handicapFormula" in actual, false);
+  assert.equal("maxHandicap" in actual, false);
+});
+
 test("room settings update keeps match setup after schedule exists", () => {
   const current = {
     match_format: "FT2" as const,

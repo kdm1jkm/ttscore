@@ -21,11 +21,18 @@ export type ScoringRule = {
   bestOfSets: number;
 };
 
-export type SetScore = {
+export type PointRule = Pick<ScoringRule, "targetPoints" | "winBy">;
+
+export type DetailedSetResult = {
   playerAScore: number;
   playerBScore: number;
-  winner?: "A" | "B";
 };
+
+export type WinnerOnlySetResult = {
+  winner: "A" | "B";
+};
+
+export type SetScore = DetailedSetResult | WinnerOnlySetResult;
 
 export type GeneratedMatch = {
   roundIndex: number;
