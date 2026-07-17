@@ -36,48 +36,45 @@ GitHub Issue: [#73](https://github.com/kdm1jkm/ttscore/issues/73)
 | `revision` | `bigint not null` | CAS와 Realtime 순서 |
 | `created_at`, `updated_at` | `timestamptz not null` | 저장 lifecycle metadata |
 
-다음 scalar metadata를 실제 column으로 추가한다.
+다음 5개 metadata만 실제 column으로 추가한다.
 
 | column | PostgreSQL 형태 | 제약·의미 |
 |---|---|---|
 | `schema_version` | `smallint not null` | legacy row 1/2, canonical row 3 |
 | `name` | `text not null` | 길이 1~120 |
-| `match_format` | `text not null` | `FT1`, `FT2`, `FT3`, `FT4` check |
 | `phase` | `text not null` | `setup`, `league`, `completed` check |
-| `target_points` | `smallint not null` | 독립 point rule, 1~99 |
-| `win_by` | `smallint not null` | 독립 point rule, 1~99 |
 | `score_mode` | `text not null` | `detailed`, `winner_only` check |
 | `handicap_enabled` | `boolean not null` | handicap union 판별자 |
-| `handicap_formula` | nullable `text` | enabled일 때만 `1+1`, `2+1` |
-| `max_handicap` | nullable `smallint` | enabled일 때만 0~10 |
 
-- `handicap_enabled = false`이면 `handicap_formula`, `max_handicap`은 모두 `NULL`이어야 한다.
-- `handicap_enabled = true`이면 두 조건부 column이 모두 non-null이고 범위 check를 통과해야 한다.
+- `match_format`, `target_points`, `win_by`는 이번 합의에서 column으로 만들지 않고 JSONB `settings`에 둔다.
+- `handicap_formula`, `max_handicap`도 column으로 만들지 않는다. `handicap_enabled = false`이면 관련 JSONB field 자체가 없고, true이면 `settings.handicap` 객체에 둘 다 존재한다.
 - `bestOfSets`, 승리에 필요한 세트 수, snapshot `status`·`isCompleted`는 다른 원본에서 완전히 파생되므로 column으로 만들지 않는다.
-- Stage 1 전수 감사에서 다른 scalar metadata가 발견되면 SQL 수정 전에 이 표와 계획서를 보정하고 다시 승인받는다.
+- Stage 1 전수 감사에서 다른 column 후보가 발견되어도 자동 추가하지 않고 SQL 수정 전에 작업지시자 승인을 다시 받는다.
 
 ### JSONB aggregate
 
-- `data jsonb`에는 `members`, `matches`와 보존 대상 unknown 확장 field만 둔다.
-- v3 JSONB에는 위 metadata column과 중복되는 `schemaVersion`, `room` 설정 객체를 저장하지 않는다.
+- `data jsonb`에는 `settings`, `members`, `matches`와 보존 대상 unknown 확장 field를 둔다.
+- `settings`는 `matchFormat`, `{ targetPoints, winBy }` point rule과 조건부 handicap 세부 설정을 가진다.
+- `handicap_enabled = false`인 v3 JSONB에는 handicap 세부 객체가 없고, true인 경우에만 `{ formula, maxHandicap }`가 존재한다.
+- v3 JSONB에는 실제 metadata column과 중복되는 schema version, name, phase, score mode, handicap enabled 값을 저장하지 않는다.
 - 참가자·대진·draft·result는 한 room aggregate에서 함께 CAS되는 가변 구조이므로 이번 task에서 별도 관계형 table로 분해하지 않는다.
 - 알려진 key는 canonical writer가 소유한다. variant 전환으로 금지된 known key는 제거하고 unknown key만 원래 객체 위치에 보존한다.
 
 ### version·backfill·원자 RPC
 
-- 기존 v1/v2 row의 JSONB metadata를 신규 column으로 idempotent backfill한 뒤 not-null/check constraint를 적용한다.
+- 기존 v1/v2 row의 JSONB 값 중 승인된 5개 metadata만 신규 column으로 idempotent backfill한 뒤 not-null/check constraint를 적용한다.
 - backfill이 해석할 수 없는 row가 있으면 임의 기본값으로 통과시키지 않고 schema 적용을 실패시킨다.
 - legacy row는 `schema_version` 1/2와 기존 JSONB를 유지해 단순 조회가 write를 발생시키지 않게 한다.
 - 신규 room과 최초 실제 mutation 결과는 `schema_version = 3`, typed metadata column, v3 aggregate JSONB로 저장한다.
-- `create_room_with_access_codes`는 metadata를 typed parameter로 받고 room row와 두 access code를 한 transaction에서 생성한다.
-- `replace_room_document`는 expected revision, 모든 metadata column, JSONB data와 typed change를 받고 metadata·JSONB·revision 증가·Broadcast insert를 한 transaction에서 commit하거나 rollback한다.
+- `create_room_with_access_codes`는 승인된 5개 metadata를 typed parameter로 받고 room row와 두 access code를 한 transaction에서 생성한다.
+- `replace_room_document`는 expected revision, 승인된 5개 metadata, JSONB data와 typed change를 받고 metadata·JSONB·revision 증가·Broadcast insert를 한 transaction에서 commit하거나 rollback한다.
 
 ## canonical 도메인 계약
 
 - `matchFormat`은 원자값이며 `bestOfSets`와 match 승리 세트 수는 단일 파생 함수에서 계산한다.
-- `targetPoints`, `winBy`만 독립 point rule로 유지한다.
+- `matchFormat`, `targetPoints`, `winBy`는 JSONB settings의 독립 원자값으로 유지한다.
 - `scoreMode: "detailed" | "winner_only"`를 room/result/draft union의 판별자로 사용한다. legacy `detailedScoreEnabled`는 codec에서만 변환한다.
-- handicap은 `{ enabled: false } | { enabled: true; formula; maxHandicap }` union이며 DB nullability와 동일한 불변식을 가진다.
+- handicap은 column `handicap_enabled`를 판별자로 사용한다. false variant에는 JSONB 세부 field가 없고 true variant에는 `{ formula, maxHandicap }`가 모두 존재한다.
 - room은 `phase`별 union, match는 `status`별 union이다. setup room에는 match가 없고, scheduled match에는 draft/sets가 없으며, in-progress에는 draft만, completed/corrected에는 sets만 둔다.
 - detailed result는 `{ playerAScore, playerBScore }`, winner-only result는 `{ winner }`로 배타적으로 정의한다. draft도 score mode별로 분리한다.
 - snapshot은 `phase`, `scoreMode`, handicap union을 원본으로 사용하고 파생 `status`, `isCompleted`와 평탄화 handicap field를 제거한다.
@@ -101,10 +98,10 @@ GitHub Issue: [#73](https://github.com/kdm1jkm/ttscore/issues/73)
 
 - 제품 소스 수정 전에 `node_modules` 상태를 확인한다. dependency 설치가 필요하면 lockfile을 바꾸지 않는 `pnpm install --frozen-lockfile` 실행 승인을 먼저 받고, 설치 후 `node_modules/next/dist/docs/`의 서버·데이터 경계 문서를 읽는다.
 - 저장 row·domain·snapshot·Realtime의 모든 field를 `typed metadata column`, `JSONB aggregate`, `파생값`, `호환 전용`, `식별/semantic 값`으로 분류해 Stage 1 보고서에 전수 감사표를 작성한다.
-- `alter table ... add column if not exists`와 검증 가능한 backfill을 사용해 기존 적용 DB에서도 idempotent하게 metadata column을 준비한다.
-- v1/v2 JSONB의 room metadata를 column으로 backfill하고 해석 실패 row가 있으면 constraint 적용 전에 명확히 중단한다.
-- enum/range/handicap nullability와 JSONB object check를 DB constraint로 고정한다.
-- create/replace RPC signature에 모든 metadata typed parameter를 추가하고 room row, JSONB, revision, access code/Broadcast의 transaction 원자성을 유지한다.
+- `alter table ... add column if not exists`와 검증 가능한 backfill을 사용해 승인된 5개 metadata column을 기존 적용 DB에도 idempotent하게 준비한다.
+- v1/v2 JSONB에서 승인된 5개 metadata를 column으로 backfill하고 해석 실패 row가 있으면 constraint 적용 전에 명확히 중단한다.
+- schema version/name/phase/score mode와 JSONB object check를 DB constraint로 고정한다. handicap 세부 설정의 조건부 shape는 Stage 2 codec/domain union에서 검증한다.
+- create/replace RPC signature에 승인된 5개 metadata typed parameter를 추가하고 room row, JSONB, revision, access code/Broadcast의 transaction 원자성을 유지한다.
 - SQL 문자열 테스트에서 column, constraint, backfill 순서, CAS update와 Broadcast insert, 권한 revoke/grant signature를 고정한다.
 - Stage 1에서는 application adapter를 새 RPC signature로 전환하지 않는다. SQL 계약과 보고서 승인 후 Stage 2로 넘어간다.
 
@@ -119,7 +116,7 @@ git diff --check
 
 - metadata 전수 감사표의 모든 scalar field에 column/파생/호환 유지 판단이 있어야 한다.
 - schema가 신규 설치와 기존 v1/v2 row backfill에 모두 적용 가능해야 한다.
-- handicap enabled/disabled 모순과 잘못된 enum/range를 DB가 거부해야 한다.
+- 잘못된 schema version, name, phase와 score mode를 DB가 거부해야 한다.
 - CAS miss와 Broadcast 실패 시 metadata·JSONB·revision이 부분 commit되지 않아야 한다.
 
 ### 커밋
@@ -155,11 +152,11 @@ Task #73 Stage 1: typed metadata column과 원자 저장 RPC 구축
 - `room-document.ts`를 저장 version과 무관한 canonical domain schema/type 소유자로 축소한다.
 - `room-document-codec.ts`에 typed row metadata schema, v1/v2 legacy JSONB decoder, v3 aggregate decoder와 canonical row writer를 구현한다.
 - decoder 결과는 canonical domain document와 unknown JSONB 보존 metadata를 분리한다. application mutation은 domain document만 다루게 한다.
-- v1/v2는 JSONB metadata와 backfilled column의 의미가 일치하는지 확인하고 canonical domain으로 변환한다. v3는 column만 metadata SOT로 사용한다.
+- v1/v2는 승인된 5개 JSONB 값과 backfilled column의 의미가 일치하는지 확인하고 canonical domain으로 변환한다. v3에서는 이 5개 값만 column을 SOT로 사용하고 나머지 설정은 JSONB settings에서 읽는다.
 - `bestOfSets`, legacy score mode boolean, disabled handicap 세부값과 snapshot 파생 상태를 canonical domain 원본에서 제거한다.
 - format/point rule, score mode, handicap, phase/status와 detailed/winner-only result·draft를 작은 discriminated union으로 정의한다.
 - legacy `{ playerAScore: 0, playerBScore: 0, winner }`를 winner-only result로 정규화한다.
-- writer는 metadata를 column 값으로, members/matches를 JSONB로 분리하고 known JSON metadata를 v3 data에서 제거한다.
+- writer는 승인된 metadata를 column 값으로, settings/members/matches를 JSONB로 분리하고 known column metadata를 v3 data에서 제거한다.
 - v1/v2/v3 row fixture, metadata-column/legacy-JSON 불일치, unknown root/nested key, variant 전환과 known-key 제거를 객체 전체 비교로 검증한다.
 
 ### 검증
@@ -172,7 +169,8 @@ git diff --check
 ```
 
 - v1/v2/v3 row가 같은 canonical domain 의미로 decode되어야 한다.
-- v3 writer는 scalar metadata를 column에만 두고 JSONB에는 aggregate와 unknown 확장 field만 남겨야 한다.
+- v3 writer는 승인된 5개 metadata를 column에만 두고 JSONB에는 settings, aggregate와 unknown 확장 field를 남겨야 한다.
+- disabled handicap에는 세부 field가 없어야 하고 enabled handicap에는 formula/max가 모두 있어야 한다.
 - winner-only v3 result에 점수 field가 없어야 한다.
 - metadata column/legacy JSON 불일치와 discriminant/variant 모순을 거부해야 한다.
 
@@ -208,7 +206,7 @@ Task #73 Stage 2: 저장 row codec과 설정별 도메인 union 구현
 
 - 설치 버전의 Next.js 서버·클라이언트 경계 문서를 확인한 뒤 shared domain과 server adapter를 수정한다.
 - `RoomRecord`와 store port가 typed metadata와 JSONB data를 분리해 전달하도록 바꾼다.
-- Supabase select와 RPC adapter가 모든 metadata column을 명시적으로 읽고 쓰며 값의 누락·형식 오류를 저장 경계에서 거부하게 한다.
+- Supabase select와 RPC adapter가 승인된 5개 metadata column을 명시적으로 읽고 쓰며 값의 누락·형식 오류를 저장 경계에서 거부하게 한다.
 - 방 생성은 v3 metadata column과 aggregate JSONB를 create RPC에 전달한다.
 - 조회는 codec의 domain document만 projector에 전달하고 운영 row를 쓰지 않는다.
 - CAS mutation은 원본 unknown metadata를 유지한 채 domain document를 변경하고, writer의 metadata/data 결과를 replace RPC에 한 번에 전달한다.
@@ -307,7 +305,7 @@ Task #73 Stage 4: 설정별 결과 소비자와 승자 전용 회귀 정비
 
 ### 변경 내용
 
-- `docs/architecture.md`에 `public.rooms` metadata column 표, DB check와 conditional nullability를 기록한다.
+- `docs/architecture.md`에 `public.rooms`의 승인된 5개 metadata column 표와 DB check를 기록한다.
 - v3 JSONB aggregate, column/JSONB 책임 경계, v1/v2 backfill과 v3 single-write 정책을 SQL·JSON 예시로 문서화한다.
 - create/replace RPC가 metadata·JSONB·revision·access code/Broadcast를 원자적으로 처리하는 transaction 경계를 기록한다.
 - 설정별 TypeScript union, 파생값 단일 함수와 snapshot/Realtime 경계를 실제 구현과 일치시킨다.
@@ -328,7 +326,7 @@ rg -n 'schema_version|score_mode|handicap_enabled|data jsonb|v1|v2|v3|unknown|tr
 git diff --check
 ```
 
-- 실제 DB에서 metadata column·constraint와 legacy backfill이 확인되어야 한다.
+- 실제 DB에서 승인된 5개 metadata column·constraint와 legacy backfill이 확인되어야 한다.
 - 신규 생성과 CAS mutation에서 metadata·JSONB·revision·Broadcast가 부분 commit되지 않아야 한다.
 - 공식 문서의 SQL/JSON/TypeScript 예시가 실제 schema·codec·domain과 일치해야 한다.
 - `pnpm verify`가 통과하고 시작한 로컬 서비스가 남지 않아야 한다.
@@ -377,8 +375,8 @@ Task #73 Stage 5: typed metadata와 v3 aggregate 계약 문서화
 
 ## 승인 요청 사항
 
-- scalar metadata를 `public.rooms`의 실제 typed column으로 승격하고 v3 JSONB에는 가변 aggregate만 남기는 계약
-- `schema_version`, `name`, `match_format`, `phase`, `target_points`, `win_by`, `score_mode`, handicap 3개 column과 명시한 DB constraint
+- `schema_version`, `name`, `phase`, `score_mode`, `handicap_enabled`만 `public.rooms`의 실제 typed column으로 승격하는 계약
+- match format·point rule을 JSONB settings에 유지하고 handicap 세부값은 enabled variant에만 저장하는 계약
 - v1/v2 JSON metadata의 idempotent backfill, malformed row 중단, column SOT와 단순 조회 무저장 정책
 - create/replace RPC가 metadata·JSONB·revision·access code/Broadcast를 원자적으로 처리하는 범위
 - 참가자·대진·draft·result는 이번 task에서 관계형 table로 분해하지 않는 경계

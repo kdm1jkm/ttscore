@@ -4,7 +4,7 @@ GitHub Issue: [#73](https://github.com/kdm1jkm/ttscore/issues/73)
 
 ## 목적
 
-Supabase 저장 row를 읽고 쓰는 codec을 경기방 도메인 모델과 분리한다. boolean·enum·고정 수치·문자열처럼 정확한 형태와 제약을 유지해야 하는 metadata는 `rooms`의 실제 typed column으로 분리하고, JSONB에는 참가자·대진·드래프트·결과처럼 구조가 가변적인 aggregate만 둔다. 저장 경계는 레거시 문서와 알 수 없는 추가 필드를 안전하게 수용하고, 애플리케이션 내부에서는 설정에 따른 명시적인 union을 사용한다.
+Supabase 저장 row를 읽고 쓰는 codec을 경기방 도메인 모델과 분리한다. 항상 존재하며 row의 핵심 상태를 판별하는 `schema_version`, `name`, `phase`, `score_mode`, `handicap_enabled`만 `rooms`의 실제 typed column으로 분리한다. 나머지 조건부 설정과 참가자·대진·드래프트·결과는 JSONB 안에서 설정별 union으로 구성해 사용하지 않는 field 자체가 없도록 한다.
 
 승자 전용 세트의 정식 저장 형태를 `{ winner }`로 고정하고, 기존 `{ playerAScore: 0, playerBScore: 0, winner }` 문서는 읽기 호환 후 다음 쓰기에서 정규화한다. 이를 통해 후속 Task #64가 가짜 점수 없이 승자 전용 경기 흐름을 구현할 수 있는 저장·도메인 경계를 제공한다.
 
@@ -19,12 +19,12 @@ Supabase 저장 row를 읽고 쓰는 codec을 경기방 도메인 모델과 분�
 ### 포함
 
 - 저장 문서의 관대한 decoder와 정식 writer를 도메인 모델·검증에서 분리
-- 정확한 형태가 지속되어야 하는 scalar metadata를 `public.rooms`의 typed column으로 승격
+- `schema_version`, `name`, `phase`, `score_mode`, `handicap_enabled`만 `public.rooms`의 typed column으로 승격
 - metadata column, JSONB aggregate, revision 증가와 Realtime change를 같은 RPC transaction에서 원자적으로 생성·갱신
-- 기존 v1/v2 JSONB metadata를 실제 column으로 backfill하고 단순 조회 무저장·최초 mutation canonical 전환 정책 구현
+- 기존 v1/v2 JSONB에서 승인된 5개 metadata만 실제 column으로 backfill하고 단순 조회 무저장·최초 mutation canonical 전환 정책 구현
 - 상세 점수 `{ playerAScore, playerBScore }`와 승자 전용 `{ winner }` 결과를 명시적인 union으로 표현
 - 저장 문서, 도메인 모델, snapshot의 설정·상태 필드를 전수 조사하고 원본 설정과 파생 값을 원자적으로 분리
-- `matchFormat`, `detailedScoreEnabled`, `handicap.enabled`, `phase`와 `match.status`를 판별자로 삼는 설정·상태별 union 계약 구성
+- `matchFormat`, `scoreMode`, `handicap.enabled`, `phase`와 `match.status`를 판별자로 삼는 설정·상태별 union 계약 구성
 - `bestOfSets`, handicap 세부 값의 유효성, snapshot `status`·`isCompleted`처럼 다른 값에서 파생되는 필드의 단일 진실 원천과 계산 규칙 확정
 - v1/v2 문서 및 기존 `{ 0, 0, winner }` 세트 읽기 호환과 다음 쓰기 시 `{ winner }` 정규화
 - 필수 식별자, 경기 상태, 방 모드, 대진·참가자 참조 관계에 대한 도메인 검증 유지
@@ -45,14 +45,15 @@ Supabase 저장 row를 읽고 쓰는 codec을 경기방 도메인 모델과 분�
 ## 설계 방향
 
 - `src/domain/room-document.ts`에는 애플리케이션이 사용하는 경기방 도메인 타입, 결과 union과 의미 검증을 두고, 저장 row version·metadata column·레거시 JSONB shape·정규화는 별도 codec 모듈로 분리한다.
-- `public.rooms`에는 기존 `room_id`, `revision`, `created_at`, `updated_at`과 함께 `schema_version`, `name`, `match_format`, `phase`, `target_points`, `win_by`, `score_mode`, `handicap_enabled`, 조건부 `handicap_formula`, `max_handicap`을 실제 column으로 둔다. Stage 1 전수 감사에서 추가 scalar metadata가 확인되면 같은 기준으로 column 후보에 포함하고 계획 변경 여부를 먼저 확인한다.
-- v3의 `data` JSONB에는 `members`, `matches`와 unknown 확장 필드만 둔다. metadata column과 중복되는 known field를 v3 JSONB에 저장하지 않는다.
-- DB check constraint는 enum 범위, 점수 규칙 수치 범위, handicap enabled/disabled variant의 nullability를 강제한다. format에서 파생되는 `bestOfSets`는 column으로 만들지 않는다.
+- `public.rooms`에는 기존 `room_id`, `revision`, `created_at`, `updated_at`과 함께 승인된 5개 column만 추가한다. 다른 column 후보가 보여도 자동 확장하지 않고 작업지시자 승인 전에는 JSONB 경계를 유지한다.
+- v3의 `data` JSONB에는 `settings`, `members`, `matches`와 unknown 확장 필드를 둔다. `settings`에는 `matchFormat`, 독립 point rule과 enabled일 때만 존재하는 handicap 세부 설정을 둔다.
+- `handicap_enabled = false`이면 JSONB에 handicap 세부 설정을 두지 않는다. `true`이면 `settings.handicap`에 `formula`, `maxHandicap`을 함께 요구하는 union으로 검증한다.
+- DB check constraint는 실제 column인 schema version, name, phase, score mode와 handicap enabled의 타입·범위만 강제한다. JSONB 조건부 설정은 codec/domain union에서 검증한다. format에서 파생되는 `bestOfSets`는 저장하지 않는다.
 - `create_room_with_access_codes`와 `replace_room_document` RPC는 metadata column과 JSONB를 명시적 typed parameter로 받아 한 transaction에서 저장한다. replace는 revision CAS, metadata·JSONB 갱신과 Broadcast insert를 함께 commit하거나 모두 rollback한다.
-- 기존 row는 JSONB의 v1/v2 metadata를 column으로 backfill한 뒤 constraint를 적용한다. backfill 이후 column을 metadata SOT로 삼고, legacy JSON known metadata는 codec 호환 입력으로만 읽는다.
+- 기존 row는 JSONB의 v1/v2 값 중 승인된 5개 metadata만 column으로 backfill한 뒤 constraint를 적용한다. backfill 이후 이 5개 값은 column을 SOT로 삼고, 나머지 설정은 JSONB settings를 SOT로 유지한다.
 - 큰 설정 객체 하나에 선택값과 파생값을 함께 두지 않는다. 독립적으로 선택 가능한 값은 작은 원자 타입으로 분리하고, 특정 설정에서만 유효하거나 형태가 달라지는 값은 해당 설정을 discriminant로 하는 union에 배치한 뒤 필요한 경계에서 조합한다.
 - decoder는 알려진 필수 필드의 타입과 도메인 의미 오류는 거부하되 저장 문서의 알 수 없는 추가 필드는 허용한다. writer는 현재 canonical shape를 쓰면서 기존 문서의 알 수 없는 필드를 무관한 mutation에서 보존한다.
-- 상세 점수와 승자 전용 결과는 서로 배타적인 union으로 만들며, 방의 `detailedScoreEnabled`와 세트 variant가 일치하는지 도메인 경계에서 검증한다.
+- 상세 점수와 승자 전용 결과는 서로 배타적인 union으로 만들며, 방의 `scoreMode`와 세트 variant가 일치하는지 도메인 경계에서 검증한다.
 - `matchFormat`은 세트 수 계약의 판별자다. `bestOfSets`를 별도 독립 설정으로 취급하지 않고 format에서 유도되는 값으로 검증·정규화하며, 점수 목표와 승리 차이처럼 독립 선택 가능한 규칙은 별도 원자 값으로 유지한다.
 - handicap은 `{ enabled: false } | { enabled: true; formula; maxHandicap }` 형태의 union을 기준으로 삼아 비활성 상태에서 의미 없는 세부 설정을 도메인 필수값으로 만들지 않는다. 레거시 저장 필드의 기본값은 codec 호환 계층에서만 처리한다.
 - 방 lifecycle은 `phase`를, 경기는 `status`를 판별자로 하는 union으로 구성한다. setup/league/completed 방과 scheduled/in_progress/completed/corrected 경기마다 허용되는 matches, draft, sets 구조를 variant 안에서 고정한다.
@@ -65,9 +66,9 @@ Supabase 저장 row를 읽고 쓰는 codec을 경기방 도메인 모델과 분�
 
 | 원자 원본/판별자 | 파생되거나 조건부인 값 | 모델링 원칙 |
 |---|---|---|
-| `rooms.match_format` | `bestOfSets`, 경기 승리에 필요한 세트 수 | 실제 column을 원본으로 두고 format별 union 또는 단일 파생 함수로 표현한다. |
+| `data.settings.matchFormat` | `bestOfSets`, 경기 승리에 필요한 세트 수 | JSONB의 원자 설정으로 두고 format별 union 또는 단일 파생 함수로 표현한다. |
 | `rooms.score_mode` | 상세 점수 세트와 승자 전용 세트의 저장·도메인 형태 | 실제 column을 판별자로 삼아 mode별 room/match/result union을 구성한다. |
-| `rooms.handicap_enabled` | `handicap_formula`, `max_handicap`, 시작 점수 계산 | column nullability check와 disabled/enabled domain union을 일치시킨다. |
+| `rooms.handicap_enabled` | `data.settings.handicap`, 시작 점수 계산 | false이면 JSONB 세부 field가 없고 true이면 formula/max를 함께 요구하는 union으로 구성한다. |
 | `rooms.phase` | 대진 존재 가능 여부, 사용자용 `status`, `isCompleted` | 실제 column을 판별자로 삼고 표시용 값은 phase에서 계산한다. |
 | `match.status` | `draft`, `sets`, 수정 완료 의미 | status별 match union을 유지·강화하고 상태에 맞지 않는 필드를 writer가 제거한다. |
 
@@ -124,7 +125,7 @@ Supabase 저장 row를 읽고 쓰는 codec을 경기방 도메인 모델과 분�
 ## 잠정 단계
 
 - **Stage 1 — metadata column과 원자 저장 RPC 구축**
-  - scalar metadata 전수 감사, column·constraint·legacy backfill과 create/replace RPC를 구현한다.
+  - field 전수 감사 후 승인된 5개 column·constraint·legacy backfill과 create/replace RPC를 구현한다.
   - metadata·JSONB·revision·Realtime의 transaction 원자성과 SQL 계약을 검증한다.
 - **Stage 2 — 저장 row codec과 도메인 union 구현**
   - v1/v2 legacy row와 v3 column+JSONB row decoder, canonical writer와 설정별 union을 구현한다.
@@ -166,7 +167,8 @@ Supabase 저장 row를 읽고 쓰는 codec을 경기방 도메인 모델과 분�
 ### 통합 검증
 
 - 승자 전용 세트의 정식 저장 JSON에는 `winner`만 있고 점수 필드가 없다.
-- scalar metadata는 `public.rooms`의 typed column에만 canonical 저장되고 v3 JSONB와 중복되지 않는다.
+- 승인된 5개 metadata는 `public.rooms`의 typed column에만 canonical 저장되고 v3 JSONB와 중복되지 않는다.
+- match format·point rule은 JSONB settings에 남고 handicap 세부 설정은 enabled variant에만 존재한다.
 - metadata column, JSONB aggregate, revision 증가와 Realtime change가 하나의 transaction으로 commit 또는 rollback된다.
 - 기존 v1/v2 row의 metadata가 손실 없이 column으로 backfill되고 단순 조회는 운영 row를 다시 쓰지 않는다.
 - 상세 점수 세트에는 `playerAScore`와 `playerBScore`가 모두 필수이며 winner-only 필드와 혼합되지 않는다.
@@ -197,11 +199,11 @@ Supabase 저장 row를 읽고 쓰는 codec을 경기방 도메인 모델과 분�
 ## 승인 요청 사항
 
 - 저장 codec을 별도 모듈로 분리하고 도메인 모델에는 상세 점수/승자 전용 결과 union과 의미 검증을 두는 방향
-- scalar metadata를 실제 `public.rooms` column으로 승격하고 JSONB에는 가변 aggregate만 남기는 저장 경계
+- 승인된 5개 metadata만 실제 `public.rooms` column으로 승격하고 나머지 설정은 JSONB union으로 유지하는 저장 경계
 - metadata·JSONB·revision·Realtime을 create/replace RPC에서 원자적으로 처리하는 범위
 - v1/v2 JSON metadata backfill, v3 column SOT와 단순 조회 무저장 정책
 - 다른 설정에서 파생되는 모든 설정·상태 값을 전수 감사하고 원자 원본과 조건부 값을 분리하는 범위
-- `matchFormat`, `detailedScoreEnabled`, `handicap.enabled`, `phase`, `match.status`를 각각 작은 판별 union으로 만들고 필요한 경계에서만 합성하는 방향
+- `matchFormat`, `scoreMode`, `handicap.enabled`, `phase`, `match.status`를 각각 작은 판별 union으로 만들고 필요한 경계에서만 합성하는 방향
 - 파생값을 별도 진실 원천으로 변경하지 않고 단일 함수/variant 생성 경계에서 계산하며, 설정과 파생값의 모순을 decoder·writer·도메인 검증에서 거부하는 정책
 - 알려진 필드는 canonical writer가 소유하고 알 수 없는 필드는 무관한 mutation에서 보존하는 정책
 - v1/v2와 기존 0:0 winner 문서를 읽되 다음 쓰기에서 winner-only canonical 형태로 정규화하는 호환 정책
