@@ -37,6 +37,7 @@ class MemoryRoomStore implements RoomDocumentStore {
     this.record = {
       roomId: input.roomId,
       data: structuredClone(input.data),
+      metadata: structuredClone(input.metadata),
       revision: 1,
       createdAt: now,
       updatedAt: now,
@@ -54,14 +55,15 @@ class MemoryRoomStore implements RoomDocumentStore {
     roomId: string,
     _roomCode: string,
     expectedRevision: number,
-    data: unknown,
+    document: Pick<RoomRecord, "data" | "metadata">,
   ) {
     this.replaceCalls += 1;
     if (!this.record || this.record.roomId !== roomId) return null;
     if (this.record.revision !== expectedRevision) return null;
     this.record = {
       ...this.record,
-      data: structuredClone(data),
+      data: structuredClone(document.data),
+      metadata: structuredClone(document.metadata),
       revision: expectedRevision + 1,
       updatedAt: now,
     };
@@ -109,8 +111,6 @@ test("viewer code rejects every room mutation before persistence", async () => {
     () =>
       service.updateRoomHandicapSettings(viewCode, {
         enabled: false,
-        formula: "1+1",
-        maxHandicap: 0,
       }),
     () => service.updateRoomDetailedScoreSetting(viewCode, true),
     () => service.generateSchedule(viewCode),

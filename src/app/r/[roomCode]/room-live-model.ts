@@ -4,7 +4,10 @@ import type {
 } from "../../../domain/room-events.ts";
 import { standingInputsFromEffectiveMatches } from "../../../domain/room-standings.ts";
 import type { RoomSnapshot } from "../../../domain/room-types.ts";
-import { calculateStandings } from "../../../domain/tournament.ts";
+import {
+  calculateStandings,
+  scoringRuleForFormat,
+} from "../../../domain/tournament.ts";
 import {
   type MatchDrafts,
   matchDraftsFromSnapshot,
@@ -268,7 +271,10 @@ function applyRoomRealtimeChange(
         room: {
           ...snapshot.room,
           matchFormat: change.matchFormat,
-          scoringRule: structuredClone(change.scoringRule),
+          scoringRule: scoringRuleForFormat(
+            change.matchFormat,
+            change.pointRule,
+          ),
         },
       };
     case "room.handicap-updated":
@@ -276,17 +282,15 @@ function applyRoomRealtimeChange(
         ...snapshot,
         room: {
           ...snapshot.room,
-          handicapEnabled: change.enabled,
-          handicapFormula: change.formula,
-          maxHandicap: change.maxHandicap,
+          handicap: structuredClone(change.handicap),
         },
       };
-    case "room.detailed-score-updated":
+    case "room.score-mode-updated":
       return {
         ...snapshot,
         room: {
           ...snapshot.room,
-          detailedScoreEnabled: change.detailedScoreEnabled,
+          scoreMode: change.scoreMode,
         },
       };
     case "schedule.generated": {
@@ -312,9 +316,7 @@ function applyRoomRealtimeChange(
         matches: matches as RoomSnapshot["matches"],
         room: {
           ...snapshot.room,
-          isCompleted: false,
           phase: change.phase,
-          status: "running",
         },
       };
     }
@@ -338,9 +340,7 @@ function applyRoomRealtimeChange(
         ...snapshot,
         room: {
           ...snapshot.room,
-          isCompleted: true,
           phase: change.phase,
-          status: "completed",
         },
       };
   }

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { RoomAccessMode } from "../src/domain/room-access.ts";
+import type { RoomDocument } from "../src/domain/room-document.ts";
 import {
-  parseStoredRoomDocument,
-  type RoomDocumentV2,
-  serializeRoomDocument,
-} from "../src/domain/room-document.ts";
+  decodeStoredRoomDocument,
+  encodeStoredRoomDocument,
+} from "../src/domain/room-document-codec.ts";
 import type { RoomRealtimeChange } from "../src/domain/room-events.ts";
 import { generateRoundRobin } from "../src/domain/tournament.ts";
 import { createUuidV7Bytes, uuidBytesToBase64Url } from "../src/server/ids.ts";
@@ -65,6 +65,7 @@ class MockRoomDocumentStore implements RoomDocumentStore {
     this.record = {
       roomId: input.roomId,
       data: structuredClone(input.data),
+      metadata: structuredClone(input.metadata),
       revision: 1,
       createdAt: now,
       updatedAt: now,
@@ -83,7 +84,7 @@ class MockRoomDocumentStore implements RoomDocumentStore {
     roomId: string,
     _roomCode: string,
     expectedRevision: number,
-    data: unknown,
+    document: Pick<RoomRecord, "data" | "metadata">,
     change: RoomRealtimeChange,
   ) {
     this.replaceCalls += 1;
@@ -102,7 +103,8 @@ class MockRoomDocumentStore implements RoomDocumentStore {
     }
     this.record = {
       ...this.record,
-      data: structuredClone(data),
+      data: structuredClone(document.data),
+      metadata: structuredClone(document.metadata),
       revision: expectedRevision + 1,
       updatedAt: now,
     };
@@ -149,12 +151,12 @@ test("snapshot is built from one mocked document read", async () => {
   assert.equal(snapshot?.room.shareUrl, `https://example.com/r/${roomCode}`);
 });
 
-test("new rooms and every match state write only semantic v2 keys", async () => {
+test("new rooms and every match state write only semantic v3 keys", async () => {
   const store = new MockRoomDocumentStore();
   const service = serviceWith(store);
   const roomCode = await service.createRoom({ name: "League" });
 
-  assert.equal(storedDocument(store).schemaVersion, 2);
+  assert.equal(store.record?.metadata.schemaVersion, 3);
   await service.addMember(roomCode, "Alpha", 8);
   await service.addMember(roomCode, "Beta", 5);
   await service.generateSchedule(roomCode);
@@ -211,7 +213,7 @@ test("new rooms and every match state write only semantic v2 keys", async () => 
   );
 });
 
-test("v1 reads stay read-only and the first mutation rewrites the whole document as v2", async () => {
+test("v1 reads stay read-only and the first mutation rewrites the whole document as v3", async () => {
   const store = new MockRoomDocumentStore();
   const service = serviceWith(store);
   const roomCode = await service.createRoom({ name: "League" });
@@ -223,6 +225,7 @@ test("v1 reads stay read-only and the first mutation rewrites the whole document
   assert.ok(match);
   const revision = store.record?.revision;
   if (store.record) {
+    store.record.metadata = { ...store.record.metadata, schemaVersion: 1 };
     store.record.data = legacyDocument(latest);
   }
   store.replaceCalls = 0;
@@ -230,10 +233,7 @@ test("v1 reads stay read-only and the first mutation rewrites the whole document
   const before = await service.loadRoomSnapshot(roomCode);
   assert.equal(store.replaceCalls, 0);
   assert.equal(store.record?.revision, revision);
-  assert.equal(
-    (store.record?.data as { schemaVersion?: unknown }).schemaVersion,
-    1,
-  );
+  assert.equal(store.record?.metadata.schemaVersion, 1);
   assert.equal(before?.matches[0]?.id, match.id);
   assert.equal(before?.matches[0]?.player_a_member_id, match.playerA.memberId);
 
@@ -245,7 +245,7 @@ test("v1 reads stay read-only and the first mutation rewrites the whole document
   });
 
   const migrated = storedDocument(store);
-  assert.equal(migrated.schemaVersion, 2);
+  assert.equal(store.record?.metadata.schemaVersion, 3);
   assert.equal(store.replaceCalls, 1);
   assert.equal(migrated.matches[0]?.id, match.id);
   assert.equal(migrated.matches[0]?.playerA.memberId, match.playerA.memberId);
@@ -319,7 +319,8 @@ test("CAS conflicts re-read the document and reapply score increments", async ()
   });
   store.conflictsRemaining = 1;
   store.onConflict = (record) => {
-    const document = structuredClone(parseStoredRoomDocument(record.data));
+    const decoded = decodeRecord(record);
+    const document = structuredClone(decoded.document);
     const match = document.matches[0];
     assert.equal(match?.status, "in_progress");
     const set = match.draft.sets[0];
@@ -327,7 +328,7 @@ test("CAS conflicts re-read the document and reapply score increments", async ()
     set.playerAScore += 1;
     return {
       ...record,
-      data: serializeRoomDocument(document),
+      ...encodeStoredRoomDocument(document, decoded.source),
       revision: record.revision + 1,
     };
   };
@@ -342,7 +343,7 @@ test("CAS conflicts re-read the document and reapply score increments", async ()
   assert.equal(snapshot?.matches[0]?.draft?.sets[0]?.playerAScore, 3);
   assert.deepEqual(store.changes.at(-1), {
     kind: "match.updated",
-    match: parseStoredRoomDocument(store.record?.data).matches[0],
+    match: storedDocument(store).matches[0],
   });
 });
 
@@ -400,7 +401,8 @@ test("schedule retry never drops a concurrently added member", async () => {
   await service.addMember(roomCode, "Beta");
   store.conflictsRemaining = 1;
   store.onConflict = (record) => {
-    const document = structuredClone(parseStoredRoomDocument(record.data));
+    const decoded = decodeRecord(record);
+    const document = structuredClone(decoded.document);
     document.members.push({
       id: ids[3],
       displayName: "Gamma",
@@ -408,7 +410,7 @@ test("schedule retry never drops a concurrently added member", async () => {
     });
     return {
       ...record,
-      data: serializeRoomDocument(document),
+      ...encodeStoredRoomDocument(document, decoded.source),
       revision: record.revision + 1,
     };
   };
@@ -531,13 +533,39 @@ test("persisted live drafts feed snapshot standings before match completion", as
 });
 
 function storedDocument(store: MockRoomDocumentStore) {
-  return parseStoredRoomDocument(store.record?.data);
+  assert.ok(store.record);
+  return decodeRecord(store.record).document;
 }
 
-function legacyDocument(document: RoomDocumentV2) {
+function decodeRecord(record: Pick<RoomRecord, "data" | "metadata">) {
+  return decodeStoredRoomDocument({
+    data: record.data,
+    metadata: record.metadata,
+  });
+}
+
+function legacyDocument(document: RoomDocument) {
+  const scoringRule = {
+    ...document.room.pointRule,
+    bestOfSets:
+      document.room.matchFormat === "FT1"
+        ? 1
+        : document.room.matchFormat === "FT2"
+          ? 3
+          : document.room.matchFormat === "FT3"
+            ? 5
+            : 7,
+  };
   return {
     schemaVersion: 1 as const,
-    room: document.room,
+    room: {
+      name: document.room.name,
+      matchFormat: document.room.matchFormat,
+      phase: document.room.phase,
+      scoringRule,
+      handicap: document.room.handicap,
+      detailedScoreEnabled: document.room.scoreMode === "detailed",
+    },
     members: document.members,
     matches: document.matches.map((match) => ({
       id: match.id,

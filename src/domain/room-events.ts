@@ -1,9 +1,10 @@
 import { z } from "zod";
 import {
+  pointRuleSchema,
   roomDocumentHandicapSchema,
   roomDocumentMatchSchema,
   roomDocumentMemberSchema,
-  scoringRuleSchema,
+  scoreModeSchema,
   uuidV7Schema,
 } from "./room-document.ts";
 
@@ -42,19 +43,19 @@ export const roomRealtimeChangeSchema = z.discriminatedUnion("kind", [
     .object({
       kind: z.literal("room.match-format-updated"),
       matchFormat: z.enum(["FT1", "FT2", "FT3", "FT4"]),
-      scoringRule: scoringRuleSchema,
+      pointRule: pointRuleSchema,
     })
     .strict(),
   z
     .object({
       kind: z.literal("room.handicap-updated"),
-      ...roomDocumentHandicapSchema.shape,
+      handicap: roomDocumentHandicapSchema,
     })
     .strict(),
   z
     .object({
-      kind: z.literal("room.detailed-score-updated"),
-      detailedScoreEnabled: z.boolean(),
+      kind: z.literal("room.score-mode-updated"),
+      scoreMode: scoreModeSchema,
     })
     .strict(),
   z

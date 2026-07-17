@@ -23,7 +23,6 @@ export type HandicapSettings =
 export type ScoreMode = "detailed" | "winner_only";
 
 export type RoomPhase = "setup" | "league" | "completed";
-export type RoomStatus = "setup" | "running" | "completed";
 
 export type RoomRow = {
   id: Uint8Array;
@@ -99,12 +98,8 @@ export type RoomSnapshot = {
     matchFormat: MatchFormat;
     phase: RoomPhase;
     scoringRule: ScoringRule;
-    handicapEnabled: boolean;
-    handicapFormula: HandicapFormula;
-    maxHandicap: number;
-    detailedScoreEnabled: boolean;
-    status: RoomStatus;
-    isCompleted: boolean;
+    handicap: HandicapSettings;
+    scoreMode: ScoreMode;
   };
   members: MemberSnapshot[];
   matches: MatchSnapshot[];

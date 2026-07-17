@@ -1,10 +1,14 @@
 import { randomInt } from "node:crypto";
 import { canEditRoom } from "../domain/room-access.ts";
 import {
-  parseStoredRoomDocument,
-  type RoomDocumentV2,
-  serializeRoomDocument,
+  parseRoomDocument,
+  type RoomDocument,
+  roomDocumentMatchSchema,
 } from "../domain/room-document.ts";
+import {
+  decodeStoredRoomDocument,
+  encodeStoredRoomDocument,
+} from "../domain/room-document-codec.ts";
 import type { RoomRealtimeChange } from "../domain/room-events.ts";
 import {
   clampSkillLevel,
@@ -57,6 +61,7 @@ import {
 import {
   RoomAccessCodeConflictError,
   type RoomDocumentStore,
+  type RoomRecord,
 } from "./room-document-store.ts";
 import {
   type LoadedRoom,
@@ -65,7 +70,6 @@ import {
 
 const maximumCasAttempts = 8;
 const maximumRoomCreateAttempts = 8;
-type RoomDocument = RoomDocumentV2;
 type RoomDocumentMatch = RoomDocument["matches"][number];
 
 export type SaveMatchDraftInput = {
@@ -159,23 +163,26 @@ export class RoomApplicationService {
       matchFormat,
       scoringRule: input.scoringRule ?? scoringRuleForFormat(matchFormat),
     });
-    const document = serializeRoomDocument({
-      schemaVersion: 2,
+    const document = parseRoomDocument({
       room: {
         name: values.name,
         matchFormat: values.matchFormat,
         phase: "setup",
-        scoringRule: JSON.parse(values.scoringRuleJson),
+        pointRule: pointRuleFromScoringRule(
+          JSON.parse(values.scoringRuleJson) as ScoringRule,
+        ),
         handicap: normalizeHandicapSettings({
           enabled: values.handicapEnabled === 1,
           formula: values.handicapFormula,
           maxHandicap: values.maxHandicap,
         }),
-        detailedScoreEnabled: values.detailedScoreEnabled === 1,
+        scoreMode:
+          values.detailedScoreEnabled === 1 ? "detailed" : "winner_only",
       },
       members: [],
       matches: [],
     });
+    const stored = encodeStoredRoomDocument(document);
 
     for (let attempt = 0; attempt < maximumRoomCreateAttempts; attempt += 1) {
       const editCode = this.createRoomAccessCode();
@@ -189,7 +196,8 @@ export class RoomApplicationService {
             { code: editCode, mode: "edit" },
             { code: viewCode, mode: "view" },
           ],
-          data: document,
+          data: stored.data,
+          metadata: stored.metadata,
           roomId: this.createRoomId(),
         });
         return editCode;
@@ -214,7 +222,8 @@ export class RoomApplicationService {
       ? {
           access: access.mode,
           code: access.code,
-          document: parseStoredRoomDocument(record.data),
+          document: decodeStoredRoomDocument(storedDocumentFrom(record))
+            .document,
           realtimeKey: access.roomId,
           record,
         }
@@ -390,11 +399,11 @@ export class RoomApplicationService {
         return unchanged(undefined);
       }
       document.room.matchFormat = input.matchFormat;
-      document.room.scoringRule = input.scoringRule;
+      document.room.pointRule = pointRuleFromScoringRule(input.scoringRule);
       return changed(undefined, {
         kind: "room.match-format-updated",
         matchFormat: document.room.matchFormat,
-        scoringRule: document.room.scoringRule,
+        pointRule: document.room.pointRule,
       });
     });
   }
@@ -408,8 +417,8 @@ export class RoomApplicationService {
       }
       document.room.handicap = handicap;
       return changed(undefined, {
+        handicap: document.room.handicap,
         kind: "room.handicap-updated",
-        ...document.room.handicap,
       });
     });
   }
@@ -423,10 +432,12 @@ export class RoomApplicationService {
       if (document.matches.length > 0) {
         return unchanged(undefined);
       }
-      document.room.detailedScoreEnabled = detailedScoreEnabled;
+      document.room.scoreMode = detailedScoreEnabled
+        ? "detailed"
+        : "winner_only";
       return changed(undefined, {
-        detailedScoreEnabled: document.room.detailedScoreEnabled,
-        kind: "room.detailed-score-updated",
+        kind: "room.score-mode-updated",
+        scoreMode: document.room.scoreMode,
       });
     });
   }
@@ -501,7 +512,10 @@ export class RoomApplicationService {
     const updatedAt = this.now().toISOString();
     return this.mutateMatch(roomCode, input.matchId, (document, match) => {
       assertDraftMode(document, input.sets);
-      const sets = sanitizeDraftSets(input.sets, document.room.scoringRule);
+      const sets = sanitizeDraftSets(
+        input.sets,
+        effectiveScoringRule(document),
+      );
       return persistMatchDraftDecision({
         activeSetIndex: input.activeSetIndex,
         document,
@@ -519,14 +533,14 @@ export class RoomApplicationService {
   ) {
     const updatedAt = this.now().toISOString();
     return this.mutateMatch(roomCode, input.matchId, (document, match) => {
-      if (!document.room.detailedScoreEnabled) {
+      if (document.room.scoreMode !== "detailed") {
         throw new Error("세트 점수만 기록하는 방입니다.");
       }
       const currentSets = effectiveMatchSets(match);
       const { activeSetIndex, sets } = applyDraftScoreChangeResult(
         seedHandicapStartingSet(document, match, currentSets),
         input,
-        document.room.scoringRule,
+        effectiveScoringRule(document),
       );
       return persistMatchDraftDecision({
         activeSetIndex,
@@ -545,29 +559,25 @@ export class RoomApplicationService {
   ) {
     const updatedAt = this.now().toISOString();
     return this.mutateMatch(roomCode, input.matchId, (document, match) => {
-      if (document.room.detailedScoreEnabled) {
+      if (document.room.scoreMode === "detailed") {
         throw new Error("세트 세부 점수를 기록하는 방입니다.");
       }
       const setIndex = clampDraftIndex(
         input.setIndex,
-        document.room.scoringRule.bestOfSets,
+        effectiveScoringRule(document).bestOfSets,
       );
       const sets = structuredClone(effectiveMatchSets(match)).slice(
         0,
-        document.room.scoringRule.bestOfSets,
+        effectiveScoringRule(document).bestOfSets,
       );
       while (sets.length <= setIndex) {
-        sets.push({ playerAScore: 0, playerBScore: 0 });
+        sets.push({});
       }
-      sets[setIndex] = {
-        playerAScore: 0,
-        playerBScore: 0,
-        winner: input.winner,
-      };
+      sets[setIndex] = { winner: input.winner };
       return persistMatchDraftDecision({
         activeSetIndex: Math.min(
           setIndex + 1,
-          document.room.scoringRule.bestOfSets - 1,
+          effectiveScoringRule(document).bestOfSets - 1,
         ),
         document,
         match,
@@ -617,7 +627,8 @@ export class RoomApplicationService {
       if (!current) {
         throw new Error("경기방을 찾을 수 없습니다.");
       }
-      const document = structuredClone(parseStoredRoomDocument(current.data));
+      const decoded = decodeStoredRoomDocument(storedDocumentFrom(current));
+      const document = structuredClone(decoded.document);
       const outcome = mutate(document);
       if (!outcome.changed) {
         return {
@@ -626,7 +637,10 @@ export class RoomApplicationService {
           value: outcome.value,
         };
       }
-      const validated = serializeRoomDocument(document);
+      const validated = encodeStoredRoomDocument(
+        parseRoomDocument(document),
+        decoded.source,
+      );
       const saved = await this.store.replace(
         roomId,
         target.realtimeKey,
@@ -706,7 +720,7 @@ function persistMatchDraftDecision({
   });
   const decision = matchDraftPersistenceDecision({
     matchFormat: document.room.matchFormat,
-    scoringRule: document.room.scoringRule,
+    scoringRule: effectiveScoringRule(document),
     sets,
   });
   const refreshRoom =
@@ -765,8 +779,10 @@ function persistMatchDraftDecision({
 
 function assertDraftMode(document: RoomDocument, sets: DraftSetScore[]) {
   if (
-    (document.room.detailedScoreEnabled && sets.some((set) => set.winner)) ||
-    (!document.room.detailedScoreEnabled && sets.some((set) => !set.winner))
+    (document.room.scoreMode === "detailed" &&
+      sets.some((set) => set.winner)) ||
+    (document.room.scoreMode === "winner_only" &&
+      sets.some((set) => !set.winner))
   ) {
     throw new Error("방의 세트 기록 방식과 입력이 일치하지 않습니다.");
   }
@@ -788,6 +804,9 @@ function seedHandicapStartingSet(
     playerBSkillLevel: match.playerB.skillLevel,
     settings: document.room.handicap,
   });
+  if (!("playerAScore" in startingScore)) {
+    return sets;
+  }
 
   return [
     {
@@ -824,14 +843,15 @@ function matchIdentity(match: RoomDocumentMatch) {
 function replaceMatch(
   document: RoomDocument,
   current: RoomDocumentMatch,
-  replacement: RoomDocumentMatch,
+  replacement: unknown,
 ) {
   const index = document.matches.findIndex((match) => match.id === current.id);
   if (index < 0) {
     throw new Error(roomMessages.matchNotFound);
   }
-  document.matches[index] = replacement;
-  return replacement;
+  const parsed = roomDocumentMatchSchema.parse(replacement);
+  document.matches[index] = parsed;
+  return parsed;
 }
 
 function persistedPlayerSnapshot(
@@ -845,6 +865,21 @@ function persistedPlayerSnapshot(
     displayName: member.displayName,
     skillLevel: member.skillLevel,
   };
+}
+
+function storedDocumentFrom(record: Pick<RoomRecord, "data" | "metadata">) {
+  return { data: record.data, metadata: record.metadata };
+}
+
+function effectiveScoringRule(document: RoomDocument) {
+  return scoringRuleForFormat(
+    document.room.matchFormat,
+    document.room.pointRule,
+  );
+}
+
+function pointRuleFromScoringRule(rule: ScoringRule) {
+  return { targetPoints: rule.targetPoints, winBy: rule.winBy };
 }
 
 function assertRoomOpen(document: RoomDocument) {

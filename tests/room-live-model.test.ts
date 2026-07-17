@@ -37,12 +37,8 @@ function initialSnapshot(): RoomSnapshot {
       matchFormat: "FT2",
       phase: "setup",
       scoringRule: { targetPoints: 11, winBy: 2, bestOfSets: 3 },
-      handicapEnabled: false,
-      handicapFormula: "1+1",
-      maxHandicap: 10,
-      detailedScoreEnabled: true,
-      status: "setup",
-      isCompleted: false,
+      handicap: { enabled: false },
+      scoreMode: "detailed",
     },
     members: [memberA],
     matches: [],
@@ -100,23 +96,21 @@ test("all ten change kinds apply contiguously without recovery", () => {
     roomEvent(7, {
       kind: "room.match-format-updated",
       matchFormat: "FT3",
-      scoringRule: { targetPoints: 11, winBy: 2, bestOfSets: 5 },
+      pointRule: { targetPoints: 11, winBy: 2 },
     }),
   );
   state = receive(
     state,
     roomEvent(8, {
       kind: "room.handicap-updated",
-      enabled: true,
-      formula: "2+1",
-      maxHandicap: 7,
+      handicap: { enabled: true, formula: "2+1", maxHandicap: 7 },
     }),
   );
   state = receive(
     state,
     roomEvent(9, {
-      kind: "room.detailed-score-updated",
-      detailedScoreEnabled: false,
+      kind: "room.score-mode-updated",
+      scoreMode: "winner_only",
     }),
   );
   state = receive(
@@ -165,10 +159,7 @@ test("all ten change kinds apply contiguously without recovery", () => {
         status: "in_progress",
         draft: {
           activeSetIndex: 1,
-          sets: [
-            { playerAScore: 11, playerBScore: 7 },
-            { playerAScore: 0, playerBScore: 0 },
-          ],
+          sets: [{ winner: "A" }, {}],
           updatedAt: "2026-07-17T00:00:00.000Z",
         },
       },
@@ -187,11 +178,15 @@ test("all ten change kinds apply contiguously without recovery", () => {
   );
   assert.equal(state.snapshot.members[1]?.skillLevel, 4);
   assert.equal(state.snapshot.room.matchFormat, "FT3");
-  assert.equal(state.snapshot.room.handicapEnabled, true);
-  assert.equal(state.snapshot.room.detailedScoreEnabled, false);
-  assert.equal(state.snapshot.room.status, "completed");
+  assert.deepEqual(state.snapshot.room.handicap, {
+    enabled: true,
+    formula: "2+1",
+    maxHandicap: 7,
+  });
+  assert.equal(state.snapshot.room.scoreMode, "winner_only");
+  assert.equal(state.snapshot.room.phase, "completed");
   assert.equal(state.snapshot.matches[0]?.player_a_name, "Alpha");
-  assert.equal(state.matchDrafts[matchId]?.sets[0]?.playerAScore, 11);
+  assert.equal(state.matchDrafts[matchId]?.sets[0]?.winner, "A");
   assert.equal(state.snapshot.standings[0]?.setDiff, 1);
 });
 
@@ -211,8 +206,8 @@ test("wrong-room, duplicate, and past events preserve object identity", () => {
   const current = receive(
     initial,
     roomEvent(2, {
-      kind: "room.detailed-score-updated",
-      detailedScoreEnabled: false,
+      kind: "room.score-mode-updated",
+      scoreMode: "winner_only",
     }),
   );
   assert.equal(
@@ -236,8 +231,8 @@ test("revision gaps buffer events and recover from a database snapshot", () => {
   state = receive(
     state,
     roomEvent(3, {
-      kind: "room.detailed-score-updated",
-      detailedScoreEnabled: false,
+      kind: "room.score-mode-updated",
+      scoreMode: "winner_only",
     }),
   );
   assert.equal(state.revision, 1);
@@ -248,9 +243,7 @@ test("revision gaps buffer events and recover from a database snapshot", () => {
     state,
     roomEvent(2, {
       kind: "room.handicap-updated",
-      enabled: true,
-      formula: "1+1",
-      maxHandicap: 5,
+      handicap: { enabled: true, formula: "1+1", maxHandicap: 5 },
     }),
   );
   assert.equal(state.revision, 3);
@@ -272,7 +265,7 @@ test("revision gaps buffer events and recover from a database snapshot", () => {
     type: "snapshot-replaced",
   });
   assert.equal(state.revision, 5);
-  assert.equal(state.snapshot.room.isCompleted, true);
+  assert.equal(state.snapshot.room.phase, "completed");
   assert.equal(state.recoveryRequired, false);
 });
 
@@ -299,12 +292,12 @@ test("Zustand room store receives events and marks reconnect recovery", () => {
   const store = createRoomLiveStore(initialSnapshot());
   store.getState().receiveEvent(
     roomEvent(2, {
-      kind: "room.detailed-score-updated",
-      detailedScoreEnabled: false,
+      kind: "room.score-mode-updated",
+      scoreMode: "winner_only",
     }),
   );
   assert.equal(store.getState().revision, 2);
-  assert.equal(store.getState().snapshot.room.detailedScoreEnabled, false);
+  assert.equal(store.getState().snapshot.room.scoreMode, "winner_only");
 
   store.getState().requestRecovery();
   assert.equal(store.getState().recoveryRequired, true);
