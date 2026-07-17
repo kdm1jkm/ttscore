@@ -16,8 +16,9 @@
 
 Supabase Access Token, DB 비밀번호, Secret Key와 전체 연결 문자열은 Git, 문서, 이슈, PR과 명령 출력에 남기지 않는다.
 
-- 로컬 작업자는 `pnpm exec supabase login` 또는 현재 프로세스에 안전하게 주입된 `SUPABASE_ACCESS_TOKEN`을 사용한다.
-- CI는 저장소 변수가 아니라 배포 플랫폼의 secret 기능을 사용한다.
+- 최초 baseline을 수행하는 로컬 작업자는 `pnpm exec supabase login`으로 인증한다.
+- GitHub Actions에는 계정 범위 Supabase Access Token을 저장하지 않는다. `ttscore` 프로젝트에만 유효한 percent-encoded PostgreSQL 연결 URL을 `production` environment의 `SUPABASE_DB_URL` secret으로 사용한다.
+- CI 활성화 여부는 비민감 repository variable `SUPABASE_MIGRATIONS_ENABLED`로 관리한다.
 - `supabase link`가 만드는 `supabase/.temp/`는 Git에서 제외된다.
 - project ref는 대상 확인에 사용하지만 소스나 배포 보고서에 하드코딩하지 않는다.
 - schema dump가 필요하면 저장소 밖의 임시 경로에 만들고 대조 후 삭제한다. dump 원문은 커밋하지 않는다.
@@ -158,6 +159,46 @@ pnpm exec supabase db push --linked
 
 현재 migration은 `rooms.data`를 일괄 변환하지 않고 기존 room·접근 코드 행을 보존한다. 이 사실이 backup 확인이나 적용 후 데이터 검증을 생략하는 근거는 아니다.
 
+## GitHub Actions 자동 적용
+
+최초 운영 baseline을 완료한 이후 migration 배포는 [Deploy Supabase migrations](../.github/workflows/deploy-supabase.yml) workflow가 담당한다.
+
+### GitHub 설정
+
+- environment: `production`
+- environment secret: `SUPABASE_DB_URL`
+- repository variable: `SUPABASE_MIGRATIONS_ENABLED`
+- workflow 대상 ref: `refs/heads/main`
+- concurrency group: `supabase-production-migrations`
+
+`SUPABASE_DB_URL`에는 운영 `ttscore` 프로젝트의 PostgreSQL 연결 URL을 등록한다. 비밀번호의 예약 문자는 percent-encode해야 하며 값을 로그, 문서, 이슈 또는 repository variable에 넣지 않는다. 마이그레이션에는 Direct connection을 우선 사용한다. GitHub-hosted runner처럼 IPv4만 가능한 환경에서 Direct connection을 사용할 수 없다면 port 5432의 Session pooler를 사용하며, 트랜잭션용 port 6543은 사용하지 않는다. 개인 Supabase Access Token은 여러 프로젝트의 관리 권한을 가질 수 있으므로 CI secret으로 사용하지 않는다.
+
+현재 private 저장소 요금제에서는 GitHub environment reviewer와 deployment branch policy를 사용할 수 없다. 따라서 workflow가 `main` ref를 직접 검사하고 repository 활성화 variable을 추가 gate로 사용한다. 요금제를 변경해 보호 규칙을 사용할 수 있게 되면 production reviewer와 `main` branch policy를 추가한다.
+
+### 최초 활성화
+
+1. `SUPABASE_MIGRATIONS_ENABLED=false`를 유지한다.
+2. 이 문서의 기존 배포 프로젝트 절차로 운영 schema와 migration 이력을 대조한다.
+3. 승인된 baseline repair와 미적용 migration 적용을 완료한다.
+4. local/remote migration version과 데이터·권한 검증이 통과한 뒤 variable을 `true`로 바꾼다.
+5. `main`의 workflow를 수동 dispatch하여 pending 0건과 CI 연결을 확인한다.
+
+secret이 없거나 활성화 variable이 `false`이면 production migration job은 실행되지 않는다. workflow는 자동 `migration repair`를 수행하지 않는다.
+
+### 이후 자동 배포
+
+`main`에 `supabase/migrations/**` 또는 migration 도구 관련 파일이 병합되면 workflow가 다음 순서로 실행된다.
+
+1. frozen lockfile 설치와 migration 계약 테스트
+2. production migration 목록 조회
+3. `db push --dry-run`
+4. pending migration 적용
+5. local/production version 일치 검증
+
+job은 GitHub contents read 권한만 가지며 같은 production DB에 대한 실행을 직렬화한다. `--include-all`, `db reset`, 자동 repair와 SQL Editor 직접 변경은 허용하지 않는다.
+
+Vercel Git 배포와 migration workflow는 서로 다른 시스템에서 시작될 수 있다. 따라서 모든 신규 migration은 이전·신규 앱이 함께 동작하는 expand-contract 방식이어야 한다. Vercel production 배포를 같은 GitHub Actions dependency graph로 이전하는 작업은 별도 task에서 결정한다.
+
 ## 애플리케이션과 DB 배포 순서
 
 신규 프로젝트는 DB migration 전체를 적용하고 검증한 뒤 앱을 처음 배포한다.
@@ -225,7 +266,7 @@ pnpm exec supabase db push --linked --dry-run
 3. 로컬 빈 DB와 필요한 구버전 상태에서 migration을 검증한다.
 4. `supabase/schema.sql` 최신 snapshot과 schema 계약 테스트를 함께 갱신한다.
 5. migration 파일, 테스트와 문서를 같은 PR에 포함한다.
-6. 원격 프로젝트에는 merge된 migration만 한 작업자가 적용한다.
+6. 최초 baseline 뒤 원격 프로젝트에는 merge된 migration만 GitHub Actions production workflow가 적용한다.
 7. SQL Editor와 Table Editor에서 원격 schema를 직접 변경하지 않는다.
 
 ## 공식 참고 자료

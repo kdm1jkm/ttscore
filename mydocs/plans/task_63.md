@@ -134,7 +134,7 @@ GitHub Issue: [#63](https://github.com/kdm1jkm/ttscore/issues/63)
   - PR event에서 production job이 실행되지 않고 migration 테스트만 수행되는지 확인
   - `main`·migration path·production environment·단일 concurrency·최소 권한 검증
   - workflow가 고정 CLI로 list → dry-run → push → list 순서를 지키고 금지 옵션을 포함하지 않는지 확인
-  - GitHub environment의 secret 이름, repository 활성화 variable과 branch policy를 값 비노출 상태로 확인
+  - GitHub environment의 secret 이름, repository 활성화 variable과 workflow의 `main` ref guard를 값 비노출 상태로 확인
 - Stage 4
   - 운영 DB schema diff와 migration 목록을 민감값 없이 검토
   - 백업 또는 복구 가능 상태 확인

@@ -69,6 +69,8 @@ DB는 매번 새로 초기화되므로 환경값을 바꿀 때 별도의 volume 
 운영 schema는 SQL Editor나 Table Editor에서 직접 변경하지 않습니다. 기존 배포
 프로젝트는 실제 schema 후조건과 백업을 대조한 뒤, 이미 수동 적용된 migration의
 이력 정합화와 미적용 migration 배포를 각각 승인받아 진행합니다.
+최초 baseline 이후에는 `main`의 migration 변경을 GitHub Actions production
+workflow가 dry-run 후 순차 적용합니다.
 
 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`에는 Publishable Key,
 `SUPABASE_SECRET_KEY`에는 서버 전용 Secret Key를 넣습니다. Secret Key에는

@@ -222,7 +222,7 @@ Task #63 Stage 3: Supabase migration 배포 절차와 통합 검증 확정
 - GitHub Actions `production` environment
 - environment secret `SUPABASE_DB_URL`
 - repository variable `SUPABASE_MIGRATIONS_ENABLED=false`
-- `main` 전용 deployment branch policy
+- workflow의 `refs/heads/main` 실행 guard
 
 ### 변경 내용
 
@@ -233,7 +233,7 @@ Task #63 Stage 3: Supabase migration 배포 절차와 통합 검증 확정
 - `migration list --db-url`, `db push --db-url --dry-run`, `db push --db-url`, 최종 `migration list --db-url`을 순서대로 실행한다.
 - 최초 baseline 판단이 필요한 현재 세 migration에는 자동 `migration repair`를 넣지 않는다. Stage 4가 운영 schema를 대조하고 승인된 baseline을 정합화한 뒤 workflow 적용을 검증한다.
 - workflow와 문서는 `--include-all`, `db reset`, remote SQL Editor 변경과 secret 값 출력을 금지한다.
-- `gh`로 production environment와 `main` branch policy를 만들고 repository 활성화 variable을 `false`로 설정한다. 작업지시자가 GitHub UI에서 `SUPABASE_DB_URL` secret을 등록하고 Stage 4 baseline을 완료하기 전에는 workflow가 production job을 실행하지 않는다.
+- `gh`로 production environment를 만들고 repository 활성화 variable을 `false`로 설정한다. 현재 private 저장소 요금제에서 environment protection rule과 deployment branch policy를 지원하지 않으므로 workflow가 `refs/heads/main`을 직접 검사한다. 작업지시자가 GitHub UI에서 `SUPABASE_DB_URL` secret을 등록하고 Stage 4 baseline을 완료하기 전에는 workflow가 production job을 실행하지 않는다.
 - Vercel production 배포는 현재 Git 연동을 유지한다. DB·앱 병렬 배포 위험은 expand-contract migration 규칙으로 제한하며, Vercel workflow 이전은 별도 task로 분리한다.
 
 ### 검증
