@@ -55,12 +55,14 @@ Lifecycle 판단 결과가 승인되어 실제 파일 변경으로 넘어가면,
 7. **단계별 완료보고서(`_stage{N}.md`)는 해당 단계 소스 커밋과 함께 타스크 브랜치에서 커밋한다.**
 8. 승인 후 다음 단계 진행
 9. 모든 단계 완료 시 최종 결과 보고서 작성 → 승인 요청
-10. **최종 결과보고서(`_report.md`)와 오늘할일(`orders/`) 갱신도 타스크 브랜치에서 커밋한다. PR 생성 전 반드시 `git status`로 미커밋 파일이 없는지 확인한다.**
-11. `publish/task{issue번호}`로 원격 push 후 `main` 대상 Open PR 생성
-12. 승인 요청 시 작업지시자가 피드백 문서를 `mydocs/feedback/`에 등록
-13. 모든 테스트 통과 시 피드백 없음
-14. PR merge 확인 후 이슈 close 및 오늘할일 상태 최종 정리
-15. merge 완료된 `publish/task{issue번호}` 원격 브랜치와 재생성 가능한 로컬 부산물을 정리
+10. **최종 결과보고서(`_report.md`)와 오늘할일(`orders/`) 갱신도 타스크 브랜치에서 커밋한다. 최초 게시 전 반드시 `git status`로 미커밋 파일이 없는지 확인한다.**
+11. `git fetch origin` 후 `local/task{issue번호}`를 최신 `origin/main`에 rebase한다. 충돌을 모두 해결하고 통합 검증을 다시 실행하며, rebase 미완료·검증 실패·dirty working tree 상태에서는 push하지 않는다.
+12. `publish/task{issue번호}`로 최초 원격 push 후 `main` 대상 Open PR 생성
+13. PR URL, 현재 head SHA, 검증 결과를 보고하고 작업지시자의 리뷰·merge 승인을 기다린다. 피드백이 있으면 `mydocs/feedback/`에 등록하고, 모든 테스트 통과와 피드백 없음도 명시한다.
+14. merge 승인 후 현재 PR head가 승인된 SHA와 같은지, PR이 merge 가능한지, 필수 검증이 통과했는지 다시 확인한다.
+15. 다른 PR이 먼저 merge되어 현재 PR이 충돌하거나 저장소 정책상 최신 기준 브랜치가 필요하면 최신 `origin/main`에 다시 rebase한다. 충돌 해결과 전체 검증 후 `--force-with-lease`로 기존 `publish/task{issue번호}`를 갱신하고, 새 head SHA와 검증 결과를 보고해 merge 승인을 다시 확인한다. 충돌이 재발하면 이 단계를 반복한다.
+16. 승인된 최신 head가 merge 가능하고 검증을 통과했을 때 `gh pr merge --merge`로 merge commit 병합한다. 일반 `--force`, squash merge, rebase merge는 사용하지 않는다.
+17. PR의 `MERGED` 상태와 merge commit을 확인한 뒤 `pr-merge-cleanup`으로 이슈 close, `main` 복귀, 오늘할일 상태 최종 정리와 브랜치 정리를 수행한다.
 
 ## 작업 규칙
 
@@ -104,7 +106,7 @@ README의 "핵심 SKILL 상세" 표는 각 Skill의 사용자-facing 요약이�
 
 문서 구조 정책 검토나 manual 문서 중립성 판단은 그 자체로 별도 SKILL 호출 표시 대상이 아니다. 그 판단 결과로 이슈 등록, 타스크 시작, 단계 종료 같은 core Skill 절차를 실행할 때만 해당 Skill 호출 표시를 사용한다.
 
-`task-final-report`는 최종 보고서뿐 아니라 위 PR 본문 검증 구조까지 맞춰 Open PR을 게시하는 절차다.
+`task-final-report`는 최종 보고서와 PR 본문 검증 구조를 맞추고, 최신 `origin/main` rebase 후 Open PR을 게시하며, merge 승인 후 필요 시 재-rebase·재검증·승인 재확인을 반복해 merge commit 완료까지 확인하는 절차다.
 
 설치·업데이트 lifecycle 판단 자체는 별도 하이퍼-워터폴 절차 호출 표시 대상이 아니다. 다만 그 결과로 GitHub Issue를 등록하거나 타스크를 시작하면 `task-register`, `task-start` 등 실제로 적용하는 core Skill의 호출 표시 원칙을 따른다.
 
