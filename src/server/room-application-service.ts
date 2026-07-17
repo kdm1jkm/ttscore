@@ -28,6 +28,8 @@ import {
   applyDraftScoreChangeResult,
   clampDraftIndex,
   type DraftScoreChange,
+  type DraftSetScore,
+  hasDraftSetInput,
   sanitizeDraftSets,
 } from "../domain/room-scoring.ts";
 import type {
@@ -537,7 +539,7 @@ function persistMatchDraftDecision({
   document: RoomDocument;
   match: RoomDocumentMatch;
   roomCode: string;
-  sets: SetScore[];
+  sets: DraftSetScore[];
   updatedAt: string;
 }): MutationOutcome<Omit<MatchDraftSaveResult, "revision">> {
   if (sets.length === 0) {
@@ -596,7 +598,7 @@ function persistMatchDraftDecision({
   });
 }
 
-function assertDraftMode(document: RoomDocument, sets: SetScore[]) {
+function assertDraftMode(document: RoomDocument, sets: DraftSetScore[]) {
   if (
     (document.room.detailedScoreEnabled && sets.some((set) => set.winner)) ||
     (!document.room.detailedScoreEnabled && sets.some((set) => !set.winner))
@@ -608,24 +610,32 @@ function assertDraftMode(document: RoomDocument, sets: SetScore[]) {
 function seedHandicapStartingSet(
   document: RoomDocument,
   match: RoomDocumentMatch,
-  sets: SetScore[],
+  sets: DraftSetScore[],
 ) {
   if (
     sets.length > 1 ||
-    (sets.length === 1 &&
-      (sets[0]?.playerAScore !== 0 || sets[0]?.playerBScore !== 0))
+    (sets.length === 1 && sets[0] && hasDraftSetInput(sets[0]))
   ) {
     return sets;
   }
+  const startingScore = matchStartingSetScore({
+    match: {
+      player_a_member_id: match.playerAMemberId,
+      player_b_member_id: match.playerBMemberId,
+    },
+    settings: document.room.handicap,
+    skillLevelsById: memberSkillLevelsById(document.members),
+  });
+
   return [
-    matchStartingSetScore({
-      match: {
-        player_a_member_id: match.playerAMemberId,
-        player_b_member_id: match.playerBMemberId,
-      },
-      settings: document.room.handicap,
-      skillLevelsById: memberSkillLevelsById(document.members),
-    }),
+    {
+      ...(startingScore.playerAScore > 0
+        ? { playerAScore: startingScore.playerAScore }
+        : {}),
+      ...(startingScore.playerBScore > 0
+        ? { playerBScore: startingScore.playerBScore }
+        : {}),
+    },
   ];
 }
 

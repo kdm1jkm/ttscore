@@ -4,8 +4,8 @@ import { MatchSetStrip } from "./match-input-layout";
 
 type SetCard = {
   index: number;
-  leftScore: number;
-  rightScore: number;
+  leftScore?: number;
+  rightScore?: number;
 };
 
 export function MatchReadOnlyScreen({
@@ -67,11 +67,13 @@ function ReadOnlyMatchResult({
 }) {
   const leftSets = sets.filter(
     (set) =>
-      displayScore(set, swapped, "left") > displayScore(set, swapped, "right"),
+      (displayScore(set, swapped, "left") ?? 0) >
+      (displayScore(set, swapped, "right") ?? 0),
   ).length;
   const rightSets = sets.filter(
     (set) =>
-      displayScore(set, swapped, "right") > displayScore(set, swapped, "left"),
+      (displayScore(set, swapped, "right") ?? 0) >
+      (displayScore(set, swapped, "left") ?? 0),
   ).length;
 
   return (

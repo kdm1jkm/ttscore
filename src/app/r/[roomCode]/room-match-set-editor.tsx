@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
+import { NumberKeypadCore } from "@/components/ui/number-keypad";
 import { emptySetScore } from "@/domain/tournament";
-import { ScoreKeypadGrid } from "./score-keypad-grid";
 import type {
   MatchSetEditPlayer,
   MatchSetEditTarget,
@@ -85,14 +85,23 @@ export function MatchSetEditModal({
         ) : null}
 
         {keypadTarget ? (
-          <MatchSetKeypad
-            onApply={onApplyKeypad}
-            onBackspace={onBackspaceKeypad}
-            onClear={onClearKeypad}
-            onClose={onCloseKeypad}
-            onPushDigit={onPushKeypadDigit}
-            saving={saving}
-          />
+          <div className="grid gap-2 rounded-lg bg-background p-2">
+            <NumberKeypadCore
+              buttonClassName="h-12 bg-card"
+              disabled={saving}
+              onBackspace={onBackspaceKeypad}
+              onClear={onClearKeypad}
+              onDigit={onPushKeypadDigit}
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <Button onClick={onCloseKeypad} type="button" variant="outline">
+                취소
+              </Button>
+              <Button disabled={saving} onClick={onApplyKeypad} type="button">
+                적용
+              </Button>
+            </div>
+          </div>
         ) : null}
       </section>
     </div>
@@ -135,40 +144,5 @@ function ScoreEditButton({
         {score}
       </strong>
     </button>
-  );
-}
-
-function MatchSetKeypad({
-  onApply,
-  onBackspace,
-  onClear,
-  onClose,
-  onPushDigit,
-  saving,
-}: {
-  onApply: () => void;
-  onBackspace: () => void;
-  onClear: () => void;
-  onClose: () => void;
-  onPushDigit: (digit: string) => void;
-  saving: boolean;
-}) {
-  return (
-    <div className="grid gap-2 rounded-lg bg-background p-2">
-      <ScoreKeypadGrid
-        buttonClassName="grid h-12 place-items-center rounded-lg border border-border bg-card font-mono text-xl font-black text-foreground transition hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25"
-        onBackspace={onBackspace}
-        onClear={onClear}
-        onDigit={onPushDigit}
-      />
-      <div className="grid grid-cols-2 gap-2">
-        <Button onClick={onClose} type="button" variant="outline">
-          취소
-        </Button>
-        <Button disabled={saving} onClick={onApply} type="button">
-          적용
-        </Button>
-      </div>
-    </div>
   );
 }

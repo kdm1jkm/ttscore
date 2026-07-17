@@ -1,11 +1,11 @@
 import {
   activeDraftSetIndex,
   clampDraftIndex,
+  type DraftSetScore,
 } from "../../../../../domain/room-scoring.ts";
-import {
-  emptySetScore,
-  type ScoringRule,
-  type SetScore,
+import type {
+  ScoringRule,
+  SetScore,
 } from "../../../../../domain/tournament.ts";
 import type { MatchDraft } from "../../room-match-utils.ts";
 
@@ -18,9 +18,8 @@ export function initialMatchInputState(
   match: MatchSetsSource,
   isFinal: boolean,
   scoringRule: ScoringRule,
-  startingSetScore = emptySetScore(),
 ) {
-  const sets = initialMatchSets(match, isFinal, startingSetScore);
+  const sets = initialMatchSets(match, isFinal);
 
   return {
     activeSetIndex: initialActiveSetIndex(sets, isFinal, scoringRule),
@@ -28,17 +27,16 @@ export function initialMatchInputState(
   };
 }
 
-function initialMatchSets(
-  match: MatchSetsSource,
-  isFinal: boolean,
-  startingSetScore: SetScore,
-) {
+function initialMatchSets(match: MatchSetsSource, isFinal: boolean) {
   const sets = initialMatchSetSource(match, isFinal);
 
-  return sets.length > 0 ? sets : [startingSetScore];
+  return sets.length > 0 ? sets : [{}];
 }
 
-function initialMatchSetSource(match: MatchSetsSource, isFinal: boolean) {
+function initialMatchSetSource(
+  match: MatchSetsSource,
+  isFinal: boolean,
+): DraftSetScore[] {
   if (!isFinal && match.draft?.sets.length) {
     return match.draft.sets;
   }
@@ -47,7 +45,7 @@ function initialMatchSetSource(match: MatchSetsSource, isFinal: boolean) {
 }
 
 function initialActiveSetIndex(
-  sets: SetScore[],
+  sets: DraftSetScore[],
   isFinal: boolean,
   scoringRule: ScoringRule,
 ) {

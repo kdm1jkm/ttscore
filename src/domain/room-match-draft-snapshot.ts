@@ -1,12 +1,12 @@
+import type { DraftSetScore } from "./room-scoring.ts";
 import { clampDraftIndex, parseDraftSetsJson } from "./room-scoring.ts";
 import type { MatchDraftSnapshot } from "./room-types.ts";
-import type { SetScore } from "./tournament.ts";
 
 type MatchDraftSnapshotInput = {
   activeSetIndex: number;
   matchId: string;
   roomCode: string;
-  sets: SetScore[];
+  sets: DraftSetScore[];
   updatedAt: string;
 };
 

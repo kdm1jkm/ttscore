@@ -1,3 +1,4 @@
+import type { DraftSetScore } from "../../../../../domain/room-scoring.ts";
 import {
   countSets,
   isValidSetScore,
@@ -12,7 +13,11 @@ const matchInputValidationMessages = {
   ok: "",
 } as const;
 
-function validateSetCompletion(set: SetScore, rule: ScoringRule) {
+function validateSetCompletion(set: DraftSetScore, rule: ScoringRule) {
+  if (!isCompleteSetScore(set)) {
+    return { ok: false, message: matchInputValidationMessages.incompleteSet };
+  }
+
   if (set.playerAScore === set.playerBScore) {
     return { ok: false, message: matchInputValidationMessages.incompleteSet };
   }
@@ -30,9 +35,10 @@ function validateSetCompletion(set: SetScore, rule: ScoringRule) {
   return { ok: true, message: matchInputValidationMessages.ok };
 }
 
-function validateLocalSets(sets: SetScore[], rule: ScoringRule) {
+function validateLocalSets(sets: DraftSetScore[], rule: ScoringRule) {
+  const completeSets = sets.filter(isCompleteSetScore);
   const winsRequired = winsRequiredForRule(rule);
-  const counts = countSets(sets);
+  const counts = countSets(completeSets);
   const { loser: loserSets, winner: winnerSets } = sortedScores(
     counts.playerASets,
     counts.playerBSets,
@@ -45,7 +51,7 @@ function validateLocalSets(sets: SetScore[], rule: ScoringRule) {
     return invalidSet;
   }
 
-  if (sets.length > rule.bestOfSets) {
+  if (completeSets.length > rule.bestOfSets) {
     return { ok: false, message: matchInputValidationMessages.invalidScore };
   }
 
@@ -56,13 +62,17 @@ function validateLocalSets(sets: SetScore[], rule: ScoringRule) {
   return { ok: true, message: matchInputValidationMessages.ok };
 }
 
+function isCompleteSetScore(set: DraftSetScore): set is SetScore {
+  return set.playerAScore !== undefined && set.playerBScore !== undefined;
+}
+
 export function matchInputGuidance({
   currentSet,
   sets,
   rule,
 }: {
-  currentSet: SetScore;
-  sets: SetScore[];
+  currentSet: DraftSetScore;
+  sets: DraftSetScore[];
   rule: ScoringRule;
 }) {
   const validation = validateLocalSets(sets, rule);

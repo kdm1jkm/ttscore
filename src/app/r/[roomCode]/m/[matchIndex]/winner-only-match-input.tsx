@@ -7,7 +7,7 @@ import { selectMatchSetWinnerAction } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
 import type { SetScore } from "@/domain/tournament";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
-import type { MatchTableMatch } from "../../room-match-utils";
+import { draftSetScores, type MatchTableMatch } from "../../room-match-utils";
 import { roomHref } from "../../room-tabs";
 import { matchScoreAdapter } from "./match-score-adapter";
 
@@ -24,7 +24,9 @@ export function WinnerOnlyMatchInput({
 }) {
   const router = useRouter();
   const { fullscreenAvailable, toggleFullscreen } = useFullscreenWakeLock();
-  const initialSets = match.draft?.sets.length ? match.draft.sets : match.sets;
+  const initialSets = match.draft?.sets.length
+    ? draftSetScores(match.draft.sets)
+    : match.sets;
   const [sets, setSets] = useState<SetScore[]>(initialSets);
   const [activeSetIndex, setActiveSetIndex] = useState(
     match.draft?.activeSetIndex ?? Math.min(initialSets.length, 6),
@@ -47,7 +49,7 @@ export function WinnerOnlyMatchInput({
         }
         revisionRef.current = event.revision;
         if (event.draft) {
-          setSets(event.draft.sets);
+          setSets(draftSetScores(event.draft.sets));
           setActiveSetIndex(event.draft.activeSetIndex);
         } else {
           setSets([]);
@@ -80,7 +82,7 @@ export function WinnerOnlyMatchInput({
         });
         revisionRef.current = Math.max(revisionRef.current, saved.revision);
         if (saved.kind === "draft" || saved.kind === "final") {
-          setSets(saved.draft.sets);
+          setSets(draftSetScores(saved.draft.sets));
           setActiveSetIndex(saved.draft.activeSetIndex);
         }
       } catch (error) {
