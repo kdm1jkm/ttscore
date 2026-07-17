@@ -14,6 +14,8 @@ GitHub Issue: [#64](https://github.com/kdm1jkm/ttscore/issues/64)
 
 이 때문에 상세 점수를 기록하지 않는다는 단순한 선택에 비해 화면별 표현과 조작 규칙이 분산되어 있다. 방을 만드는 운영자, 경기 결과를 입력하는 참가자, 현황을 보는 관람자 모두가 탁구 경기장에서 즉시 이해할 수 있는 선수 이름·세트 승수·현재 행동 중심의 언어와 정보 구조가 필요하다.
 
+선행 [Task #73](https://github.com/kdm1jkm/ttscore/issues/73)에서 저장 row codec과 설정별 도메인 union을 분리하고, 승자 전용 세트를 `{ winner }`로 저장하며 완료·수정·재완료하는 계약을 구현했다. 또한 Task #62에서 경기방 UI 파일을 역할별 `_controls`, `_matches`, `_matrix`, `_room` 폴더로 재배치했다. 이번 task는 이 최신 구조를 기준으로 UX 표시와 조작만 변경한다.
+
 ## 범위
 
 ### 포함
@@ -83,11 +85,13 @@ GitHub Issue: [#64](https://github.com/kdm1jkm/ttscore/issues/64)
 
 수정:
 
-- `src/app/r/[roomCode]/room-controls.tsx`
-- `src/app/r/[roomCode]/room-match-row.tsx`
-- `src/app/r/[roomCode]/room-match-set-mini-cards.tsx`
-- `src/app/r/[roomCode]/room-matrix-cell.tsx`
-- `src/app/r/[roomCode]/room-matrix-summary.tsx`
+- `src/app/r/[roomCode]/_controls/room-controls.tsx`
+- `src/app/r/[roomCode]/_room/room-view-sections.tsx`
+- `src/app/r/[roomCode]/_matches/room-matches.tsx`
+- `src/app/r/[roomCode]/_matches/room-match-table.tsx`
+- `src/app/r/[roomCode]/_matches/room-match-row.tsx`
+- `src/app/r/[roomCode]/_matrix/room-matrix-cell-display.ts`
+- `src/app/r/[roomCode]/_matrix/room-matrix-cell.tsx`
 - `src/app/r/[roomCode]/m/[matchIndex]/winner-only-match-input.tsx`
 - `src/app/r/[roomCode]/m/[matchIndex]/match-input-layout.tsx`
 - `src/app/r/[roomCode]/m/[matchIndex]/match-read-only-screen.tsx`
@@ -154,7 +158,7 @@ GitHub Issue: [#64](https://github.com/kdm1jkm/ttscore/issues/64)
 
 ## 리스크
 
-- **UX 범위 확산**: “전체 UX”가 상세 점수 모드나 전체 디자인 시스템 개편으로 번질 수 있다. `detailedScoreEnabled === false`에서 직접 보이는 설정·현황·입력·조회 표면만 변경한다.
+- **UX 범위 확산**: “전체 UX”가 상세 점수 모드나 전체 디자인 시스템 개편으로 번질 수 있다. `scoreMode === "winner_only"`에서 직접 보이는 설정·현황·입력·조회 표면만 변경한다.
 - **상태 표현 불일치**: 목록, 입력, 읽기 전용 화면이 서로 다른 파생 로직을 유지하면 같은 경기가 다르게 보일 수 있다. 승자 전용 표시 모델과 어휘를 공통화하고 상태 조합 인수 테스트로 고정한다.
 - **수정 흐름 은폐**: 승자 선택 후 자동으로 다음 세트로 이동하면 오입력 수정 방법을 잃기 쉽다. 완료 세트 이력을 항상 발견 가능하게 유지하고 이전 세트 재선택을 인수 기준에 포함한다.
 - **상세 점수 모드 회귀**: 공통 레이아웃을 변경하면 기존 상세 입력 화면까지 영향을 받을 수 있다. 모드별 Variation 경계를 유지하고 상세 점수 관련 테스트를 회귀 검증에 포함한다.

@@ -24,6 +24,8 @@ GitHub Issue: [#64](https://github.com/kdm1jkm/ttscore/issues/64)
 
 ## 공통 구현 원칙
 
+- 선행 Task #73의 `DetailedSetResult | WinnerOnlySetResult` union과 `{ winner }` 저장 계약을 그대로 사용한다. 저장 codec, typed metadata, 서버 완료·수정·재완료 로직은 이번 task에서 다시 구현하지 않는다.
+- Task #62의 `_controls`, `_matches`, `_matrix`, `_room` 폴더 경계를 유지하고 파일을 이전 위치로 되돌리거나 새 barrel을 추가하지 않는다.
 - 설치된 Next.js 16.2.10 로컬 가이드의 서버/클라이언트 컴포넌트 경계를 따른다. `page.tsx`의 서버 로딩과 비동기 `params` 처리는 유지하고, 브라우저 상태·이벤트·실시간 구독은 기존 `WinnerOnlyMatchInput` 클라이언트 경계 안에 둔다.
 - 기존 `selectMatchSetWinnerAction`과 서버의 `winner: "A" | "B"` 계약은 내부 데이터 표현으로 유지한다. A/B를 사용자 문구로 직접 노출하지 않고 표시 모델에서 선수 이름으로 변환한다.
 - 서버 액션은 기존처럼 식별자와 변경값만 전달하고 서버 측 방 모드·권한·경기 검증을 유지한다. UX 변경을 이유로 저장 문서나 실시간 이벤트 payload를 확장하지 않는다.
@@ -44,7 +46,6 @@ GitHub Issue: [#64](https://github.com/kdm1jkm/ttscore/issues/64)
 
 수정:
 
-- `tests/room-realtime-mutations.test.ts`
 - `tests/match-score-sync-model.test.ts`
 
 ### 변경 내용
@@ -57,20 +58,19 @@ GitHub Issue: [#64](https://github.com/kdm1jkm/ttscore/issues/64)
 - 내부 승자 `A/B`는 표시 모델의 입력 경계에서 선수 이름으로 변환하고 반환 문구·접근성 이름에는 포함하지 않는다.
 - 미래 세트는 직전 세트가 정해졌을 때만 레일에 노출하고, 완료된 이전 세트는 방이 편집 가능하면 다시 선택할 수 있게 한다. 자동 다음 세트 이동과 수정 가능성을 동시에 보존한다.
 - 순수 표시 모델은 저장, 라우팅, 실시간 구독이나 React state를 소유하지 않는다. 기존 서버 액션과 sequence/revision 복구 모델은 그대로 둔다.
-- 자동 **인수 테스트**는 사용자 관점의 한 시나리오로 다음 흐름을 연결한다.
-  1. `detailedScoreEnabled: false` 방과 두 선수를 준비하고 경기를 생성한다.
+- 자동 **인수 테스트**는 Task #73에서 검증된 승자 전용 domain result를 입력으로 사용자 관점의 한 시나리오를 연결한다.
+  1. `scoreMode: "winner_only"`의 첫 진입 표시를 준비한다.
   2. 첫 진입에서 1세트 선택 대기와 0:0 전체 승수를 확인한다.
   3. 첫 선수 승리 → 상대 선수 승리 순서로 입력해 자동 현재 세트와 1:1 표시를 확인한다.
   4. 이전 세트를 다시 선택해 승자를 수정하고, 세트 이력·전체 승수·다음 행동이 즉시 일치하는지 확인한다.
   5. 마지막 승자로 경기를 완료하고 편집 화면과 읽기 전용 화면의 결과가 같은지 확인한다.
-  6. 실시간 `match.updated`와 저장 응답의 revision 교체 뒤에도 같은 표시가 복원되는지 확인한다.
-- 기존 실시간 mutation 테스트는 승자 한 번 저장만 확인하는 수준에서 세트 진행·수정·최종 저장 결과까지 확장한다. 상세 점수 모드에서 승자 전용 액션이 거부되는 기존 서버 경계도 유지한다.
+- Task #73의 `room-realtime-mutations.test.ts`가 승자 전용 저장·완료·수정·재완료와 `{ winner }` 영속 형태를 이미 검증하므로 중복 수정하지 않는다.
 - `match-score-sync-model` 테스트는 `kind: "final"` 응답이 최종 세트와 완료 상태를 잃지 않는지 명시한다.
 
 ### 검증
 
 ```powershell
-node --env-file-if-exists=.env --test tests/winner-only-ux-acceptance.test.ts tests/winner-only-sets.test.ts tests/room-realtime-mutations.test.ts tests/match-score-sync-model.test.ts
+node --env-file-if-exists=.env --test tests/winner-only-ux-acceptance.test.ts tests/winner-only-sets.test.ts tests/match-score-sync-model.test.ts
 pnpm lint
 git diff --check
 ```
@@ -96,13 +96,13 @@ Task #64 Stage 1: 승자 전용 UX 상태 계약과 인수 테스트 구축
 
 수정:
 
-- `src/app/r/[roomCode]/room-controls.tsx`
-- `src/app/r/[roomCode]/room-view-sections.tsx`
-- `src/app/r/[roomCode]/room-matches.tsx`
-- `src/app/r/[roomCode]/room-match-table.tsx`
-- `src/app/r/[roomCode]/room-match-row.tsx`
-- `src/app/r/[roomCode]/room-matrix-cell-display.ts`
-- `src/app/r/[roomCode]/room-matrix-cell.tsx`
+- `src/app/r/[roomCode]/_controls/room-controls.tsx`
+- `src/app/r/[roomCode]/_room/room-view-sections.tsx`
+- `src/app/r/[roomCode]/_matches/room-matches.tsx`
+- `src/app/r/[roomCode]/_matches/room-match-table.tsx`
+- `src/app/r/[roomCode]/_matches/room-match-row.tsx`
+- `src/app/r/[roomCode]/_matrix/room-matrix-cell-display.ts`
+- `src/app/r/[roomCode]/_matrix/room-matrix-cell.tsx`
 - `tests/room-access-ui.test.ts`
 - `tests/room-match-display.test.ts`
 - `tests/room-matrix-cell-display.test.ts`
@@ -114,8 +114,8 @@ Task #64 Stage 1: 승자 전용 UX 상태 계약과 인수 테스트 구축
   - 그룹 레이블: `경기 결과 기록`
   - 상세 모드: `세트별 점수` / `11:7처럼 점수까지 기록`
   - 승자 전용 모드: `세트 승자만` / `각 세트에서 이긴 선수만 선택`
-- 저장되는 `detailedScoreEnabled` boolean과 서버 액션 호출은 바꾸지 않는다. 대진 생성 이후 비활성화 안내도 같은 사용자 어휘로 정리한다.
-- `snapshot.room.detailedScoreEnabled`를 경기 목록 구성요소까지 명시적으로 전달한다. 승자 전용 모드에서는 전체 세트 스코어와 `결과 입력` 또는 `결과 보기`만 남기고, 상세 점수용 세트 미니 카드와 점수 수정 진입을 렌더링하지 않는다.
+- 저장되는 `scoreMode` union과 서버 액션 호출은 바꾸지 않는다. 대진 생성 이후 비활성화 안내도 같은 사용자 어휘로 정리한다.
+- `snapshot.room.scoreMode`를 경기 목록 구성요소까지 명시적으로 전달한다. 승자 전용 모드에서는 전체 세트 스코어와 `결과 입력` 또는 `결과 보기`만 남기고, 상세 점수용 점수 수정 진입을 렌더링하지 않는다.
 - 상세 점수 모드의 미니 카드, 세트 점수 수정 모달과 기존 `진행/보기` 동작은 회귀 없이 유지한다. 공통 컴포넌트에 모드 추론을 숨기지 않고 호출자가 명시적인 mode prop을 전달한다.
 - 목록의 열 제목과 행동 문구를 `세트 스코어`, `결과 입력`, `결과 보기`처럼 실제 결과를 설명하는 언어로 맞춘다. 좁은 화면에서도 sticky 행동 열이 선수 이름이나 전체 세트 스코어를 가리지 않는지 확인한다.
 - 대진표는 기존 row 관점 `2:1` 세트 스코어를 유지한다. `matrixCellDisplay`가 상태, 스코어, 경기 번호를 포함한 접근성 레이블을 반환하게 해 색상·위치만으로 진행·완료를 판단하지 않게 한다.
