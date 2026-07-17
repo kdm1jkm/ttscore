@@ -37,9 +37,9 @@ Task #73의 최종 저장 계약을 공식 아키텍처 문서에 반영하고, 
 ```powershell
 node --env-file-if-exists=.env --test tests/architecture-boundaries.test.ts tests/supabase-schema.test.ts tests/realtime-publish.test.ts
 pnpm env:local
-pnpm supabase:up
-pnpm supabase:verify
-pnpm supabase:down
+pnpm supabase:up -- -p ttscore-supabase-73
+pnpm supabase:verify -- -p ttscore-supabase-73
+pnpm supabase:down -- -p ttscore-supabase-73
 pnpm verify
 rg -n 'schema_version|score_mode|handicap_enabled|data jsonb|v1|v2|v3|unknown|transaction' docs/architecture.md supabase/schema.sql src tests scripts
 git diff --check
@@ -56,7 +56,7 @@ git diff --check
 - OK: 검증 trigger로 `realtime.messages` insert를 강제 실패시켰고 metadata, JSONB, revision update가 모두 rollback됐다.
 - OK: anonymous client는 private Broadcast를 수신했지만 publish할 수 없었다.
 - OK: JSONB 실측은 v1 733 B에서 v3 734 B로 `+0.1%`였다.
-- OK: `pnpm verify` — lint 통과, 전체 테스트 226개 통과, Next.js 16.2.10 production build 성공.
+- OK: 최신 `origin/main` rebase 후 `pnpm verify` — lint 통과, 전체 테스트 231개 통과, Next.js 16.2.10 production build 성공.
 - OK: 계약 키 검색과 `git diff --check` 성공.
 - OK: `pnpm supabase:down` 후 실행 중인 compose service 0개 확인.
 - OK: 이번 검증에서 생성한 `.env.local` 제거. Docker volume은 운영 규칙에 따라 보존했다.

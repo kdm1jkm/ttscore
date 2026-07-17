@@ -25,6 +25,7 @@ const legacyViewCode = uuidBytesToBase64Url(createUuidV7Bytes());
 const bucketKey = `compose:${verificationId}`;
 const topic = `room:${roomCode}`;
 const event = "room:changed";
+const composeProjectName = verificationProjectName(process.argv.slice(2));
 const roomColumns =
   "room_id,schema_version,name,phase,score_mode,handicap_enabled,data,revision,created_at,updated_at";
 const change = {
@@ -609,6 +610,8 @@ function runPsql(sql) {
     "docker",
     [
       "compose",
+      "-p",
+      composeProjectName,
       "--env-file",
       ".env.local",
       "exec",
@@ -624,6 +627,18 @@ function runPsql(sql) {
     ],
     { input: sql, stdio: ["pipe", "inherit", "inherit"] },
   );
+}
+
+function verificationProjectName(args) {
+  const normalized = args[0] === "--" ? args.slice(1) : args;
+  if (
+    normalized.length !== 2 ||
+    normalized[0] !== "-p" ||
+    !/^ttscore-supabase-[1-9]\d*$/.test(normalized[1])
+  ) {
+    throw new Error("Usage: pnpm supabase:verify -- -p ttscore-supabase-{N}");
+  }
+  return normalized[1];
 }
 
 function decodeRow(row) {

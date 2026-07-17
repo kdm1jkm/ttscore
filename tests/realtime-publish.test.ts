@@ -96,6 +96,8 @@ test("local verification covers v3 metadata and Broadcast rollback", () => {
   assert.match(localVerification, /prepareAndBackfillLegacyRoom/);
   assert.match(localVerification, /schemaVersion: 3/);
   assert.match(localVerification, /verification\.broadcast-rollback/);
+  assert.match(localVerification, /verificationProjectName/);
+  assert.match(localVerification, /ttscore-supabase-/);
   assert.match(localVerification, /Broadcast insert failure did not roll back/);
   assert.doesNotMatch(
     localVerification,
