@@ -55,7 +55,7 @@ export function RoomTabContent({
   }
 
   return (
-    <div className="grid gap-3">
+    <div className="grid min-w-0 gap-3">
       <RoundRobinMatrix
         canEdit={canEdit}
         matchDrafts={matchDrafts}

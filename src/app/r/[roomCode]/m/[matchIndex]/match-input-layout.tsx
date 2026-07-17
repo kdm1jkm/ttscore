@@ -1,7 +1,6 @@
 import { ArrowLeftRight, CornerUpLeft, Maximize2, Shrink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { setScoreDisplay } from "../../set-score-label";
-import { ScoreStepButtons } from "./match-score-controls";
 
 export function MatchSetStrip({
   activeSetIndex,
@@ -40,12 +39,12 @@ export function MatchSetStrip({
           return (
             <button
               aria-pressed={active}
-              className={`w-[4.35rem] rounded-md border px-1.5 py-1 text-left shadow-sm transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 [@media(max-height:520px)]:w-16 ${
+              className={`min-h-10 w-[3.75rem] rounded-md border px-1.5 py-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 ${
                 active
-                  ? "border-primary bg-primary text-primary-foreground"
+                  ? "border-border border-b-2 border-b-primary bg-card text-foreground"
                   : score.hasScore
                     ? "border-border bg-card text-foreground enabled:hover:border-primary/35 enabled:hover:bg-accent"
-                    : "border-border bg-muted/55 text-muted-foreground enabled:hover:border-primary/30 enabled:hover:bg-accent"
+                    : "border-border bg-background text-muted-foreground enabled:hover:border-primary/30 enabled:hover:bg-accent"
               }`}
               disabled={!onSelectSet}
               key={set.index}
@@ -68,8 +67,9 @@ export function MatchSetStrip({
         {onSwap ? (
           <Button
             aria-label="좌우 교체"
+            className="size-8"
             onClick={onSwap}
-            size="icon-sm"
+            size="icon"
             title="좌우 교체"
             type="button"
             variant="ghost"
@@ -80,8 +80,9 @@ export function MatchSetStrip({
         {onBack ? (
           <Button
             aria-label="돌아가기"
+            className="size-8"
             onClick={onBack}
-            size="icon-sm"
+            size="icon"
             title="돌아가기"
             type="button"
             variant="ghost"
@@ -91,9 +92,10 @@ export function MatchSetStrip({
         ) : null}
         <Button
           aria-label={isFullscreen ? "전체화면 해제" : "전체화면"}
+          className="size-8"
           disabled={!fullscreenAvailable}
           onClick={onToggleFullscreen}
-          size="icon-sm"
+          size="icon"
           title={isFullscreen ? "전체화면 해제" : "전체화면"}
           type="button"
           variant="ghost"
@@ -114,39 +116,5 @@ export function MatchInputGuidance({ guidance }: { guidance: string }) {
     >
       {guidance || "안내"}
     </p>
-  );
-}
-
-export function MatchInputFooter({
-  leftName,
-  rightName,
-  onLeftMinus,
-  onLeftPlus,
-  onRightMinus,
-  onRightPlus,
-}: {
-  leftName: string;
-  rightName: string;
-  onLeftMinus: () => void;
-  onLeftPlus: () => void;
-  onRightMinus: () => void;
-  onRightPlus: () => void;
-}) {
-  return (
-    <footer className="grid min-h-0">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2">
-        <ScoreStepButtons
-          label={leftName}
-          onMinus={onLeftMinus}
-          onPlus={onLeftPlus}
-        />
-        <span className="w-3" aria-hidden="true" />
-        <ScoreStepButtons
-          label={rightName}
-          onMinus={onRightMinus}
-          onPlus={onRightPlus}
-        />
-      </div>
-    </footer>
   );
 }

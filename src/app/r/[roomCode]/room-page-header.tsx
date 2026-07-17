@@ -61,24 +61,26 @@ export function RoomPageHeader({
             ) : null}
           </div>
         </div>
-        <div className="flex min-w-0 items-center gap-2">
-          {!isSetupPhase ? (
-            <>
-              <RoomTabSwitcher
-                activeTab={activeTab}
-                roomCode={roomCode}
-                useLinks
-              />
-              <RoomSortSwitcher
-                matchSortMode={matchSortMode}
-                onMatchSortModeChange={onMatchSortModeChange}
-                onStatusSortModeChange={onStatusSortModeChange}
-                statusSortMode={statusSortMode}
-                tab={activeTab}
-              />
-            </>
-          ) : null}
-          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
+        <div className="grid min-w-0 gap-2 min-[760px]:grid-cols-[minmax(0,1fr)_auto] min-[760px]:items-center">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {!isSetupPhase ? (
+              <>
+                <RoomTabSwitcher
+                  activeTab={activeTab}
+                  roomCode={roomCode}
+                  useLinks
+                />
+                <RoomSortSwitcher
+                  matchSortMode={matchSortMode}
+                  onMatchSortModeChange={onMatchSortModeChange}
+                  onStatusSortModeChange={onStatusSortModeChange}
+                  statusSortMode={statusSortMode}
+                  tab={activeTab}
+                />
+              </>
+            ) : null}
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 max-[759px]:justify-start">
             {canEdit && room.shareUrls ? (
               <RoomShare shareUrls={room.shareUrls} />
             ) : null}

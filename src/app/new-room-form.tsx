@@ -16,27 +16,38 @@ export function NewRoomForm() {
   );
 
   return (
-    <Panel>
-      <PanelBody className="max-[620px]:p-3">
-        <form action={action} className="grid gap-5 max-[620px]:gap-3.5">
-          <div className="grid gap-1 pb-4 max-[620px]:pb-3">
-            <h2 className="m-0 text-[clamp(22px,3vw,32px)] font-black leading-tight text-foreground max-[620px]:text-xl">
-              탁구 경기방 만들기
+    <Panel className="border-t border-primary/70">
+      <PanelBody className="pb-0 pt-6 max-[620px]:pb-0 max-[620px]:pt-5">
+        <form action={action} className="grid gap-4">
+          <div className="grid gap-1">
+            <h2 className="m-0 text-[clamp(21px,3vw,28px)] font-extrabold leading-tight text-foreground">
+              경기방 만들기
             </h2>
+            <p className="m-0 text-sm font-medium leading-6 text-muted-foreground">
+              이름은 나중에 경기방을 구분할 때 사용합니다.
+            </p>
           </div>
-          <div className="grid gap-3.5">
-            <Label>
-              방 이름 (선택)
-              <Input name="name" placeholder="비워두면 날짜와 시간으로 생성" />
-            </Label>
-          </div>
+          <Label>
+            <span className="flex items-baseline gap-1.5">
+              방 이름
+              <span className="font-medium text-muted-foreground">선택</span>
+            </span>
+            <Input
+              autoComplete="off"
+              name="name"
+              placeholder="비워두면 날짜와 시간으로 만들어요"
+            />
+          </Label>
           {state.message ? (
-            <p className="m-0 font-extrabold text-destructive">
+            <p
+              aria-live="polite"
+              className="m-0 text-sm font-bold text-destructive"
+            >
               {state.message}
             </p>
           ) : null}
           <Button className="h-11 w-full" type="submit" disabled={pending}>
-            {pending ? "방 생성 중" : "방 만들기"}
+            {pending ? "방 만드는 중" : "방 만들기"}
           </Button>
         </form>
       </PanelBody>

@@ -128,47 +128,70 @@ export function RoomControlPanel({
 
   return (
     <Panel id="settings">
-      <PanelBody className="grid gap-3">
-        <SectionHeading title="설정" />
-        <div className="mx-auto grid w-full max-w-[42rem] gap-4">
-          <RoomMatchFormatControl
-            canChangeMatchSetup={canChangeMatchSetup}
-            matchFormat={matchFormat}
-            onChange={saveMatchFormat}
-          />
-          <RoomDetailedScoreControl
-            canChangeMatchSetup={canChangeMatchSetup}
-            enabled={detailedScoreEnabled}
-            onChange={saveDetailedScoreSetting}
-          />
-          <RoomHandicapControl
-            canChangeMatchSetup={canChangeMatchSetup}
-            enabled={handicapEnabled}
-            formula={handicapFormula}
-            maxHandicap={maxHandicap}
-            onChange={saveHandicapSettings}
-          />
+      <PanelBody className="grid gap-5">
+        <SectionHeading title="경기 준비" />
+        <div className="mx-auto grid w-full max-w-[72rem] gap-6 min-[960px]:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] min-[960px]:items-start">
+          <section className="grid min-w-0 gap-4 border-t border-primary/70 pt-4">
+            <h3 className="m-0 text-base font-extrabold text-foreground">
+              경기 설정
+            </h3>
+            <RoomMatchFormatControl
+              canChangeMatchSetup={canChangeMatchSetup}
+              matchFormat={matchFormat}
+              onChange={saveMatchFormat}
+            />
+            <RoomDetailedScoreControl
+              canChangeMatchSetup={canChangeMatchSetup}
+              enabled={detailedScoreEnabled}
+              onChange={saveDetailedScoreSetting}
+            />
+            <RoomHandicapControl
+              canChangeMatchSetup={canChangeMatchSetup}
+              enabled={handicapEnabled}
+              formula={handicapFormula}
+              maxHandicap={maxHandicap}
+              onChange={saveHandicapSettings}
+            />
+          </section>
+          <section className="grid min-w-0 gap-3 border-t border-border pt-4">
+            <h3 className="m-0 text-base font-extrabold text-foreground">
+              참가자 관리
+            </h3>
+            <RoomParticipantsControl
+              canManageParticipants={canManageParticipants}
+              hasMatches={hasMatches}
+              handicapEnabled={handicapEnabled}
+              members={members}
+              roomCode={roomCode}
+            />
+          </section>
         </div>
-        <RoomParticipantsControl
-          canManageParticipants={canManageParticipants}
-          hasMatches={hasMatches}
-          handicapEnabled={handicapEnabled}
-          members={members}
-          roomCode={roomCode}
-        />
-        {canChangeMatchSetup && scheduleOptions.length > 1 ? (
-          <RoundRobinSchedulePicker
-            onSelect={setScheduleVariant}
-            options={scheduleOptions}
-            selected={scheduleVariant}
-          />
-        ) : null}
-        <RoomShuffleControl
-          canChangeMatchSetup={canChangeMatchSetup}
-          enabled={shuffleEnabled}
-          onChange={setShuffleEnabled}
-        />
-        <div className="mx-auto flex w-full max-w-[42rem] justify-end pt-3">
+        <section className="mx-auto grid w-full max-w-[72rem] gap-4 border-t border-border pt-4">
+          <h3 className="m-0 text-base font-extrabold text-foreground">
+            대진 설정
+          </h3>
+          <div
+            className={`grid items-start gap-4 ${
+              canChangeMatchSetup && scheduleOptions.length > 1
+                ? "min-[960px]:grid-cols-2"
+                : ""
+            }`}
+          >
+            {canChangeMatchSetup && scheduleOptions.length > 1 ? (
+              <RoundRobinSchedulePicker
+                onSelect={setScheduleVariant}
+                options={scheduleOptions}
+                selected={scheduleVariant}
+              />
+            ) : null}
+            <RoomShuffleControl
+              canChangeMatchSetup={canChangeMatchSetup}
+              enabled={shuffleEnabled}
+              onChange={setShuffleEnabled}
+            />
+          </div>
+        </section>
+        <div className="mx-auto flex w-full max-w-[72rem] justify-end border-t border-border pt-4">
           <RunControls
             hasMatches={hasMatches}
             isCompleted={room.isCompleted}
@@ -193,7 +216,7 @@ function RoomShuffleControl({
   onChange: (enabled: boolean) => void;
 }) {
   return (
-    <div className="mx-auto grid w-full max-w-[30rem] gap-1.5">
+    <div className="grid w-full min-w-0 gap-1.5">
       <ChoiceGroup
         className="grid-cols-2"
         disabled={!canChangeMatchSetup}
@@ -232,7 +255,7 @@ function RoomDetailedScoreControl({
   onChange: (enabled: boolean) => void;
 }) {
   return (
-    <div className="mx-auto grid w-full max-w-[30rem] gap-1.5">
+    <div className="grid w-full min-w-0 gap-1.5">
       <ChoiceGroup
         className="grid-cols-2"
         disabled={!canChangeMatchSetup}

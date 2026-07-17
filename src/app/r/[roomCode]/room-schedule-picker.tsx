@@ -6,8 +6,7 @@ import {
 
 const optionIdle =
   "border-border bg-card text-foreground hover:border-primary/40 hover:bg-accent";
-const optionActive =
-  "border-primary bg-primary text-primary-foreground shadow-sm";
+const optionActive = "border-primary bg-primary text-primary-foreground";
 
 export function RoundRobinSchedulePicker({
   onSelect,
@@ -19,7 +18,7 @@ export function RoundRobinSchedulePicker({
   selected: number;
 }) {
   return (
-    <div className="grid w-full max-w-[42rem] gap-3 pt-3">
+    <div className="grid w-full min-w-0 gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Eyebrow>경기 순서</Eyebrow>
         <span className="font-mono text-[13px] font-extrabold text-muted-foreground">
@@ -30,7 +29,7 @@ export function RoundRobinSchedulePicker({
         {options.map((option) => (
           <button
             aria-pressed={selected === option.index}
-            className={`rounded-md border px-3 py-2 text-left transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
+            className={`rounded-md border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 ${
               selected === option.index ? optionActive : optionIdle
             }`}
             key={option.index}

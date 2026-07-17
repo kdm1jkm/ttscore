@@ -34,7 +34,7 @@ export function ChoiceGroup<Value extends string>({
       </legend>
       <div
         className={cn(
-          "grid gap-1 rounded-lg border border-border bg-muted/55 p-1",
+          "grid min-w-0 gap-1 rounded-lg border border-border bg-muted/55 p-1",
           className,
         )}
       >
@@ -53,9 +53,9 @@ export function ChoiceGroup<Value extends string>({
             </span>
           );
           const optionClassName = cn(
-            "grid min-h-13 place-items-center rounded-[6px] border px-2 py-2 text-center transition focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20 disabled:pointer-events-none disabled:opacity-45",
+            "grid min-h-13 min-w-0 place-items-center rounded-[6px] border px-2 py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 disabled:pointer-events-none disabled:opacity-45",
             active
-              ? "border-primary/35 bg-card text-primary shadow-sm shadow-primary/10"
+              ? "border-primary/35 bg-card text-primary"
               : "border-transparent text-muted-foreground hover:bg-card hover:text-foreground",
           );
 
@@ -64,7 +64,7 @@ export function ChoiceGroup<Value extends string>({
               <label
                 className={cn(
                   optionClassName,
-                  "cursor-pointer focus-within:ring-3 focus-within:ring-ring/20",
+                  "cursor-pointer focus-within:ring-2 focus-within:ring-ring/25",
                 )}
                 key={option.value}
               >

@@ -48,7 +48,7 @@ export function StatusOnlyView({
   return (
     <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground sm:p-3">
       <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)]">
-        <header className="flex min-h-0 flex-wrap items-center justify-between gap-2 px-2 py-2 text-foreground">
+        <header className="grid min-h-0 gap-2 px-2 py-2 text-foreground min-[760px]:grid-cols-[minmax(0,1fr)_auto] min-[760px]:items-center">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <RoomTabSwitcher
               activeTab={viewMode}
@@ -64,7 +64,7 @@ export function StatusOnlyView({
               tab={viewMode}
             />
           </div>
-          <div className="flex items-center justify-end gap-1.5">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 max-[759px]:justify-start">
             {canEdit && shareUrls ? <RoomShare shareUrls={shareUrls} /> : null}
             <Button
               aria-label="전체화면 해제"

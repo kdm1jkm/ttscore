@@ -12,11 +12,7 @@ import {
 } from "../../room-match-utils";
 import { roomHref } from "../../room-tabs";
 import { matchInputDisplay } from "./match-input-draft";
-import {
-  MatchInputFooter,
-  MatchInputGuidance,
-  MatchSetStrip,
-} from "./match-input-layout";
+import { MatchInputGuidance, MatchSetStrip } from "./match-input-layout";
 import { matchInputGuidance } from "./match-input-validation";
 import { MatchReadOnlyScreen } from "./match-read-only-screen";
 import { matchScoreAdapter } from "./match-score-adapter";
@@ -124,7 +120,7 @@ export function MatchInputClient({
 
   return (
     <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground sm:p-3">
-      <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_auto_minmax(0,1fr)_auto]">
+      <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_auto_minmax(0,1fr)]">
         <MatchSetStrip
           activeSetIndex={activeSetIndex}
           fullscreenAvailable={fullscreenAvailable}
@@ -143,6 +139,8 @@ export function MatchInputClient({
             label={display.leftName}
             score={display.leftScore}
             onScoreChange={(score) => setDisplaySide("left", score)}
+            onMinus={() => stepDisplaySide("left", -1)}
+            onPlus={() => stepDisplaySide("left", 1)}
           />
           <div className="grid min-w-3 place-items-center">
             <span className="font-mono text-[clamp(22px,5vmin,44px)] font-black text-muted-foreground/45">
@@ -153,17 +151,10 @@ export function MatchInputClient({
             label={display.rightName}
             score={display.rightScore}
             onScoreChange={(score) => setDisplaySide("right", score)}
+            onMinus={() => stepDisplaySide("right", -1)}
+            onPlus={() => stepDisplaySide("right", 1)}
           />
         </section>
-
-        <MatchInputFooter
-          leftName={display.leftName}
-          onLeftMinus={() => stepDisplaySide("left", -1)}
-          onLeftPlus={() => stepDisplaySide("left", 1)}
-          onRightMinus={() => stepDisplaySide("right", -1)}
-          onRightPlus={() => stepDisplaySide("right", 1)}
-          rightName={display.rightName}
-        />
       </div>
     </main>
   );
