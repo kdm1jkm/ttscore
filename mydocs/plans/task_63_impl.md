@@ -31,7 +31,7 @@ GitHub Issue: [#63](https://github.com/kdm1jkm/ttscore/issues/63)
 - 운영 쓰기 전 `migration list`, schema-only 대조, 데이터 보존 기준, dry-run 결과와 정확한 대상 프로젝트를 보고한다.
 - 적용은 한 작업자만 수행하며 실패 시 추가 SQL을 임의 실행하지 않고 transaction 결과와 migration 이력을 다시 확인한다.
 - PR workflow에는 production secret을 전달하지 않는다. production workflow는 GitHub `production` environment에서만 실행하고 repository contents read 외 권한을 부여하지 않는다.
-- PATH의 인증된 Supabase CLI token은 값을 출력하지 않고 GitHub environment secret으로 전달하며, project ref는 environment variable로만 저장한다.
+- 개인 Supabase Access Token은 GitHub에 저장하지 않는다. production workflow는 프로젝트 하나에만 유효한 percent-encoded `SUPABASE_DB_URL`을 environment secret으로 사용한다.
 - 최초 운영 baseline이 정합화되기 전에는 workflow가 자동 repair하지 않는다. Stage 4의 승인된 baseline 이후 `main` push가 pending migration만 적용한다.
 
 ## Stage 1 — 스키마 이력과 운영 대조 기준 확정
@@ -220,8 +220,8 @@ Task #63 Stage 3: Supabase migration 배포 절차와 통합 검증 확정
 외부 설정:
 
 - GitHub Actions `production` environment
-- environment secret `SUPABASE_ACCESS_TOKEN`
-- environment variable `SUPABASE_PROJECT_REF`
+- environment secret `SUPABASE_DB_URL`
+- repository variable `SUPABASE_MIGRATIONS_ENABLED=false`
 - `main` 전용 deployment branch policy
 
 ### 변경 내용
@@ -229,12 +229,11 @@ Task #63 Stage 3: Supabase migration 배포 절차와 통합 검증 확정
 - production workflow는 `push`의 `main`과 `supabase/migrations/**`, CLI 고정 파일, workflow 자체 변경에만 반응하고 수동 복구 검증을 위한 `workflow_dispatch`도 제공한다.
 - job에 `environment: production`, `permissions: contents: read`, 고정 concurrency group과 `cancel-in-progress: false`를 적용한다.
 - checkout, pnpm 11.7.0, Node 24, frozen install 뒤 migration·schema·workflow 회귀 테스트를 먼저 실행한다.
-- GitHub environment variable의 project ref로 `supabase link`하고 environment secret의 Access Token으로 임시 login role을 사용한다. DB 비밀번호와 장기 연결 문자열은 저장하지 않는다.
-- `migration list --linked`, `db push --linked --dry-run`, `db push --linked`, 최종 `migration list --linked`를 순서대로 실행한다.
+- environment secret의 project 전용 DB URL을 shell에서 인용하여 사용하고 값 자체는 출력하지 않는다. 개인 Supabase Access Token과 account-wide 관리 권한은 GitHub에 저장하지 않는다.
+- `migration list --db-url`, `db push --db-url --dry-run`, `db push --db-url`, 최종 `migration list --db-url`을 순서대로 실행한다.
 - 최초 baseline 판단이 필요한 현재 세 migration에는 자동 `migration repair`를 넣지 않는다. Stage 4가 운영 schema를 대조하고 승인된 baseline을 정합화한 뒤 workflow 적용을 검증한다.
 - workflow와 문서는 `--include-all`, `db reset`, remote SQL Editor 변경과 secret 값 출력을 금지한다.
-- `gh`로 production environment를 만들고 `main` branch policy를 적용한다. PATH의 인증된 Supabase CLI token은 Windows 자격 증명에서 메모리로만 읽어 `gh secret set`의 입력으로 전달하며 출력·파일에 저장하지 않는다.
-- project ref는 인증된 CLI의 유일한 활성 `ttscore` 프로젝트에서 선택해 `gh variable set`으로 저장한다.
+- `gh`로 production environment와 `main` branch policy를 만들고 repository 활성화 variable을 `false`로 설정한다. 작업지시자가 GitHub UI에서 `SUPABASE_DB_URL` secret을 등록하고 Stage 4 baseline을 완료하기 전에는 workflow가 production job을 실행하지 않는다.
 - Vercel production 배포는 현재 Git 연동을 유지한다. DB·앱 병렬 배포 위험은 expand-contract migration 규칙으로 제한하며, Vercel workflow 이전은 별도 task로 분리한다.
 
 ### 검증
@@ -249,7 +248,7 @@ pnpm lint
 git diff --check
 gh api repos/kdm1jkm/ttscore/environments/production
 gh secret list --repo kdm1jkm/ttscore --env production
-gh variable list --repo kdm1jkm/ttscore --env production
+gh variable list --repo kdm1jkm/ttscore
 ```
 
 원격 확인은 secret 값이 아니라 이름, environment와 branch policy만 출력한다. workflow의 실제 production `db push`는 Stage 4 baseline 완료 전 실행하지 않는다.
@@ -346,4 +345,4 @@ Task #63 Stage 4: 운영 Supabase migration 정합화와 검증
 - migration을 진실 원천으로 삼고 `schema.sql`은 자동 동등성 검증이 가능한 스냅샷으로만 유지하거나 Stage 1 결과에 따라 Compose 경로를 전환하는 계획
 - CLI를 정확한 개발 의존성 버전으로 고정하고 운영 push 단축 명령을 두지 않는 안전 설계
 - Stage 4에서 읽기 전용 대조 후 `migration repair`와 `db push` 각각에 추가 승인을 요구하는 운영 변경 경계
-- GitHub production environment에 Supabase Access Token·project ref를 값 비노출로 연동하고 `main` migration 변경을 직렬 배포하는 Stage 3.1 보정
+- GitHub production environment에 프로젝트 전용 DB URL을 값 비노출로 연동하고 `main` migration 변경을 직렬 배포하는 Stage 3.1 보정
