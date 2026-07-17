@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { winnerOnlyMatchView } from "../src/app/r/[roomCode]/m/[matchIndex]/winner-only-match-view.ts";
+import {
+  winnerOnlyActiveSetIndex,
+  winnerOnlyMatchView,
+} from "../src/app/r/[roomCode]/m/[matchIndex]/winner-only-match-view.ts";
 import type {
   MatchStatus,
   WinnerOnlySetResult,
@@ -84,7 +87,9 @@ test("winner-only acceptance flow keeps progress, correction, and completion und
   });
   assert.equal(completed.matchComplete, true);
   assert.equal(completed.winnerName, rightName);
+  assert.equal(completed.winnerSide, "B");
   assert.equal(completed.guidance, "경기 완료 · 세트를 눌러 수정하세요");
+  assert.equal(completed.setRail.length, 3);
   assert.equal(
     completed.setRail.every((set) => set.selectable),
     true,
@@ -103,6 +108,33 @@ test("winner-only acceptance flow keeps progress, correction, and completion und
     false,
   );
   assert.equal(readOnly.overallLabel, completed.overallLabel);
+});
+
+test("winner-only active set follows scoreless progress and stops at the completed set", () => {
+  assert.equal(
+    winnerOnlyActiveSetIndex({
+      bestOfSets: 5,
+      matchStatus: "scheduled",
+      sets: [],
+    }),
+    0,
+  );
+  assert.equal(
+    winnerOnlyActiveSetIndex({
+      bestOfSets: 5,
+      matchStatus: "in_progress",
+      sets: [{ winner: "A" }, { winner: "B" }],
+    }),
+    2,
+  );
+  assert.equal(
+    winnerOnlyActiveSetIndex({
+      bestOfSets: 5,
+      matchStatus: "completed",
+      sets: [{ winner: "A" }, { winner: "A" }, { winner: "A" }],
+    }),
+    2,
+  );
 });
 
 test("winner-only copy exposes player names instead of internal winner sides", () => {
@@ -158,4 +190,34 @@ test("winner-only room surfaces use action language and hide detailed set cards"
   assert.match(matches, /scoreMode === "detailed" && canEdit/);
   assert.match(row, /scoreMode === "detailed" \? \(/);
   assert.match(row, /\{canEdit \? "결과 입력" : "결과 보기"\}/);
+});
+
+test("winner-only match screen shares one judge/result layout without synthetic scores", () => {
+  const matchRoute = join(
+    process.cwd(),
+    "src",
+    "app",
+    "r",
+    "[roomCode]",
+    "m",
+    "[matchIndex]",
+  );
+  const input = readFileSync(
+    join(matchRoute, "winner-only-match-input.tsx"),
+    "utf8",
+  );
+  const layout = readFileSync(
+    join(matchRoute, "winner-only-match-layout.tsx"),
+    "utf8",
+  );
+
+  assert.match(input, /<WinnerOnlyMatchLayout/);
+  assert.match(input, /readOnly: access === "view"/);
+  assert.doesNotMatch(
+    input,
+    /MatchReadOnlyScreen|playerAScore: 1|playerBScore: 1/,
+  );
+  assert.match(layout, /aria-live="polite"/);
+  assert.match(layout, /aria-pressed=\{player\.selected\}/);
+  assert.match(layout, /view\.locked \? \(/);
 });

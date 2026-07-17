@@ -40,6 +40,30 @@ export type WinnerOnlyPlayerView = {
   winnerSide: WinnerSide;
 };
 
+export type WinnerOnlyMatchView = ReturnType<typeof winnerOnlyMatchView>;
+
+export function winnerOnlyActiveSetIndex({
+  bestOfSets,
+  matchStatus,
+  sets,
+}: {
+  bestOfSets: number;
+  matchStatus: MatchStatus;
+  sets: WinnerOnlySetResult[];
+}) {
+  const lastSetIndex = Math.max(0, bestOfSets - 1);
+  const { playerASets, playerBSets } = countSets(sets);
+  const winsRequired = Math.floor(Math.max(1, bestOfSets) / 2) + 1;
+  const matchComplete =
+    isFinalMatchStatus(matchStatus) ||
+    playerASets >= winsRequired ||
+    playerBSets >= winsRequired;
+
+  return matchComplete
+    ? Math.min(Math.max(sets.length - 1, 0), lastSetIndex)
+    : Math.min(sets.length, lastSetIndex);
+}
+
 export function winnerOnlyMatchView({
   activeSetIndex,
   bestOfSets,
@@ -111,10 +135,12 @@ export function winnerOnlyMatchView({
       bestOfSets: safeBestOfSets,
       interactionDisabled,
       leftName,
+      matchComplete,
       rightName,
       sets,
     }),
     winnerName,
+    winnerSide: derivedWinnerSide,
   };
 }
 
@@ -148,6 +174,7 @@ function setRailItems({
   bestOfSets,
   interactionDisabled,
   leftName,
+  matchComplete,
   rightName,
   sets,
 }: {
@@ -155,6 +182,7 @@ function setRailItems({
   bestOfSets: number;
   interactionDisabled: boolean;
   leftName: string;
+  matchComplete: boolean;
   rightName: string;
   sets: WinnerOnlySetResult[];
 }) {
@@ -164,7 +192,11 @@ function setRailItems({
   );
   const lastVisibleIndex = Math.min(
     bestOfSets - 1,
-    Math.max(activeSetIndex, lastWinnerIndex + 1, 0),
+    Math.max(
+      activeSetIndex,
+      matchComplete ? lastWinnerIndex : lastWinnerIndex + 1,
+      0,
+    ),
   );
 
   return Array.from({ length: lastVisibleIndex + 1 }, (_, index) => {

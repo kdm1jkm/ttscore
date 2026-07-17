@@ -110,6 +110,63 @@ export function MatchSetStrip({
   );
 }
 
+export function MatchScreenActions({
+  fullscreenAvailable,
+  isFullscreen,
+  onBack,
+  onSwap,
+  onToggleFullscreen,
+}: {
+  fullscreenAvailable: boolean;
+  isFullscreen: boolean;
+  onBack?: () => void;
+  onSwap?: () => void;
+  onToggleFullscreen: () => void;
+}) {
+  return (
+    <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border bg-card p-0.5">
+      {onSwap ? (
+        <Button
+          aria-label="좌우 교체"
+          className="size-8"
+          onClick={onSwap}
+          size="icon"
+          title="좌우 교체"
+          type="button"
+          variant="ghost"
+        >
+          <ArrowLeftRight />
+        </Button>
+      ) : null}
+      {onBack ? (
+        <Button
+          aria-label="돌아가기"
+          className="size-8"
+          onClick={onBack}
+          size="icon"
+          title="돌아가기"
+          type="button"
+          variant="ghost"
+        >
+          <CornerUpLeft />
+        </Button>
+      ) : null}
+      <Button
+        aria-label={isFullscreen ? "전체화면 해제" : "전체화면"}
+        className="size-8"
+        disabled={!fullscreenAvailable}
+        onClick={onToggleFullscreen}
+        size="icon"
+        title={isFullscreen ? "전체화면 해제" : "전체화면"}
+        type="button"
+        variant="ghost"
+      >
+        {isFullscreen ? <Shrink /> : <Maximize2 />}
+      </Button>
+    </div>
+  );
+}
+
 export function MatchInputActions({
   fullscreenAvailable,
   isFullscreen,
