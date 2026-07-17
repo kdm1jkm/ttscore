@@ -185,6 +185,33 @@ test("member UUID duplicates remain invalid even when names are duplicated", () 
   assertInvalid(stored);
 });
 
+test("detailed initial servers round-trip as canonical v3 set fields", () => {
+  const decoded = decodeStoredRoomDocument(legacyRow());
+  const progress = decoded.document.matches[1];
+  const completed = decoded.document.matches[2];
+  assert.equal(progress?.status, "in_progress");
+  assert.equal(completed?.status, "completed");
+  if (progress?.status !== "in_progress" || completed?.status !== "completed") {
+    return;
+  }
+  progress.draft.sets[0] = {
+    ...progress.draft.sets[0],
+    initialServer: "B",
+  };
+  completed.sets[0] = { ...completed.sets[0], initialServer: "A" };
+
+  const stored = encodeStoredRoomDocument(decoded.document, decoded.source);
+  const data = stored.data as {
+    matches: Array<{
+      draft?: { sets: Array<Record<string, unknown>> };
+      sets?: Array<Record<string, unknown>>;
+    }>;
+  };
+  assert.equal(data.matches[1]?.draft?.sets[0]?.initialServer, "B");
+  assert.equal(data.matches[2]?.sets?.[0]?.initialServer, "A");
+  assert.deepEqual(decodeStoredRoomDocument(stored).document, decoded.document);
+});
+
 test("winner-only legacy fake scores normalize to winner-only result objects", () => {
   const decoded = decodeStoredRoomDocument(legacyRow(false));
   const progress = decoded.document.matches[1];
@@ -201,6 +228,28 @@ test("winner-only legacy fake scores normalize to winner-only result objects", (
   );
   const stored = encodeStoredRoomDocument(decoded.document, decoded.source);
   assert.doesNotMatch(JSON.stringify(stored.data), /playerAScore|playerBScore/);
+});
+
+test("winner-only rows reject and never preserve initial server keys", () => {
+  const legacy = legacyRow(false);
+  const legacyData = legacy.data as ReturnType<typeof legacyDocument>;
+  Object.assign(legacyData.matches[1]?.draft?.sets[0] ?? {}, {
+    initialServer: "A",
+  });
+  assertInvalid(legacy);
+
+  const decoded = decodeStoredRoomDocument(legacyRow(false));
+  const stored = encodeStoredRoomDocument(decoded.document, decoded.source);
+  assert.doesNotMatch(JSON.stringify(stored.data), /initialServer/);
+
+  const invalidV3 = structuredClone(stored);
+  const data = invalidV3.data as {
+    matches: Array<{ draft?: { sets: Array<Record<string, unknown>> } }>;
+  };
+  Object.assign(data.matches[1]?.draft?.sets[0] ?? {}, {
+    initialServer: "A",
+  });
+  assertInvalid(invalidV3);
 });
 
 test("disabled handicap omits conditional details instead of storing empty fields", () => {
@@ -282,6 +331,14 @@ test("codec rejects metadata mismatches and impossible setting variants", () => 
     { winner: "A" },
   );
   assertInvalid(mixedDetailed);
+
+  const invalidInitialServer = legacyRow();
+  Object.assign(
+    (invalidInitialServer.data as ReturnType<typeof legacyDocument>).matches[1]
+      .draft?.sets[0] ?? {},
+    { initialServer: "C" },
+  );
+  assertInvalid(invalidInitialServer);
 
   const nonzeroWinner = legacyRow(false);
   (
