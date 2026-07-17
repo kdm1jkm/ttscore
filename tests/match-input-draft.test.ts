@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { displaySideScoreChangeInput } from "../src/app/r/[roomCode]/m/[matchIndex]/match-display-side.ts";
+import {
+  displaySideScoreChangeInput,
+  scoreControlDisplayValue,
+} from "../src/app/r/[roomCode]/m/[matchIndex]/match-display-side.ts";
 import {
   type MatchInputNames,
   matchInputDisplay,
@@ -57,6 +60,12 @@ test("match input display keeps a blank score distinct from an entered zero", ()
       ],
     },
   );
+});
+
+test("match score controls display a blank score as zero", () => {
+  assert.equal(scoreControlDisplayValue(undefined), 0);
+  assert.equal(scoreControlDisplayValue(0), 0);
+  assert.equal(scoreControlDisplayValue(7), 7);
 });
 
 test("match input maps display-side score changes to player payloads", () => {
