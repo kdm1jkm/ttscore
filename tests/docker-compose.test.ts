@@ -4,6 +4,13 @@ import test from "node:test";
 
 const compose = readFileSync("docker-compose.yml", "utf8");
 
+test("local Supabase requires an explicit project name and keeps DB data ephemeral", () => {
+  assert.doesNotMatch(compose, /^name:/m);
+  assert.doesNotMatch(compose, /supabase-db/);
+  assert.doesNotMatch(compose, /^volumes:/m);
+  assert.match(compose, /- type: tmpfs\s+target: \/var\/lib\/postgresql\/data/);
+});
+
 test("local Supabase compose contains only the services TTScore needs", () => {
   for (const service of ["db", "auth", "rest", "realtime", "migrate", "kong"]) {
     assert.match(compose, new RegExp(`^  ${service}:`, "m"));
