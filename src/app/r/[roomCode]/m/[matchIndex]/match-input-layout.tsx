@@ -1,6 +1,6 @@
 import { ArrowLeftRight, CornerUpLeft, Maximize2, Shrink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { setScoreDisplay } from "../../set-score-label";
+import { setScoreDisplay } from "../../_matches/set-score-label";
 
 export function MatchSetStrip({
   activeSetIndex,

@@ -12,7 +12,7 @@ import {
   type MatchDrafts,
   matchDraftsFromSnapshot,
   roomDocumentMatchToSnapshot,
-} from "../room-match-utils.ts";
+} from "../_matches/room-match-utils.ts";
 
 const maximumPendingEvents = 64;
 

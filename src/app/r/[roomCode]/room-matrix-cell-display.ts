@@ -12,13 +12,13 @@ import {
   type MatchWithSets,
   sourceDraftForMatch,
   sourceSetsForMatch,
-} from "./room-match-utils.ts";
+} from "./_matches/room-match-utils.ts";
 import {
   countSetsForMember,
   opponentMemberIdFor,
   setScoresForMember,
 } from "./room-matrix-aggregates.ts";
-import { scorePairLabel } from "./set-score-label.ts";
+import { scorePairLabel } from "./_matches/set-score-label.ts";
 
 export type MatrixCellState =
   | "not-played"

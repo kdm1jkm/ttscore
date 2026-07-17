@@ -1,6 +1,7 @@
 import type { MemberSnapshot } from "@/domain/room-types";
 import type { ScoringRule } from "@/domain/tournament";
 import type { AggregateSortMode } from "@/lib/room-sort-modes";
+import type { MatchDrafts, MatchWithSets } from "./_matches/room-match-utils";
 import { RoomMemberLabel } from "./_room/room-member-label";
 import {
   AggregateDiffCell,
@@ -13,7 +14,6 @@ import {
   type RankedStandingsByMemberId,
   sortMembersForAggregate,
 } from "./room-aggregate-ranking";
-import type { MatchDrafts, MatchWithSets } from "./room-match-utils";
 import {
   type AggregateTotals,
   aggregateValuesForMember,

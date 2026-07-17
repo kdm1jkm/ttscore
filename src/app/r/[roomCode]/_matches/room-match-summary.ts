@@ -5,7 +5,7 @@ import {
   type SetScore,
   validSetWindow,
   winnerSideFromSets,
-} from "../../../domain/tournament.ts";
+} from "../../../../domain/tournament.ts";
 import {
   isFinalMatch,
   type MatchDrafts,

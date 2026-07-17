@@ -17,7 +17,7 @@ import {
   type MatchPlayers,
   type MatchWithSets,
   sourceSetsForMatch,
-} from "./room-match-utils.ts";
+} from "./_matches/room-match-utils.ts";
 
 export type AggregateTotals = Map<string, { won: number; lost: number }>;
 type MatrixAggregateResult = {

@@ -24,14 +24,14 @@ test("edit room exposes selectable edit and view share links only", () => {
 test("view room hides write controls while retaining match detail links", () => {
   const roomClient = source("_room", "room-client.tsx");
   const header = source("_room", "room-page-header.tsx");
-  const matches = source("room-matches.tsx");
+  const matches = source("_matches", "room-matches.tsx");
   const matchInput = source("m", "[matchIndex]", "match-input-client.tsx");
   const winnerInput = source(
     "m",
     "[matchIndex]",
     "winner-only-match-input.tsx",
   );
-  const matchRow = source("room-match-row.tsx");
+  const matchRow = source("_matches", "room-match-row.tsx");
   const matrixCell = source("room-matrix-cell.tsx");
 
   assert.match(roomClient, /isSetupPhase && canEdit/);

@@ -1,6 +1,11 @@
 import type { CSSProperties } from "react";
 import type { MemberSnapshot } from "@/domain/room-types";
 import type { AggregateSortMode } from "@/lib/room-sort-modes";
+import {
+  type MatchDrafts,
+  type MatchWithSets,
+  matchOrderIndex,
+} from "./_matches/room-match-utils";
 import { RoomMemberLabel } from "./_room/room-member-label";
 import {
   AggregateDiffCell,
@@ -12,11 +17,6 @@ import type {
   MemberIndexById,
   RankedStandingsByMemberId,
 } from "./room-aggregate-ranking";
-import {
-  type MatchDrafts,
-  type MatchWithSets,
-  matchOrderIndex,
-} from "./room-match-utils";
 import {
   type AggregateTotals,
   aggregateValuesForMember,

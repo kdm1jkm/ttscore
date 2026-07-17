@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import type { DraftSetScore } from "@/domain/room-scoring";
 import type { ScoringRule } from "@/domain/tournament";
-import { roomMatchHref } from "./_room/room-tabs";
-import type { MemberIndexById } from "./room-aggregate-ranking";
-import { MatchMemberPair } from "./room-match-member-pair";
-import { MatchSetMiniCards } from "./room-match-set-mini-cards";
+import { RoomMemberLabel } from "../_room/room-member-label";
+import { roomMatchHref } from "../_room/room-tabs";
+import type { MemberIndexById } from "../room-aggregate-ranking";
 import { matchDisplay } from "./room-match-summary";
 import {
   isFinalMatch,
   type MatchDrafts,
   type MatchTableMatch,
 } from "./room-match-utils";
+import { setScoreDisplay } from "./set-score-label";
 
 export function MatchRow({
   canEdit,
@@ -80,6 +81,92 @@ export function MatchRow({
       ) : null}
     </tr>
   );
+}
+
+function MatchMemberPair({
+  match,
+  memberIndexById,
+}: {
+  match: MatchTableMatch;
+  memberIndexById: MemberIndexById;
+}) {
+  return (
+    <span className="flex min-w-0 items-baseline gap-1.5 truncate">
+      <RoomMemberLabel
+        className="inline-flex min-w-0 max-w-[8rem] items-baseline gap-1 whitespace-nowrap align-bottom"
+        index={memberIndexById.get(match.player_a_member_id)}
+        name={match.player_a_name}
+        nameClassName="truncate"
+      />
+      <span className="text-muted-foreground">vs</span>
+      <RoomMemberLabel
+        className="inline-flex min-w-0 max-w-[8rem] items-baseline gap-1 whitespace-nowrap align-bottom"
+        index={memberIndexById.get(match.player_b_member_id)}
+        name={match.player_b_name}
+        nameClassName="truncate"
+      />
+    </span>
+  );
+}
+
+function MatchSetMiniCards({
+  canEdit,
+  onEdit,
+  sets,
+}: {
+  canEdit: boolean;
+  onEdit: (setIndex: number) => void;
+  sets: Array<DraftSetScore & { index: number }>;
+}) {
+  return (
+    <div className="flex min-w-max flex-nowrap gap-0.5">
+      {sets.map((set) => (
+        <MatchSetMiniCard
+          canEdit={canEdit}
+          key={`set-${set.index + 1}`}
+          onEdit={onEdit}
+          set={set}
+        />
+      ))}
+    </div>
+  );
+}
+
+function MatchSetMiniCard({
+  canEdit,
+  onEdit,
+  set,
+}: {
+  canEdit: boolean;
+  onEdit: (setIndex: number) => void;
+  set: DraftSetScore & { index: number };
+}) {
+  const display = setScoreDisplay({
+    leftScore: set.playerAScore,
+    rightScore: set.playerBScore,
+    separator: "-",
+  });
+  const label = set.winner ? `${set.winner} 승` : display.label;
+  const className = `rounded-md px-1 py-0.5 font-mono text-[11px] font-extrabold ${
+    display.hasScore
+      ? "bg-muted text-muted-foreground"
+      : "bg-muted/55 text-muted-foreground/60"
+  }`;
+
+  if (canEdit) {
+    return (
+      <button
+        aria-label={`S${set.index + 1} 세트 점수 수정`}
+        className={`${className} border border-transparent transition hover:border-primary/35 hover:bg-accent hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25`}
+        onClick={() => onEdit(set.index)}
+        type="button"
+      >
+        {label}
+      </button>
+    );
+  }
+
+  return <span className={className}>{label}</span>;
 }
 
 function matchTone(status: ReturnType<typeof matchDisplay>["status"]) {

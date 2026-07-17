@@ -2,7 +2,10 @@ import type { RoomDocumentMatch } from "@/domain/room-document";
 import type { RoomRealtimeEvent } from "@/domain/room-events";
 import type { MatchStatus, SetScore } from "@/domain/tournament";
 import type { MatchDraftSaveResult } from "@/server/rooms";
-import type { MatchDraft, MatchTableMatch } from "../../room-match-utils";
+import type {
+  MatchDraft,
+  MatchTableMatch,
+} from "../../_matches/room-match-utils";
 
 export type SavedMatchStateTarget = {
   clearRemoteDraft: () => void;
