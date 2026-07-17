@@ -108,7 +108,7 @@ GitHub Issue: [#28](https://github.com/kdm1jkm/ttscore/issues/28)
 
 ```powershell
 Test-Path node_modules\next\dist\docs
-node --env-file-if-exists=.env --test tests/competition-dsl-schema.test.ts tests/competition-dsl-compiler.test.ts tests/competition-dsl-templates.test.ts tests/competition-dsl-prompt.test.ts tests/competition-dsl-hash.test.ts tests/architecture-boundaries.test.ts
+node --env-file-if-exists=.env --test tests/competition-dsl-schema.test.ts tests/competition-dsl-compiler.test.ts tests/competition-dsl-semantic.test.ts tests/competition-dsl-templates.test.ts tests/competition-dsl-prompt.test.ts tests/competition-dsl-hash.test.ts tests/architecture-boundaries.test.ts
 pnpm lint
 git diff --check
 ```
