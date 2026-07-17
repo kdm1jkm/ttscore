@@ -5,7 +5,11 @@ import { useMemo } from "react";
 import type { RoomAccessMode } from "@/domain/room-access";
 import type { ScoringRule } from "@/domain/tournament";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
-import { isFinalMatch, type MatchTableMatch } from "../../room-match-utils";
+import {
+  draftSetScores,
+  isFinalMatch,
+  type MatchTableMatch,
+} from "../../room-match-utils";
 import { roomHref } from "../../room-tabs";
 import { matchInputDisplay } from "./match-input-draft";
 import {
@@ -99,6 +103,7 @@ export function MatchInputClient({
     swapped,
   });
   if (isRoomCompleted || room.access === "view") {
+    const readOnlySets = draftSetScores(sets);
     return (
       <MatchReadOnlyScreen
         activeSetIndex={activeSetIndex}
@@ -109,7 +114,7 @@ export function MatchInputClient({
         onToggleFullscreen={toggleFullscreen}
         rightName={display.rightName}
         setCards={display.setCards}
-        sets={sets}
+        sets={readOnlySets}
         swapped={swapped}
       />
     );

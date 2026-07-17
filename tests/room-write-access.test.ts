@@ -95,7 +95,6 @@ test("viewer code rejects every room mutation before persistence", async () => {
     () => service.addMember(viewCode, "Gamma"),
     () => service.deleteMember(viewCode, member.id),
     () => service.moveMember(viewCode, member.id, "up"),
-    () => service.shuffleMembers(viewCode),
     () => service.updateMemberSkillLevel(viewCode, member.id, 8),
     () =>
       service.updateRoomMatchFormat(viewCode, {

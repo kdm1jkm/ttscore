@@ -34,7 +34,7 @@ GitHub Issue: [#36](https://github.com/kdm1jkm/ttscore/issues/36)
 |---|---|---|
 | 공유 링크 권한 | 단일 공유 코드 | 편집·읽기 전용 코드 2개 |
 | 서버 변경 권한 경계 | 공유 코드 해석 후 별도 권한 구분 없음 | 모든 방·점수 변경 경로에서 `edit` 권한 선검증 |
-| 통합 자동 테스트 | Task #36 전용 권한 검증 없음 | 전체 169건 통과, 권한·UI·실시간 회귀 포함 |
+| 통합 자동 테스트 | Task #36 전용 권한 검증 없음 | `origin/main` rebase 후 전체 181건 통과, 권한·UI·실시간 회귀 포함 |
 
 ## 검증 결과
 
@@ -45,7 +45,7 @@ GitHub Issue: [#36](https://github.com/kdm1jkm/ttscore/issues/36)
 | 읽기 전용 링크에서 변경 UI가 보이지 않고, 직접 서버 변경 요청도 거부된다. | OK — UI 경계와 모든 변경 서비스의 직접 호출 거부 테스트가 통과했다. |
 | 두 링크가 동일 방의 변경을 실시간으로 수신한다. | OK — 공통 `realtimeKey` 발행·구독 모델 테스트가 통과했다. |
 | 읽기 전용 스냅샷과 오류 응답이 편집 코드를 노출하지 않는다. | OK — 스냅샷 직렬화·쓰기 권한 테스트가 통과했다. |
-| 코드 품질·빌드·의존성 보안 검증이 통과한다. | OK — 린트, 전체 169개 테스트, 프로덕션 빌드, `pnpm audit --prod`를 통과했다. |
+| 코드 품질·빌드·의존성 보안 검증이 통과한다. | OK — rebase 후 린트, 전체 181개 테스트, 프로덕션 빌드, `pnpm audit --prod`를 통과했다. |
 | 별도 브라우저 세션의 실제 Supabase 링크 시나리오를 확인한다. | MISS — 이 환경에서 Docker 로컬 포트 바인딩이 Windows 소켓 권한 오류로 실패했다. |
 
 ### 단계별 검증 결과
@@ -53,7 +53,7 @@ GitHub Issue: [#36](https://github.com/kdm1jkm/ttscore/issues/36)
 - Stage 1: [`task_36_stage1.md`](../working/task_36_stage1.md) — 접근 코드 모델·생성·스냅샷 직렬화 테스트를 통과했다.
 - Stage 2: [`task_36_stage2.md`](../working/task_36_stage2.md) — 읽기 전용 직접 변경 거부와 편집 권한 회귀 테스트를 통과했다.
 - Stage 3: [`task_36_stage3.md`](../working/task_36_stage3.md) — 권한별 UI·공유 선택·공통 실시간 구독 테스트를 통과했다.
-- Stage 4: [`task_36_stage4.md`](../working/task_36_stage4.md) — 전체 169개 테스트, 린트, 빌드, 의존성 감사를 통과했고 로컬 수동 검증 한계를 기록했다.
+- Stage 4: [`task_36_stage4.md`](../working/task_36_stage4.md) — `origin/main` rebase 후 전체 181개 테스트, 린트, 빌드, 의존성 감사를 통과했고 로컬 수동 검증 한계를 기록했다.
 
 ## 잔여 위험과 후속 작업
 
