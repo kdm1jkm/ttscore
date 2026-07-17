@@ -8,6 +8,8 @@ GitHub Issue: [#63](https://github.com/kdm1jkm/ttscore/issues/63)
 
 애플리케이션 배포와 DB migration의 호환 순서, 실패 중단 조건과 롤백 한계를 명문화하여 이후 스키마 변경이 앱 코드만 배포되거나 운영 SQL Editor에 누락되는 문제를 방지한다.
 
+일회성 운영 baseline을 승인된 절차로 정합화한 뒤에는 GitHub Actions가 `main`의 migration 변경을 감지하여 production environment에서 순차 적용하도록 자동화한다. PR 검증과 운영 DB 쓰기를 분리하고 CI가 대상·이력·dry-run·pending 0건을 검증하여 작업자 PC에 의존하지 않게 한다.
+
 ## 배경
 
 현재 저장소에는 `supabase/migrations/`과 Supabase CLI 프로젝트 설정이 없다. `docker-compose.yml`의 `migrate` 서비스는 로컬 기동 때 단일 `supabase/schema.sql`을 실행하지만, [README](../../README.md)의 호스팅 절차는 같은 파일을 SQL Editor에서 수동 실행하도록 안내한다. 따라서 Task #36의 접근 코드 테이블·RPC와 Task #42의 원자적 Realtime Broadcast RPC·정책처럼 병합 뒤 추가된 스키마 변경이 운영 프로젝트에 적용됐는지 저장소만으로 확인할 수 없다.
@@ -25,6 +27,8 @@ GitHub Issue: [#63](https://github.com/kdm1jkm/ttscore/issues/63)
 - 운영 Supabase의 테이블, 함수 시그니처, RLS, 권한, Realtime 정책과 migration 이력 읽기 전용 대조
 - 이미 수동 적용된 migration의 baseline/repair 조건과 미적용 migration 배포 절차
 - 애플리케이션·DB 배포 순서, 백업, 실패 중단, 롤백 및 검증 절차 문서화
+- GitHub Actions의 PR migration 검증과 `main` production migration 배포 workflow
+- GitHub production environment, 단일 동시 실행, 인증 secret·project ref 연동
 - 운영 DB 변경 직전 별도 승인과 적용 후 핵심 RPC·RLS·Realtime 확인
 
 ### 제외
@@ -33,7 +37,7 @@ GitHub Issue: [#63](https://github.com/kdm1jkm/ttscore/issues/63)
 - JSONB 경기방 문서의 일괄 데이터 migration
 - 애플리케이션 데이터 모델과 사용자 기능 재설계
 - Studio, Storage, Functions, Analytics 등 현재 사용하지 않는 Supabase 서비스 도입
-- 이번 문제와 무관한 배포 플랫폼 또는 CI 전면 교체
+- Vercel production 배포를 GitHub Actions로 이전하는 전면적 앱 배포 파이프라인 변경
 - 작업지시자 승인 없는 운영 DB 쓰기와 migration 이력 변경
 
 ## 설계 방향
@@ -45,6 +49,9 @@ GitHub Issue: [#63](https://github.com/kdm1jkm/ttscore/issues/63)
 - 로컬 검증은 빈 DB 전체 적용과 대표 구버전 상태 업그레이드를 분리한다. 동일 migration을 다시 배포했을 때 미적용 항목이 없고 스키마 계약이 유지되는지도 확인한다.
 - `supabase/schema.sql`의 유지 여부와 생성 방식을 구현계획서에서 확정한다. 유지한다면 사람이 별도로 편집하는 두 번째 진실 원천이 되지 않도록 migration과의 동기화 검증을 둔다.
 - 운영 자격 증명과 Secret Key는 저장소나 로그에 남기지 않는다. 운영 스키마 진단은 읽기 전용으로 시작하고, 백업·diff·적용 명령을 보고한 뒤 별도 승인을 받아 쓰기를 수행한다.
+- PR workflow는 production secret을 받지 않고 migration 구조·동등성만 검증한다. `main` workflow만 GitHub `production` environment의 Supabase Access Token과 project ref를 사용하며 단일 concurrency로 직렬화한다.
+- 최초 baseline repair는 실제 운영 schema 판단이 필요하므로 자동화하지 않는다. Stage 4에서 baseline을 정합화한 뒤 production workflow를 검증하고, 이후 pending migration만 CI가 적용한다.
+- production workflow는 `migration list`, `db push --dry-run`, `db push`, 최종 `migration list`를 순서대로 실행하고 `--include-all`, `db reset`, 자동 `migration repair`를 사용하지 않는다.
 
 ## 문서 위치 판단
 
@@ -63,6 +70,8 @@ GitHub Issue: [#63](https://github.com/kdm1jkm/ttscore/issues/63)
 - `docs/deployment.md`
 - `mydocs/tech/task_63_supabase_migration.md`
 - migration 적용·스키마 동등성 검증에 필요한 최소 테스트 또는 스크립트
+- `.github/workflows/deploy-supabase.yml`
+- production migration workflow 회귀 테스트
 
 수정:
 
@@ -93,6 +102,9 @@ GitHub Issue: [#63](https://github.com/kdm1jkm/ttscore/issues/63)
 - **Stage 3 — 배포 안전성 및 통합 검증**
   - 반복 적용, RPC·RLS·Realtime, 애플리케이션 전체 검증을 수행한다.
   - 배포 순서, 백업, baseline/repair, 중단·롤백 조건을 공식 문서와 README에 반영한다.
+- **Stage 3.1 — GitHub Actions production migration 자동화**
+  - PR 검증과 production 적용을 분리하고 `main` migration 변경만 직렬 배포하는 workflow를 추가한다.
+  - 인증된 Supabase CLI와 `gh`로 GitHub production environment·secret·project ref를 연동하고 비밀값 비노출을 검증한다.
 - **Stage 4 — 운영 DB 대조와 승인된 migration 적용**
   - 운영 migration 이력과 실제 스키마를 읽기 전용으로 대조하고 데이터 보존 계획과 적용 diff를 보고한다.
   - 별도 승인을 받은 경우에만 baseline 기록과 미적용 migration을 반영하고 주요 사용자 흐름을 확인한다.
@@ -117,6 +129,11 @@ GitHub Issue: [#63](https://github.com/kdm1jkm/ttscore/issues/63)
   - `pnpm supabase:verify`
   - 동일 migration 배포 재실행 시 미적용 변경 없음 확인
   - 검증 후 `pnpm supabase:down`과 로컬 서비스 종료 확인
+- Stage 3.1
+  - PR event에서 production job이 실행되지 않고 migration 테스트만 수행되는지 확인
+  - `main`·migration path·production environment·단일 concurrency·최소 권한 검증
+  - workflow가 고정 CLI로 list → dry-run → push → list 순서를 지키고 금지 옵션을 포함하지 않는지 확인
+  - GitHub environment의 secret·variable 이름과 branch policy를 값 비노출 상태로 확인
 - Stage 4
   - 운영 DB schema diff와 migration 목록을 민감값 없이 검토
   - 백업 또는 복구 가능 상태 확인
