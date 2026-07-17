@@ -7,7 +7,7 @@ import type {
   ScoringRule,
   SetScore,
 } from "../../../../../domain/tournament.ts";
-import type { MatchDraft } from "../../room-match-utils.ts";
+import type { MatchDraft } from "../../_matches/room-match-utils.ts";
 
 export type MatchSetsSource = {
   draft: MatchDraft | null;

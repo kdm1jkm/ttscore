@@ -2,9 +2,9 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import type { DraftSetScore } from "@/domain/room-scoring";
 import type { ScoringRule } from "@/domain/tournament";
+import type { MemberIndexById } from "../_matrix/room-aggregate-ranking";
 import { RoomMemberLabel } from "../_room/room-member-label";
 import { roomMatchHref } from "../_room/room-tabs";
-import type { MemberIndexById } from "../room-aggregate-ranking";
 import { matchDisplay } from "./room-match-summary";
 import {
   isFinalMatch,

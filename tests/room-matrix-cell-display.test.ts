@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { matrixCellDisplay } from "../src/app/r/[roomCode]/room-matrix-cell-display.ts";
+import { matrixCellDisplay } from "../src/app/r/[roomCode]/_matrix/room-matrix-cell-display.ts";
 import {
   type MatchStatus,
   type SetScore,

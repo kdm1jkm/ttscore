@@ -1,10 +1,10 @@
-import { winnerMemberIdForSide } from "../../../domain/room-standings.ts";
+import { winnerMemberIdForSide } from "../../../../domain/room-standings.ts";
 import {
   type ScoringRule,
   type SetScore,
   validSetWindow,
   winnerSideFromSets,
-} from "../../../domain/tournament.ts";
+} from "../../../../domain/tournament.ts";
 import {
   isFinalMatch,
   type MatchDraft,
@@ -12,13 +12,13 @@ import {
   type MatchWithSets,
   sourceDraftForMatch,
   sourceSetsForMatch,
-} from "./_matches/room-match-utils.ts";
+} from "../_matches/room-match-utils.ts";
+import { scorePairLabel } from "../_matches/set-score-label.ts";
 import {
   countSetsForMember,
   opponentMemberIdFor,
   setScoresForMember,
 } from "./room-matrix-aggregates.ts";
-import { scorePairLabel } from "./_matches/set-score-label.ts";
 
 export type MatrixCellState =
   | "not-played"

@@ -100,7 +100,7 @@ function ScoreStepButton({
   );
 }
 
-export function ScoreStepButtons({
+function ScoreStepButtons({
   label,
   onMinus,
   onPlus,

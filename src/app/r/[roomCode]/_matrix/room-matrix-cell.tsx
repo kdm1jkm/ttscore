@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ScoringRule } from "@/domain/tournament";
-import type { MatchDrafts, MatchWithSets } from "./_matches/room-match-utils";
-import { roomMatchHref } from "./_room/room-tabs";
+import type { MatchDrafts, MatchWithSets } from "../_matches/room-match-utils";
+import { roomMatchHref } from "../_room/room-tabs";
 import { matrixCellDisplay } from "./room-matrix-cell-display";
 import { matrixCellTone } from "./room-matrix-cell-tone";
 

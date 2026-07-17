@@ -5,8 +5,8 @@ import {
   type MatchDrafts,
   type MatchWithSets,
   matchOrderIndex,
-} from "./_matches/room-match-utils";
-import { RoomMemberLabel } from "./_room/room-member-label";
+} from "../_matches/room-match-utils";
+import { RoomMemberLabel } from "../_room/room-member-label";
 import {
   AggregateDiffCell,
   AggregateHeaderCells,

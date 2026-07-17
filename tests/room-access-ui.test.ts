@@ -32,7 +32,7 @@ test("view room hides write controls while retaining match detail links", () => 
     "winner-only-match-input.tsx",
   );
   const matchRow = source("_matches", "room-match-row.tsx");
-  const matrixCell = source("room-matrix-cell.tsx");
+  const matrixCell = source("_matrix", "room-matrix-cell.tsx");
 
   assert.match(roomClient, /isSetupPhase && canEdit/);
   assert.match(

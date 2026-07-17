@@ -6,9 +6,9 @@ import type {
   MatchTableMatch,
 } from "../_matches/room-match-utils";
 import { MatchListSection } from "../_matches/room-matches";
-import type { MemberIndexById } from "../room-aggregate-ranking";
-import { RoundRobinMatrix } from "../room-matrix";
-import { RoundRobinSummary } from "../room-matrix-summary";
+import type { MemberIndexById } from "../_matrix/room-aggregate-ranking";
+import { RoundRobinMatrix } from "../_matrix/room-matrix";
+import { RoundRobinSummary } from "../_matrix/room-matrix-summary";
 import type { RoomTab } from "./room-tabs";
 
 export type RoomTabContentSnapshot = {

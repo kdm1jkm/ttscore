@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   type RankedStandingsByMemberId,
   sortMembersForAggregate,
-} from "../src/app/r/[roomCode]/room-aggregate-ranking.ts";
+} from "../src/app/r/[roomCode]/_matrix/room-aggregate-ranking.ts";
 
 test("aggregate ranking lookups fall back after known members and standings", () => {
   const members = [{ id: "a" }, { id: "b" }];
