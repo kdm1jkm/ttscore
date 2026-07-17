@@ -8,6 +8,10 @@ const actionMutators = readFileSync(
   "src/app/actions/room-action-mutators.ts",
   "utf8",
 );
+const localVerification = readFileSync(
+  "scripts/verify-local-supabase.mjs",
+  "utf8",
+);
 
 test("room replacement updates and inserts Broadcast inside one database function", () => {
   const functionStart = schema.indexOf(
@@ -75,7 +79,28 @@ test("database and adapter reject mismatched topics and validate typed changes",
   );
   assert.match(adapter, /p_change: parseRoomRealtimeChange\(change\)/);
   assert.match(adapter, /p_room_code: roomCode/);
+  for (const parameter of [
+    "p_schema_version",
+    "p_name",
+    "p_phase",
+    "p_score_mode",
+    "p_handicap_enabled",
+    "p_data",
+  ]) {
+    assert.match(adapter, new RegExp(`${parameter}:`));
+  }
   assert.doesNotMatch(adapter, /\.channel\(|\.send\(/);
+});
+
+test("local verification covers v3 metadata and Broadcast rollback", () => {
+  assert.match(localVerification, /prepareAndBackfillLegacyRoom/);
+  assert.match(localVerification, /schemaVersion: 3/);
+  assert.match(localVerification, /verification\.broadcast-rollback/);
+  assert.match(localVerification, /Broadcast insert failure did not roll back/);
+  assert.doesNotMatch(
+    localVerification,
+    /room\.detailed-score-updated|detailedScoreEnabled: false/,
+  );
 });
 
 test("server actions no longer publish or revalidate after persistence", () => {
