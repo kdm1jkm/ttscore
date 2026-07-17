@@ -58,7 +58,7 @@ Windows 예약 포트 범위에 기본 DB 포트 `54322`가 포함되어 측정�
   - subscribe 상태는 `SUBSCRIBED`, `TIMED_OUT`, `CLOSED`, `CHANNEL_ERROR`다.
   - `removeChannel()`은 unsubscribe 성공 뒤 channel을 teardown하며 결과는 `ok`, `timed out`, `error` 계열이다.
 
-## 현재 구조와 문제
+## Stage 1 이전 구조와 문제
 
 현재 서버 흐름은 다음과 같다.
 
@@ -122,7 +122,7 @@ Server Action
 | 현재 application WebSocket publisher | DB commit 뒤 별도 send라 실패 창 존재 | 전송 자체는 빠르나 channel join·수명주기 필요 | typed delta 가능 | request마다 channel 관리 필요 | 제외 |
 | application `channel.httpSend()` | DB commit 뒤 별도 HTTP라 실패 창 존재 | join 제거 가능 | typed delta 가능 | 단순하지만 원자성 해결 못함 | 제외 |
 | table trigger + `realtime.broadcast_changes()` | DB transaction과 결합 | 낮음 | 전체 rooms NEW·OLD JSONB 포함 | 좋음 | 전체 문서 전송이라 제외 |
-| CAS RPC 내부 `realtime.send()` | update와 message insert가 한 transaction | p95 3ms 기준 | 최소 typed delta | 별도 server socket 없음 | 선택 |
+| CAS RPC 내부 strict `realtime.messages` insert | update와 message insert가 한 transaction | DB-origin 후보 p95 3ms 기준 | 최소 typed delta | 별도 server socket 없음 | 선택 |
 
 Stage 2는 기존 `replace_room_document` RPC를 PL/pgSQL commit 함수로 확장한다.
 
@@ -131,12 +131,14 @@ validated RoomDocument + typed change
   -> replace_room_document(room id, room code, expected revision, data, change)
   -> CAS update 성공
   -> DB가 새 revision 확정
-  -> realtime.send({ roomCode, revision, change }, "room:changed", topic, true)
+  -> realtime.messages에 private Broadcast row strict insert
   -> transaction commit
   -> private subscribers receive
 ```
 
-CAS update가 0행이면 `realtime.send()`를 호출하지 않는다. `changed: false`, 입력 검증 실패와 CAS 최종 실패도 event를 만들지 않는다. DB message는 전달·짧은 replay용이며 room 상태 SOT는 계속 `public.rooms.data`와 `revision`이다.
+CAS update가 0행이면 message를 insert하지 않는다. `changed: false`, 입력 검증 실패와 CAS 최종 실패도 event를 만들지 않는다. DB message는 전달·짧은 replay용이며 room 상태 SOT는 계속 `public.rooms.data`와 `revision`이다.
+
+Stage 2 구현 중 설치된 Realtime 버전의 `realtime.send()`가 내부 insert 예외를 호출자에게 다시 던지지 않는 동작을 확인했다. 이 함수로는 message 저장 실패 시 rooms update까지 확실히 rollback한다는 계약을 증명할 수 없으므로, 최종 RPC는 `security definer`, `search_path = pg_catalog, pg_temp` 경계에서 `realtime.messages`에 직접 strict insert한다. 함수 execute 권한은 `service_role`만 가지며 topic 불일치와 message insert 실패는 transaction 전체를 실패시킨다.
 
 ## Event envelope
 
@@ -203,7 +205,7 @@ event의 member와 match는 `RoomDocument`의 camelCase 저장 shape를 사용�
 
 ## 보안 계약
 
-- `replace_room_document`와 원자적 DB Broadcast RPC execute 권한은 `service_role`만 가진다.
+- 원자적 `replace_room_document` RPC execute 권한은 `service_role`만 가진다.
 - browser는 publishable key와 anonymous authenticated JWT만 사용한다.
 - `realtime.messages`에는 authenticated role의 `select` policy만 두고 `insert` policy는 만들지 않는다.
 - policy는 `realtime.topic() like 'room:%'`와 `realtime.messages.extension = 'broadcast'`를 모두 확인한다.
@@ -229,7 +231,7 @@ event의 member와 match는 `RoomDocument`의 camelCase 저장 shape를 사용�
 - `src/server/data/supabase.ts` — roomCode·change를 확장 RPC에 전달
 - `src/app/actions/room-action-mutators.ts` — application post-commit publisher와 `revalidatePath` 제거, 오류·rate-limit wrapper 유지
 - `src/app/actions/rooms.ts` — 변경된 mutation 반환 계약 연결
-- `supabase/schema.sql` — `replace_room_document` CAS update + private `realtime.send()` 원자화, broadcast select-only RLS 강화
+- `supabase/schema.sql` — `replace_room_document` CAS update + private `realtime.messages` strict insert 원자화, broadcast select-only RLS 강화
 - `scripts/verify-local-supabase.mjs` — DB-origin private 수신, client 발행 거부, revision·payload 검증
 - `tests/room-application-service.test.ts` — commit change와 CAS retry 검증
 - `tests/realtime-publish.test.ts` — DB RPC의 update 후 send·미변경 미발행 계약으로 교체
@@ -274,7 +276,7 @@ Stage 2에서는 클라이언트 reducer와 구독 UI를 바꾸지 않는다. �
 
 - 13개 mutation의 `changed:true` commit이 정확히 한 event를 만들고 실패·무변경은 만들지 않는다.
 - CAS retry가 발생해도 event는 성공한 최종 document와 revision만 반영한다.
-- DB update와 `realtime.send()`가 같은 RPC transaction에 있고 rollback·CAS miss에서 message가 없다.
+- DB update와 strict Broadcast insert가 같은 RPC transaction에 있고 rollback·CAS miss에서 message가 없다.
 - private subscriber는 받고 anonymous client publisher는 보내지 못한다.
 - 모든 change kind가 정상 경로에서 추가 fetch 없이 snapshot에 적용된다.
 - 점수 `match.updated`는 draft·clear·final 상태를 별도 RSC refresh 없이 반영한다.
@@ -282,8 +284,45 @@ Stage 2에서는 클라이언트 reducer와 구독 UI를 바꾸지 않는다. �
 - 첫 subscribe, auth 중 unmount, 반복 subscribe/unsubscribe에서 channel leak이 없다.
 - Stage 4에서 동일 50회 UI 측정을 반복하고 p95 250ms·최대 500ms 기준과 비교한다.
 
+## 최종 구현과 Stage 4 수용 검증
+
+### 구현된 정상·복구 경계
+
+- 13개 mutation은 저장된 값으로 10개 typed change를 만들고, 성공한 CAS revision과 함께 한 transaction에서 Broadcast row를 기록한다.
+- 서버 request마다 Realtime WebSocket을 생성하던 publisher와 정상 mutation의 `revalidatePath`를 제거했다.
+- 방 화면, 세부점수 화면, 승자 전용 화면은 같은 revision sequencer를 사용한다. 정상 event는 immutable delta로 즉시 반영하고 standings를 다시 계산한다.
+- 첫 구독은 recovery 사유로 보지 않는다. 실제 channel 오류 뒤 재구독, revision gap, 저장 실패만 coalesce된 `router.refresh()`를 호출한다.
+- Server snapshot과 hydration·구독 사이의 짧은 공백은 최근 5분·최대 25개 private replay로 보완한다. replay 중복은 revision으로 제거한다.
+
+### 두 세션 수용 결과
+
+2026-07-17에 동일 PC의 인앱 브라우저 두 탭, 로컬 Next.js dev, 별도 Compose 프로젝트 `ttscore-task42-stage4`로 검증했다. 기존 로컬 Supabase 볼륨은 건드리지 않았고 검증 후 전용 컨테이너·네트워크·볼륨과 개발 서버를 모두 종료했다.
+
+| 범주 | 결과 |
+|---|---|
+| 설정 mutation | 참가자 추가·삭제·이동·섞기·실력 변경, 경기 방식·핸디캡·세부점수 설정이 다른 탭에 delta로 반영됨 |
+| 진행 mutation | 대진 생성, 세부점수 draft·clear·final, 승자 전용 결과 선택·교체, 경기방 완료가 다른 탭에 반영됨 |
+| DB SOT 대조 | 브라우저 결과와 `public.rooms`의 설정·member 순서·match draft/final·phase·revision이 일치함 |
+| 원자 발행 | 생성 직후 revision을 제외하면 두 검증 방 모두 room revision 증가 수와 Broadcast message 수가 1:1이었음 |
+| 정상 경로 | 세부점수 50회 동안 최초 화면 진입 외 RSC GET이 없고 mutation POST와 delta 적용만 발생함 |
+| 동시 입력 | 같은 match에 두 탭이 동시에 +1을 보내도 CAS retry 뒤 두 화면과 DB가 4:0으로 수렴함 |
+| 단절·복구 | Realtime 컨테이너 중단 중 DB에 저장한 5:0이 재시작 후 두 화면에 복구됨 |
+| replay·이동 | 새로고침 때 최근 replay가 중복 적용되지 않았고 상태·경기 화면 이동 뒤 DB snapshot과 일치함 |
+| 순서 방어 | 자동 테스트에서 미래 revision 선도착, 뒤늦은 연속 revision, 중복·과거 event, snapshot recovery를 검증함 |
+
+### 세부점수 50회 지연
+
+Stage 1과 같은 M1 점수 `0 ↔ 1` 전환을 50회 반복했다. 각 표본은 같은 transaction의 `realtime.messages.inserted_at`을 DB 기준 시각으로 삼고 다른 탭 현황표 M1 DOM의 `1-0 ↔ -` 전환을 직접 관찰했다. `inserted_at`은 transaction 안에서 commit보다 먼저 정해지므로 아래 수치는 실제 commit 완료→DOM보다 보수적인 상한이다. nearest-rank 방식으로 percentile을 계산했다.
+
+| 경로 | 표본 | 최소 | p50 | p95 | 최대 | 평균 | 250ms 초과 | 500ms 초과 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Stage 1 이전 UI 클릭 → 다른 탭 DOM | 50 | 285ms | 448ms | 3,291ms | 8,630ms | 1,729ms | 50 | 25 |
+| Stage 4 DB 기준 시각 → 다른 탭 DOM | 50 | 13ms | 200ms | 227ms | 230ms | 194ms | 0 | 0 |
+
+Stage 4 결과는 잠정 목표 p95 250ms 이하·최대 500ms 이하를 모두 만족했다. 사용자 입력 클릭부터 다른 탭 DOM까지의 같은 표본도 275~297ms였으며, 이전 1초 이상 장꼬리와 달리 모든 변경이 다음 수백 ms 이내에 안정적으로 보였다.
+
 ## 결론
 
-Stage 2 발행 방식은 기존 application publisher가 아니라 `replace_room_document` RPC 내부의 private `realtime.send()`로 확정한다. DB commit과 event insert를 원자화하고 전체 JSONB 대신 10개 typed delta change kind만 보낸다.
+Stage 2 발행 방식은 기존 application publisher가 아니라 `replace_room_document` RPC 내부의 private `realtime.messages` strict insert로 확정했다. DB commit과 event insert를 원자화하고 전체 JSONB 대신 10개 typed delta change kind만 보낸다.
 
-Stage 3은 하나의 room revision stream을 모든 화면이 소비하게 하고 정상 경로의 `revalidatePath`·`router.refresh()`를 제거한다. DB는 초기 load와 gap·reconnect·실패 recovery에서만 읽는다. 이 구성이 사용자가 승인한 “세부점수는 진짜 실시간, 나머지도 변경 사항만 모두 Realtime, SOT는 DB”를 가장 직접적으로 만족한다.
+Stage 3은 하나의 room revision stream을 모든 화면이 소비하게 하고 정상 경로의 `revalidatePath`·`router.refresh()`를 제거했다. DB는 초기 load와 gap·reconnect·실패 recovery에서만 읽는다. Stage 4의 두 세션·장애·50회 성능 검증까지 통과해 사용자가 승인한 “세부점수는 진짜 실시간, 나머지도 변경 사항만 모두 Realtime, SOT는 DB”를 만족한다.

@@ -139,6 +139,35 @@ v2가 한 번 저장된 방은 v1 전용 애플리케이션에서 읽을 수 없
 
 환경 변수, Supabase Secret Key와 관리자 클라이언트는 `src/server/data` 밖으로 노출하지 않는다.
 
+## 경기방 Realtime 일관성
+
+경기방 상태의 유일한 SOT는 `public.rooms.data`와 `public.rooms.revision`이다. Realtime 메시지는 DB 상태를 대체하는 저장소가 아니라, 커밋된 변경분을 연결된 화면에 전달하고 짧은 구독 공백을 보완하는 전송 기록이다.
+
+```text
+Server Action
+  -> RoomApplicationService가 저장 후 authoritative typed change 생성
+  -> replace_room_document RPC
+     -> expected revision으로 public.rooms CAS update
+     -> 새 revision과 typed change를 realtime.messages에 strict insert
+     -> 한 transaction으로 commit
+  -> private room:{roomCode} 구독자가 room:changed 수신
+  -> 클라이언트 snapshot에 변경분만 적용
+```
+
+- 모든 공유 mutation은 `src/domain/room-events.ts`의 10개 change kind 중 하나를 사용한다. 범용 JSON Patch와 전체 경기방 JSON은 전송하지 않는다.
+- RPC는 CAS update와 Broadcast message insert를 같은 transaction에서 수행한다. update가 없거나 message insert가 실패하면 둘 다 커밋하지 않는다.
+- 채널은 `room:{roomCode}`, event는 `room:changed` 하나다. 브라우저는 anonymous authenticated JWT로 private 채널을 구독하며 `realtime.messages`의 Broadcast select 권한만 가진다. client insert 정책은 두지 않는다.
+- 운영 Supabase Realtime은 public channel 허용을 비활성화한다.
+
+클라이언트는 방 단위 revision 하나로 모든 설정·대진·점수·완료 event를 정렬한다.
+
+- `event.revision <= appliedRevision`은 replay·중복·과거 event로 무시한다.
+- 바로 다음 revision만 적용하고, 미래 revision은 최대 64개 pending map에 보관한 뒤 DB recovery를 즉시 요청한다.
+- recovery snapshot으로 상태를 교체한 다음 snapshot보다 큰 연속 event만 이어 적용한다.
+- 첫 Server Component snapshot과 구독 사이의 공백은 최근 5분·최대 25개 private Broadcast replay로 보완한다. replay로 공백을 메우지 못하면 DB recovery가 최종 일관성을 보장한다.
+
+정상 연결 경로에서는 event를 클라이언트 상태에 바로 적용하며 추가 fetch, `revalidatePath`, `router.refresh()`를 호출하지 않는다. DB 전체 snapshot 재조회는 초기 진입, revision 공백, 실제 재연결, 저장 실패 recovery에만 사용한다.
+
 ## 새 파일 배치 순서
 
 새 파일을 만들기 전에 다음 순서로 판단한다.
