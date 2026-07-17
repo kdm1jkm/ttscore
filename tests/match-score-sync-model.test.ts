@@ -4,6 +4,7 @@ import {
   applyMatchRealtimeEvent,
   applySavedMatchState,
   initialMatchRealtimeSnapshot,
+  matchRealtimeSnapshotFromSaved,
 } from "../src/app/r/[roomCode]/m/[matchIndex]/match-score-sync-model.ts";
 import type { RoomRealtimeEvent } from "../src/domain/room-events.ts";
 
@@ -50,6 +51,36 @@ test("saved clear state clears the transient draft", () => {
     },
   );
   assert.deepEqual(calls, ["clear"]);
+});
+
+test("saved final state keeps the final sets and marks the match completed", () => {
+  const finalDraft = {
+    ...draft,
+    activeSetIndex: 2,
+    sets: [
+      { winner: "B" as const },
+      { winner: "B" as const },
+      { winner: "B" as const },
+    ],
+  };
+  const snapshot = matchRealtimeSnapshotFromSaved(
+    {
+      draft: null,
+      matchStatus: "in_progress",
+      roomCompleted: false,
+    },
+    {
+      draft: finalDraft,
+      kind: "final",
+      matchId: "match",
+      refreshRoom: true,
+      revision: 2,
+    },
+  );
+
+  assert.equal(snapshot.matchStatus, "completed");
+  assert.equal(snapshot.draft, finalDraft);
+  assert.equal(snapshot.draft.sets.length, 3);
 });
 
 const roomCode = "A".repeat(22);
