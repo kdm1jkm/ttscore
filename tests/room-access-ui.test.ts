@@ -9,14 +9,25 @@ function source(...segments: string[]) {
   return readFileSync(join(roomRouteDirectory, ...segments), "utf8");
 }
 
-test("edit room exposes selectable edit and view share links only", () => {
+test("edit room exposes one share menu with edit and view actions only", () => {
   const share = source("_room", "room-share.tsx");
   const header = source("_room", "room-page-header.tsx");
   const statusView = source("_room", "room-status-view.tsx");
 
+  assert.match(share, /const shareTargets = \[/);
   assert.match(share, /\{ label: "편집", value: "edit" \}/);
   assert.match(share, /\{ label: "읽기 전용", value: "view" \}/);
-  assert.match(share, /const shareUrl = shareUrls\[shareKind\]/);
+  assert.match(share, /<DropdownMenuTrigger asChild>/);
+  assert.match(share, /const \[copiedShareKind, setCopiedShareKind\]/);
+  assert.match(share, /<span aria-live="polite">/);
+  assert.match(share, /`\$\{copiedShareLabel\} 링크 복사됨`/);
+  assert.match(share, /\{target\.label\} 링크 복사/);
+  assert.match(share, /\{target\.label\} QR 표시/);
+  assert.match(share, /copyText\(shareUrls\[target\]\)/);
+  assert.match(share, /window\.clearTimeout\(copiedResetTimer\.current\)/);
+  assert.match(share, /setCopiedShareKind\(target\)/);
+  assert.match(share, /shareUrl=\{shareUrls\[shareKind\]\}/);
+  assert.doesNotMatch(share, /aria-pressed=/);
   assert.match(header, /canEdit && room\.shareUrls/);
   assert.match(statusView, /canEdit && shareUrls/);
 });
