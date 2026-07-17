@@ -35,6 +35,9 @@ yarn-error.log*
 .env*
 !.env.example
 
+# Supabase CLI project link and local runtime state
+/supabase/.temp/
+
 # vercel
 .vercel
 
