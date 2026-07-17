@@ -24,7 +24,7 @@ GitHub Issue: [#69](https://github.com/kdm1jkm/ttscore/issues/69)
 
 ## 공통 구현 원칙
 
-- 서버 관련 영속 데이터는 상세점수 세트의 `initialServer: "A" | "B"` 하나뿐이다. `currentServer`, 교대 횟수, 듀스 상태는 저장하지 않는다.
+- 서버 관련 영속 데이터는 상세점수 결과·draft variant의 `initialServer: "A" | "B"` 하나뿐이다. `currentServer`, 교대 횟수, 듀스 상태는 저장하지 않는다.
 - 세트 점수만 모드의 문서에는 `initialServer` 키가 존재하지 않아야 하며 `null`이나 빈 값도 허용하지 않는다.
 - 현재 서버 계산과 최초 서버 교환은 `src/domain/`의 순수 함수가 소유한다. 난수·시간·DB·네트워크·React 상태를 참조하지 않고 입력을 변경하지 않는다.
 - 현재 서버 계산은 `initialServer`, 양쪽 점수, `targetPoints`만 입력받는다. 양쪽이 `targetPoints - 1` 이상인 듀스 전에는 합산 점수 2점마다, 듀스부터는 매 점수마다 교대한다.
@@ -33,6 +33,7 @@ GitHub Issue: [#69](https://github.com/kdm1jkm/ttscore/issues/69)
 - 서버 교환 요청은 클라이언트가 원하는 서버 값을 보내지 않고 `roomCode`, `matchId`, `setIndex`만 보낸다. 서버가 현재 저장값을 다시 읽고 반대로 바꾼다.
 - 모든 Server Action 입력은 화이트리스트 방식으로 검증하고 기존 편집 코드 권한, 경기 쓰기 rate limit, CAS 저장 경계를 재사용한다. Action 반환은 기존 최소 `MatchDraftSaveResult`만 사용한다.
 - 일반 점수 저장은 클라이언트가 보낸 `initialServer`를 신뢰하지 않는다. 기존 서버 SOT를 세트 인덱스로 보존하고, 누락된 새 상세점수 세트만 서버에서 생성한다.
+- v3 저장 codec은 `initialServer`를 unknown 확장 필드가 아닌 알려진 canonical 상세점수 키로 decode·encode한다. winner-only variant의 strict schema와 writer에는 이 키를 추가하지 않는다.
 - 기존 좌우 교체는 브라우저 로컬 표시 선호이고 새 서버 교환은 공유 영속 데이터다. UI 문구·위치·접근성 이름에서 두 기능을 명확히 구분한다.
 - 현재 worktree에는 `node_modules`가 없으므로 Stage 1 시작 전에 `pnpm install --frozen-lockfile`로 lockfile 고정 의존성을 복원한다. 제품 코드 작성 전 확인한 Next.js 16.2.10 설치 문서의 Client Components, 데이터 변경, Server Actions, 데이터 보안 규칙을 유지한다.
 
@@ -51,6 +52,7 @@ GitHub Issue: [#69](https://github.com/kdm1jkm/ttscore/issues/69)
 - `src/domain/tournament-types.ts`
 - `src/domain/room-scoring.ts`
 - `src/domain/room-document.ts`
+- `src/domain/room-document-codec.ts`
 - `tests/room-scoring.test.ts`
 - `tests/room-document.test.ts`
 
@@ -58,10 +60,11 @@ GitHub Issue: [#69](https://github.com/kdm1jkm/ttscore/issues/69)
 
 - 공통 서버 측면 타입과 `currentServer` 계산, 최초 서버 반전 함수를 도메인 모듈에 둔다.
 - 일반 구간, 듀스 경계, 연장 듀스, 양쪽 최초 서버, 사용자 정의 `targetPoints`, 입력 불변을 테이블 기반 단위 테스트로 고정한다.
-- `SetScore`와 `DraftSetScore`에 선택적 `initialServer`를 추가하고 sanitizer가 유효한 값만 보존하게 한다.
-- 최신 문서 스키마는 기존 상세점수 v2 문서를 읽기 위해 `initialServer` 부재를 허용하되, 값이 있으면 `A | B`만 허용한다.
-- 문서 교차 검증은 세트 점수만 모드의 모든 세트에서 `initialServer` 존재를 거부한다.
-- 직렬화 표본에서 세트 점수만 문서에 서버 키가 없고, 상세점수 문서는 유효한 한 키만 왕복하는지 검증한다.
+- `DetailedSetResult`와 상세점수 `DraftSetScore`에 선택적 `initialServer`를 추가하고 sanitizer가 유효한 값만 보존하게 한다. `WinnerOnlySetResult`에는 필드를 추가하지 않는다.
+- 상세점수 문서 schema는 기존 v1·v2와 이미 저장된 v3 row를 읽기 위해 `initialServer` 부재를 허용하되, 값이 있으면 `A | B`만 허용한다.
+- 상세점수/승자전용 판별 union의 strict schema로 winner-only 결과·draft의 `initialServer` 존재를 거부한다.
+- `room-document-codec.ts`의 상세점수 projection과 set merge known-key 목록에 `initialServer`를 반영해 유효값만 canonical 왕복하고 invalid unknown 값이 보존되지 않게 한다.
+- v1·v2·v3 저장 표본에서 winner-only JSONB에 서버 키가 없고, 상세점수 v3 JSONB는 유효한 한 키만 왕복하는지 검증한다.
 - 이 Stage에서는 난수 생성, 서비스 mutation, Action, UI를 변경하지 않는다.
 
 ### 검증
@@ -207,8 +210,8 @@ Task #69 Stage 3: 현재 서버 표시와 교환 UI 구현
 ### 변경 내용
 
 - 신규 상세점수 경기에서 최초 서버 초기화, 점수 증가·감소·직접 수정, 듀스, 서버 교환, 세트 전환, 경기 완료까지 통합 검증한다.
-- 기존 상세점수 v2 문서의 서버 키 부재를 읽고 active 세트의 첫 유효 초기화·점수 쓰기에서 SOT가 채워지는지 검증한다.
-- 세트 점수만 경기의 scheduled·in_progress·completed 저장 JSON 표본 전체에 `initialServer`, `currentServer` 및 동등한 서버 키가 없는지 검증한다.
+- 기존 v1·v2와 이미 저장된 v3 상세점수 row의 서버 키 부재를 읽고 active 세트의 첫 유효 초기화·점수 쓰기에서 v3 SOT가 채워지는지 검증한다.
+- winner-only 경기의 scheduled·in_progress·completed v3 JSONB 표본 전체에 `initialServer`, `currentServer` 및 동등한 서버 키가 없는지 검증한다.
 - 핸디캡 시작점수를 포함한 표시 점수 합으로 현재 서버가 계산되는지 확인한다.
 - 편집·읽기 전용 재접속과 `match.updated` 실시간 이벤트 후 동일한 현재 서버가 표시되는지 확인한다.
 - 전체 회귀에서 발견된 직접 결함만 최소 수정하고 새 기능·문서·패키지를 추가하지 않는다.
@@ -265,7 +268,7 @@ Task #69 Stage 4: 서버 기능 통합 검증과 회귀 보완
 - **React 개발 모드 effect 중복 실행**: 초기화 Action을 멱등하게 만들고, 기존 값이 있으면 revision·난수 호출·이벤트를 늘리지 않는다.
 - **CAS 재시도 난수 변경**: 요청 수명 동안 준비된 값을 재사용하는 테스트를 둔다.
 - **클라이언트 SOT 위조**: 점수 저장 입력의 `initialServer`를 신뢰하지 않고, 명시적 교환 Action도 목표값이 아닌 대상 식별자만 받는다.
-- **기존 문서 호환**: 스키마 읽기는 선택적으로 유지하되 신규 서비스 쓰기와 active 세트 초기화에서 누락값을 서버가 채운다.
+- **기존 문서 호환**: v1·v2·v3 codec 읽기는 선택적으로 유지하되 신규 서비스 쓰기와 active 세트 초기화에서 누락값을 서버가 채우고 v3 canonical 형태로 저장한다.
 - **세트 점수만 키 누출**: 문서 교차 검증과 저장 JSON 키 검사를 함께 두고 잘못된 서버 입력을 조용히 정규화하지 않는다.
 - **좌우 교체 혼동**: `좌우 교체`와 `서브 교환`의 문구·아이콘·영속 범위를 분리하고 화면 테스트로 고정한다.
 - **Server Action 직접 호출**: UI 노출 여부를 권한으로 간주하지 않고 Action 내부에서 입력, 편집 코드, 경기 상태, rate limit을 다시 검증한다.

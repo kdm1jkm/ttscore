@@ -11,7 +11,7 @@ GitHub Issue: [#69](https://github.com/kdm1jkm/ttscore/issues/69)
 ## 배경
 
 - 현재 상세 점수 입력 화면은 양쪽 점수를 공유하지만 현재 서버 정보는 제공하지 않는다.
-- 현재 방 데이터는 Supabase의 방 단위 JSONB 문서에 저장되고, 진행 중 경기의 세트는 `draft.sets`, 완료 경기의 세트는 `sets`에 저장된다.
+- 현재 방 데이터는 Supabase의 typed metadata와 방 단위 v3 JSONB aggregate로 저장되고, 진행 중 경기의 세트는 `draft.sets`, 완료 경기의 세트는 `sets`에 저장된다.
 - 현재 서버를 매 점수마다 저장하면 점수와 서버 상태가 어긋날 수 있으므로, 각 상세점수 세트의 최초 서버만 저장하고 현재 서버는 파생해야 한다.
 - `RoomApplicationService`는 이미 주입 가능한 `randomInt` 경계를 제공하므로, 최초 서버 무작위 선택은 도메인 계산 함수 밖에서 한 번만 수행하고 테스트에서는 결정적으로 제어할 수 있다.
 - 열린 Issue #64는 “세트 점수만” 모드 UX를 다루므로, 이번 task는 상세 점수 모드의 서버 정보에 한정한다.
@@ -21,7 +21,7 @@ GitHub Issue: [#69](https://github.com/kdm1jkm/ttscore/issues/69)
 
 ### 포함
 
-- 상세점수 세트에 `0:0` 최초 서버를 나타내는 `A | B` 값 하나를 선택적으로 저장하는 데이터 계약
+- 상세점수 결과·draft variant에만 `0:0` 최초 서버를 나타내는 `A | B` 값 하나를 선택적으로 저장하는 데이터 계약
 - 새 상세점수 세트가 실제 저장 상태로 만들어질 때 최초 서버를 무작위로 한 번 지정하는 서버 경계
 - 최초 서버, 양쪽 현재 점수, 듀스 기준을 입력받아 현재 서버를 반환하는 순수 함수
 - 최초 서버를 반대편으로 교환하는 순수 변환과 이를 영속화하는 명시적 변경 흐름
@@ -30,7 +30,7 @@ GitHub Issue: [#69](https://github.com/kdm1jkm/ttscore/issues/69)
 - 상세 점수 편집 화면과 진행 중 읽기 전용 화면의 현재 서버 표시
 - 편집 화면에서 현재 세트의 최초 서버를 쉽게 교환하는 조작
 - 서버 변경의 기존 `match.updated` 실시간 동기화 흐름 통합
-- 기존 상세점수 문서의 서버 키 부재에 대한 호환 처리와 다음 유효 쓰기 경계의 정규화
+- 기존 v1·v2·v3 상세점수 저장 row의 서버 키 부재에 대한 codec 호환 처리와 다음 유효 쓰기 경계의 정규화
 - 세부 점수 없는 문서에서 서버 키가 완전히 생략되는 스키마·직렬화·회귀 검증
 - 핸디캡 시작점수를 포함한 현재 표시 점수 기준 서버 계산 검증
 
@@ -47,14 +47,14 @@ GitHub Issue: [#69](https://github.com/kdm1jkm/ttscore/issues/69)
 
 ## 설계 방향
 
-- 세트 데이터에는 의미가 직접 드러나는 `initialServer: "A" | "B"` 형태의 필드 하나만 추가하고 `currentServer` 같은 파생 필드는 두지 않는다.
+- 상세점수 `DetailedSetResult`와 상세점수 draft에만 의미가 직접 드러나는 `initialServer: "A" | "B"` 필드 하나를 추가하고 `currentServer` 같은 파생 필드는 두지 않는다.
 - 서버 키는 상세점수 세트에만 허용한다. 세트 점수만 모드의 세트에는 키가 존재하지 않아야 하며 `null`, 빈 문자열, 임의 기본값으로 대체하지 않는다.
 - 현재 서버 계산은 도메인 모듈의 순수 함수로 분리한다. 입력을 변경하지 않고 동일 입력에 동일 결과를 반환하며, UI·서버·저장 계층이 같은 함수를 사용한다.
 - 듀스 진입점은 방의 `scoringRule.targetPoints - 1` 동점으로 해석한다. 그 전에는 합산 점수의 2점 구간마다, 듀스 구간에서는 합산 점수의 홀짝마다 서버를 교대한다.
 - 각 새 상세점수 세트의 최초 서버는 다른 세트와 독립적으로 무작위 지정한다. 세트 간 자동 승계는 이번 범위에 포함하지 않는다.
 - 난수는 `RoomApplicationService`의 주입 가능한 생성 경계에서 한 번만 평가하고, CAS 재시도에서도 같은 최초 선택을 재사용해 결과가 흔들리지 않게 한다.
 - 서버 교환은 현재 세트의 `initialServer`만 반대로 바꾸고, 현재 서버 표시는 순수 계산 결과로 즉시 갱신한다.
-- 기존 상세점수 데이터에 `initialServer`가 없는 경우 읽기를 깨뜨리지 않는다. 구현계획서에서 현재 문서 버전 호환 방식과 최초 유효 쓰기 시 채우는 경계를 확정하되, 새 상세점수 쓰기는 서버 SOT가 없는 상태를 만들지 않는다.
+- 저장 codec은 기존 v1·v2와 이미 저장된 v3 상세점수 row에 `initialServer`가 없어도 읽는다. v3 writer는 이를 알려진 canonical 상세점수 키로 소유하고, 다음 유효 쓰기에서 active 세트의 누락값을 채우되 새 상세점수 쓰기는 서버 SOT가 없는 상태를 만들지 않는다.
 - UI는 기존 점수 입력 레이아웃, 버튼, 실시간 포트를 재사용한다. 기존 “좌우 교체”는 로컬 표시 선호이고 서버 교환은 영속 경기 데이터 변경이므로 이름·아이콘·접근성 레이블에서 명확히 구분한다.
 - 코드 작성 전 `node_modules/next/dist/docs/`에서 이번 변경에 해당하는 Server Actions와 Client Components 가이드를 읽고 현재 Next.js 16.2.10 규칙을 따른다.
 
@@ -83,6 +83,7 @@ GitHub Issue: [#69](https://github.com/kdm1jkm/ttscore/issues/69)
 - `src/domain/tournament-types.ts`
 - `src/domain/room-scoring.ts`
 - `src/domain/room-document.ts`
+- `src/domain/room-document-codec.ts`
 - `src/domain/room-types.ts`
 - `src/domain/room-events.ts`
 - `src/server/room-application-service.ts`
@@ -149,7 +150,7 @@ GitHub Issue: [#69](https://github.com/kdm1jkm/ttscore/issues/69)
 
 ## 리스크
 
-- **기존 상세점수 문서 호환성**: 기존 v2 데이터에는 최초 서버가 없다. 읽기를 깨뜨리지 않으면서 새 쓰기에서는 SOT를 보장하도록 스키마 선택성과 정규화 경계를 분리한다.
+- **기존 상세점수 문서 호환성**: 기존 v1·v2 및 이미 저장된 v3 데이터에는 최초 서버가 없다. codec 읽기를 깨뜨리지 않으면서 v3 canonical writer와 새 쓰기에서는 SOT를 보장하도록 선택성과 정규화 경계를 분리한다.
 - **빈 세트의 영속 시점**: 현재는 점수 입력 전 scheduled 경기에 draft가 없다. 무작위 최초 서버를 언제 생성·공유할지 서버 변경 경계와 CAS 재시도 기준으로 확정하고, 단순 페이지 렌더 난수에 의존하지 않는다.
 - **좌우 교체와 서버 교환 혼동**: 기존 좌우 교체는 로컬 표시 선호지만 새 서버 교환은 공유 데이터다. 문구·아이콘·배치와 테스트에서 두 동작을 명확히 구분한다.
 - **사용자 정의 점수와 듀스**: 고정 `10:10`만 검사하면 사용자 정의 목표 점수에서 틀릴 수 있다. `targetPoints - 1` 동점 기준을 순수 함수 테스트로 고정한다.
