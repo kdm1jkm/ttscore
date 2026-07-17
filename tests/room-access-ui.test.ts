@@ -56,8 +56,9 @@ test("both access routes subscribe to the room realtime key", () => {
   assert.match(liveState, /realtime\.subscribe\(realtimeKey/);
   assert.match(
     liveModel,
-    /score\.roomCode !== state\.snapshot\.room\.realtimeKey/,
+    /initialRoomEventSequence\(\s*snapshot\.room\.realtimeKey/,
   );
+  assert.match(liveModel, /event\.roomCode !== state\.roomCode/);
   assert.match(matchSync, /scorePort\.subscribe\(realtimeKey/);
   assert.match(winnerInput, /matchScoreAdapter\.subscribe\(realtimeKey/);
 });

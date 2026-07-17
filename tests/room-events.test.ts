@@ -20,12 +20,19 @@ const match = {
   id: "0190f000-0000-7000-8000-000000000003",
   roundIndex: 1,
   sequenceIndex: 1,
-  playerAMemberId: memberA.id,
-  playerBMemberId: memberB.id,
+  playerA: {
+    memberId: memberA.id,
+    displayName: memberA.displayName,
+    skillLevel: memberA.skillLevel,
+  },
+  playerB: {
+    memberId: memberB.id,
+    displayName: memberB.displayName,
+    skillLevel: memberB.skillLevel,
+  },
   status: "scheduled" as const,
-  sets: [],
-  draft: null,
 };
+const realtimeKey = "0190f000-0000-7000-8000-000000000010";
 
 const changes: RoomRealtimeChange[] = [
   { kind: "member.added", member: memberA },
@@ -58,7 +65,7 @@ test("all ten room change kinds accept only the typed delta", () => {
     assert.deepEqual(parseRoomRealtimeChange(change), change);
     assert.deepEqual(
       parseRoomRealtimeEvent({
-        roomCode: "A".repeat(22),
+        roomCode: realtimeKey,
         revision: 2,
         change,
       }).change,
@@ -71,12 +78,12 @@ test("known Database Broadcast transport metadata is removed", () => {
   assert.deepEqual(
     parseRoomRealtimeEvent({
       id: "0190f000-0000-4000-8000-000000000099",
-      roomCode: "A".repeat(22),
+      roomCode: realtimeKey,
       revision: 2,
       change: changes[0],
     }),
     {
-      roomCode: "A".repeat(22),
+      roomCode: realtimeKey,
       revision: 2,
       change: changes[0],
     },

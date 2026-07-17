@@ -53,11 +53,7 @@ declare
   room_topic text;
   updated_room public.rooms%rowtype;
 begin
-  expected_room_code := translate(
-    rtrim(encode(uuid_send(p_room_id), 'base64'), '='),
-    '+/',
-    '-_'
-  );
+  expected_room_code := p_room_id::text;
   if p_room_code is distinct from expected_room_code then
     raise exception 'room code does not match room id' using errcode = '22023';
   end if;

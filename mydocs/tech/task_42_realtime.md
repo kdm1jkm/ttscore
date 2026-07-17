@@ -142,7 +142,7 @@ Stage 2 구현 중 설치된 Realtime 버전의 `realtime.send()`가 내부 inse
 
 ## Event envelope
 
-채널 topic과 event 이름을 각각 `room:{roomCode}`, `room:changed` 하나로 통일한다.
+채널 topic과 event 이름을 각각 `room:{realtimeKey}`, `room:changed` 하나로 통일한다. Task #36의 편집·읽기 전용 access code가 합쳐진 뒤에는 두 URL이 공통 DB room UUID를 `realtimeKey`로 사용한다. 하위 호환을 위해 envelope 필드명은 `roomCode`를 유지하지만 값은 공개 access code가 아니라 이 공통 key다.
 
 ```ts
 type RoomRealtimeEvent = {

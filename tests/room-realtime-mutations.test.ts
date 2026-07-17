@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseRoomDocument } from "../src/domain/room-document.ts";
+import { parseStoredRoomDocument } from "../src/domain/room-document.ts";
 import type { RoomRealtimeChange } from "../src/domain/room-events.ts";
 import { RoomApplicationService } from "../src/server/room-application-service.ts";
 import type {
+  NewRoomRecord,
+  RoomAccessRecord,
   RoomDocumentStore,
   RoomRecord,
 } from "../src/server/room-document-store.ts";
@@ -11,6 +13,7 @@ import type {
 const now = new Date("2026-07-17T00:00:00.000Z");
 
 class CapturingRoomDocumentStore implements RoomDocumentStore {
+  accessCodes = new Map<string, RoomAccessRecord>();
   record: RoomRecord | null = null;
   conflictsRemaining = 0;
   commits: Array<{
@@ -23,14 +26,31 @@ class CapturingRoomDocumentStore implements RoomDocumentStore {
     return this.record?.roomId === roomId ? structuredClone(this.record) : null;
   }
 
-  async insert(roomId: string, data: unknown) {
+  async findAccessCode(code: string) {
+    const access = this.accessCodes.get(code);
+    return access ? structuredClone(access) : null;
+  }
+
+  async findAccessCodes(roomId: string) {
+    return [...this.accessCodes.values()]
+      .filter((access) => access.roomId === roomId)
+      .map(({ code, mode }) => ({ code, mode }));
+  }
+
+  async insert(input: NewRoomRecord) {
     this.record = {
-      roomId,
-      data: structuredClone(data),
+      roomId: input.roomId,
+      data: structuredClone(input.data),
       revision: 1,
       createdAt: now,
       updatedAt: now,
     };
+    for (const accessCode of input.accessCodes) {
+      this.accessCodes.set(accessCode.code, {
+        ...accessCode,
+        roomId: input.roomId,
+      });
+    }
     return structuredClone(this.record);
   }
 
@@ -79,14 +99,14 @@ test("setup mutations commit authoritative member and setting deltas", async () 
   const roomCode = await service.createRoom({ name: "League" });
 
   await service.addMember(roomCode, "Alpha", 99);
-  const alpha = parseRoomDocument(store.record?.data).members[0];
+  const alpha = parseStoredRoomDocument(store.record?.data).members[0];
   assert.deepEqual(store.commits.at(-1)?.change, {
     kind: "member.added",
     member: alpha,
   });
 
   await service.addMember(roomCode, "Beta", 8);
-  const beta = parseRoomDocument(store.record?.data).members[1];
+  const beta = parseStoredRoomDocument(store.record?.data).members[1];
   assert.ok(beta);
 
   await service.moveMember(roomCode, beta.id, "up");
@@ -98,7 +118,7 @@ test("setup mutations commit authoritative member and setting deltas", async () 
   await service.shuffleMembers(roomCode);
   assert.deepEqual(store.commits.at(-1)?.change, {
     kind: "members.reordered",
-    memberIds: parseRoomDocument(store.record?.data).members.map(
+    memberIds: parseStoredRoomDocument(store.record?.data).members.map(
       (member) => member.id,
     ),
   });
@@ -149,7 +169,9 @@ test("setup mutations commit authoritative member and setting deltas", async () 
     store.commits.map((commit) => commit.revision),
     Array.from({ length: store.commits.length }, (_, index) => index + 2),
   );
-  assert.ok(store.commits.every((commit) => commit.roomCode === roomCode));
+  assert.ok(
+    store.commits.every((commit) => commit.roomCode === store.record?.roomId),
+  );
 });
 
 test("schedule, score, winner-only, and completion mutations commit match deltas", async () => {
@@ -159,7 +181,7 @@ test("schedule, score, winner-only, and completion mutations commit match deltas
   await detailedService.addMember(detailedRoom, "Alpha");
   await detailedService.addMember(detailedRoom, "Beta");
   await detailedService.generateSchedule(detailedRoom);
-  const detailedDocument = parseRoomDocument(detailedStore.record?.data);
+  const detailedDocument = parseStoredRoomDocument(detailedStore.record?.data);
   const match = detailedDocument.matches[0];
   assert.ok(match);
   assert.deepEqual(detailedStore.commits.at(-1)?.change, {
@@ -182,11 +204,11 @@ test("schedule, score, winner-only, and completion mutations commit match deltas
   await detailedService.saveMatchDraft(detailedRoom, {
     activeSetIndex: 0,
     matchId: match.id,
-    sets: [{ playerAScore: 1, playerBScore: 0 }],
+    sets: [{ playerAScore: 1 }],
   });
   assert.deepEqual(detailedStore.commits.at(-1)?.change, {
     kind: "match.updated",
-    match: parseRoomDocument(detailedStore.record?.data).matches[0],
+    match: parseStoredRoomDocument(detailedStore.record?.data).matches[0],
   });
 
   await detailedService.changeMatchDraftScore(detailedRoom, {
@@ -197,15 +219,17 @@ test("schedule, score, winner-only, and completion mutations commit match deltas
   });
   assert.deepEqual(detailedStore.commits.at(-1)?.change, {
     kind: "match.updated",
-    match: parseRoomDocument(detailedStore.record?.data).matches[0],
+    match: parseStoredRoomDocument(detailedStore.record?.data).matches[0],
   });
 
-  await detailedService.saveMatchDraft(detailedRoom, {
-    activeSetIndex: 0,
+  await detailedService.changeMatchDraftScore(detailedRoom, {
     matchId: match.id,
-    sets: [{ playerAScore: 0, playerBScore: 0 }],
+    player: "A",
+    score: null,
+    setIndex: 0,
   });
-  const clearedMatch = parseRoomDocument(detailedStore.record?.data).matches[0];
+  const clearedMatch = parseStoredRoomDocument(detailedStore.record?.data)
+    .matches[0];
   assert.equal(clearedMatch?.status, "scheduled");
   assert.deepEqual(detailedStore.commits.at(-1)?.change, {
     kind: "match.updated",
@@ -220,7 +244,8 @@ test("schedule, score, winner-only, and completion mutations commit match deltas
       { playerAScore: 11, playerBScore: 8 },
     ],
   });
-  const finalMatch = parseRoomDocument(detailedStore.record?.data).matches[0];
+  const finalMatch = parseStoredRoomDocument(detailedStore.record?.data)
+    .matches[0];
   assert.equal(finalMatch?.status, "completed");
   assert.deepEqual(detailedStore.commits.at(-1)?.change, {
     kind: "match.updated",
@@ -242,7 +267,8 @@ test("schedule, score, winner-only, and completion mutations commit match deltas
   await winnerService.addMember(winnerRoom, "Alpha");
   await winnerService.addMember(winnerRoom, "Beta");
   await winnerService.generateSchedule(winnerRoom);
-  const winnerMatch = parseRoomDocument(winnerStore.record?.data).matches[0];
+  const winnerMatch = parseStoredRoomDocument(winnerStore.record?.data)
+    .matches[0];
   assert.ok(winnerMatch);
 
   await winnerService.selectMatchSetWinner(winnerRoom, {
@@ -252,7 +278,7 @@ test("schedule, score, winner-only, and completion mutations commit match deltas
   });
   assert.deepEqual(winnerStore.commits.at(-1)?.change, {
     kind: "match.updated",
-    match: parseRoomDocument(winnerStore.record?.data).matches[0],
+    match: parseStoredRoomDocument(winnerStore.record?.data).matches[0],
   });
 });
 
@@ -261,7 +287,7 @@ test("unchanged, failed, and conflicted attempts never create extra events", asy
   const service = serviceWith(store);
   const roomCode = await service.createRoom({ name: "League" });
   await service.addMember(roomCode, "Alpha");
-  const member = parseRoomDocument(store.record?.data).members[0];
+  const member = parseStoredRoomDocument(store.record?.data).members[0];
   assert.ok(member);
 
   const beforeUnchanged = store.commits.length;
