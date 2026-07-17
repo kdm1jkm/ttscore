@@ -6,6 +6,7 @@ import {
   defaultScoreText,
   optionalScoreTextValue,
 } from "@/lib/score-keypad";
+import { scoreControlDisplayValue } from "./match-display-side";
 
 export function ScoreSide({
   label,
@@ -22,6 +23,7 @@ export function ScoreSide({
 }) {
   const [keypadOpen, setKeypadOpen] = useState(false);
   const [draftScore, setDraftScore] = useState("");
+  const displayScore = scoreControlDisplayValue(score);
 
   function openKeypad() {
     setDraftScore(score === undefined ? "" : defaultScoreText);
@@ -51,12 +53,12 @@ export function ScoreSide({
         {label}
       </strong>
       <button
-        aria-label={`${label} 점수${score === undefined ? " 없음" : ` ${score}`}`}
+        aria-label={`${label} 점수 ${displayScore}`}
         className="grid aspect-[4/3] min-h-0 w-full cursor-pointer place-items-center rounded-md border border-border bg-background text-center font-mono text-[clamp(48px,18vmin,124px)] font-black leading-none text-foreground outline-none transition-colors hover:border-primary/45 hover:bg-accent/55 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-ring/25"
         onClick={openKeypad}
         type="button"
       >
-        {score ?? ""}
+        {displayScore}
       </button>
       <ScoreStepButtons label={label} onMinus={onMinus} onPlus={onPlus} />
       {keypadOpen ? (

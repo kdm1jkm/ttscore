@@ -34,6 +34,10 @@ export function displayScore(
   return scoreForPlayer(set, playerForDisplaySide(swapped, side));
 }
 
+export function scoreControlDisplayValue(score: number | undefined) {
+  return score ?? 0;
+}
+
 export function displayName(
   match: MatchPlayerNames,
   swapped: boolean,
