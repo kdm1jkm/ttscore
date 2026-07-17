@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { selectMatchSetWinnerAction } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
 import type { RoomAccessMode } from "@/domain/room-access";
-import type { SetScore } from "@/domain/tournament";
+import type { DraftSetScore } from "@/domain/room-scoring";
 import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
 import {
   initialRoomEventSequence,
@@ -46,10 +46,10 @@ export function WinnerOnlyMatchInput({
   const router = useRouter();
   const { fullscreenAvailable, isFullscreen, toggleFullscreen } =
     useFullscreenWakeLock();
-  const initialSets = match.draft?.sets.length
-    ? draftSetScores(match.draft.sets)
-    : match.sets;
-  const [sets, setSets] = useState<SetScore[]>(initialSets);
+  const initialSets = winnerOnlySets(
+    match.draft?.sets.length ? draftSetScores(match.draft.sets) : match.sets,
+  );
+  const [sets, setSets] = useState<DraftSetScore[]>(initialSets);
   const [activeSetIndex, setActiveSetIndex] = useState(
     match.draft?.activeSetIndex ?? Math.min(initialSets.length, 6),
   );
@@ -68,7 +68,7 @@ export function WinnerOnlyMatchInput({
   const applySurface = useCallback((surface: MatchRealtimeSnapshot) => {
     setRoomCompleted(surface.roomCompleted);
     if (surface.draft) {
-      setSets(draftSetScores(surface.draft.sets));
+      setSets(winnerOnlySets(draftSetScores(surface.draft.sets)));
       setActiveSetIndex(surface.draft.activeSetIndex);
     } else {
       setSets([]);
@@ -170,13 +170,6 @@ export function WinnerOnlyMatchInput({
   }
 
   if (access === "view") {
-    const readOnlySets = sets.map((set) =>
-      set.winner === "A"
-        ? { playerAScore: 1, playerBScore: 0 }
-        : set.winner === "B"
-          ? { playerAScore: 0, playerBScore: 1 }
-          : set,
-    );
     return (
       <MatchReadOnlyScreen
         activeSetIndex={activeSetIndex}
@@ -186,12 +179,10 @@ export function WinnerOnlyMatchInput({
         onBack={goBack}
         onToggleFullscreen={toggleFullscreen}
         rightName={match.player_b_name}
-        setCards={readOnlySets.map((set, index) => ({
+        setCards={sets.map((_, index) => ({
           index,
-          leftScore: set.playerAScore,
-          rightScore: set.playerBScore,
         }))}
-        sets={readOnlySets}
+        sets={sets}
         swapped={false}
       />
     );
@@ -270,6 +261,12 @@ export function WinnerOnlyMatchInput({
         </section>
       </div>
     </main>
+  );
+}
+
+function winnerOnlySets(sets: DraftSetScore[]) {
+  return sets.map((set) =>
+    set.winner === "A" || set.winner === "B" ? { winner: set.winner } : {},
   );
 }
 

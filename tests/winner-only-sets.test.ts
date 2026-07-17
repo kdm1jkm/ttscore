@@ -9,15 +9,16 @@ import {
 
 const rule = { bestOfSets: 3, targetPoints: 11, winBy: 2 };
 const sets = [
-  { playerAScore: 0, playerBScore: 0, winner: "A" as const },
-  { playerAScore: 0, playerBScore: 0, winner: "B" as const },
-  { playerAScore: 0, playerBScore: 0, winner: "A" as const },
+  { winner: "A" as const },
+  { winner: "B" as const },
+  { winner: "A" as const },
 ];
 
 test("winner-only sets preserve set wins and complete the match", () => {
   assert.deepEqual(countSets(sets), { playerASets: 2, playerBSets: 1 });
   assert.equal(winnerSideFromSets(sets, rule), "A");
   assert.equal(validSetWindow(sets, rule).matchComplete, true);
+  assert.equal(JSON.stringify(sets).includes("playerAScore"), false);
 });
 
 test("winner-only sets affect set diff but not point diff", () => {

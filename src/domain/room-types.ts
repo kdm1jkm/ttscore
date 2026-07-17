@@ -10,14 +10,19 @@ import type {
 
 export type HandicapFormula = "1+1" | "2+1";
 
-export type HandicapSettings = {
-  enabled: boolean;
-  formula: HandicapFormula;
-  maxHandicap: number;
-};
+export type HandicapSettings =
+  | {
+      enabled: false;
+    }
+  | {
+      enabled: true;
+      formula: HandicapFormula;
+      maxHandicap: number;
+    };
+
+export type ScoreMode = "detailed" | "winner_only";
 
 export type RoomPhase = "setup" | "league" | "completed";
-export type RoomStatus = "setup" | "running" | "completed";
 
 export type RoomRow = {
   id: Uint8Array;
@@ -93,12 +98,8 @@ export type RoomSnapshot = {
     matchFormat: MatchFormat;
     phase: RoomPhase;
     scoringRule: ScoringRule;
-    handicapEnabled: boolean;
-    handicapFormula: HandicapSettings["formula"];
-    maxHandicap: number;
-    detailedScoreEnabled: boolean;
-    status: RoomStatus;
-    isCompleted: boolean;
+    handicap: HandicapSettings;
+    scoreMode: ScoreMode;
   };
   members: MemberSnapshot[];
   matches: MatchSnapshot[];

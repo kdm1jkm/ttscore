@@ -1,4 +1,4 @@
-import { countSets } from "./tournament-scoring.ts";
+import { countSets, detailedPointDifference } from "./tournament-scoring.ts";
 import type { Standing, StandingInput } from "./tournament-types.ts";
 
 export function calculateStandings(
@@ -47,8 +47,7 @@ function addStandingInput(
 
   const setCounts = countSets(input.sets);
   const pointDiff = input.sets.reduce(
-    (sum, set) =>
-      set.winner ? sum : sum + set.playerAScore - set.playerBScore,
+    (sum, set) => ("winner" in set ? sum : sum + detailedPointDifference(set)),
     0,
   );
 

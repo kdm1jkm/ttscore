@@ -1,4 +1,4 @@
-import type { MemberSnapshot } from "@/domain/room-types";
+import type { MemberSnapshot, RoomPhase, ScoreMode } from "@/domain/room-types";
 import type { ScoringRule } from "@/domain/tournament";
 import type { AggregateSortMode, MatchSortMode } from "@/lib/room-sort-modes";
 import type { MemberIndexById } from "./room-aggregate-ranking";
@@ -13,9 +13,9 @@ export type RoomTabContentSnapshot = {
   members: MemberSnapshot[];
   room: {
     code: string;
-    isCompleted: boolean;
+    phase: RoomPhase;
     scoringRule: ScoringRule;
-    detailedScoreEnabled: boolean;
+    scoreMode: ScoreMode;
   };
 };
 
@@ -43,7 +43,7 @@ export function RoomTabContent({
       <MatchListSection
         canEdit={canEdit}
         embedded
-        isCompleted={snapshot.room.isCompleted}
+        isCompleted={snapshot.room.phase === "completed"}
         matchDrafts={matchDrafts}
         memberIndexById={memberIndexById}
         matches={snapshot.matches}
@@ -71,7 +71,7 @@ export function RoomTabContent({
           memberIndexById={memberIndexById}
           members={snapshot.members}
           scoringRule={snapshot.room.scoringRule}
-          detailedScoreEnabled={snapshot.room.detailedScoreEnabled}
+          detailedScoreEnabled={snapshot.room.scoreMode === "detailed"}
           sortMode={statusSortMode}
         />
       </div>

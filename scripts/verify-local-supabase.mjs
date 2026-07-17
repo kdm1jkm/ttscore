@@ -1,6 +1,8 @@
+import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
-import { parseStoredRoomDocument } from "../src/domain/room-document.ts";
+import { decodeStoredRoomDocument } from "../src/domain/room-document-codec.ts";
 import {
   createUuidV7Bytes,
   uuidBytesToBase64Url,
@@ -23,9 +25,12 @@ const legacyViewCode = uuidBytesToBase64Url(createUuidV7Bytes());
 const bucketKey = `compose:${verificationId}`;
 const topic = `room:${roomCode}`;
 const event = "room:changed";
+const composeProjectName = verificationProjectName(process.argv.slice(2));
+const roomColumns =
+  "room_id,schema_version,name,phase,score_mode,handicap_enabled,data,revision,created_at,updated_at";
 const change = {
-  kind: "room.detailed-score-updated",
-  detailedScoreEnabled: false,
+  kind: "room.score-mode-updated",
+  scoreMode: "winner_only",
 };
 const options = { auth: { autoRefreshToken: false, persistSession: false } };
 const admin = createClient(url, secretKey, options);
@@ -39,13 +44,16 @@ let subscriber;
 let anonymousUserId;
 
 try {
-  const inserted = await admin
-    .from("rooms")
-    .insert({ room_id: legacyRoomId, data: legacyDocument })
-    .select("room_id,data,revision,created_at,updated_at")
-    .single();
-  assertSuccess(inserted, "legacy room insert");
-  assertRevision(inserted.data, 1, "legacy room insert");
+  prepareAndBackfillLegacyRoom(legacyRoomId, legacyDocument);
+  const inserted = await readRoom(admin, legacyRoomId);
+  assertRevision(inserted, 1, "legacy room backfill");
+  assertMetadata(inserted, {
+    schemaVersion: 1,
+    name: "Legacy One",
+    phase: "league",
+    scoreMode: "detailed",
+    handicapEnabled: false,
+  });
 
   const legacyAccessCodes = await admin.from("room_access_codes").insert([
     {
@@ -63,8 +71,23 @@ try {
 
   const realtimeRoom = await admin
     .from("rooms")
-    .insert({ room_id: roomId, data: { status: "created" } })
-    .select("room_id,data,revision,created_at,updated_at")
+    .insert({
+      room_id: roomId,
+      schema_version: 3,
+      name: "Realtime verification",
+      phase: "setup",
+      score_mode: "detailed",
+      handicap_enabled: false,
+      data: {
+        settings: {
+          matchFormat: "FT2",
+          pointRule: { targetPoints: 11, winBy: 2 },
+        },
+        members: [],
+        matches: [],
+      },
+    })
+    .select(roomColumns)
     .single();
   assertSuccess(realtimeRoom, "Realtime verification room insert");
   assertRevision(realtimeRoom.data, 1, "Realtime verification room insert");
@@ -78,7 +101,7 @@ try {
   }
   const afterRead = await readRoom(admin, legacyRoomId);
   assertRevision(afterRead, 1, "read-only v1 load");
-  if (afterRead.data.schemaVersion !== 1) {
+  if (afterRead.metadata.schemaVersion !== 1) {
     throw new Error("read-only v1 load unexpectedly rewrote the document");
   }
 
@@ -86,7 +109,7 @@ try {
     name: "Latest JSONB verification",
   });
   const latestRoom = await service.findRoom(latestRoomCode);
-  if (!latestRoom || latestRoom.document.schemaVersion !== 2) {
+  if (!latestRoom || latestRoom.record.metadata.schemaVersion !== 3) {
     throw new Error(
       "new room insert did not store the latest document version",
     );
@@ -105,21 +128,28 @@ try {
   if (stats.conflictsInjected !== 1 || stats.replaceAttempts !== 2) {
     throw new Error("application CAS retry did not observe one real conflict");
   }
-  const latestDocument = parseStoredRoomDocument(migratedRow.data);
-  assertLatestDocument(latestDocument, legacyDocument);
+  assertMetadata(migratedRow, {
+    schemaVersion: 3,
+    name: "Legacy CAS",
+    phase: "league",
+    scoreMode: "detailed",
+    handicapEnabled: false,
+  });
+  const latestDocument = decodeRow(migratedRow).document;
+  assertLatestDocument(latestDocument, migratedRow.data, legacyDocument);
 
   const legacyBytes = jsonBytes(legacyDocument);
-  const latestBytes = jsonBytes(latestDocument);
+  const latestBytes = jsonBytes(migratedRow.data);
   const growth = (((latestBytes - legacyBytes) / legacyBytes) * 100).toFixed(1);
   const sign = Number(growth) >= 0 ? "+" : "";
   console.log(
-    `JSONB v1 -> v2: ${legacyBytes} B -> ${latestBytes} B (${sign}${growth}%).`,
+    `JSONB v1 -> v3: ${legacyBytes} B -> ${latestBytes} B (${sign}${growth}%).`,
   );
   console.log(
     `Latest JSONB match sample: ${JSON.stringify(latestDocument.matches[0])}`,
   );
   console.log(
-    "v1 read-only compatibility, v2 single-write, stable UUIDs, and CAS retry passed.",
+    "v1 read-only compatibility, v3 single-write, stable UUIDs, unknown preservation, and CAS retry passed.",
   );
 
   const rateLimit = await admin.rpc("consume_rate_limit", {
@@ -166,7 +196,19 @@ try {
       p_room_id: roomId,
       p_room_code: roomCode,
       p_expected_revision: 1,
-      p_data: { status: "replaced" },
+      p_schema_version: 3,
+      p_name: "Realtime verification",
+      p_phase: "setup",
+      p_score_mode: "winner_only",
+      p_handicap_enabled: false,
+      p_data: {
+        settings: {
+          matchFormat: "FT2",
+          pointRule: { targetPoints: 11, winBy: 2 },
+        },
+        members: [],
+        matches: [],
+      },
       p_change: change,
     })
     .single();
@@ -182,7 +224,12 @@ try {
       p_room_id: roomId,
       p_room_code: roomCode,
       p_expected_revision: 1,
-      p_data: { status: "must-not-commit" },
+      p_schema_version: 3,
+      p_name: "CAS miss",
+      p_phase: "completed",
+      p_score_mode: "winner_only",
+      p_handicap_enabled: false,
+      p_data: { settings: {}, members: [], matches: [] },
       p_change: { kind: "room.completed", phase: "completed" },
     })
     .maybeSingle();
@@ -199,7 +246,12 @@ try {
     p_room_id: roomId,
     p_room_code: "A".repeat(22),
     p_expected_revision: 2,
-    p_data: { status: "must-not-commit" },
+    p_schema_version: 3,
+    p_name: "Topic mismatch",
+    p_phase: "completed",
+    p_score_mode: "winner_only",
+    p_handicap_enabled: false,
+    p_data: { settings: {}, members: [], matches: [] },
     p_change: { kind: "room.completed", phase: "completed" },
   });
   if (!mismatchedTopic.error) {
@@ -207,17 +259,47 @@ try {
   }
   const unchangedRoom = await admin
     .from("rooms")
-    .select("data,revision")
+    .select(roomColumns)
     .eq("room_id", roomId)
     .single();
   assertSuccess(unchangedRoom, "room read after rejected topic");
   if (
     Number(unchangedRoom.data.revision) !== 2 ||
-    unchangedRoom.data.data?.status !== "replaced"
+    unchangedRoom.data.name !== "Realtime verification" ||
+    unchangedRoom.data.score_mode !== "winner_only"
   ) {
     throw new Error(
       "rejected room topic did not roll back its database update",
     );
+  }
+
+  installBroadcastFailureTrigger();
+  try {
+    const broadcastFailure = await admin.rpc("replace_room_document", {
+      p_room_id: roomId,
+      p_room_code: roomCode,
+      p_expected_revision: 2,
+      p_schema_version: 3,
+      p_name: "Must roll back",
+      p_phase: "completed",
+      p_score_mode: "winner_only",
+      p_handicap_enabled: false,
+      p_data: { settings: {}, members: [], matches: [] },
+      p_change: { kind: "verification.broadcast-rollback" },
+    });
+    if (!broadcastFailure.error) {
+      throw new Error("forced Broadcast failure unexpectedly committed");
+    }
+  } finally {
+    removeBroadcastFailureTrigger();
+  }
+  const afterBroadcastFailure = await readRoom(admin, roomId);
+  if (
+    afterBroadcastFailure.revision !== 2 ||
+    afterBroadcastFailure.metadata.name !== "Realtime verification" ||
+    afterBroadcastFailure.metadata.phase !== "setup"
+  ) {
+    throw new Error("Broadcast insert failure did not roll back the room row");
   }
 
   const clientSendResult = await subscriber.send({
@@ -233,6 +315,11 @@ try {
     "Local Supabase JSONB, atomic Broadcast RPC, anonymous auth, and receive-only Realtime passed.",
   );
 } finally {
+  try {
+    removeBroadcastFailureTrigger();
+  } catch {
+    // The stack may already be unavailable; normal cleanup continues below.
+  }
   if (subscriber) await subscriberClient.removeChannel(subscriber);
   await admin.from("rate_limit_buckets").delete().eq("bucket_key", bucketKey);
   await admin
@@ -254,7 +341,7 @@ function createRoomStore(client, conflictRoomId) {
       async find(roomId) {
         const result = await client
           .from("rooms")
-          .select("room_id,data,revision,created_at,updated_at")
+          .select(roomColumns)
           .eq("room_id", roomId)
           .maybeSingle();
         assertSuccess(result, "room store find");
@@ -300,15 +387,20 @@ function createRoomStore(client, conflictRoomId) {
           .rpc("create_room_with_access_codes", {
             p_data: input.data,
             p_edit_code: editCode,
+            p_handicap_enabled: input.metadata.handicapEnabled,
+            p_name: input.metadata.name,
+            p_phase: input.metadata.phase,
             p_room_id: input.roomId,
+            p_schema_version: input.metadata.schemaVersion,
+            p_score_mode: input.metadata.scoreMode,
             p_view_code: viewCode,
           })
-          .select("room_id,data,revision,created_at,updated_at")
+          .select(roomColumns)
           .single();
         assertSuccess(result, "room store insert");
         return roomRecord(result.data);
       },
-      async replace(roomId, roomCode, expectedRevision, data, change) {
+      async replace(roomId, roomCode, expectedRevision, document, change) {
         stats.replaceAttempts += 1;
         if (roomId === conflictRoomId && stats.conflictsInjected === 0) {
           await injectConcurrentRoomChange(client, roomId, expectedRevision);
@@ -317,10 +409,15 @@ function createRoomStore(client, conflictRoomId) {
         const result = await client
           .rpc("replace_room_document", {
             p_change: change,
+            p_data: document.data,
+            p_expected_revision: expectedRevision,
+            p_handicap_enabled: document.metadata.handicapEnabled,
+            p_name: document.metadata.name,
+            p_phase: document.metadata.phase,
             p_room_code: roomCode,
             p_room_id: roomId,
-            p_expected_revision: expectedRevision,
-            p_data: data,
+            p_schema_version: document.metadata.schemaVersion,
+            p_score_mode: document.metadata.scoreMode,
           })
           .maybeSingle();
         assertSuccess(result, "room store replace");
@@ -337,13 +434,19 @@ async function injectConcurrentRoomChange(client, roomId, expectedRevision) {
   const result = await client
     .rpc("replace_room_document", {
       p_change: {
-        kind: "room.detailed-score-updated",
-        detailedScoreEnabled: true,
+        kind: "member.skill-updated",
+        memberId: legacyDocument.members[0].id,
+        skillLevel: legacyDocument.members[0].skillLevel,
       },
+      p_data: concurrentData,
+      p_expected_revision: expectedRevision,
+      p_handicap_enabled: current.metadata.handicapEnabled,
+      p_name: "Legacy CAS",
+      p_phase: current.metadata.phase,
       p_room_code: roomId,
       p_room_id: roomId,
-      p_expected_revision: expectedRevision,
-      p_data: concurrentData,
+      p_schema_version: current.metadata.schemaVersion,
+      p_score_mode: current.metadata.scoreMode,
     })
     .single();
   assertSuccess(result, "concurrent room replace");
@@ -353,17 +456,24 @@ async function injectConcurrentRoomChange(client, roomId, expectedRevision) {
 async function readRoom(client, roomId) {
   const result = await client
     .from("rooms")
-    .select("room_id,data,revision,created_at,updated_at")
+    .select(roomColumns)
     .eq("room_id", roomId)
     .single();
   assertSuccess(result, "room JSONB read");
-  return result.data;
+  return roomRecord(result.data);
 }
 
 function roomRecord(row) {
   return {
     roomId: row.room_id,
     data: row.data,
+    metadata: {
+      schemaVersion: Number(row.schema_version),
+      name: row.name,
+      phase: row.phase,
+      scoreMode: row.score_mode,
+      handicapEnabled: row.handicap_enabled,
+    },
     revision: Number(row.revision),
     createdAt: new Date(row.created_at),
     updatedAt: new Date(row.updated_at),
@@ -375,6 +485,7 @@ function createLegacyDocument() {
   const memberBId = "0190f000-0000-7000-8000-000000000002";
   return {
     schemaVersion: 1,
+    integrationExtension: { preserved: true },
     room: {
       name: "Legacy One",
       matchFormat: "FT2",
@@ -382,6 +493,7 @@ function createLegacyDocument() {
       scoringRule: { targetPoints: 11, winBy: 2, bestOfSets: 3 },
       handicap: { enabled: false, formula: "1+1", maxHandicap: 5 },
       detailedScoreEnabled: true,
+      settingsExtension: "preserved",
     },
     members: [
       { id: memberAId, displayName: "Alpha", skillLevel: 8 },
@@ -402,8 +514,8 @@ function createLegacyDocument() {
   };
 }
 
-function assertLatestDocument(document, legacy) {
-  if (document.schemaVersion !== 2 || document.room.name !== "Legacy CAS") {
+function assertLatestDocument(document, storedData, legacy) {
+  if (document.room.name !== "Legacy CAS") {
     throw new Error("CAS retry did not preserve the latest room semantics");
   }
   const match = document.matches[0];
@@ -420,7 +532,7 @@ function assertLatestDocument(document, legacy) {
     match.playerA.skillLevel !== 8 ||
     match.playerB.skillLevel !== 5
   ) {
-    throw new Error("v2 migration did not preserve match or player semantics");
+    throw new Error("v3 migration did not preserve match or player semantics");
   }
   if (
     match.status !== "in_progress" ||
@@ -428,17 +540,114 @@ function assertLatestDocument(document, legacy) {
     !("draft" in match) ||
     match.draft.sets[0]?.playerAScore !== 1
   ) {
-    throw new Error("v2 migration stored status-inconsistent score keys");
+    throw new Error("v3 migration stored status-inconsistent score keys");
   }
   const json = JSON.stringify(document);
   if (/playerAMemberId|playerBMemberId/.test(json)) {
-    throw new Error("v2 JSONB retained legacy flat player references");
+    throw new Error("v3 JSONB retained legacy flat player references");
   }
   if (
     objectContainsKey(document, "Alpha") ||
     objectContainsKey(document, "Beta")
   ) {
     throw new Error("participant names were used as JSONB keys");
+  }
+  if (
+    storedData.schemaVersion !== undefined ||
+    storedData.room !== undefined ||
+    storedData.integrationExtension?.preserved !== true ||
+    storedData.settings?.settingsExtension !== "preserved"
+  ) {
+    throw new Error(
+      "v3 writer did not split metadata or preserve unknown fields",
+    );
+  }
+}
+
+function prepareAndBackfillLegacyRoom(roomId, document) {
+  const json = JSON.stringify(document).replaceAll("'", "''");
+  runPsql(`
+    delete from public.rooms where room_id = '${roomId}'::uuid;
+    alter table public.rooms
+      alter column schema_version drop not null,
+      alter column name drop not null,
+      alter column phase drop not null,
+      alter column score_mode drop not null,
+      alter column handicap_enabled drop not null;
+    insert into public.rooms (room_id, data)
+    values ('${roomId}'::uuid, '${json}'::jsonb);
+  `);
+  runPsql(readFileSync("supabase/schema.sql", "utf8"));
+}
+
+function installBroadcastFailureTrigger() {
+  runPsql(`
+    create or replace function public.fail_verification_broadcast()
+    returns trigger language plpgsql as $$
+    begin
+      if new.payload #>> '{change,kind}' = 'verification.broadcast-rollback' then
+        raise exception 'forced verification Broadcast failure';
+      end if;
+      return new;
+    end;
+    $$;
+    drop trigger if exists fail_verification_broadcast on realtime.messages;
+    create trigger fail_verification_broadcast
+      before insert on realtime.messages
+      for each row execute function public.fail_verification_broadcast();
+  `);
+}
+
+function removeBroadcastFailureTrigger() {
+  runPsql(`
+    drop trigger if exists fail_verification_broadcast on realtime.messages;
+    drop function if exists public.fail_verification_broadcast();
+  `);
+}
+
+function runPsql(sql) {
+  execFileSync(
+    "docker",
+    [
+      "compose",
+      "-p",
+      composeProjectName,
+      "--env-file",
+      ".env.local",
+      "exec",
+      "-T",
+      "db",
+      "psql",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-U",
+      "postgres",
+      "-d",
+      "postgres",
+    ],
+    { input: sql, stdio: ["pipe", "inherit", "inherit"] },
+  );
+}
+
+function verificationProjectName(args) {
+  const normalized = args[0] === "--" ? args.slice(1) : args;
+  if (
+    normalized.length !== 2 ||
+    normalized[0] !== "-p" ||
+    !/^ttscore-supabase-[1-9]\d*$/.test(normalized[1])
+  ) {
+    throw new Error("Usage: pnpm supabase:verify -- -p ttscore-supabase-{N}");
+  }
+  return normalized[1];
+}
+
+function decodeRow(row) {
+  return decodeStoredRoomDocument({ data: row.data, metadata: row.metadata });
+}
+
+function assertMetadata(row, expected) {
+  if (JSON.stringify(row.metadata) !== JSON.stringify(expected)) {
+    throw new Error(`room metadata mismatch: ${JSON.stringify(row.metadata)}`);
   }
 }
 
@@ -475,8 +684,7 @@ function assertRoomEvent(payload, expected) {
     payload?.roomCode !== expected.roomCode ||
     payload?.revision !== expected.revision ||
     payload?.change?.kind !== expected.change.kind ||
-    payload?.change?.detailedScoreEnabled !==
-      expected.change.detailedScoreEnabled ||
+    payload?.change?.scoreMode !== expected.change.scoreMode ||
     typeof payload?.id !== "string"
   ) {
     throw new Error(

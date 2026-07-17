@@ -11,7 +11,7 @@ import {
 } from "@/components/ttscore/app-chrome";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import type { HandicapFormula } from "@/domain/room-handicap";
-import type { MemberSnapshot, RoomStatus } from "@/domain/room-types";
+import type { MemberSnapshot, RoomSnapshot } from "@/domain/room-types";
 import type { MatchFormat } from "@/domain/tournament";
 import {
   type HandicapMode,
@@ -24,15 +24,7 @@ import { RunControls } from "./room-run-controls";
 import { RoundRobinSchedulePicker } from "./room-schedule-picker";
 import { useRoomScheduleVariant } from "./use-room-schedule-variant";
 
-type ControlRoom = {
-  detailedScoreEnabled: boolean;
-  isCompleted: boolean;
-  handicapEnabled: boolean;
-  handicapFormula: HandicapFormula;
-  matchFormat: MatchFormat;
-  maxHandicap: number;
-  status: RoomStatus;
-};
+type ControlRoom = RoomSnapshot["room"];
 
 export function RoomControlPanel({
   hasMatches,
@@ -47,11 +39,15 @@ export function RoomControlPanel({
 }) {
   const [matchFormat, setMatchFormat] = useState(room.matchFormat);
   const [detailedScoreEnabled, setDetailedScoreEnabled] = useState(
-    room.detailedScoreEnabled,
+    room.scoreMode === "detailed",
   );
-  const [handicapEnabled, setHandicapEnabled] = useState(room.handicapEnabled);
-  const [handicapFormula, setHandicapFormula] = useState(room.handicapFormula);
-  const [maxHandicap, setMaxHandicap] = useState(room.maxHandicap);
+  const [handicapEnabled, setHandicapEnabled] = useState(room.handicap.enabled);
+  const [handicapFormula, setHandicapFormula] = useState<HandicapFormula>(
+    room.handicap.enabled ? room.handicap.formula : "1+1",
+  );
+  const [maxHandicap, setMaxHandicap] = useState(
+    room.handicap.enabled ? room.handicap.maxHandicap : 10,
+  );
   const [shuffleEnabled, setShuffleEnabled] = useState(false);
   const { scheduleOptions, scheduleVariant, setScheduleVariant } =
     useRoomScheduleVariant(members.length);
@@ -59,20 +55,16 @@ export function RoomControlPanel({
 
   useEffect(() => {
     setMatchFormat(room.matchFormat);
-    setDetailedScoreEnabled(room.detailedScoreEnabled);
-    setHandicapEnabled(room.handicapEnabled);
-    setHandicapFormula(room.handicapFormula);
-    setMaxHandicap(room.maxHandicap);
-  }, [
-    room.detailedScoreEnabled,
-    room.handicapEnabled,
-    room.handicapFormula,
-    room.matchFormat,
-    room.maxHandicap,
-  ]);
+    setDetailedScoreEnabled(room.scoreMode === "detailed");
+    setHandicapEnabled(room.handicap.enabled);
+    if (room.handicap.enabled) {
+      setHandicapFormula(room.handicap.formula);
+      setMaxHandicap(room.handicap.maxHandicap);
+    }
+  }, [room.scoreMode, room.handicap, room.matchFormat]);
 
-  const canManageParticipants = room.status === "setup";
-  const canChangeMatchSetup = !room.isCompleted && !hasMatches;
+  const canManageParticipants = room.phase === "setup";
+  const canChangeMatchSetup = room.phase !== "completed" && !hasMatches;
 
   const saveMatchFormat = (nextMatchFormat: MatchFormat) => {
     const formData = new FormData();
@@ -194,7 +186,7 @@ export function RoomControlPanel({
         <div className="mx-auto flex w-full max-w-[72rem] justify-end border-t border-border pt-4">
           <RunControls
             hasMatches={hasMatches}
-            isCompleted={room.isCompleted}
+            isCompleted={room.phase === "completed"}
             memberCount={members.length}
             scheduleVariant={scheduleVariant}
             shuffleEnabled={shuffleEnabled}

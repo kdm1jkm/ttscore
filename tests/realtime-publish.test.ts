@@ -8,6 +8,10 @@ const actionMutators = readFileSync(
   "src/app/actions/room-action-mutators.ts",
   "utf8",
 );
+const localVerification = readFileSync(
+  "scripts/verify-local-supabase.mjs",
+  "utf8",
+);
 
 test("room replacement updates and inserts Broadcast inside one database function", () => {
   const functionStart = schema.indexOf(
@@ -19,11 +23,21 @@ test("room replacement updates and inserts Broadcast inside one database functio
     functionStart,
   );
   const functionEnd = schema.indexOf("$$;", broadcastIndex);
+  const revokeIndex = schema.indexOf(
+    "revoke all on function public.replace_room_document(",
+    functionEnd,
+  );
+  const nextFunctionIndex = schema.indexOf(
+    "create or replace function public.create_room_with_access_codes(",
+    functionEnd,
+  );
 
   assert.ok(functionStart >= 0);
   assert.ok(updateIndex > functionStart);
   assert.ok(broadcastIndex > updateIndex);
   assert.ok(functionEnd > broadcastIndex);
+  assert.ok(revokeIndex > functionEnd);
+  assert.ok(nextFunctionIndex > revokeIndex);
   assert.match(schema.slice(functionStart, functionEnd), /language plpgsql/);
   assert.match(schema.slice(functionStart, functionEnd), /security definer/);
   assert.match(
@@ -36,6 +50,14 @@ test("room replacement updates and inserts Broadcast inside one database functio
   );
   assert.match(
     schema.slice(functionStart, functionEnd),
+    /set schema_version = p_schema_version,\s+name = p_name,\s+phase = p_phase,\s+score_mode = p_score_mode,\s+handicap_enabled = p_handicap_enabled,\s+data = p_data,\s+revision = revision \+ 1/,
+  );
+  assert.match(
+    schema.slice(functionStart, functionEnd),
+    /jsonb_typeof\(p_change\) is distinct from 'object'/,
+  );
+  assert.match(
+    schema.slice(functionStart, functionEnd),
     /'id', message_id,\s+'roomCode', p_room_code,\s+'revision', updated_room\.revision,\s+'change', p_change/,
   );
   assert.match(
@@ -43,6 +65,10 @@ test("room replacement updates and inserts Broadcast inside one database functio
     /'room:changed',\s+room_topic,\s+true,\s+'broadcast'/,
   );
   assert.doesNotMatch(schema.slice(functionStart, functionEnd), /when others/);
+  assert.doesNotMatch(
+    schema.slice(functionStart, functionEnd),
+    /execute\s+format|execute\s+'|execute\s+"/i,
+  );
 });
 
 test("database and adapter reject mismatched topics and validate typed changes", () => {
@@ -53,7 +79,30 @@ test("database and adapter reject mismatched topics and validate typed changes",
   );
   assert.match(adapter, /p_change: parseRoomRealtimeChange\(change\)/);
   assert.match(adapter, /p_room_code: roomCode/);
+  for (const parameter of [
+    "p_schema_version",
+    "p_name",
+    "p_phase",
+    "p_score_mode",
+    "p_handicap_enabled",
+    "p_data",
+  ]) {
+    assert.match(adapter, new RegExp(`${parameter}:`));
+  }
   assert.doesNotMatch(adapter, /\.channel\(|\.send\(/);
+});
+
+test("local verification covers v3 metadata and Broadcast rollback", () => {
+  assert.match(localVerification, /prepareAndBackfillLegacyRoom/);
+  assert.match(localVerification, /schemaVersion: 3/);
+  assert.match(localVerification, /verification\.broadcast-rollback/);
+  assert.match(localVerification, /verificationProjectName/);
+  assert.match(localVerification, /ttscore-supabase-/);
+  assert.match(localVerification, /Broadcast insert failure did not roll back/);
+  assert.doesNotMatch(
+    localVerification,
+    /room\.detailed-score-updated|detailedScoreEnabled: false/,
+  );
 });
 
 test("server actions no longer publish or revalidate after persistence", () => {

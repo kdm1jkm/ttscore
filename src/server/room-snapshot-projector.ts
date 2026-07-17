@@ -1,5 +1,5 @@
 import type { RoomAccessMode } from "../domain/room-access.ts";
-import type { RoomDocumentV2 } from "../domain/room-document.ts";
+import type { RoomDocument } from "../domain/room-document.ts";
 import { standingInputsFromEffectiveMatches } from "../domain/room-standings.ts";
 import type {
   MatchSnapshot,
@@ -7,13 +7,16 @@ import type {
   RoomShareUrls,
   RoomSnapshot,
 } from "../domain/room-types.ts";
-import { calculateStandings } from "../domain/tournament.ts";
+import {
+  calculateStandings,
+  scoringRuleForFormat,
+} from "../domain/tournament.ts";
 import type { RoomRecord } from "./room-document-store.ts";
 
 export type LoadedRoom = {
   access: RoomAccessMode;
   code: string;
-  document: RoomDocumentV2;
+  document: RoomDocument;
   realtimeKey: string;
   record: RoomRecord;
 };
@@ -51,6 +54,7 @@ export function projectRoomSnapshot(
         : null,
   }));
   const room = input.document.room;
+  const scoringRule = scoringRuleForFormat(room.matchFormat, room.pointRule);
 
   return {
     revision: input.record.revision,
@@ -63,24 +67,15 @@ export function projectRoomSnapshot(
       shareUrls: input.shareUrls,
       matchFormat: room.matchFormat,
       phase: room.phase,
-      scoringRule: room.scoringRule,
-      handicapEnabled: room.handicap.enabled,
-      handicapFormula: room.handicap.formula,
-      maxHandicap: room.handicap.maxHandicap,
-      detailedScoreEnabled: room.detailedScoreEnabled,
-      status:
-        room.phase === "setup"
-          ? "setup"
-          : room.phase === "league"
-            ? "running"
-            : "completed",
-      isCompleted: room.phase === "completed",
+      scoringRule,
+      handicap: structuredClone(room.handicap),
+      scoreMode: room.scoreMode,
     },
     members,
     matches,
     standings: calculateStandings(
       members.map((member) => member.id),
-      standingInputsFromEffectiveMatches(matches, room.scoringRule),
+      standingInputsFromEffectiveMatches(matches, scoringRule),
     ),
   };
 }

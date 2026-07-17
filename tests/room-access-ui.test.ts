@@ -35,10 +35,14 @@ test("view room hides write controls while retaining match detail links", () => 
   const matrixCell = source("room-matrix-cell.tsx");
 
   assert.match(roomClient, /isSetupPhase && canEdit/);
-  assert.match(header, /canEdit && !isSetupPhase && !room\.isCompleted/);
+  assert.match(
+    header,
+    /canEdit && !isSetupPhase && room\.phase !== "completed"/,
+  );
   assert.match(matches, /canEdit && editor\.editTarget/);
   assert.match(matchInput, /isRoomCompleted \|\| room\.access === "view"/);
   assert.match(winnerInput, /if \(access === "view"\)/);
+  assert.doesNotMatch(winnerInput, /playerAScore: 1|playerBScore: 1/);
   assert.match(matchRow, /\{canEdit \? "진행" : "보기"\}/);
   assert.match(matrixCell, /\{canEdit \? "입력" : "보기"\}/);
 });

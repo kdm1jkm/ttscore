@@ -19,7 +19,11 @@ export function validateResult(
     return { ok: false, message: "At least one set score is required." };
   }
 
-  if (sets.some((set) => set.playerAScore === set.playerBScore)) {
+  if (
+    sets.some(
+      (set) => "playerAScore" in set && set.playerAScore === set.playerBScore,
+    )
+  ) {
     return { ok: false, message: "A set cannot end in a tie." };
   }
 

@@ -1,14 +1,28 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  defaultHandicapSettings,
   matchStartingSetScore,
   memberSkillLevelsById,
+  normalizeHandicapSettings,
 } from "../src/domain/room-handicap.ts";
 
 const match = {
   player_a_member_id: "strong",
   player_b_member_id: "weak",
 };
+
+test("disabled handicap is an atomic variant without unused details", () => {
+  assert.deepEqual(defaultHandicapSettings(), { enabled: false });
+  assert.deepEqual(
+    normalizeHandicapSettings({
+      enabled: false,
+      formula: "2+1",
+      maxHandicap: 9,
+    }),
+    { enabled: false },
+  );
+});
 
 test("handicap starting score applies only to the weaker player", () => {
   assert.deepEqual(

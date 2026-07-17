@@ -1,4 +1,4 @@
-import type { SetScore } from "@/domain/tournament";
+import type { DraftSetScore } from "@/domain/room-scoring";
 import { setScoreDisplay } from "./set-score-label";
 
 export function MatchSetMiniCards({
@@ -8,7 +8,7 @@ export function MatchSetMiniCards({
 }: {
   canEdit: boolean;
   onEdit: (setIndex: number) => void;
-  sets: Array<Partial<SetScore> & { index: number }>;
+  sets: Array<DraftSetScore & { index: number }>;
 }) {
   return (
     <div className="flex min-w-max flex-nowrap gap-0.5">
@@ -31,7 +31,7 @@ function MatchSetMiniCard({
 }: {
   canEdit: boolean;
   onEdit: (setIndex: number) => void;
-  set: Partial<SetScore> & { index: number };
+  set: DraftSetScore & { index: number };
 }) {
   const display = setScoreDisplay({
     leftScore: set.playerAScore,

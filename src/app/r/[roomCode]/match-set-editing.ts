@@ -1,10 +1,10 @@
 import { activeDraftSetIndex } from "../../../domain/room-scoring.ts";
 import {
+  type DetailedSetResult,
+  isDetailedSetResult,
   paddedSetSlots,
   type ScoringRule,
-  type SetScore,
 } from "../../../domain/tournament.ts";
-import type { WithId } from "../../../lib/id-index.ts";
 import { clampScoreValue } from "../../../lib/score-values.ts";
 import {
   type MatchDrafts,
@@ -14,11 +14,11 @@ import {
 
 export type MatchSetEditPlayer = "A" | "B";
 type MatchSetTarget = {
-  match: WithId;
+  match: MatchTableMatch;
   setIndex: number;
 };
 type MatchSetEditState = MatchSetTarget & {
-  sets: SetScore[];
+  sets: DetailedSetResult[];
 };
 
 export function editableSetsForMatch(
@@ -29,11 +29,13 @@ export function editableSetsForMatch(
   return paddedSetSlots(
     sourceSetsForMatch(match, matchDrafts, { preferEmptyDraft: false }),
     scoringRule,
+  ).map((set) =>
+    isDetailedSetResult(set) ? set : { playerAScore: 0, playerBScore: 0 },
   );
 }
 
 function updateSetScore(
-  sets: SetScore[],
+  sets: DetailedSetResult[],
   {
     player,
     setIndex,
@@ -71,7 +73,7 @@ export function updatedEditedSetTargetScore<Target extends MatchSetEditState>(
 }
 
 function updatePlayerSetScore(
-  set: SetScore,
+  set: DetailedSetResult,
   player: MatchSetEditPlayer,
   nextValue: (current: number) => number,
 ) {
@@ -94,10 +96,10 @@ export function matchDraftSaveInput({
   scoringRule,
   sets,
 }: {
-  match: WithId;
+  match: MatchTableMatch;
   roomCode: string;
   scoringRule: ScoringRule;
-  sets: SetScore[];
+  sets: DetailedSetResult[];
 }) {
   return {
     roomCode,

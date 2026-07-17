@@ -17,6 +17,11 @@ import {
 
 type StoredRoomRecord = {
   room_id: string;
+  schema_version: 1 | 2 | 3;
+  name: string;
+  phase: "setup" | "league" | "completed";
+  score_mode: "detailed" | "winner_only";
+  handicap_enabled: boolean;
   data: unknown;
   revision: number;
   created_at: string;
@@ -48,7 +53,9 @@ export class SupabaseRoomDocumentStore implements RoomDocumentStore {
   async find(roomId: string) {
     const result = await this.client
       .from("rooms")
-      .select("room_id,data,revision,created_at,updated_at")
+      .select(
+        "room_id,schema_version,name,phase,score_mode,handicap_enabled,data,revision,created_at,updated_at",
+      )
       .eq("room_id", roomId)
       .maybeSingle<StoredRoomRecord>();
     assertDatabaseSuccess(result.error, "경기방을 읽지 못했습니다.");
@@ -83,7 +90,12 @@ export class SupabaseRoomDocumentStore implements RoomDocumentStore {
       .rpc("create_room_with_access_codes", {
         p_data: input.data,
         p_edit_code: accessCodeFor(input.accessCodes, "edit"),
+        p_handicap_enabled: input.metadata.handicapEnabled,
+        p_name: input.metadata.name,
+        p_phase: input.metadata.phase,
         p_room_id: input.roomId,
+        p_schema_version: input.metadata.schemaVersion,
+        p_score_mode: input.metadata.scoreMode,
         p_view_code: accessCodeFor(input.accessCodes, "view"),
       })
       .single<StoredRoomRecord>();
@@ -98,16 +110,21 @@ export class SupabaseRoomDocumentStore implements RoomDocumentStore {
     roomId: string,
     roomCode: string,
     expectedRevision: number,
-    data: unknown,
+    document: Pick<RoomRecord, "data" | "metadata">,
     change: RoomRealtimeChange,
   ) {
     const result = await this.client
       .rpc("replace_room_document", {
         p_change: parseRoomRealtimeChange(change),
-        p_data: data,
+        p_data: document.data,
         p_expected_revision: expectedRevision,
+        p_handicap_enabled: document.metadata.handicapEnabled,
+        p_name: document.metadata.name,
+        p_phase: document.metadata.phase,
         p_room_code: roomCode,
         p_room_id: roomId,
+        p_schema_version: document.metadata.schemaVersion,
+        p_score_mode: document.metadata.scoreMode,
       })
       .maybeSingle<StoredRoomRecord>();
     assertDatabaseSuccess(result.error, "경기방을 저장하지 못했습니다.");
@@ -127,6 +144,13 @@ export function requireSuccess(result: { error: { message: string } | null }) {
 function roomRecord(row: StoredRoomRecord): RoomRecord {
   return {
     roomId: row.room_id,
+    metadata: {
+      schemaVersion: row.schema_version,
+      name: row.name,
+      phase: row.phase,
+      scoreMode: row.score_mode,
+      handicapEnabled: row.handicap_enabled,
+    },
     data: row.data,
     revision: Number(row.revision),
     createdAt: new Date(row.created_at),

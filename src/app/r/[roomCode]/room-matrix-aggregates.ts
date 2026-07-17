@@ -95,7 +95,7 @@ function addMatchAggregateTotals({
   for (const set of sets) {
     const setWinnerId = setWinnerMemberId(match, set);
 
-    if (!set.winner) {
+    if ("playerAScore" in set) {
       addWonLost(playerAPoints, set.playerAScore, set.playerBScore);
       addWonLost(playerBPoints, set.playerBScore, set.playerAScore);
     }
@@ -179,6 +179,9 @@ export function setScoresForMember(
   memberId: string,
   set: SetScore,
 ) {
+  if (!("playerAScore" in set)) {
+    return { memberScore: 0, opponentScore: 0 };
+  }
   return match.player_a_member_id === memberId
     ? {
         memberScore: set.playerAScore,

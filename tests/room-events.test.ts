@@ -46,15 +46,13 @@ const changes: RoomRealtimeChange[] = [
   {
     kind: "room.match-format-updated",
     matchFormat: "FT3",
-    scoringRule: { targetPoints: 11, winBy: 2, bestOfSets: 5 },
+    pointRule: { targetPoints: 11, winBy: 2 },
   },
   {
     kind: "room.handicap-updated",
-    enabled: true,
-    formula: "2+1",
-    maxHandicap: 7,
+    handicap: { enabled: true, formula: "2+1", maxHandicap: 7 },
   },
-  { kind: "room.detailed-score-updated", detailedScoreEnabled: false },
+  { kind: "room.score-mode-updated", scoreMode: "winner_only" },
   { kind: "schedule.generated", matches: [match], phase: "league" },
   { kind: "match.updated", match },
   { kind: "room.completed", phase: "completed" },

@@ -5,6 +5,7 @@ export {
   generateRoundRobinVariants,
 } from "./tournament-round-robin.ts";
 export {
+  bestOfSetsForFormat,
   isScoringRule,
   scoringRuleForFormat,
   winsRequiredForRule,
@@ -26,16 +27,21 @@ export {
   isSameStandingRank,
 } from "./tournament-standings.ts";
 export type {
+  DetailedSetResult,
   GeneratedMatch,
   MatchFormat,
   MatchStatus,
+  PointRule,
   RoundRobinVariant,
   ScoringRule,
   SetScore,
   Standing,
   StandingInput,
+  WinnerOnlySetResult,
 } from "./tournament-types.ts";
 export {
+  isDetailedSetResult,
   isFinalMatchStatus,
+  isWinnerOnlySetResult,
   nextFinalMatchStatus,
 } from "./tournament-types.ts";

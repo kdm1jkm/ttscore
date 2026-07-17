@@ -24,7 +24,7 @@ import { useMatchScoreSync } from "./use-match-score-sync";
 type MatchInputRoom = {
   access: RoomAccessMode;
   code: string;
-  isCompleted: boolean;
+  phase: "setup" | "league" | "completed";
   realtimeKey: string;
   scoringRule: ScoringRule;
 };
@@ -79,7 +79,7 @@ export function MatchInputClient({
       replaceWithRemote,
       revision,
       roomCode,
-      roomCompleted: room.isCompleted,
+      roomCompleted: room.phase === "completed",
       scorePort: matchScoreAdapter,
       swapped,
     });

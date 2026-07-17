@@ -52,18 +52,38 @@ Server Action / Server Component
 
 ## 경기방 JSONB 문서 계약
 
-`rooms`의 한 행과 `data` JSONB는 경기방 aggregate 전체를 나타낸다. 최신 저장 형식은 `schemaVersion: 2`이며 방 설정, 참가자, 대진, 확정 점수와 진행 초안을 한 문서 안에 중첩한다. Supabase 테이블은 JSONB 내부를 관계형 열로 분해하지 않고 `revision` CAS와 RLS 경계만 담당한다.
+`public.rooms`의 한 행은 typed metadata와 `data` JSONB를 합쳐 경기방 aggregate 전체를 나타낸다. 최신 저장 형식은 v3다. 자주 필터링하거나 상태를 정확히 판별해야 하는 안정 metadata 5개만 실제 column이며, 나머지 설정·참가자·대진은 JSONB에 둔다.
+
+### `public.rooms` metadata column
+
+| column | 의미 |
+|---|---|
+| `schema_version` | 저장 형식 버전 |
+| `name` | 경기방 표시 이름 |
+| `phase` | 방 수명주기 |
+| `score_mode` | 결과 기록 방식 |
+| `handicap_enabled` | handicap 사용 여부 |
+
+`room_id`, `revision`, `created_at`, `updated_at`은 기존 운영 column이다. `matchFormat`, `targetPoints`, `winBy`, `handicap.formula`, `handicap.maxHandicap`은 다른 설정에서 안전하게 파생되거나 enabled variant에만 의미가 있으므로 별도 column으로 승격하지 않는다.
+
+v3에서는 이 metadata를 JSONB에 중복하지 않고 column을 유일한 SOT로 사용한다. 기존 문서는 migration에서 대응하는 값을 backfill하며, 안전하게 변환할 수 없는 데이터가 있으면 임의 기본값을 넣지 않고 migration을 중단한다.
+
+### v3 JSONB aggregate
+
+`data`는 `settings`, `members`, `matches`를 중심으로 구성한다. 경기 형식과 점수 규칙처럼 독립적으로 유지해야 하는 설정은 JSONB에 두며, 조건부 설정은 활성화된 경우에만 세부값을 저장한다. 다른 설정에서 결정되는 값은 저장하지 않고 읽는 시점에 파생한다.
+
+writer는 알려진 필드만 canonical 값으로 갱신하고 아직 알지 못하는 확장 필드는 가능한 한 보존한다. 다만 설정 variant가 바뀌면 이전 variant에서만 유효한 필드는 제거한다.
 
 ### 안정 식별과 의미 필드
 
-- 참가자와 대진 UUID는 Server Action, CAS 재시도, Realtime 및 클라이언트 초안을 같은 논리 개체에 연결하므로 유지한다.
+- 참가자와 대진 UUID는 여러 처리 경로에서 같은 논리 개체를 연결하므로 유지한다.
 - 참가자 이름은 식별 키가 아니라 `displayName` 값이다. 이름이나 배열 위치로 참가자·대진을 식별하지 않는다.
-- `matchFormat`, `phase`, `roundIndex`, `sequenceIndex`, `status`, 점수 객체와 `draft.updatedAt`은 도메인 의미를 직접 표현하므로 유지한다.
-- `SetScore`는 `playerAScore`, `playerBScore`, 선택적 `winner` 필드를 가진 객체로 저장한다.
+- 상태와 진행·결과 데이터는 도메인 의미를 직접 표현하는 범위에서 유지한다.
+- 상세 점수 결과와 승자 전용 결과는 서로 다른 shape로 저장하고 혼합하지 않는다.
 
 ### 제한적 비정규화
 
-대진의 `playerA`와 `playerB`에는 `memberId`, `displayName`, `skillLevel`을 함께 저장한다. 이 참가자 스냅샷은 안정 ID를 제거하는 축약이 아니라 대진 표시와 핸디 계산에 필요한 값을 같은 문서 위치에서 읽기 위한 의도적 중복이다.
+대진에는 참가자 식별자와 대진 시점에 필요한 표시·계산 값을 함께 저장한다. 이는 대진을 독립적으로 표시하고 계산하기 위한 제한적 중복이다.
 
 대진 생성 뒤 참가자 목록·이름·부수 편집이 잠기므로 정상 mutation에서 루트 `members`와 player snapshot이 달라지지 않는다. 저장 경계의 strict 검증도 두 위치의 ID·이름·부수가 정확히 일치하는지 확인한다. 이 잠금 정책을 완화하려면 스냅샷 갱신 또는 과거값 보존 정책을 먼저 별도 결정해야 한다.
 
@@ -77,35 +97,21 @@ Server Action / Server Component
 | `in_progress` | `draft` | `sets` |
 | `completed`, `corrected` | `sets` | `draft` |
 
-```json
-{
-  "id": "018f0000-0000-7000-8000-000000000011",
-  "roundIndex": 1,
-  "sequenceIndex": 1,
-  "playerA": {
-    "memberId": "018f0000-0000-7000-8000-000000000001",
-    "displayName": "민수",
-    "skillLevel": 7
-  },
-  "playerB": {
-    "memberId": "018f0000-0000-7000-8000-000000000002",
-    "displayName": "영희",
-    "skillLevel": 9
-  },
-  "status": "in_progress",
-  "draft": {
-    "activeSetIndex": 0,
-    "sets": [{ "playerAScore": 3, "playerBScore": 4 }],
-    "updatedAt": "2026-07-17T00:00:00.000Z"
-  }
-}
-```
+승자 전용 결과에는 승자 정보만 저장하고 점수 placeholder를 만들지 않는다. 기존 형식의 불필요한 점수 필드는 읽기 과정에서 정규화하며, 점수를 전제로 하는 계산은 상세 점수 결과에만 적용한다.
+
+### create·replace transaction 경계
+
+생성 시에는 경기방 row와 접근 정보를 하나의 transaction으로 저장한다. 수정 시에는 metadata, JSONB, revision과 Realtime 알림을 하나의 transaction으로 처리한다. 어느 단계든 실패하면 일부만 저장하지 않는다.
+
+동시 수정이 충돌하면 최신 row를 다시 읽고 변경을 재적용해 이미 저장된 metadata와 확장 필드를 덮어쓰지 않는다.
+
+snapshot과 Realtime payload에는 raw row를 노출하지 않는다. snapshot은 canonical `phase`, `scoreMode`, handicap union을 사용하고, 화면용 `scoringRule`만 `matchFormat + pointRule`에서 파생한다. Realtime 설정 변경도 `pointRule`, `scoreMode`, handicap union 전체를 원자적으로 전달한다.
 
 ### 버전 호환과 롤백
 
-저장 경계는 dual-read/single-write 정책을 사용한다. v1과 v2 문서를 모두 엄격히 읽지만 신규 방과 mutation 결과는 v2만 저장한다. v1 방의 단순 조회는 운영 데이터를 쓰지 않으며 최초 실제 mutation이 CAS에 성공할 때 문서 전체를 v2로 바꾼다. 운영 데이터 일괄 migration은 수행하지 않는다.
+저장 경계는 이전 형식도 읽되 최신 형식만 쓰는 정책을 사용한다. migration은 기존 metadata를 column에 backfill하지만 JSONB 본문은 즉시 재작성하지 않는다. 단순 조회도 데이터를 변경하지 않으며 최초 실제 수정에서 최신 형식으로 전환한다.
 
-v2가 한 번 저장된 방은 v1 전용 애플리케이션에서 읽을 수 없다. 따라서 롤백 대상 버전도 v2 read를 지원해야 하며, v1 전용 버전으로 직접 롤백해서는 안 된다.
+rollback 대상도 최신 column과 저장 형식을 읽을 수 있어야 한다. 이전 형식만 아는 버전으로 직접 되돌리거나 column을 먼저 제거하지 않는다.
 
 후보 비교, 저장 크기와 키별 판단의 상세 근거는 [Task #41 JSONB 구조 조사](../mydocs/tech/task_41_jsonb_structure.md)에 남긴다.
 
@@ -141,7 +147,7 @@ v2가 한 번 저장된 방은 v1 전용 애플리케이션에서 읽을 수 없
 
 ## 경기방 Realtime 일관성
 
-경기방 상태의 유일한 SOT는 `public.rooms.data`와 `public.rooms.revision`이다. Realtime 메시지는 DB 상태를 대체하는 저장소가 아니라, 커밋된 변경분을 연결된 화면에 전달하고 짧은 구독 공백을 보완하는 전송 기록이다.
+경기방 상태의 유일한 SOT는 `public.rooms`의 metadata 5개 column, `data`, `revision`을 합친 row다. Realtime 메시지는 DB 상태를 대체하는 저장소가 아니라, 커밋된 변경분을 연결된 화면에 전달하고 짧은 구독 공백을 보완하는 전송 기록이다.
 
 ```text
 Server Action

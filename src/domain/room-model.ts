@@ -1,11 +1,6 @@
 import { parseJsonOrNull } from "../lib/json.ts";
 import { normalizeHandicapSettings } from "./room-handicap.ts";
-import type {
-  HandicapSettings,
-  RoomPhase,
-  RoomRow,
-  RoomStatus,
-} from "./room-types.ts";
+import type { HandicapSettings, RoomPhase, RoomRow } from "./room-types.ts";
 import {
   isScoringRule,
   type ScoringRule,
@@ -112,8 +107,12 @@ function roomCreateHandicapValues(handicap?: HandicapSettings) {
 
   const handicapSettings = normalizeHandicapSettings(handicap);
 
+  if (!handicapSettings.enabled) {
+    return { handicapEnabled: 0 as const };
+  }
+
   return {
-    handicapEnabled: handicapSettings.enabled ? 1 : 0,
+    handicapEnabled: 1 as const,
     handicapFormula: handicapSettings.formula,
     maxHandicap: handicapSettings.maxHandicap,
   };
@@ -124,8 +123,14 @@ function roomSettingsHandicapUpdate(
     Pick<RoomRow, "handicap_enabled" | "handicap_formula" | "max_handicap">
   >,
 ) {
+  if (current.handicap_enabled === undefined) {
+    return {};
+  }
+
+  if (current.handicap_enabled === 0) {
+    return { handicapEnabled: 0 as const };
+  }
   if (
-    current.handicap_enabled === undefined ||
     current.handicap_formula === undefined ||
     current.max_handicap === undefined
   ) {
@@ -133,7 +138,7 @@ function roomSettingsHandicapUpdate(
   }
 
   return {
-    handicapEnabled: current.handicap_enabled,
+    handicapEnabled: 1 as const,
     handicapFormula: current.handicap_formula,
     maxHandicap: current.max_handicap,
   };
@@ -144,6 +149,8 @@ const roomStatusByPhase = {
   league: "running",
   setup: "setup",
 } satisfies Record<RoomPhase, RoomStatus>;
+
+type RoomStatus = "setup" | "running" | "completed";
 
 export function roomStatus(room: { phase: RoomPhase }): RoomStatus {
   return roomStatusByPhase[room.phase];

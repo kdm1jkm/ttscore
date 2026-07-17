@@ -77,12 +77,12 @@ export function RoundRobinMatrix({
         style={matrixTableStyle(tableSize)}
       >
         <RoundRobinMatrixColGroup
-          detailedScoreEnabled={snapshot.room.detailedScoreEnabled}
+          detailedScoreEnabled={snapshot.room.scoreMode === "detailed"}
           showAggregateColumns={showAggregateColumns}
           sortedMembers={sortedMembers}
         />
         <RoundRobinMatrixHeader
-          detailedScoreEnabled={snapshot.room.detailedScoreEnabled}
+          detailedScoreEnabled={snapshot.room.scoreMode === "detailed"}
           memberIndexById={memberIndexById}
           showAggregateColumns={showAggregateColumns}
           sortedMembers={sortedMembers}
@@ -102,7 +102,7 @@ export function RoundRobinMatrix({
               sortedMembers={sortedMembers}
               standingsByMemberId={standingsByMemberId}
               setTotals={setTotals}
-              detailedScoreEnabled={snapshot.room.detailedScoreEnabled}
+              detailedScoreEnabled={snapshot.room.scoreMode === "detailed"}
             />
           ))}
         </tbody>
@@ -235,7 +235,7 @@ function RoundRobinMatrixRow({
             rowMember={rowMember}
             roomCode={snapshot.room.code}
             scoringRule={snapshot.room.scoringRule}
-            showMatchDetail={!snapshot.room.isCompleted}
+            showMatchDetail={snapshot.room.phase !== "completed"}
           />
         );
       })}

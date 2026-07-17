@@ -53,6 +53,13 @@ test("match format presets share best-of and required win counts", () => {
   );
 });
 
+test("match format derives set count while point rules remain atomic", () => {
+  assert.deepEqual(
+    scoringRuleForFormat("FT3", { targetPoints: 15, winBy: 3 }),
+    { bestOfSets: 5, targetPoints: 15, winBy: 3 },
+  );
+});
+
 test("next final match status marks corrections only after final statuses", () => {
   assert.equal(nextFinalMatchStatus("scheduled"), "completed");
   assert.equal(nextFinalMatchStatus("in_progress"), "completed");

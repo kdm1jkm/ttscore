@@ -1,5 +1,9 @@
 import { winsRequiredForRule } from "./tournament-rules.ts";
-import type { ScoringRule, SetScore } from "./tournament-types.ts";
+import type {
+  DetailedSetResult,
+  ScoringRule,
+  SetScore,
+} from "./tournament-types.ts";
 
 export function countSets(sets: SetScore[]) {
   return sets.reduce(
@@ -34,7 +38,7 @@ export function winnerSideFromSets(sets: SetScore[], scoringRule: ScoringRule) {
 }
 
 export function isValidSetScore(set: SetScore, scoringRule: ScoringRule) {
-  if (set.winner) {
+  if ("winner" in set) {
     return true;
   }
   if (set.playerAScore === set.playerBScore) {
@@ -81,7 +85,7 @@ function isDeuceSetWin({
 }
 
 export function winningSetSide(set: SetScore) {
-  if (set.winner) {
+  if ("winner" in set) {
     return set.winner;
   }
   if (set.playerAScore > set.playerBScore) {
@@ -93,4 +97,8 @@ export function winningSetSide(set: SetScore) {
   }
 
   return null;
+}
+
+export function detailedPointDifference(set: DetailedSetResult) {
+  return set.playerAScore - set.playerBScore;
 }

@@ -32,7 +32,7 @@ export default async function MatchInputPage({
     redirect(roomHref(roomCode));
   }
 
-  return snapshot.room.detailedScoreEnabled ? (
+  return snapshot.room.scoreMode === "detailed" ? (
     <MatchInputClient
       match={match}
       revision={snapshot.revision}
@@ -42,7 +42,7 @@ export default async function MatchInputPage({
     <WinnerOnlyMatchInput
       access={snapshot.room.access}
       bestOfSets={snapshot.room.scoringRule.bestOfSets}
-      initialRoomCompleted={snapshot.room.isCompleted}
+      initialRoomCompleted={snapshot.room.phase === "completed"}
       match={match}
       revision={snapshot.revision}
       roomCode={snapshot.room.code}

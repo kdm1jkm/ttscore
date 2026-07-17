@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseStoredRoomDocument } from "../src/domain/room-document.ts";
+import { decodeStoredRoomDocument } from "../src/domain/room-document-codec.ts";
 import type { RoomRealtimeChange } from "../src/domain/room-events.ts";
 import { RoomApplicationService } from "../src/server/room-application-service.ts";
 import type {
@@ -41,6 +41,7 @@ class CapturingRoomDocumentStore implements RoomDocumentStore {
     this.record = {
       roomId: input.roomId,
       data: structuredClone(input.data),
+      metadata: structuredClone(input.metadata),
       revision: 1,
       createdAt: now,
       updatedAt: now,
@@ -58,7 +59,7 @@ class CapturingRoomDocumentStore implements RoomDocumentStore {
     roomId: string,
     roomCode: string,
     expectedRevision: number,
-    data: unknown,
+    document: Pick<RoomRecord, "data" | "metadata">,
     change: RoomRealtimeChange,
   ) {
     if (!this.record || this.record.roomId !== roomId) return null;
@@ -70,7 +71,8 @@ class CapturingRoomDocumentStore implements RoomDocumentStore {
 
     this.record = {
       ...this.record,
-      data: structuredClone(data),
+      data: structuredClone(document.data),
+      metadata: structuredClone(document.metadata),
       revision: expectedRevision + 1,
       updatedAt: now,
     };
@@ -99,14 +101,14 @@ test("setup mutations commit authoritative member and setting deltas", async () 
   const roomCode = await service.createRoom({ name: "League" });
 
   await service.addMember(roomCode, "Alpha", 99);
-  const alpha = parseStoredRoomDocument(store.record?.data).members[0];
+  const alpha = storedDocument(store).members[0];
   assert.deepEqual(store.commits.at(-1)?.change, {
     kind: "member.added",
     member: alpha,
   });
 
   await service.addMember(roomCode, "Beta", 8);
-  const beta = parseStoredRoomDocument(store.record?.data).members[1];
+  const beta = storedDocument(store).members[1];
   assert.ok(beta);
 
   await service.moveMember(roomCode, beta.id, "up");
@@ -118,9 +120,7 @@ test("setup mutations commit authoritative member and setting deltas", async () 
   await service.shuffleMembers(roomCode);
   assert.deepEqual(store.commits.at(-1)?.change, {
     kind: "members.reordered",
-    memberIds: parseStoredRoomDocument(store.record?.data).members.map(
-      (member) => member.id,
-    ),
+    memberIds: storedDocument(store).members.map((member) => member.id),
   });
 
   assert.ok(alpha);
@@ -138,7 +138,7 @@ test("setup mutations commit authoritative member and setting deltas", async () 
   assert.deepEqual(store.commits.at(-1)?.change, {
     kind: "room.match-format-updated",
     matchFormat: "FT3",
-    scoringRule: { targetPoints: 11, winBy: 2, bestOfSets: 5 },
+    pointRule: { targetPoints: 11, winBy: 2 },
   });
 
   await service.updateRoomHandicapSettings(roomCode, {
@@ -148,15 +148,13 @@ test("setup mutations commit authoritative member and setting deltas", async () 
   });
   assert.deepEqual(store.commits.at(-1)?.change, {
     kind: "room.handicap-updated",
-    enabled: true,
-    formula: "2+1",
-    maxHandicap: 10,
+    handicap: { enabled: true, formula: "2+1", maxHandicap: 10 },
   });
 
   await service.updateRoomDetailedScoreSetting(roomCode, false);
   assert.deepEqual(store.commits.at(-1)?.change, {
-    kind: "room.detailed-score-updated",
-    detailedScoreEnabled: false,
+    kind: "room.score-mode-updated",
+    scoreMode: "winner_only",
   });
 
   await service.deleteMember(roomCode, beta.id);
@@ -181,7 +179,7 @@ test("schedule, score, winner-only, and completion mutations commit match deltas
   await detailedService.addMember(detailedRoom, "Alpha");
   await detailedService.addMember(detailedRoom, "Beta");
   await detailedService.generateSchedule(detailedRoom);
-  const detailedDocument = parseStoredRoomDocument(detailedStore.record?.data);
+  const detailedDocument = storedDocument(detailedStore);
   const match = detailedDocument.matches[0];
   assert.ok(match);
   assert.deepEqual(detailedStore.commits.at(-1)?.change, {
@@ -208,7 +206,7 @@ test("schedule, score, winner-only, and completion mutations commit match deltas
   });
   assert.deepEqual(detailedStore.commits.at(-1)?.change, {
     kind: "match.updated",
-    match: parseStoredRoomDocument(detailedStore.record?.data).matches[0],
+    match: storedDocument(detailedStore).matches[0],
   });
 
   await detailedService.changeMatchDraftScore(detailedRoom, {
@@ -219,7 +217,7 @@ test("schedule, score, winner-only, and completion mutations commit match deltas
   });
   assert.deepEqual(detailedStore.commits.at(-1)?.change, {
     kind: "match.updated",
-    match: parseStoredRoomDocument(detailedStore.record?.data).matches[0],
+    match: storedDocument(detailedStore).matches[0],
   });
 
   await detailedService.changeMatchDraftScore(detailedRoom, {
@@ -228,8 +226,7 @@ test("schedule, score, winner-only, and completion mutations commit match deltas
     score: null,
     setIndex: 0,
   });
-  const clearedMatch = parseStoredRoomDocument(detailedStore.record?.data)
-    .matches[0];
+  const clearedMatch = storedDocument(detailedStore).matches[0];
   assert.equal(clearedMatch?.status, "scheduled");
   assert.deepEqual(detailedStore.commits.at(-1)?.change, {
     kind: "match.updated",
@@ -244,8 +241,7 @@ test("schedule, score, winner-only, and completion mutations commit match deltas
       { playerAScore: 11, playerBScore: 8 },
     ],
   });
-  const finalMatch = parseStoredRoomDocument(detailedStore.record?.data)
-    .matches[0];
+  const finalMatch = storedDocument(detailedStore).matches[0];
   assert.equal(finalMatch?.status, "completed");
   assert.deepEqual(detailedStore.commits.at(-1)?.change, {
     kind: "match.updated",
@@ -267,8 +263,7 @@ test("schedule, score, winner-only, and completion mutations commit match deltas
   await winnerService.addMember(winnerRoom, "Alpha");
   await winnerService.addMember(winnerRoom, "Beta");
   await winnerService.generateSchedule(winnerRoom);
-  const winnerMatch = parseStoredRoomDocument(winnerStore.record?.data)
-    .matches[0];
+  const winnerMatch = storedDocument(winnerStore).matches[0];
   assert.ok(winnerMatch);
 
   await winnerService.selectMatchSetWinner(winnerRoom, {
@@ -278,8 +273,58 @@ test("schedule, score, winner-only, and completion mutations commit match deltas
   });
   assert.deepEqual(winnerStore.commits.at(-1)?.change, {
     kind: "match.updated",
-    match: parseStoredRoomDocument(winnerStore.record?.data).matches[0],
+    match: storedDocument(winnerStore).matches[0],
   });
+  const firstWinnerDraft = storedDocument(winnerStore).matches[0];
+  assert.equal(firstWinnerDraft?.status, "in_progress");
+  assert.deepEqual(
+    firstWinnerDraft?.status === "in_progress"
+      ? firstWinnerDraft.draft.sets
+      : undefined,
+    [{ winner: "A" }],
+  );
+
+  await winnerService.selectMatchSetWinner(winnerRoom, {
+    matchId: winnerMatch.id,
+    setIndex: 1,
+    winner: "A",
+  });
+  const completedWinnerMatch = storedDocument(winnerStore).matches[0];
+  assert.equal(completedWinnerMatch?.status, "completed");
+  assert.deepEqual(
+    completedWinnerMatch?.status === "completed"
+      ? completedWinnerMatch.sets
+      : undefined,
+    [{ winner: "A" }, { winner: "A" }],
+  );
+
+  await winnerService.selectMatchSetWinner(winnerRoom, {
+    matchId: winnerMatch.id,
+    setIndex: 0,
+    winner: "B",
+  });
+  const reopenedWinnerMatch = storedDocument(winnerStore).matches[0];
+  assert.equal(reopenedWinnerMatch?.status, "in_progress");
+  assert.deepEqual(
+    reopenedWinnerMatch?.status === "in_progress"
+      ? reopenedWinnerMatch.draft.sets
+      : undefined,
+    [{ winner: "B" }, { winner: "A" }],
+  );
+
+  await winnerService.selectMatchSetWinner(winnerRoom, {
+    matchId: winnerMatch.id,
+    setIndex: 2,
+    winner: "B",
+  });
+  const recompletedWinnerMatch = storedDocument(winnerStore).matches[0];
+  assert.equal(recompletedWinnerMatch?.status, "completed");
+  assert.deepEqual(
+    recompletedWinnerMatch?.status === "completed"
+      ? recompletedWinnerMatch.sets
+      : undefined,
+    [{ winner: "B" }, { winner: "A" }, { winner: "B" }],
+  );
 });
 
 test("unchanged, failed, and conflicted attempts never create extra events", async () => {
@@ -287,7 +332,7 @@ test("unchanged, failed, and conflicted attempts never create extra events", asy
   const service = serviceWith(store);
   const roomCode = await service.createRoom({ name: "League" });
   await service.addMember(roomCode, "Alpha");
-  const member = parseStoredRoomDocument(store.record?.data).members[0];
+  const member = storedDocument(store).members[0];
   assert.ok(member);
 
   const beforeUnchanged = store.commits.length;
@@ -306,3 +351,11 @@ test("unchanged, failed, and conflicted attempts never create extra events", asy
   assert.equal(store.commits.length, beforeUnchanged + 1);
   assert.equal(store.commits.at(-1)?.change.kind, "member.added");
 });
+
+function storedDocument(store: CapturingRoomDocumentStore) {
+  assert.ok(store.record);
+  return decodeStoredRoomDocument({
+    data: store.record.data,
+    metadata: store.record.metadata,
+  }).document;
+}
