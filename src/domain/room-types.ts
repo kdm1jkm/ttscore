@@ -1,5 +1,5 @@
-import type { DraftSetScore } from "./room-scoring.ts";
 import type { RoomAccessMode } from "./room-access.ts";
+import type { DraftSetScore } from "./room-scoring.ts";
 import type {
   MatchFormat,
   MatchStatus,

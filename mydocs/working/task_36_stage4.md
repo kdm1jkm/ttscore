@@ -35,7 +35,7 @@ git status --short
 결과:
 
 - `pnpm lint`가 197개 파일 검사에서 오류 없이 통과했다.
-- `pnpm test`가 169개 테스트를 모두 통과했다. 읽기 전용 코드의 직접 변경 차단, 편집 코드 비노출, 공통 실시간 키, RLS·Realtime 정책 검증을 포함한다.
+- `origin/main` rebase 후 `pnpm test`가 181개 테스트를 모두 통과했다. 읽기 전용 코드의 직접 변경 차단, 편집 코드 비노출, 공통 실시간 키, RLS·Realtime 정책 검증을 포함한다.
 - `pnpm build`가 Next.js 16.2.10 프로덕션 빌드와 타입 검사를 통과했고, 경기방·탭·경기 상세 동적 경로를 생성했다.
 - `pnpm audit --prod`가 알려진 취약점 없음으로 통과했다. 제한된 환경의 패키지 데이터베이스 오류는 권한 상승 재실행으로 해소했다.
 - `git diff --check`와 `git status --short`가 제품 변경 없이 통과했다.
