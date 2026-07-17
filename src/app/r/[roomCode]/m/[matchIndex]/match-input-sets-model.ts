@@ -3,9 +3,10 @@ import {
   clampDraftIndex,
   type DraftSetScore,
 } from "../../../../../domain/room-scoring.ts";
-import type {
-  ScoringRule,
-  SetScore,
+import {
+  type ScoringRule,
+  type SetScore,
+  validSetWindow,
 } from "../../../../../domain/tournament.ts";
 import type { MatchDraft } from "../../_matches/room-match-utils.ts";
 
@@ -58,4 +59,42 @@ function initialActiveSetIndex(
 
 export function clampActiveSetIndex(value: unknown, scoringRule: ScoringRule) {
   return clampDraftIndex(value, scoringRule.bestOfSets);
+}
+
+export function nextMatchInputSetIndex({
+  activeSetIndex,
+  scoringRule,
+  sets,
+}: {
+  activeSetIndex: number;
+  scoringRule: ScoringRule;
+  sets: DraftSetScore[];
+}) {
+  const setWindow = validSetWindow(sets, scoringRule);
+  const nextSetIndex = setWindow.progressSetIndex;
+
+  if (
+    setWindow.matchComplete ||
+    nextSetIndex === 0 ||
+    nextSetIndex >= scoringRule.bestOfSets ||
+    activeSetIndex !== nextSetIndex - 1 ||
+    !hasCompleteDetailedScore(sets[nextSetIndex - 1]) ||
+    sets.slice(nextSetIndex).some(hasEnteredSetResult)
+  ) {
+    return null;
+  }
+
+  return nextSetIndex;
+}
+
+function hasCompleteDetailedScore(set: DraftSetScore | undefined) {
+  return set?.playerAScore !== undefined && set.playerBScore !== undefined;
+}
+
+function hasEnteredSetResult(set: DraftSetScore) {
+  return (
+    set.playerAScore !== undefined ||
+    set.playerBScore !== undefined ||
+    set.winner !== undefined
+  );
 }

@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   clampActiveSetIndex,
   initialMatchInputState,
+  nextMatchInputSetIndex,
 } from "../src/app/r/[roomCode]/m/[matchIndex]/match-input-sets-model.ts";
 import type { DraftSetScore } from "../src/domain/room-scoring.ts";
 import { scoringRuleForFormat } from "../src/domain/tournament.ts";
@@ -110,4 +111,97 @@ test("active set index clamps to the scoring rule set range", () => {
 
   assert.equal(clampActiveSetIndex(-1, scoringRule), 0);
   assert.equal(clampActiveSetIndex(99, scoringRule), 2);
+});
+
+test("next match input set follows a valid completed progress set", () => {
+  const scoringRule = scoringRuleForFormat("FT2");
+
+  assert.equal(
+    nextMatchInputSetIndex({
+      activeSetIndex: 0,
+      scoringRule,
+      sets: [{ playerAScore: 11, playerBScore: 7 }],
+    }),
+    1,
+  );
+  assert.equal(
+    nextMatchInputSetIndex({
+      activeSetIndex: 0,
+      scoringRule,
+      sets: [{ playerAScore: 12, playerBScore: 10 }, {}],
+    }),
+    1,
+  );
+  assert.equal(
+    nextMatchInputSetIndex({
+      activeSetIndex: 1,
+      scoringRule,
+      sets: [
+        { playerAScore: 11, playerBScore: 7 },
+        { playerAScore: 8, playerBScore: 11 },
+      ],
+    }),
+    2,
+  );
+});
+
+test("next match input set rejects incomplete and invalid scores", () => {
+  const scoringRule = scoringRuleForFormat("FT2");
+
+  for (const set of [
+    { playerAScore: 10, playerBScore: 9 },
+    { playerAScore: 17, playerBScore: 13 },
+    { playerAScore: 11 },
+    {},
+  ]) {
+    assert.equal(
+      nextMatchInputSetIndex({
+        activeSetIndex: 0,
+        scoringRule,
+        sets: [set],
+      }),
+      null,
+    );
+  }
+});
+
+test("next match input set rejects past edits and later progress", () => {
+  const scoringRule = scoringRuleForFormat("FT2");
+  const completedSets = [
+    { playerAScore: 11, playerBScore: 7 },
+    { playerAScore: 8, playerBScore: 11 },
+  ];
+
+  assert.equal(
+    nextMatchInputSetIndex({
+      activeSetIndex: 0,
+      scoringRule,
+      sets: completedSets,
+    }),
+    null,
+  );
+  assert.equal(
+    nextMatchInputSetIndex({
+      activeSetIndex: 0,
+      scoringRule,
+      sets: [completedSets[0], { playerAScore: 1 }],
+    }),
+    null,
+  );
+});
+
+test("next match input set rejects a decided match", () => {
+  const scoringRule = scoringRuleForFormat("FT2");
+
+  assert.equal(
+    nextMatchInputSetIndex({
+      activeSetIndex: 1,
+      scoringRule,
+      sets: [
+        { playerAScore: 11, playerBScore: 7 },
+        { playerAScore: 11, playerBScore: 9 },
+      ],
+    }),
+    null,
+  );
 });
