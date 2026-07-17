@@ -1,0 +1,235 @@
+# TTScore 배포와 Supabase migration
+
+이 문서는 TTScore 애플리케이션과 호스팅 Supabase Database를 배포하는 운영 절차다. 운영 schema 변경의 진실 원천은 [`supabase/migrations/`](../supabase/migrations/)이며, 원격 SQL Editor나 Table Editor에서 schema를 직접 변경하지 않는다.
+
+## 기본 원칙
+
+- migration 파일과 Supabase의 `supabase_migrations.schema_migrations` 적용 이력을 함께 관리한다.
+- 한 번에 한 작업자만 하나의 운영 프로젝트에 migration을 적용한다.
+- 대상 프로젝트, Git commit, CLI 버전, 백업·복구 가능 상태, migration 목록과 dry-run을 확인한 뒤 적용한다.
+- `migration repair`는 이력만 변경한다. SQL을 실행하거나 되돌리지 않으므로 실제 schema가 해당 migration의 전체 결과와 일치할 때만 사용한다.
+- 운영 DB에서 `db reset`을 실행하거나 기존 테이블·데이터를 초기화하지 않는다.
+- migration 실패나 예상하지 못한 drift가 발견되면 추가 SQL을 임의 실행하지 않고 중단한다.
+- DB migration을 자동 역실행하지 않는다. 롤백은 최신 DB 계약과 호환되는 이전 앱 버전으로만 수행한다.
+
+## 자격 증명과 로컬 상태
+
+Supabase Access Token, DB 비밀번호, Secret Key와 전체 연결 문자열은 Git, 문서, 이슈, PR과 명령 출력에 남기지 않는다.
+
+- 로컬 작업자는 `pnpm exec supabase login` 또는 현재 프로세스에 안전하게 주입된 `SUPABASE_ACCESS_TOKEN`을 사용한다.
+- CI는 저장소 변수가 아니라 배포 플랫폼의 secret 기능을 사용한다.
+- `supabase link`가 만드는 `supabase/.temp/`는 Git에서 제외된다.
+- project ref는 대상 확인에 사용하지만 소스나 배포 보고서에 하드코딩하지 않는다.
+- schema dump가 필요하면 저장소 밖의 임시 경로에 만들고 대조 후 삭제한다. dump 원문은 커밋하지 않는다.
+- `--debug`는 자격 증명이나 연결 정보가 출력될 수 있으므로 운영 절차에서 사용하지 않는다.
+
+## 공통 사전 확인
+
+저장소 의존성과 고정 CLI를 준비하고 작업 대상을 확인한다.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm exec supabase --version
+git status --short
+git rev-parse HEAD
+```
+
+통과 조건:
+
+- CLI 버전이 `package.json`과 같은 `2.109.1`이다.
+- 작업 트리가 깨끗하다.
+- 확인한 commit이 배포할 commit과 같다.
+- 같은 운영 프로젝트에 migration을 적용 중인 다른 작업자가 없다.
+- 현재 배포 앱과 적용 예정 DB schema의 호환 순서를 설명할 수 있다.
+
+대상 프로젝트를 연결한 뒤 Dashboard의 프로젝트 이름·조직·환경과 CLI가 가리키는 프로젝트가 같은지 독립적으로 확인한다.
+
+```bash
+pnpm exec supabase link --project-ref <target-project-ref>
+pnpm exec supabase migration list --linked
+```
+
+`<target-project-ref>`는 실제 값으로 바꿔 실행하되 명령이나 보고서에 복사하지 않는다.
+
+## 백업과 복구 가능 상태
+
+migration 전에 Dashboard의 **Database > Backups**에서 대상 프로젝트의 실제 복구 가능 시점과 보존 기간을 확인한다. 자동 백업이나 PITR 사용 여부를 플랜 이름만 보고 추정하지 않는다.
+
+- 자동 백업 또는 PITR이 있으면 migration 직전 상태를 복구할 수 있는지와 예상 중단 시간을 확인한다.
+- 자동 복구 지점이 없으면 Supabase CLI `db dump`로 별도 logical backup을 만들고 저장소 밖의 보호된 위치에 보관한다.
+- backup 파일, 사용자 데이터와 role 비밀번호를 Git에 넣지 않는다.
+- 복구 절차를 실행할 권한과 담당자가 없거나 실제 복구 가능 상태를 확인하지 못하면 migration을 중단한다.
+
+Supabase의 물리 백업은 custom role 비밀번호를 포함하지 않을 수 있고 Database 백업은 Storage API 객체 자체를 복원하지 않는다. TTScore는 현재 Storage를 사용하지 않지만, 이후 Storage를 도입하면 별도 백업 범위를 추가해야 한다.
+
+## 신규 Supabase 프로젝트
+
+애플리케이션을 처음 배포하기 전에 빈 프로젝트에 migration 전체를 적용한다.
+
+1. 프로젝트를 link하고 local/remote migration 목록을 확인한다.
+2. dry-run에 저장소의 세 migration만 시간순으로 나타나는지 확인한다.
+
+```bash
+pnpm exec supabase migration list --linked
+pnpm exec supabase db push --linked --dry-run
+```
+
+예상 version:
+
+1. `20260714102125_create_room_storage.sql`
+2. `20260717120233_add_room_access_codes.sql`
+3. `20260717144142_add_atomic_room_broadcast.sql`
+
+3. 대상·백업·dry-run 검토 승인을 받은 뒤 migration을 적용한다.
+
+```bash
+pnpm exec supabase db push --linked
+```
+
+4. 적용 후 `migration list`에서 local/remote 세 version이 모두 일치하고 pending이 없는지 확인한다.
+5. Supabase Auth에서 Anonymous Sign-ins를 활성화한다.
+6. Realtime Settings에서 public channel 접근을 비활성화하고 private channel만 사용하도록 확인한다.
+7. 배포 플랫폼에 `.env.example`과 같은 이름의 프로젝트 URL·Publishable Key·서버 전용 Secret Key를 secret으로 등록한다.
+8. DB 검증 뒤 애플리케이션을 배포하고 아래 배포 후 검증을 수행한다.
+
+## 기존 배포 프로젝트의 최초 baseline
+
+이 저장소의 migration 도입 전에 SQL Editor에서 `supabase/schema.sql` 일부 또는 전체를 수동 적용한 프로젝트만 이 절차를 사용한다. 먼저 현재 앱 commit과 DB schema를 읽기 전용으로 대조한다.
+
+```bash
+pnpm exec supabase migration list --linked
+pnpm exec supabase db dump --linked --schema public,realtime --file <outside-repository-path>
+```
+
+dump 원문에는 운영 객체와 정의가 포함되므로 저장소 밖에서만 검토하고, 보고서에는 객체별 일치 여부만 남긴다. 다음 누적 상태 중 정확히 하나와 일치해야 한다.
+
+| 실제 누적 상태 | applied로 기록 가능한 version | 이후 적용 |
+|---|---|---|
+| TTScore 애플리케이션 객체 없음 | 없음 | 세 migration 전체 |
+| 초기 room 저장 계약 전체 일치 | `20260714102125` | 뒤의 두 migration |
+| 접근 코드 계약까지 전체 일치 | `20260714102125`, `20260717120233` | 마지막 migration |
+| 최신 원자적 Broadcast 계약까지 전체 일치 | 세 version 전체 | SQL 적용 없음 |
+
+전체 일치에는 테이블 존재뿐 아니라 열·제약, RLS, anon/authenticated 권한, 함수 인자와 본문, `security definer`·`search_path`, service_role 실행 권한과 Realtime 정책이 모두 포함된다.
+
+### baseline 중단 조건
+
+다음 상태에서는 `migration repair`를 실행하지 않는다.
+
+- 한 migration 안의 객체가 일부만 존재하거나 정의·권한이 다르다.
+- migration 이력은 applied인데 실제 schema 결과가 다르다.
+- 저장소에 없는 table, function, policy 또는 권한 drift가 있다.
+- 현재 운영 앱이 최신 5인자 `replace_room_document` RPC와 호환되는지 확인하지 못했다.
+- 기존 `rooms` 행 수와 `data.schemaVersion` 집계를 안전하게 기록할 수 없다.
+
+부분 drift는 repair로 숨기지 않는다. schema-only diff를 바탕으로 별도의 forward reconciliation migration을 만들고 로컬 데이터 보존 검증과 승인을 다시 거친다.
+
+### 검증된 항목만 이력 정합화
+
+실제 schema가 해당 누적 상태와 정확히 일치하고 별도 승인을 받은 경우에만 이미 수동 적용된 version을 이력에 기록한다. 아래 명령은 예시이며 실제 일치한 version만 지정한다.
+
+```bash
+pnpm exec supabase migration repair --linked --status applied 20260714102125
+```
+
+또는 접근 코드 상태까지 정확히 일치한 경우:
+
+```bash
+pnpm exec supabase migration repair --linked --status applied 20260714102125 20260717120233
+```
+
+최신 상태 전체가 일치한 경우에도 세 version의 후조건을 각각 확인하고 승인받은 뒤 기록한다. repair 직후 `migration list`를 다시 조회한다.
+
+### 미적용 migration 배포
+
+이력 정합화 뒤 dry-run으로 남은 migration만 나타나는지 확인한다.
+
+```bash
+pnpm exec supabase db push --linked --dry-run
+```
+
+기존 room 저장 상태에서는 접근 코드와 원자적 Broadcast migration, Task #36 상태에서는 원자적 Broadcast migration 하나만 보여야 한다. 예상하지 못한 파일이나 `--include-all` 요구가 나타나면 중단한다.
+
+대상 migration, 기존 데이터 집계, 백업·복구 상태와 dry-run을 보고하고 실제 적용 승인을 받은 뒤 실행한다.
+
+```bash
+pnpm exec supabase db push --linked
+```
+
+현재 migration은 `rooms.data`를 일괄 변환하지 않고 기존 room·접근 코드 행을 보존한다. 이 사실이 backup 확인이나 적용 후 데이터 검증을 생략하는 근거는 아니다.
+
+## 애플리케이션과 DB 배포 순서
+
+신규 프로젝트는 DB migration 전체를 적용하고 검증한 뒤 앱을 처음 배포한다.
+
+기존 프로젝트의 최초 baseline은 현재 배포 앱의 RPC 계약을 먼저 확인한다. 현재 `main` 앱은 최신 5인자 `replace_room_document(uuid,text,bigint,jsonb,jsonb)`를 기대한다. DB가 구형 3인자 RPC에 머물러 있다면 앱이 이미 실패할 수 있으므로, 승인된 DB 정합화를 먼저 완료하고 현재 앱을 검증한다.
+
+향후 schema 변경은 expand-contract 순서를 사용한다.
+
+1. 구버전과 신버전 앱이 함께 사용할 수 있는 additive migration 배포
+2. DB 후조건 검증
+3. 신버전 앱 배포와 사용자 흐름 검증
+4. 구버전 앱 사용이 끝난 뒤 별도 task에서 obsolete 계약 제거
+
+Task #42 migration은 구형 3인자 RPC를 제거하므로 pre-Task #42 앱으로 직접 롤백할 수 없다. 앱 롤백 후보가 최신 5인자 RPC와 JSONB v2 read를 지원하는지 먼저 확인한다. DB migration SQL을 역순으로 실행해 롤백하지 않는다.
+
+## 배포 후 검증
+
+### migration과 데이터
+
+```bash
+pnpm exec supabase migration list --linked
+pnpm exec supabase db push --linked --dry-run
+```
+
+- local/remote version이 모두 일치한다.
+- dry-run의 pending migration이 0건이다.
+- migration 전후 `rooms`, `room_access_codes`, `rate_limit_buckets` 행 수가 의도한 범위에서 보존된다.
+- 실제 room UUID, access code, 사용자 이름과 전체 JSONB를 로그에 출력하지 않는다.
+- `rooms.data.schemaVersion`별 집계와 대표 행의 구조 검증은 식별값 없이 수행한다.
+
+### schema와 권한
+
+- 세 애플리케이션 테이블의 RLS가 활성화돼 있다.
+- anon/authenticated는 애플리케이션 테이블을 직접 읽거나 쓸 수 없다.
+- `replace_room_document(uuid,bigint,jsonb)`는 존재하지 않는다.
+- 최신 5인자 RPC는 `security definer`, `search_path = pg_catalog, pg_temp`다.
+- compound write RPC는 public/anon/authenticated 실행 불가, service_role 실행 가능이다.
+- Realtime 정책은 authenticated의 private `room:%` Broadcast `SELECT`만 허용하고 client insert를 허용하지 않는다.
+
+### 사용자 흐름
+
+검증용 합성 방만 사용하고 완료 뒤 제거한다.
+
+1. 방 생성과 편집·조회 링크 분리
+2. 방 조회와 참가자·대진 변경
+3. revision CAS 저장과 충돌 재시도
+4. DB commit과 private `room:changed` Broadcast 수신
+5. 읽기 전용 링크의 직접 변경 거부
+6. 요청 제한 RPC 동작
+
+## 실패와 복구
+
+- `migration repair` 실패: 추가 repair를 반복하지 않고 migration 목록과 실제 이력을 다시 읽는다.
+- `db push` 실패: transaction 결과와 migration 목록을 확인하고, SQL Editor에서 나머지 SQL을 수동 실행하지 않는다.
+- 적용 뒤 앱 실패: 데이터 쓰기를 줄이고 최신 DB와 호환되는 승인된 앱 commit으로 배포한다. DB migration을 자동 역실행하지 않는다.
+- schema drift 발견: 운영 직접 수정 대신 forward reconciliation migration을 별도 PR로 만든다.
+- 복구 필요: 확인한 Dashboard backup 또는 PITR 절차를 사용하며, 복구 중 서비스 중단과 Realtime 상태를 고려한다.
+
+오류 로그에는 token, 비밀번호, 연결 문자열, project ref, access code와 사용자 데이터를 남기지 않는다.
+
+## 이후 migration 작성 규칙
+
+1. `pnpm exec supabase migration new <description>`으로 로컬 파일을 만든다.
+2. SQL과 데이터 호환성·잠금·롤백 제약을 리뷰한다.
+3. 로컬 빈 DB와 필요한 구버전 상태에서 migration을 검증한다.
+4. `supabase/schema.sql` 최신 snapshot과 schema 계약 테스트를 함께 갱신한다.
+5. migration 파일, 테스트와 문서를 같은 PR에 포함한다.
+6. 원격 프로젝트에는 merge된 migration만 한 작업자가 적용한다.
+7. SQL Editor와 Table Editor에서 원격 schema를 직접 변경하지 않는다.
+
+## 공식 참고 자료
+
+- [Supabase Database Migrations](https://supabase.com/docs/guides/deployment/database-migrations)
+- [Supabase CLI Reference](https://supabase.com/docs/reference/cli)
+- [Supabase Database Backups](https://supabase.com/docs/guides/platform/backups)
