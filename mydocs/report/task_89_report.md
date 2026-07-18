@@ -35,7 +35,7 @@ GitHub Issue: [#89](https://github.com/kdm1jkm/ttscore/issues/89)
 |---|---|---|
 | `/health` Route Handler | 0개 | 1개 |
 | `/health` 전용 자동 테스트 | 0개 | 1개 |
-| 최종 전체 테스트 | 해당 없음 | 264개 통과, 실패 0개 |
+| 최종 전체 테스트 | 해당 없음 | 268개 통과, 실패 0개 (최신 main rebase 후) |
 
 ## 검증 결과
 
