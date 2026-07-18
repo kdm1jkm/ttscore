@@ -2,7 +2,8 @@
 
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useActionState, useState } from "react";
+import { createRoomWithSetupAction } from "@/app/actions/rooms";
 import {
   type HandicapMode,
   HandicapModePicker,
@@ -33,12 +34,18 @@ import {
   createRoomDraft,
 } from "./create-room-draft";
 
+const initialState = { message: "" };
+
 export function CreateRoomSetup({ initialName }: { initialName: string }) {
   const [draft, setDraft] = useState<CreateRoomDraft>(() =>
     createRoomDraft(initialName),
   );
   const { scheduleOptions, scheduleVariant, setScheduleVariant } =
     useRoomScheduleVariant(draft.members.length);
+  const [state, action, pending] = useActionState(
+    createRoomWithSetupAction,
+    initialState,
+  );
   const handicapEnabled = draft.handicap.enabled;
 
   function updateMatchFormat(matchFormat: MatchFormat) {
@@ -204,17 +211,32 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
           방 번호와 공유 링크는 경기 시작 후 생성됩니다. 지금 입력한 설정은 이
           화면에서만 유지됩니다.
         </Notice>
+        {state.message ? (
+          <p
+            aria-live="polite"
+            className="m-0 text-sm font-bold text-destructive"
+          >
+            {state.message}
+          </p>
+        ) : null}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
           <Button asChild type="button" variant="outline">
             <Link href="/">메인으로</Link>
           </Button>
-          <Button
-            disabled
-            title="경기 시작 연결은 다음 단계에서 활성화됩니다."
-            type="button"
-          >
-            경기 시작
-          </Button>
+          <form action={action}>
+            <input name="draft" type="hidden" value={JSON.stringify(draft)} />
+            <Button
+              disabled={pending || draft.members.length < 2}
+              title={
+                draft.members.length < 2
+                  ? "참가자를 2명 이상 추가해 주세요."
+                  : undefined
+              }
+              type="submit"
+            >
+              {pending ? "경기 만드는 중" : "경기 시작"}
+            </Button>
+          </form>
         </div>
       </PanelBody>
     </Panel>

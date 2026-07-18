@@ -21,12 +21,16 @@ test("main room form enters the fixed create route without creating a room", () 
 test("create route keeps the draft flow independent from room codes", () => {
   const page = source("create", "page.tsx");
   const setup = source("create", "create-room-setup.tsx");
+  const setupAction = source("actions", "rooms.ts");
   const draft = createRoomDraft("League");
 
   assert.match(page, /CreateRoomSetup/);
   assert.match(page, /robots: \{ index: false, follow: false \}/);
   assert.doesNotMatch(page, /roomCode/);
   assert.match(setup, /방 번호와 공유 링크는 경기 시작 후 생성됩니다/);
+  assert.match(setup, /name="draft"/);
+  assert.match(setupAction, /createRoomWithSetupAction/);
+  assert.match(setupAction, /createRoom\(parsed\.input\)/);
   assert.doesNotMatch(setup, /RoomClient|shareUrl|realtime/);
   assert.doesNotMatch(JSON.stringify(draft), /roomCode/);
   assert.deepEqual(draft.members, []);
