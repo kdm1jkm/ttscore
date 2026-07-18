@@ -37,10 +37,10 @@ GitHub Issue: [#64](https://github.com/kdm1jkm/ttscore/issues/64)
 
 | 지표 | 변경 전 | 변경 후 |
 |---|---:|---:|
-| `main..local/task64` 변경 파일 | 0 | 49 |
-| `main..local/task64` 코드·문서 변경량 | 0 | +1701 / -2270 lines |
+| `origin/main..local/task64` 변경 파일 | 0 | 25 |
+| `origin/main..local/task64` 코드·문서 변경량 | 0 | +1764 / -179 lines |
 | 승자 전용 독립 인수 테스트 | 없음 | 6개 통과 |
-| 전체 Node 테스트 | 기준 상태 | 272개 통과 |
+| 전체 Node 테스트 | 기준 상태 | 280개 통과 |
 | Stage 완료 커밋 | 0 | 4개 |
 
 ## 검증 결과
@@ -68,8 +68,8 @@ GitHub Issue: [#64](https://github.com/kdm1jkm/ttscore/issues/64)
 pnpm verify
 ```
 
-- OK — Biome 210개 파일 검사
-- OK — 전체 Node 테스트 272개 통과
+- OK — Biome 214개 파일 검사
+- OK — 전체 Node 테스트 280개 통과
 - OK — Next.js 16.2.10 production build 및 TypeScript 검사
 - OK — 독립 `winner-only-ux-acceptance.test.ts` 6개 통과
 - OK — `git diff --check`
