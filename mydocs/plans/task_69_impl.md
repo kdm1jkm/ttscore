@@ -11,6 +11,7 @@ GitHub Issue: [#69](https://github.com/kdm1jkm/ttscore/issues/69)
 | 2 | 최초 서버 영속화와 교환 동기화 | 서비스·Server Action·입력 검증·실시간 변경 | CAS 난수 안정성, 권한·입력·저장·이벤트 테스트 |
 | 3 | 현재 서버 표시와 교환 UI | 점수 입력·읽기 전용 서버 표시, 교환 조작 | 표시 측면·실시간 상태·접근성·반응형 검증 |
 | 4 | 호환·NoSQL 생략·통합 검증 | 통합 회귀 테스트와 직접 시나리오 확인 | 전체 test·lint·build, 저장 JSON 표본·실시간 시나리오 |
+| 5 | 서버 표시·조작 UI 개선 | 서버 강조 표시와 하단 조작 bar 재배치 | UI 회귀·접근성·반응형 검증, 데이터 계약 불변 |
 
 ## 문서 위치 확인
 
@@ -239,6 +240,49 @@ git status --short
 
 ```text
 Task #69 Stage 4: 서버 기능 통합 검증과 회귀 보완
+```
+
+## Stage 5 — 서버 표시·조작 UI 개선
+
+### 산출물
+
+수정:
+
+- `src/app/r/[roomCode]/m/[matchIndex]/match-input-client.tsx`
+- `src/app/r/[roomCode]/m/[matchIndex]/match-input-layout.tsx`
+- `src/app/r/[roomCode]/m/[matchIndex]/match-score-controls.tsx`
+- `src/app/r/[roomCode]/m/[matchIndex]/match-read-only-screen.tsx`
+- `tests/room-access-ui.test.ts`
+- `mydocs/working/task_69_stage5.md`
+
+### 변경 내용
+
+- 현재 서버인 점수 카드를 테두리·배경으로 강조하고, `현재 서브` 레이블은 카드 크기를 바꾸지 않는 테두리 overlay로 표시한다.
+- 점수 중앙의 `서브 교환` 버튼을 제거하고 하단 `MatchInputActions` 조작 bar 안에 `서브 바꾸기` 버튼을 둔다.
+- `좌우 교체`와 `서브 바꾸기`를 문구·상태·저장 범위에서 구분한다. 서버 pending 중에는 서버 버튼만 비활성화한다.
+- 읽기 전용 화면에는 같은 서버 강조만 유지하고 서버 조작은 노출하지 않는다.
+- `initialServer` 저장 계약, server pure function, Server Action 입력과 실시간 이벤트 구조는 변경하지 않는다.
+
+### 검증
+
+```bash
+node --env-file-if-exists=.env --test tests/room-access-ui.test.ts tests/match-serve-display.test.ts tests/client-component-boundaries.test.ts
+node --env-file-if-exists=.env --test tests/*.test.ts
+pnpm lint
+pnpm build
+git diff --check
+```
+
+수동 확인:
+
+- 모바일·데스크톱에서 서버 카드 강조와 하단 버튼이 잘리지 않는지 확인한다.
+- `서브 바꾸기`가 하단 control bar에만 있고 점수 중앙에는 없는지 확인한다.
+- 서버 버튼 pending·키보드 포커스·접근성 이름을 확인한다.
+
+### 커밋
+
+```text
+Task #69 Stage 5: 서버 표시와 하단 조작 UI 개선
 ```
 
 ## 검증

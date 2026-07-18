@@ -17,7 +17,7 @@ import { matchInputGuidance } from "./match-input-validation";
 import { scoreboardPointScore } from "./match-read-only-model";
 import { MatchReadOnlyScreen } from "./match-read-only-screen";
 import { matchScoreAdapter } from "./match-score-adapter";
-import { ScoreSide, ServerSwapButton } from "./match-score-controls";
+import { ScoreSide } from "./match-score-controls";
 import { matchServeDisplay } from "./match-serve-display";
 import { useMatchInputSets } from "./use-match-input-sets";
 import { useMatchInputSwapPreference } from "./use-match-input-swap-preference";
@@ -230,13 +230,10 @@ export function MatchInputClient({
             onPlus={() => stepDisplaySide("left", 1)}
             serving={serveDisplay?.side === "left"}
           />
-          <div className="grid min-w-[5.5rem] place-items-center gap-1">
+          <div className="grid place-items-center">
             <span className="font-mono text-[clamp(22px,5vmin,44px)] font-black text-muted-foreground/45">
               :
             </span>
-            {serveDisplay ? (
-              <ServerSwapButton disabled={serverPending} onClick={swapServer} />
-            ) : null}
           </div>
           <ScoreSide
             label={display.rightName}
@@ -252,7 +249,9 @@ export function MatchInputClient({
           nextSetIndex={nextSetIndex}
           onBack={goBackToPreviousView}
           onSelectSet={goToSet}
+          onServerSwap={serveDisplay ? swapServer : undefined}
           onSwap={() => setSwapped((current) => !current)}
+          serverSwapDisabled={serverPending}
         />
       </div>
     </main>

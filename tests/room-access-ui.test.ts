@@ -74,7 +74,13 @@ test("view room hides write controls while retaining match detail links", () => 
   );
   const matchRow = source("_matches", "room-match-row.tsx");
   const matrixCell = source("_matrix", "room-matrix-cell.tsx");
-  const matchControls = source("m", "[matchIndex]", "match-score-controls.tsx");
+  const matchControls = source("m", "[matchIndex]", "match-input-layout.tsx");
+  const scoreControls = source("m", "[matchIndex]", "match-score-controls.tsx");
+  const readOnlyScreen = source(
+    "m",
+    "[matchIndex]",
+    "match-read-only-screen.tsx",
+  );
 
   assert.match(roomClient, /isSetupPhase && canEdit/);
   assert.match(
@@ -89,9 +95,18 @@ test("view room hides write controls while retaining match detail links", () => 
   assert.match(winnerInput, /readOnly: access === "view"/);
   assert.match(matchInput, /matchServeDisplay/);
   assert.match(matchInput, /ensureServer\(\)/);
-  assert.match(matchControls, /서브 교환/);
+  assert.match(matchControls, /서브 바꾸기/);
+  assert.match(
+    matchInput,
+    /onServerSwap=\{serveDisplay \? swapServer : undefined\}/,
+  );
+  assert.match(scoreControls, /현재 서브/);
+  assert.match(scoreControls, /absolute left-1\/2/);
+  assert.match(readOnlyScreen, /현재 서브/);
+  assert.match(readOnlyScreen, /absolute left-1\/2/);
+  assert.doesNotMatch(matchInput, /ServerSwapButton|서브 교환/);
   assert.match(winnerInput, /if \(access === "view"\)/);
-  assert.doesNotMatch(winnerInput, /ensureServer|서브 교환/);
+  assert.doesNotMatch(winnerInput, /ensureServer|서브 바꾸기/);
   assert.doesNotMatch(winnerInput, /playerAScore: 1|playerBScore: 1/);
   assert.match(matchRow, /\{canEdit \? "결과 입력" : "결과 보기"\}/);
   assert.match(matrixCell, /\{canEdit \? "결과 입력" : "결과 보기"\}/);

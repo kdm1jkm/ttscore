@@ -1,6 +1,4 @@
-import { ArrowLeftRight } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { NumberKeypadDialog } from "@/components/ui/number-keypad-dialog";
 import {
   appendOptionalScoreTextDigit,
@@ -52,16 +50,22 @@ export function ScoreSide({
   }
 
   return (
-    <div className="grid min-h-0 min-w-0 self-center gap-2 rounded-lg border border-border bg-card p-2 text-foreground [grid-template-rows:auto_auto_auto] sm:p-3 [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:p-1.5">
+    <div
+      className={`relative grid min-h-0 min-w-0 self-center gap-2 rounded-lg border p-2 text-foreground [grid-template-rows:auto_auto_auto] sm:p-3 [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:p-1.5 ${
+        serving
+          ? "border-primary/65 bg-primary/5 shadow-md"
+          : "border-border bg-card"
+      }`}
+    >
+      {serving ? (
+        <span className="pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-primary/35 bg-background px-1.5 py-0.5 text-[10px] font-black leading-none text-primary [@media(max-height:520px)]:px-1 [@media(max-height:520px)]:text-[9px]">
+          현재 서브
+        </span>
+      ) : null}
       <div className="flex min-w-0 items-center justify-center gap-1.5">
         <strong className="min-w-0 truncate text-center text-lg font-extrabold sm:text-xl [@media(max-height:520px)]:text-sm">
           {label}
         </strong>
-        {serving ? (
-          <span className="shrink-0 rounded-full border border-primary/35 bg-primary/10 px-1.5 py-0.5 text-[10px] font-black leading-none text-primary [@media(max-height:520px)]:px-1 [@media(max-height:520px)]:text-[9px]">
-            서브
-          </span>
-        ) : null}
       </div>
       <button
         aria-label={`${label} 점수 수정, ${score === undefined ? "현재 입력 안 됨" : `현재 ${score}점`}`}
@@ -90,29 +94,6 @@ export function ScoreSide({
         />
       ) : null}
     </div>
-  );
-}
-
-export function ServerSwapButton({
-  disabled,
-  onClick,
-}: {
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <Button
-      aria-label="서브 교환"
-      className="h-8 gap-1 px-2 text-[11px] font-extrabold [@media(max-height:520px)]:h-7 [@media(max-height:520px)]:px-1.5 [@media(max-height:520px)]:text-[10px]"
-      disabled={disabled}
-      onClick={onClick}
-      size="sm"
-      type="button"
-      variant="outline"
-    >
-      <ArrowLeftRight className="size-3.5" />
-      서브 교환
-    </Button>
   );
 }
 

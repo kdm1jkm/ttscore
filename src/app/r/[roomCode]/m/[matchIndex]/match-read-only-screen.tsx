@@ -119,16 +119,22 @@ function ReadOnlyScoreSide({
   score: number;
 }) {
   return (
-    <div className="grid min-w-0 gap-2 rounded-lg border border-border bg-card p-3 text-center">
+    <div
+      className={`relative grid min-w-0 gap-2 rounded-lg border p-3 text-center ${
+        isServing
+          ? "border-primary/65 bg-primary/5 shadow-md"
+          : "border-border bg-card"
+      }`}
+    >
+      {isServing ? (
+        <span className="pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-primary/35 bg-background px-1.5 py-0.5 text-[10px] font-black leading-none text-primary">
+          현재 서브
+        </span>
+      ) : null}
       <div className="flex min-w-0 items-center justify-center gap-1.5">
         <strong className="min-w-0 truncate text-lg font-extrabold text-foreground sm:text-xl">
           {name}
         </strong>
-        {isServing ? (
-          <span className="shrink-0 rounded-full border border-primary/35 bg-primary/10 px-1.5 py-0.5 text-[10px] font-black leading-none text-primary">
-            서브
-          </span>
-        ) : null}
       </div>
       <span className="font-mono text-[clamp(48px,18vmin,124px)] font-black leading-none text-foreground">
         {score}
