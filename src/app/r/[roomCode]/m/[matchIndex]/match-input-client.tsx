@@ -6,7 +6,6 @@ import type { RoomAccessMode } from "@/domain/room-access";
 import type { ScoringRule } from "@/domain/tournament";
 import { useScoreboardFullscreen } from "@/lib/use-scoreboard-fullscreen";
 import {
-  draftSetScores,
   isFinalMatch,
   type MatchTableMatch,
 } from "../../_matches/room-match-utils";
@@ -15,6 +14,7 @@ import { matchInputDisplay } from "./match-input-draft";
 import { MatchInputActions, MatchSetStrip } from "./match-input-layout";
 import { nextMatchInputSetIndex } from "./match-input-sets-model";
 import { matchInputGuidance } from "./match-input-validation";
+import { scoreboardPointScore } from "./match-read-only-model";
 import { MatchReadOnlyScreen } from "./match-read-only-screen";
 import { matchScoreAdapter } from "./match-score-adapter";
 import { ScoreSide } from "./match-score-controls";
@@ -114,16 +114,17 @@ export function MatchInputClient({
     sets,
     swapped,
   });
+  const scoreboardScore = scoreboardPointScore(sets[activeSetIndex], swapped);
   if (isRoomCompleted || room.access === "view") {
-    const readOnlySets = draftSetScores(sets);
     return (
       <MatchReadOnlyScreen
         activeSetIndex={activeSetIndex}
         leftName={display.leftName}
         onBack={goBackToPreviousView}
         rightName={display.rightName}
+        scoringRule={room.scoringRule}
         setCards={display.setCards}
-        sets={readOnlySets}
+        sets={sets}
         swapped={swapped}
       />
     );
@@ -139,8 +140,10 @@ export function MatchInputClient({
         onReturnToInput={returnToInput}
         onToggleFullscreen={toggleFullscreen}
         rightName={display.rightName}
+        scoreboardScore={scoreboardScore}
+        scoringRule={room.scoringRule}
         setCards={display.setCards}
-        sets={draftSetScores(sets)}
+        sets={sets}
         swapped={swapped}
       />
     );
