@@ -70,6 +70,14 @@ export function RoomParticipantsControl({
                   <strong className="block truncate text-sm font-extrabold text-foreground">
                     {member.displayName}
                   </strong>
+                  {member.affiliation ? (
+                    <span
+                      className="block truncate text-xs font-semibold text-muted-foreground"
+                      title={member.affiliation}
+                    >
+                      {member.affiliation}
+                    </span>
+                  ) : null}
                 </td>
                 {handicapEnabled ? (
                   <td className={`${cellClassName} align-middle`}>
