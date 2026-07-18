@@ -28,6 +28,11 @@ test("local Supabase ports are bound to loopback", () => {
 
 test("local Supabase enables anonymous auth and applies the app schema", () => {
   assert.match(compose, /GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "true"/);
-  assert.match(compose, /\.\/supabase\/schema\.sql:\/schema\.sql:ro/);
+  assert.match(
+    compose,
+    /source: \$\{SUPABASE_SCHEMA_PATH:-\.\/supabase\/schema\.sql\}/,
+  );
+  assert.match(compose, /target: \/schema\.sql/);
+  assert.match(compose, /read_only: true/);
   assert.match(compose, /condition: service_completed_successfully/);
 });

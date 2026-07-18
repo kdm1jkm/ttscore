@@ -1,0 +1,13 @@
+# Supabase CLI migration metadata only. TTScore's local runtime uses docker-compose.yml.
+project_id = "ttscore"
+
+[db]
+major_version = 17
+
+[db.migrations]
+enabled = true
+schema_paths = []
+
+[db.seed]
+enabled = false
+sql_paths = []

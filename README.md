@@ -60,9 +60,17 @@ DB는 매번 새로 초기화되므로 환경값을 바꿀 때 별도의 volume 
 
 ## 호스팅 Supabase 설정
 
-1. Supabase 프로젝트를 만들고 SQL Editor에서 `supabase/schema.sql`을 실행합니다.
-2. Supabase Auth에서 Anonymous Sign-ins를 활성화합니다.
+1. [배포와 Supabase migration](docs/deployment.md)에 따라 신규 또는 기존 프로젝트의
+   migration 상태를 확인하고 `supabase/migrations/`을 적용합니다.
+2. Supabase Auth에서 Anonymous Sign-ins를 활성화하고 Realtime public channel 접근을
+   비활성화합니다.
 3. `.env.example`의 변수 이름을 기준으로 배포 환경에 프로젝트 URL과 키를 설정합니다.
+
+운영 schema는 SQL Editor나 Table Editor에서 직접 변경하지 않습니다. 기존 배포
+프로젝트는 실제 schema 후조건과 백업을 대조한 뒤, 이미 수동 적용된 migration의
+이력 정합화와 미적용 migration 배포를 각각 승인받아 진행합니다.
+최초 baseline 이후에는 `main`의 migration 변경을 GitHub Actions production
+workflow가 dry-run 후 순차 적용합니다.
 
 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`에는 Publishable Key,
 `SUPABASE_SECRET_KEY`에는 서버 전용 Secret Key를 넣습니다. Secret Key에는

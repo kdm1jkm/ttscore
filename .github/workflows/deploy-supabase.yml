@@ -1,0 +1,85 @@
+name: Deploy Supabase migrations
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/config.toml"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/deploy-supabase.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-production-migrations
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ vars.SUPABASE_MIGRATIONS_ENABLED == 'true' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.7.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Validate production database secret
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${SUPABASE_DB_URL:-}" ]]; then
+            echo "::error::The production SUPABASE_DB_URL secret is not configured."
+            exit 1
+          fi
+          case "$SUPABASE_DB_URL" in
+            postgres://*|postgresql://*) ;;
+            *)
+              echo "::error::SUPABASE_DB_URL must be a PostgreSQL connection URL."
+              exit 1
+              ;;
+          esac
+      - name: Verify migration contracts
+        run: >-
+          node --env-file-if-exists=.env --test
+          tests/supabase-migrations.test.ts
+          tests/supabase-schema.test.ts
+          tests/supabase-deploy-workflow.test.ts
+      - name: List current migration state
+        run: pnpm exec supabase migration list --db-url "$SUPABASE_DB_URL"
+      - name: Preview pending migrations
+        run: pnpm exec supabase db push --db-url "$SUPABASE_DB_URL" --dry-run
+      - name: Apply pending migrations
+        run: pnpm exec supabase db push --db-url "$SUPABASE_DB_URL"
+      - name: Verify final migration state
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm exec supabase migration list \
+            --db-url "$SUPABASE_DB_URL" \
+            --output-format json > "$RUNNER_TEMP/supabase-migrations.json"
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const result = JSON.parse(
+              readFileSync(`${process.env.RUNNER_TEMP}/supabase-migrations.json`, "utf8"),
+            );
+            const mismatched = result.migrations?.filter(
+              ({ local, remote }) => !local || local !== remote,
+            ) ?? [];
+            if (mismatched.length > 0 || !Array.isArray(result.migrations)) {
+              throw new Error("Local and production migration versions differ.");
+            }
+            console.log(`Verified ${result.migrations.length} production migrations.`);
+          '

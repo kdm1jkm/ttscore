@@ -126,7 +126,10 @@ services:
     environment:
       PGPASSWORD: ${POSTGRES_PASSWORD:?Run pnpm env:local first}
     volumes:
-      - ./supabase/schema.sql:/schema.sql:ro
+      - type: bind
+        source: ${SUPABASE_SCHEMA_PATH:-./supabase/schema.sql}
+        target: /schema.sql
+        read_only: true
     entrypoint: ["psql"]
     command:
       - -h
