@@ -79,6 +79,7 @@ export type MemberSnapshot = {
   id: string;
   displayName: string;
   skillLevel: number;
+  affiliation?: string;
 };
 
 export type RoomShareUrls = {
