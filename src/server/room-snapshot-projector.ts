@@ -28,6 +28,7 @@ export function projectRoomSnapshot(
     id: member.id,
     displayName: member.displayName,
     skillLevel: member.skillLevel,
+    ...(member.affiliation ? { affiliation: member.affiliation } : {}),
   }));
   const matches: MatchSnapshot[] = input.document.matches.map((match) => ({
     id: match.id,

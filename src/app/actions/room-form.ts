@@ -3,7 +3,10 @@ import {
   isHandicapFormula,
   normalizeHandicapSettings,
 } from "../../domain/room-handicap.ts";
-import { maximumDisplayNameLength } from "../../domain/room-rules.ts";
+import {
+  affiliationInput,
+  maximumDisplayNameLength,
+} from "../../domain/room-rules.ts";
 import {
   type MatchFormat,
   scoringRuleForFormat,
@@ -35,6 +38,13 @@ export function readDisplayName(formData: FormData) {
   return sanitizeShortText(
     formData.get("displayName"),
     maximumDisplayNameLength,
+  );
+}
+
+export function readAffiliation(formData: FormData) {
+  return (
+    affiliationInput(String(formData.get("affiliation") ?? "")).affiliation ??
+    ""
   );
 }
 

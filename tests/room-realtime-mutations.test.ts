@@ -100,8 +100,9 @@ test("setup mutations commit authoritative member and setting deltas", async () 
   const service = serviceWith(store);
   const roomCode = await service.createRoom({ name: "League" });
 
-  await service.addMember(roomCode, "Alpha", 99);
+  await service.addMember(roomCode, "Alpha", 99, " \u0000 North\u007f ");
   const alpha = storedDocument(store).members[0];
+  assert.equal(alpha?.affiliation, "North");
   assert.deepEqual(store.commits.at(-1)?.change, {
     kind: "member.added",
     member: alpha,

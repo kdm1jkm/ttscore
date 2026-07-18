@@ -26,6 +26,7 @@ import {
 import {
   isRoomCode,
   type RoomFormState,
+  readAffiliation,
   readDetailedScoreEnabled,
   readDisplayName,
   readMemberId,
@@ -74,6 +75,7 @@ export async function addMemberAction(
 ): Promise<RoomFormState> {
   const roomCode = readRoomCode(formData);
   const displayName = readDisplayName(formData);
+  const affiliation = readAffiliation(formData);
 
   if (!isRoomCode(roomCode)) {
     return { message: roomActionMessages.roomNotFound };
@@ -96,7 +98,12 @@ export async function addMemberAction(
       if (rateLimitMessage) {
         throw new Error(rateLimitMessage);
       }
-      return addMember(roomCode, input.displayName, readSkillLevel(formData));
+      return addMember(
+        roomCode,
+        input.displayName,
+        readSkillLevel(formData),
+        affiliation,
+      );
     },
     {
       fallbackMessage: "참가자를 추가할 수 없습니다.",
