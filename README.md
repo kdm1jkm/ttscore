@@ -61,13 +61,18 @@ DB는 매번 새로 초기화되므로 환경값을 바꿀 때 별도의 volume 
 ### 빌드 기반 로컬 최종 확인 (수동 실행)
 
 개발 서버가 아닌 운영 빌드와 `start` 서버를 로컬 Supabase와 함께 직접 확인하려면
-GitHub Issue 번호인 타스크 번호 하나를 전달합니다. 이 flow는 필요할 때 실행하는
-수동 최종 확인용이며, 하이퍼-워터폴의 각 Stage나 일반 검증 절차에서 필수로
-실행하지 않습니다.
+타스크 번호를 명시하거나 현재 branch에서 자동으로 가져옵니다. 이 flow는 필요할
+때 실행하는 수동 최종 확인용이며, 하이퍼-워터폴의 각 Stage나 일반 검증 절차에서
+필수로 실행하지 않습니다.
 
 ```bash
+pnpm local:final
 pnpm local:final -- {task번호}
 ```
+
+타스크 번호는 명시한 CLI 인자를 먼저 사용하고, 인자가 없으면 `local/task{번호}`,
+`publish/task{번호}` branch 순서로 자동 추론합니다. 둘 다 아니면 오류로 종료하며,
+branch나 다른 GitHub 정보를 임의로 추정하지 않습니다.
 
 이 명령은 `.env.local` 생성, `pnpm build`, Docker production 앱과 Supabase
 기동을 순서대로 실행합니다. 앱 port는 `10000 + N`, Compose project는

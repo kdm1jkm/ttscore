@@ -1,27 +1,71 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 const APP_PORT_BASE = 10_000;
 const MAX_TASK_NUMBER = 65_535 - APP_PORT_BASE;
 const TASK_NUMBER_PATTERN = /^[1-9]\d*$/;
+const LOCAL_TASK_BRANCH_PATTERN = /^local\/task([1-9]\d*)$/;
+const PUBLISH_TASK_BRANCH_PATTERN = /^publish\/task([1-9]\d*)$/;
 const COMPOSE_FILES = ["docker-compose.yml", "docker-compose.local-final.yml"];
 
-export function parseTaskNumber(args) {
+export function getCurrentBranchName(execFile = execFileSync) {
+  try {
+    return execFile("git", ["branch", "--show-current"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return "";
+  }
+}
+
+export function parseTaskNumber(args, branchName) {
   const normalizedArgs = args[0] === "--" ? args.slice(1) : args;
-  if (
-    normalizedArgs.length !== 1 ||
-    !TASK_NUMBER_PATTERN.test(normalizedArgs[0])
-  ) {
-    throw new Error("Usage: pnpm local:final -- {task-number}");
+  if (normalizedArgs.length > 1) {
+    throw new Error(getTaskNumberUsage());
   }
 
-  const taskNumber = Number(normalizedArgs[0]);
+  if (normalizedArgs.length === 1) {
+    return parseTaskNumberValue(normalizedArgs[0]);
+  }
+
+  const currentBranchName = branchName ?? getCurrentBranchName();
+  const localTaskNumber = parseTaskNumberFromBranch(
+    currentBranchName,
+    LOCAL_TASK_BRANCH_PATTERN,
+  );
+  if (localTaskNumber !== undefined) return localTaskNumber;
+
+  const publishTaskNumber = parseTaskNumberFromBranch(
+    currentBranchName,
+    PUBLISH_TASK_BRANCH_PATTERN,
+  );
+  if (publishTaskNumber !== undefined) return publishTaskNumber;
+
+  throw new Error(getTaskNumberUsage());
+}
+
+function parseTaskNumberValue(value) {
+  if (!TASK_NUMBER_PATTERN.test(value)) {
+    throw new Error(getTaskNumberUsage());
+  }
+
+  const taskNumber = Number(value);
   if (!Number.isSafeInteger(taskNumber) || taskNumber > MAX_TASK_NUMBER) {
     throw new Error(
       `Task number must be an integer from 1 through ${MAX_TASK_NUMBER}.`,
     );
   }
   return taskNumber;
+}
+
+function parseTaskNumberFromBranch(branchName, pattern) {
+  const match = pattern.exec(branchName);
+  return match ? parseTaskNumberValue(match[1]) : undefined;
+}
+
+function getTaskNumberUsage() {
+  return "Usage: pnpm local:final [-- {task-number}] on local/task{number} or publish/task{number}.";
 }
 
 export function createLocalFinalConfig(taskNumber) {

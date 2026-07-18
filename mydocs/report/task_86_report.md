@@ -16,8 +16,8 @@ GitHub Issue: [#86](https://github.com/kdm1jkm/ttscore/issues/86)
 
 | 경로 | 변경 요약 | 영향 범위 |
 |---|---|---|
-| `scripts/local-final.mjs` | task 번호를 받아 env·build·foreground Compose up·cleanup 순서를 실행 | 직접 실행용 CLI flow |
-| `tests/local-final.test.ts` | 인자·port·project·순서·foreground·cleanup·Ctrl-C 계약 검증 | 자동 회귀 테스트 |
+| `scripts/local-final.mjs` | CLI 인자 우선 및 `local`·`publish` branch fallback으로 task 번호를 결정하고 env·build·foreground Compose up·cleanup 순서를 실행 | 직접 실행용 CLI flow |
+| `tests/local-final.test.ts` | CLI·branch 우선순위, port·project·순서·foreground·cleanup·Ctrl-C 계약 검증 | 자동 회귀 테스트 |
 | `Dockerfile.local-final` | production runtime 입력을 명시적 `COPY`로 구성하고 non-root `next start` 실행 | 수동 Docker 확인 image |
 | `docker-compose.local-final.yml` | production 앱을 기존 Supabase 스택과 내부 network로 연결하고 task port 노출 | 수동 Compose 확인 환경 |
 | `.dockerignore` | credentials·cache·불필요한 context 제외 | Docker build 보안 경계 |
@@ -49,11 +49,11 @@ GitHub Issue: [#86](https://github.com/kdm1jkm/ttscore/issues/86)
 
 | 수용 기준 | 결과 |
 |---|---|
-| task 번호 하나로 앱 port와 Compose project 자동 계산 | OK — Stage 1 테스트에서 `10000 + N`, 전용 project, 입력 범위 검증 |
+| CLI 또는 branch task 번호로 앱 port와 Compose project 자동 계산 | OK — CLI → `local/taskN` → `publish/taskN` 우선순위와 `10000 + N`, 전용 project, 입력 범위를 테스트 |
 | env·build·foreground Compose up 순서와 Ctrl-C cleanup | OK — Stage 1 테스트에서 `-d` 미사용·순서·실패·Ctrl-C cleanup 계약 검증 |
 | Docker에 production build 결과와 필요한 runtime 입력만 포함 | OK — Stage 2 Dockerfile/context 테스트와 image runtime 파일 확인 |
 | 앱이 Supabase와 내부 network로 연결되고 health/migration 후 기동 | OK — Stage 2 Compose config·image build·health/migration·HTTP 확인 |
-| 일반형 수동 실행법과 개발용 flow의 구분 | OK — README에 `pnpm local:final -- {task번호}`만 안내하고 필수 Hyper-Waterfall 검증에서 제외 |
+| 일반형 수동 실행법과 개발용 flow의 구분 | OK — README에 자동 추론·명시 인자를 안내하고 필수 Hyper-Waterfall 검증에서 제외 |
 | 전체 회귀 검증 | OK — `pnpm lint` 209 files, `pnpm test` 264/264, `pnpm build` 성공 |
 
 ### 단계별 검증 결과

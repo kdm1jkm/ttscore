@@ -40,13 +40,13 @@ GitHub Issue: [#86](https://github.com/kdm1jkm/ttscore/issues/86)
 ### 변경 내용
 
 - 구현 전 `node_modules/next/dist/docs/`에서 현재 Next.js 16.2.10의 `next start`, 환경변수 로딩, production output 관련 가이드를 확인하고 필요한 규칙을 계획 범위 안에 반영한다.
-- `scripts/local-final.mjs`를 import-safe 함수와 CLI 경계로 나눈다. 정확히 하나의 양의 정수 `N`만 받고, `10000 + N`이 유효한 TCP port인지 검사한다. Task #86의 앱 port는 `10086`이다.
+- `scripts/local-final.mjs`를 import-safe 함수와 CLI 경계로 나눈다. CLI에 양의 정수 `N`이 있으면 먼저 사용하고, 없으면 `local/task{N}` 다음 `publish/task{N}` branch를 순서대로 자동 추론하며, 둘 다 아니면 오류로 종료한다. `10000 + N`이 유효한 TCP port인지 검사한다. Task #86의 앱 port는 `10086`이다.
 - Compose project명은 `ttscore-local-final-${N}`처럼 flow 전용 prefix와 task 번호를 결합해 기존 `ttscore-supabase-${N}` 단독 실행과 구분한다. 같은 N의 기존 project가 점유 중일 때 다른 project나 port로 조용히 전환하지 않고 실패 원인을 출력한다.
 - 명령 순서를 `pnpm env:local` → `pnpm build` → `docker compose ... up --build`로 고정한다. `env:local`에 `--force`를 자동 추가하거나 `.env.local`을 삭제하지 않는다.
 - Compose 호출에는 `.env.local`, 전용 compose 파일, 계산된 project명과 앱 port를 전달한다. 앱 port는 Compose interpolation 환경으로 넘기고 Supabase API·DB port는 `env:local`이 생성한 값을 사용한다.
 - `docker compose up --build`에는 `-d`를 넣지 않는다. child process의 정상 종료·SIGINT·실패를 모두 수집하고, 동일 project에 대해 `docker compose down --remove-orphans`를 한 번 실행한 뒤 원래 실패/종료 코드를 반환한다.
 - cleanup은 이 flow가 계산한 project에만 적용한다. `.env.local`, 다른 Compose project, named volume을 임의로 삭제하지 않는다.
-- `package.json`에 `local:final` 명령을 추가해 `pnpm local:final -- 86` 형태로 실행할 수 있게 한다.
+- `package.json`에 `local:final` 명령을 추가해 `pnpm local:final` 자동 추론과 `pnpm local:final -- 86` 명시 인자 형태를 모두 지원한다.
 - 서버 코드가 `NEXT_PUBLIC_SUPABASE_URL`을 server-side Admin client에도 사용하고 Docker network 안에서 loopback URL에 접근할 수 없는 경우, `SUPABASE_SERVER_URL` fallback을 최소 추가한다. 브라우저·CSP는 기존 public URL을 유지하고, Compose app service만 `http://kong:8000`을 server URL로 주입한다. 실제 Next.js build/runtime 동작 확인 후 필요할 때만 적용한다.
 
 ### 검증
@@ -57,7 +57,8 @@ pnpm lint
 git diff --check
 ```
 
-- 인자 0개·2개 이상·0 이하·비정수·port 상한 초과는 `env:local`이나 Docker를 실행하기 전에 실패해야 한다.
+- CLI 인자는 branch 추론보다 우선해야 하며, 인자가 없을 때 `local/taskN` → `publish/taskN` 순으로 추론하고 그 외 branch에서는 `env:local`이나 Docker를 실행하기 전에 실패해야 한다.
+- 인자 2개 이상·0 이하·비정수·port 상한 초과는 `env:local`이나 Docker를 실행하기 전에 실패해야 한다.
 - Task #86의 계산 port는 `10086`, project명은 task 번호를 포함한 전용 이름이어야 한다.
 - 정상 invocation 배열에 `env:local`, `build`, `docker compose`, `up --build`가 지정 순서로 나타나고 `-d`는 없어야 한다.
 - Ctrl-C·Compose 실패·정상 종료 각각의 cleanup invocation과 오류 코드 전달을 결정적으로 검증한다.

@@ -3,13 +3,27 @@ import test from "node:test";
 import {
   buildLocalFinalPlan,
   createLocalFinalConfig,
+  getCurrentBranchName,
   parseTaskNumber,
   runLocalFinal,
 } from "../scripts/local-final.mjs";
 
-test("accepts one task number and calculates the final-test port", () => {
+test("prioritizes CLI, local branch, publish branch, then rejects", () => {
   assert.equal(parseTaskNumber(["86"]), 86);
   assert.equal(parseTaskNumber(["--", "86"]), 86);
+  assert.equal(parseTaskNumber(["86"], "publish/task87"), 86);
+  assert.equal(parseTaskNumber([], "local/task86"), 86);
+  assert.equal(parseTaskNumber([], "publish/task87"), 87);
+  assert.throws(() => parseTaskNumber([], "feature/no-task"));
+  assert.equal(
+    getCurrentBranchName((command, args) => {
+      assert.equal(command, "git");
+      assert.deepEqual(args, ["branch", "--show-current"]);
+      return "local/task86\n";
+    }),
+    "local/task86",
+  );
+
   assert.deepEqual(createLocalFinalConfig(86), {
     taskNumber: 86,
     appPort: 10086,
@@ -26,7 +40,7 @@ test("accepts one task number and calculates the final-test port", () => {
     ["task86"],
     ["55536"],
   ]) {
-    assert.throws(() => parseTaskNumber(args));
+    assert.throws(() => parseTaskNumber(args, "feature/no-task"));
   }
 });
 
