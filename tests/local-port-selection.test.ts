@@ -6,6 +6,7 @@ import {
   getWindowsExcludedTcpPortRanges,
   isTcpPortAvailable,
   parseWindowsExcludedPortRanges,
+  selectLocalRunPorts,
   selectLocalSupabasePorts,
 } from "../scripts/local-port-selection.mjs";
 
@@ -153,4 +154,25 @@ test("selects API and DB ports independently without reusing a port", async () =
 
   assert.deepEqual(selected, { apiPort: 8000, dbPort: 8001 });
   assert.deepEqual(attempts, [8000, 8001]);
+});
+
+test("selects app, API, and DB ports independently for a user run", async () => {
+  const attempts = [];
+  const selected = await selectLocalRunPorts({
+    appStartPort: 3000,
+    apiStartPort: 8000,
+    dbStartPort: 54322,
+    getExcludedRanges: async () => [],
+    isPortAvailable: async (port) => {
+      attempts.push(port);
+      return true;
+    },
+  });
+
+  assert.deepEqual(selected, {
+    appPort: 3000,
+    apiPort: 8000,
+    dbPort: 54322,
+  });
+  assert.deepEqual(attempts, [3000, 8000, 54322]);
 });

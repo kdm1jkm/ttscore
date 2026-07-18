@@ -9,7 +9,9 @@
   },
   "scripts": {
     "dev": "next dev",
+    "devup": "node scripts/local-up.mjs dev",
     "build": "next build",
+    "produp": "node scripts/local-up.mjs prod",
     "start": "next start",
     "env:local": "node scripts/create-local-env.mjs",
     "local:final": "node scripts/local-final.mjs",

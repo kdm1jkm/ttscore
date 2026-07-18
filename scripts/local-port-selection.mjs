@@ -122,6 +122,39 @@ export async function selectLocalSupabasePorts({
   return { apiPort, dbPort };
 }
 
+export async function selectLocalRunPorts({
+  appStartPort = 3_000,
+  apiStartPort = 8_000,
+  dbStartPort = 54_322,
+  maxPort = MAX_PORT,
+  getExcludedRanges = getWindowsExcludedTcpPortRanges,
+  isPortAvailable = isTcpPortAvailable,
+} = {}) {
+  const excludedRanges = await getExcludedRanges();
+  const appPort = await findAvailablePort({
+    startPort: appStartPort,
+    maxPort,
+    excludedRanges,
+    isPortAvailable,
+  });
+  const apiPort = await findAvailablePort({
+    startPort: apiStartPort,
+    maxPort,
+    excludedRanges,
+    excludedPorts: [appPort],
+    isPortAvailable,
+  });
+  const dbPort = await findAvailablePort({
+    startPort: dbStartPort,
+    maxPort,
+    excludedRanges,
+    excludedPorts: [appPort, apiPort],
+    isPortAvailable,
+  });
+
+  return { appPort, apiPort, dbPort };
+}
+
 function normalizePortRanges(ranges) {
   const sorted = ranges
     .map(({ start, end }) => {
