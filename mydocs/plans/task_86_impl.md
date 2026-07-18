@@ -9,11 +9,11 @@ GitHub Issue: [#86](https://github.com/kdm1jkm/ttscore/issues/86)
 |---|---|---|---|
 | 1 | 로컬 최종 검증 CLI 실행 계약 구현 | `scripts/local-final.mjs`, `tests/local-final.test.ts`, `package.json`, Stage 1 보고서 | 인자·포트·project 계산, 순서·subprocess·cleanup 단위 테스트 |
 | 2 | Docker production 앱과 Supabase Compose 통합 | `Dockerfile.local-final`, `docker-compose.local-final.yml`, `.dockerignore`, 필요한 최소 서버 환경변수 처리, Stage 2 보고서 | Compose config, build image, healthcheck·migration·앱 start 통합 기동 |
-| 3 | 사용자 flow·문서·최종 통합 검증 | `README.md`, Stage 3 보고서 | `env:local → build → foreground up → Ctrl-C cleanup`, 전체 회귀 검증 |
+| 3 | 사용자 flow·문서·회귀 검증 | `README.md`, Stage 3 보고서 | 전체 회귀 검증; local-final은 선택적 수동 확인 |
 
 ## 문서 위치 확인
 
-수행계획서에서 승인한 대로 사용자·기여자가 실행하는 로컬 최종 검증 명령과 task별 port 안내는 저장소 루트 `README.md`에 둔다. 스크립트 내부 계약과 Docker 구성은 코드·자동 테스트에 두며, 각 단계의 승인·검증 결과는 `mydocs/working/`에 기록한다. 제품 아키텍처 문서나 별도 운영 문서 루트는 새로 만들지 않는다.
+수행계획서에서 승인한 대로 사용자·기여자가 필요할 때 직접 실행하는 로컬 최종 확인 명령과 task별 port 안내는 저장소 루트 `README.md`에 둔다. 이 flow는 하이퍼-워터폴 각 단계의 필수 검증 명령이 아니다. 스크립트 내부 계약과 Docker 구성은 코드·자동 테스트에 두며, 각 단계의 승인·검증 결과는 `mydocs/working/`에 기록한다. 제품 아키텍처 문서나 별도 운영 문서 루트는 새로 만들지 않는다.
 
 | 파일 | 수행계획서상 선택 위치 | Stage 산출물 경로 | 일치 여부 | 비고 |
 |---|---|---|---|---|
@@ -139,12 +139,15 @@ Compose config, image build, Stage 2 자동 테스트와 실제 health/migration
 
 ### 변경 내용
 
-- README에 `pnpm local:final -- 86` 예시와 일반형 `pnpm local:final -- {task번호}`를 추가한다. `env:local`의 기존 파일 보호, 자동 Supabase API·DB port, 앱 port `10000 + N`, `-d` 미사용과 Ctrl-C cleanup을 함께 설명한다.
-- 기존 `pnpm dev`, `pnpm start`, `pnpm supabase:up/down` 안내를 삭제하지 않고, final flow가 production build/start 검증용 별도 진입점임을 명시한다.
+- README에 일반형 `pnpm local:final -- {task번호}` 수동 실행법만 추가한다. `env:local`의 기존 파일 보호, 자동 Supabase API·DB port, 앱 port `10000 + N`, `-d` 미사용과 Ctrl-C cleanup을 함께 설명한다.
+- 기존 `pnpm dev`, `pnpm start`, `pnpm supabase:up/down` 안내를 삭제하지 않고, final flow가 필요할 때 직접 실행하는 production build/start 확인용 별도 진입점이며 하이퍼-워터폴 필수 검증 명령이 아님을 명시한다.
+
+### 선택적 수동 확인
+
 - Docker Desktop 실행 상태와 현재 `ttscore-local-final-86` project·10086 port 점유를 먼저 확인한다. 다른 작업의 project·container·network는 건드리지 않는다.
-- 새 `.env.local`이 필요한 clean 환경에서 `pnpm local:final -- 86`을 실행한다. `env:local` 로그, build 완료, app/Supabase healthy, `http://127.0.0.1:10086` 접근, Supabase room 생성·조회와 Realtime 연결 가능성을 확인한다.
+- 새 `.env.local`이 필요한 clean 환경에서 `pnpm local:final -- 86`을 직접 실행한다. `env:local` 로그, build 완료, app/Supabase healthy, `http://127.0.0.1:10086` 접근, Supabase room 생성·조회와 Realtime 연결 가능성을 확인한다.
 - foreground 상태에서 Ctrl-C를 보내고 cleanup 완료를 확인한다. 컨테이너·network·project·10086 listener가 남지 않는지 확인하며 `.env.local`은 보호 대상으로 남긴다.
-- 실제 검증 결과에는 task 번호, 계산 port `10086`, Compose project명, 실행·종료 시각, HTTP/Supabase 확인, cleanup 결과를 남긴다. secret·JWT·password는 기록하지 않는다.
+- 선택적 수동 확인 결과에는 task 번호, 계산 port `10086`, Compose project명, 실행·종료 시각, HTTP/Supabase 확인, cleanup 결과를 남긴다. secret·JWT·password는 기록하지 않는다.
 
 ### 검증
 
@@ -152,18 +155,12 @@ Compose config, image build, Stage 2 자동 테스트와 실제 health/migration
 pnpm lint
 pnpm test
 pnpm build
-pnpm local:final -- 86
-docker compose ls --format json
-docker ps -a --filter label=com.docker.compose.project=ttscore-local-final-86
-Get-NetTCPConnection -LocalPort 10086 -ErrorAction SilentlyContinue
 git diff --check
 git status --short
 ```
 
-- `pnpm local:final -- 86`가 build/start 환경에서 앱과 Supabase를 함께 띄우고 `http://127.0.0.1:10086`에 응답해야 한다.
-- 실제 browser-side Supabase URL과 app container의 server-side Supabase 요청이 모두 성공해야 한다.
-- Ctrl-C 뒤 `ttscore-local-final-86`의 컨테이너·네트워크가 없고 10086 port listener가 없어야 한다.
-- `pnpm lint`, 전체 `pnpm test`, `pnpm build`, Compose config와 `git diff --check`가 통과해야 한다.
+- `pnpm lint`, 전체 `pnpm test`, `pnpm build`, `git diff --check`가 통과해야 한다.
+- `local:final`의 직접 실행과 Compose resource 상태 확인은 필요할 때 수행하는 선택적 수동 확인이다.
 - Docker Desktop 또는 외부 image pull 문제로 통합 검증을 수행하지 못하면 성공으로 기록하지 않고 원인과 검증 한계를 보고한다.
 
 ### 커밋
@@ -210,7 +207,7 @@ Task #86 Stage 3: 로컬 최종 검증 flow 문서화와 통합 검증
 - Stage 1에서 `pnpm local:final -- {N}` 실행 계약, `10000 + N` port, 전용 Compose project, foreground/cleanup 경계를 구현하는 범위
 - Stage 2에서 호스트 `.next` 결과를 Docker production 앱 image에 넣고 기존 Supabase Compose를 overlay로 함께 기동하는 범위
 - public Supabase URL과 Docker 내부 server-side URL을 필요할 때만 분리하는 최소 환경변수 설계
-- Stage 3에서 Task #86의 port `10086`으로 실제 build/start·Supabase·Ctrl-C cleanup을 검증하고 README를 갱신하는 범위
+- Stage 3에서 README에 수동 실행용 일반형 flow를 안내하고, 필요할 때 Task #86의 port `10086`으로 build/start·Supabase·Ctrl-C cleanup을 직접 확인하는 범위
 - 각 Stage 승인 후에만 다음 Stage로 이동하고, Stage별 보고서와 소스를 같은 커밋에 묶는 방식
 
 승인되면 Stage 1만 구현하고 자동 테스트·Stage 1 완료보고서·Stage 1 커밋을 만든 뒤 다음 Stage 승인을 요청한다.

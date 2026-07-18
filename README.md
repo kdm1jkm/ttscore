@@ -58,6 +58,24 @@ DB는 매번 새로 초기화되므로 환경값을 바꿀 때 별도의 volume 
 않습니다. 로컬 경기 데이터를 보존해야 한다면 컨테이너를 내리기 전에 별도로
 기록해야 합니다.
 
+### 빌드 기반 로컬 최종 확인 (수동 실행)
+
+개발 서버가 아닌 운영 빌드와 `start` 서버를 로컬 Supabase와 함께 직접 확인하려면
+GitHub Issue 번호인 타스크 번호 하나를 전달합니다. 이 flow는 필요할 때 실행하는
+수동 최종 확인용이며, 하이퍼-워터폴의 각 Stage나 일반 검증 절차에서 필수로
+실행하지 않습니다.
+
+```bash
+pnpm local:final -- {task번호}
+```
+
+이 명령은 `.env.local` 생성, `pnpm build`, Docker production 앱과 Supabase
+기동을 순서대로 실행합니다. 앱 port는 `10000 + N`, Compose project는
+`ttscore-local-final-{task번호}`로 자동 결정됩니다. Compose는 `-d` 없이
+foreground로 실행되므로 검증 중 `Ctrl-C`를 누르면 해당 앱·Supabase 컨테이너와
+네트워크가 정리됩니다. 기존 `.env.local`이 있으면 `env:local`의 파일 보호
+정책에 따라 덮어쓰지 않고 종료합니다.
+
 ## 호스팅 Supabase 설정
 
 1. [배포와 Supabase migration](docs/deployment.md)에 따라 신규 또는 기존 프로젝트의
