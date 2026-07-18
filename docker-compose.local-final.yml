@@ -1,0 +1,5 @@
+services:
+  auth:
+    environment:
+      GOTRUE_SITE_URL: "http://127.0.0.1:${APP_PORT:?Run pnpm local:final first}"
+      GOTRUE_URI_ALLOW_LIST: "http://127.0.0.1:${APP_PORT:?Run pnpm local:final first}/**,http://localhost:${APP_PORT:?Run pnpm local:final first}/**"

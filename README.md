@@ -58,6 +58,36 @@ DB는 매번 새로 초기화되므로 환경값을 바꿀 때 별도의 volume 
 않습니다. 로컬 경기 데이터를 보존해야 한다면 컨테이너를 내리기 전에 별도로
 기록해야 합니다.
 
+### 빌드 기반 로컬 최종 확인 (수동 실행)
+
+개발 서버가 아닌 운영 빌드와 `start` 서버를 로컬 Supabase와 함께 직접 확인하려면
+타스크 번호를 명시하거나 현재 branch에서 자동으로 가져옵니다. 이 flow는 필요할
+때 실행하는 수동 최종 확인용이며, 하이퍼-워터폴의 각 Stage나 일반 검증 절차에서
+필수로 실행하지 않습니다.
+
+```bash
+pnpm local:final
+pnpm local:final -- {task번호}
+```
+
+타스크 번호는 명시한 CLI 인자를 먼저 사용하고, 인자가 없으면 `local/task{번호}`,
+`publish/task{번호}` branch 순서로 자동 추론합니다. 둘 다 아니면 오류로 종료하며,
+branch나 다른 GitHub 정보를 임의로 추정하지 않습니다.
+
+이 명령은 `pnpm build` 후 `pnpm env:local -- --force`로 `.env.local`을 새로
+생성하고, `docker compose up -d`로 Supabase를 먼저 실행한 뒤 host의 production
+`pnpm start`를 실행합니다. 앱 port는 `10000 + N`, Compose project는
+`ttscore-local-final-{task번호}`로 자동 결정됩니다. Docker에는 앱을 넣지 않고
+Supabase service만 올리며, 앱은 계산된 host port로 실행합니다. 따라서 Dockerfile이나
+앱 image build는 필요하지 않습니다.
+
+Compose는 `-d`로 background 실행되고 host `pnpm start`만 foreground로 유지됩니다.
+`start`가 정상 종료되거나 검증 중 `Ctrl-C`·실패로 종료되면 해당 Compose project에
+`down --remove-orphans`를 실행해 컨테이너와 네트워크를 정리합니다. 이 flow에서는
+기존 `.env.local`의 local 비밀번호·키·port도 새로 생성되므로, 보존해야 하는
+환경파일은 실행 전에 별도로 복사합니다. 일반 `pnpm env:local` 명령은 기존 파일
+보호 정책을 그대로 유지합니다.
+
 ## 호스팅 Supabase 설정
 
 1. [배포와 Supabase migration](docs/deployment.md)에 따라 신규 또는 기존 프로젝트의
