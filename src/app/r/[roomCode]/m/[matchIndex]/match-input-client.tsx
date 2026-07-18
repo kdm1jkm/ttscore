@@ -12,7 +12,8 @@ import {
 } from "../../_matches/room-match-utils";
 import { roomHref } from "../../_room/room-tabs";
 import { matchInputDisplay } from "./match-input-draft";
-import { MatchSetStrip } from "./match-input-layout";
+import { MatchInputActions, MatchSetStrip } from "./match-input-layout";
+import { nextMatchInputSetIndex } from "./match-input-sets-model";
 import { matchInputGuidance } from "./match-input-validation";
 import { MatchReadOnlyScreen } from "./match-read-only-screen";
 import { matchScoreAdapter } from "./match-score-adapter";
@@ -63,6 +64,11 @@ export function MatchInputClient({
   const guidance = matchInputGuidance({
     currentSet,
     rule: room.scoringRule,
+    sets,
+  });
+  const nextSetIndex = nextMatchInputSetIndex({
+    activeSetIndex,
+    scoringRule: room.scoringRule,
     sets,
   });
   const { isRoomCompleted, saveError, setDisplaySide, stepDisplaySide } =
@@ -116,15 +122,10 @@ export function MatchInputClient({
 
   return (
     <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground sm:p-3">
-      <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_auto_minmax(0,1fr)]">
+      <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_auto_minmax(0,1fr)_auto]">
         <MatchSetStrip
           activeSetIndex={activeSetIndex}
-          fullscreenAvailable={fullscreenAvailable}
-          isFullscreen={isFullscreen}
-          onBack={goBackToPreviousView}
           onSelectSet={goToSet}
-          onSwap={() => setSwapped((current) => !current)}
-          onToggleFullscreen={toggleFullscreen}
           sets={display.setCards}
         />
 
@@ -157,6 +158,16 @@ export function MatchInputClient({
             onPlus={() => stepDisplaySide("right", 1)}
           />
         </section>
+
+        <MatchInputActions
+          fullscreenAvailable={fullscreenAvailable}
+          isFullscreen={isFullscreen}
+          nextSetIndex={nextSetIndex}
+          onBack={goBackToPreviousView}
+          onSelectSet={goToSet}
+          onSwap={() => setSwapped((current) => !current)}
+          onToggleFullscreen={toggleFullscreen}
+        />
       </div>
     </main>
   );
