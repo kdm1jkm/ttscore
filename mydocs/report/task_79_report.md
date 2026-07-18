@@ -37,7 +37,7 @@ GitHub Issue: [#79](https://github.com/kdm1jkm/ttscore/issues/79)
 |---|---:|---:|
 | 공유 팝업 권한 실행 항목 | 편집·읽기 전용별 4개 | 체크박스 1개 + 공통 실행 2개 |
 | 실행 메뉴 문구의 권한 prefix | 권한별 prefix 포함 | `링크 복사`, `QR 표시`로 고정 |
-| 전체 테스트 | 기준 확인 전 | 263개 통과 |
+| 전체 테스트 | 기준 확인 전 | 267개 통과 |
 | lint 검사 파일 | 기준 확인 전 | 207개 통과 |
 
 ## 검증 결과
@@ -49,7 +49,7 @@ GitHub Issue: [#79](https://github.com/kdm1jkm/ttscore/issues/79)
 | 복사·QR 항목은 권한 prefix 없이 간결한 문구를 사용 | OK — `링크 복사`, `QR 표시`로 고정하고 UI 테스트에 회귀 계약을 추가했다. |
 | 읽기 전용 화면에서 편집 공유 제어가 노출되지 않음 | OK — 기존 접근 모드 조건과 소스 계약 테스트를 유지했다. |
 | 기존 공유 URL·QR 모달·메뉴 접근성 계약을 보존 | OK — 기존 URL 생성, QR modal props·닫기 동작과 Radix 메뉴 역할을 유지했다. |
-| 통합 회귀 검증 | OK — 전체 테스트 263/263, lint 207개, Next.js 16.2.10 production build, `git diff --check` 통과. |
+| 통합 회귀 검증 | OK — rebase 후 직접 실행한 전체 테스트 267/267, Biome 207개, Next.js 16.2.10 production build, `git diff --check` 통과. `pnpm` 래퍼는 DB 파일 오류로 실행되지 않아 동등한 설치 실행 파일로 확인했다. |
 
 ### 단계별 검증 결과
 
@@ -63,6 +63,7 @@ GitHub Issue: [#79](https://github.com/kdm1jkm/ttscore/issues/79)
 
 - 실제 Supabase 경기방 생성 흐름은 직접 세션에서 `NEXT_PUBLIC_SUPABASE_URL`이 준비되지 않아 실행하지 못했다. 실제 저장소를 사용하는 방 생성·재접속·권한별 URL smoke test는 환경 준비 후 별도 확인이 필요하다.
 - 체크박스 선택은 기존 설계대로 클라이언트 임시 상태이며 새로고침·재접속 뒤 편집 링크 기본값으로 돌아간다.
+- rebase 후 `pnpm test`, `pnpm lint`, `pnpm build` 래퍼가 pnpm의 `unable to open database file`로 시작하지 않았다. 각각 underlying Node test, Biome, Next.js 명령을 직접 실행해 통과를 확인했다.
 
 ### 후속 작업 후보
 
