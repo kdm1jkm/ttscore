@@ -38,7 +38,7 @@ GitHub Issue: [#72](https://github.com/kdm1jkm/ttscore/issues/72)
 | 구현 diff 파일 수 | - | 19개 |
 | 일반 전체화면 공용 훅 | 1개, 162줄 | 삭제 |
 | 점수판 전용 전체화면 훅 | 없음 | 1개, 192줄 |
-| 전체 자동 테스트 | - | 275 passed, 0 failed |
+| 전체 자동 테스트 | - | 298 passed, 0 failed |
 | production build | - | 성공 |
 
 ## 검증 결과
@@ -56,7 +56,7 @@ GitHub Issue: [#72](https://github.com/kdm1jkm/ttscore/issues/72)
 - [Stage 1 보고서](../working/task_72_stage1.md): 일반 전체화면 경로 제거, 전체 테스트·lint·diff check 통과.
 - [Stage 2 보고서](../working/task_72_stage2.md): 모바일 점수판 전용 Fullscreen API/wake lock, production build 통과.
 - [Stage 3 보고서](../working/task_72_stage3.md): 두 세션 실시간 갱신, 점수판 표시 보정, 반응형 검증과 전체 회귀 통과.
-- 최종 rebase 후 검증: `pnpm lint` 통과, `pnpm test` 275 passed, `pnpm build` 성공.
+- 최종 rebase 후 검증: `pnpm lint` 통과, `pnpm test` 298 passed, `pnpm build` 성공.
 
 ## 잔여 위험과 후속 작업
 
