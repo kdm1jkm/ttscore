@@ -42,7 +42,8 @@ GitHub Issue: [#101](https://github.com/kdm1jkm/ttscore/issues/101)
 ## 설계 방향
 
 - 상세 작업 이력은 단계 커밋, PR timeline, 연결 Issue, 작업 문서에 보존하고 `main`에는 task 단위 squash commit만 남긴다.
-- squash subject의 기본 형식은 `type(#task): {압축된 task 제목} (PR #{pr})`로 검토한다. Stage·검증 세부사항을 subject에 넣지 않고 body로 보낸다.
+- task PR squash subject의 기본 형식은 `type(#task): {task 제목의 압축 버전} (PR #{pr})`로 확정한다. 예를 들어 Task #101, PR #102는 `docs(#101): squash merge·커밋 규칙 정리 (PR #102)`로 작성한다. `docs`는 변경 유형, `#101`은 task 번호, 설명은 압축된 task 제목, `(PR #102)`는 연결 PR 번호다. Stage·검증 세부사항과 링크는 subject에 넣지 않고 body로 보낸다.
+- release PR은 task 번호가 없으므로 `chore(release): vX.Y.Z 릴리즈 (PR #N)`처럼 release scope와 PR 번호를 사용한다.
 - squash body는 `요약`, `주요 변경`, `검증`, `추적` 순서의 짧은 구조를 기본으로 하며, 실제 실행한 검증만 기록한다.
 - task PR merge 시 승인된 `headRefOid`를 `--match-head-commit`으로 고정하고 subject/body를 명시한다. merge queue·필수 검증 상태가 바뀌면 강행하지 않고 재확인한다.
 - squash 결과 commit은 source branch의 커밋을 조상으로 포함하지 않으므로, PR이 `MERGED`이고 승인된 head를 확인한 뒤에만 local branch를 정리한다. 일반 `git branch -d`의 조상 검사를 우회할 필요가 있는 경우는 이 조건과 근거를 문서에 명시한다.
