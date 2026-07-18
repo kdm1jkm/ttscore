@@ -109,9 +109,8 @@ export function buildLocalFinalPlan(taskNumber) {
     },
     hostStart: {
       command: "pnpm",
-      args: ["start", "-H", "127.0.0.1", "-p", String(config.appPort)],
+      args: ["start", "-p", String(config.appPort)],
       environment: {
-        HOSTNAME: "127.0.0.1",
         NODE_ENV: "production",
         PORT: String(config.appPort),
       },
@@ -203,24 +202,29 @@ function isInterrupt(result) {
 export function runCommand(
   command,
   args,
-  { spawnProcess = spawn, env = process.env } = {},
+  {
+    spawnProcess = spawn,
+    env = process.env,
+    processObject = process,
+    platform = process.platform,
+  } = {},
 ) {
   return new Promise((resolve, reject) => {
     let child;
     let interrupted = false;
     const forwardSignal = (signal) => {
       interrupted = true;
-      child?.kill?.(signal);
+      child?.kill?.(platform === "win32" ? "SIGTERM" : signal);
     };
     const removeSignalHandlers = () => {
-      process.removeListener("SIGINT", onInterrupt);
-      process.removeListener("SIGTERM", onTerminate);
+      processObject.removeListener("SIGINT", onInterrupt);
+      processObject.removeListener("SIGTERM", onTerminate);
     };
     const onInterrupt = () => forwardSignal("SIGINT");
     const onTerminate = () => forwardSignal("SIGTERM");
 
-    process.once("SIGINT", onInterrupt);
-    process.once("SIGTERM", onTerminate);
+    processObject.once("SIGINT", onInterrupt);
+    processObject.once("SIGTERM", onTerminate);
 
     try {
       child = spawnProcess(command, args, { env, stdio: "inherit" });

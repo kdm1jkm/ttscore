@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
 import test from "node:test";
 import {
   buildLocalFinalPlan,
   createLocalFinalConfig,
   getCurrentBranchName,
   parseTaskNumber,
+  runCommand,
   runLocalFinal,
 } from "../scripts/local-final.mjs";
 
@@ -49,9 +51,8 @@ test("builds detached Supabase up and host start commands", () => {
 
   assert.deepEqual(plan.hostStart, {
     command: "pnpm",
-    args: ["start", "-H", "127.0.0.1", "-p", "10086"],
+    args: ["start", "-p", "10086"],
     environment: {
-      HOSTNAME: "127.0.0.1",
       NODE_ENV: "production",
       PORT: "10086",
     },
@@ -213,5 +214,26 @@ test("treats Ctrl-C from host start as an intentional final-test stop", async ()
     },
   });
 
+  assert.equal(result.interrupted, true);
+});
+
+test("uses SIGTERM for Windows child shutdown to avoid a batch prompt", async () => {
+  const signalProcess = new EventEmitter();
+  const child = new EventEmitter();
+  const killedWith: string[] = [];
+  child.kill = (signal: string) => {
+    killedWith.push(signal);
+    queueMicrotask(() => child.emit("close", null, signal));
+  };
+
+  const resultPromise = runCommand("pnpm", ["start"], {
+    platform: "win32",
+    processObject: signalProcess,
+    spawnProcess: () => child,
+  });
+  signalProcess.emit("SIGINT");
+
+  const result = await resultPromise;
+  assert.deepEqual(killedWith, ["SIGTERM"]);
   assert.equal(result.interrupted, true);
 });

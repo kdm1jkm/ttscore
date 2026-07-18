@@ -48,7 +48,7 @@ fallback은 host `pnpm start` 구조에 필요하지 않아 제거했다. 일반
 | CLI 또는 branch task 번호로 앱 port와 Compose project 자동 계산 | OK — CLI → `local/taskN` → `publish/taskN` 우선순위와 `10000 + N`, 전용 project, 입력 범위를 테스트 |
 | build·env·detached Supabase up·host start 순서와 cleanup | OK — `up -d` 후 host start가 종료되면 동일 project에 `down --remove-orphans`를 실행하는 계약을 테스트 |
 | Dockerfile 없이 Supabase만 Compose로 실행 | OK — Dockerfile·`.dockerignore`·app service·Docker image build가 없고 Auth host port override만 유지됨을 테스트 |
-| production build 결과를 host `pnpm start`로 확인 | OK — 계산된 host port를 `pnpm start -H 127.0.0.1 -p {port}`에 전달하고 `NODE_ENV=production`을 설정 |
+| production build 결과를 host `pnpm start`로 확인 | OK — 계산된 host port를 `pnpm start -p {port}`에 전달하고 `NODE_ENV=production`을 설정 |
 | 일반형 수동 실행법과 개발용 flow의 구분 | OK — README에 자동 추론·명시 인자·`.env.local` 강제 재생성을 안내하고 필수 Hyper-Waterfall 검증에서 제외 |
 | 전체 회귀 검증 | 실행 결과는 아래 검증 표에 기록 |
 
@@ -57,7 +57,7 @@ fallback은 host `pnpm start` 구조에 필요하지 않아 제거했다. 일반
 | 명령 | 결과 |
 |---|---|
 | `pnpm lint` | 통과 — 207개 파일 검사 |
-| `pnpm test` | 통과 — 262 passed, 0 failed |
+| `pnpm test` | 통과 — 263 passed, 0 failed |
 | `pnpm build` | 통과 — Next.js 16.2.10 production build |
 | `docker compose ... config --quiet` | 통과 |
 | `git diff --check` | 통과 |
@@ -79,8 +79,8 @@ project에만 `down --remove-orphans`를 실행한다. `.env.local`의 secret과
 ### 잔여 위험
 
 - Windows 셸·pnpm·Node·Compose 사이의 실제 콘솔 Ctrl-C 전달은 환경별 차이가 있을
-  수 있다. supervisor의 signal forwarding과 cleanup 계약은 자동 테스트로
-  고정한다.
+  수 있다. Windows에서는 자식에 SIGTERM을 보내 batch prompt를 피하고, 자식
+  종료 후 Compose cleanup으로 넘어가는 계약을 자동 테스트로 고정한다.
 - Supabase image cache는 검증용으로 남을 수 있으며, 실행 컨테이너·network·port와
   달리 자동 삭제하지 않는다.
 - `.env.local --force`는 기존 local secret·port를 교체하므로 보존이 필요하면

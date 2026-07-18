@@ -89,7 +89,7 @@ Stage 1 자동 테스트와 `git diff --check`가 통과하고 Stage 1 보고서
 
 ### 변경 내용
 
-- `local:final`은 호스트에서 `pnpm build`를 완료한 뒤 production `pnpm start`를 계산된 `127.0.0.1:${APP_PORT}`에서 실행한다. Docker 내부에서 앱을 재빌드하거나 `next dev`를 실행하지 않는다.
+- `local:final`은 호스트에서 `pnpm build`를 완료한 뒤 production `pnpm start -p ${APP_PORT}`를 실행한다. Docker 내부에서 앱을 재빌드하거나 `next dev`를 실행하지 않는다.
 - `docker-compose.local-final.yml`은 기존 `docker-compose.yml`을 base로 사용하고, host 앱이 사용할 task port에 맞춰 Supabase Auth의 site URL·allow-list만 overlay로 보정한다. 기존 `pnpm supabase:up/down`가 앱까지 기동하게 만드는 base compose 변경은 피한다.
 - Compose overlay에는 app service, Dockerfile, image build, host port mapping을 두지 않는다. Docker는 Supabase service만 detached로 실행하고, host start 종료 후 스크립트가 Compose를 정리한다.
 - base Supabase service의 healthcheck, tmpfs DB, migration, 자동 API·DB port를 유지한다. `APP_PORT=10086`은 Stage 1 스크립트가 overlay interpolation에 전달한다.
@@ -191,7 +191,7 @@ Task #86 Stage 3: 로컬 최종 검증 flow 문서화와 통합 검증
 
 - **host와 컨테이너의 Supabase URL 차이**: host 앱은 `.env.local`의 public loopback URL을 사용하고, Compose는 Auth site/allow-list만 host 앱 port에 맞춘다. Docker network 전용 server URL은 추가하지 않는다.
 - **환경값 유출**: Dockerfile·image build를 제거하고, `.env.local`은 host `pnpm start`와 Compose `--env-file`에만 사용하며 로그·보고서에 secret을 기록하지 않는다.
-- **Ctrl-C 신호 전달 차이**: Windows에서 Node child process에 SIGINT를 전달하는 경로와 Compose 자체 종료를 함께 확인하고, cleanup을 `finally` 또는 명시적 종료 handler에서 보장한다.
+- **Ctrl-C 신호 전달 차이**: Windows에서는 자식에 SIGTERM을 보내 `Terminate batch job?` prompt를 피하고, 자식 종료 뒤 `finally`의 Compose cleanup을 보장한다. POSIX에서는 기존 SIGINT 전달을 유지한다.
 - **기존 project·port 충돌**: `ttscore-local-final-${N}`과 `10000 + N`을 실행 전에 점검한다. 다른 project나 임의의 포트로 자동 전환하지 않고 충돌을 보고한다.
 - **기존 env와 반복 실행**: 일반 `pnpm env:local`은 기존 파일을 보호하지만, `local:final`은 `env:local -- --force`로 `.env.local`을 재생성한다. 파일을 직접 삭제하지 않으며 새 secret·port가 생성된다는 점을 README에 경고한다.
 - **Next.js output/runtime 불일치**: 구현 전 로컬 Next.js 가이드를 확인하고, 호스트 build 결과가 `pnpm start`로 동작하는지 별도 확인한다.
