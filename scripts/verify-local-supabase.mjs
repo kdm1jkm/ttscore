@@ -152,6 +152,11 @@ try {
     "v1 read-only compatibility, v3 single-write, stable UUIDs, unknown preservation, and CAS retry passed.",
   );
 
+  await verifyAggregateDocuments(admin);
+  console.log(
+    "Event·Competition atomic creation, immutable ownership, parent membership, and IDOR boundaries passed.",
+  );
+
   const rateLimit = await admin.rpc("consume_rate_limit", {
     p_bucket_key: bucketKey,
     p_max: 1,
@@ -427,6 +432,194 @@ function createRoomStore(client, conflictRoomId) {
   };
 }
 
+async function verifyAggregateDocuments(client) {
+  const eventId = randomUUID();
+  const eventEditCode = createAccessCode();
+  const eventViewCode = createAccessCode();
+  const standaloneCompetitionId = randomUUID();
+  const standaloneEditCode = createAccessCode();
+  const standaloneViewCode = createAccessCode();
+  const ownedCompetitionId = randomUUID();
+  const ownedEditCode = createAccessCode();
+  const ownedViewCode = createAccessCode();
+  const eventData = {
+    schemaVersion: 1,
+    event: { name: "통합 검증 행사" },
+    competitions: [],
+  };
+  const standaloneData = {
+    schemaVersion: 1,
+    status: "draft",
+    competition: {
+      name: "독립 대회",
+      ownership: { ownershipMode: "standalone" },
+    },
+    dsl: { dslVersion: 1, name: "round_robin_only" },
+  };
+  const ownedData = {
+    schemaVersion: 1,
+    status: "draft",
+    competition: {
+      name: "행사 소속 대회",
+      ownership: {
+        ownershipMode: "event_owned",
+        ownerEventId: eventId,
+        ownerEventViewCode: eventViewCode,
+        ownerEventNameSnapshot: eventData.event.name,
+      },
+    },
+    dsl: { dslVersion: 1, name: "round_robin_only" },
+  };
+  const link = {
+    competitionId: ownedCompetitionId,
+    competitionViewCode: ownedViewCode,
+    competitionNameSnapshot: ownedData.competition.name,
+    order: 0,
+  };
+
+  try {
+    const event = await client
+      .rpc("create_event_with_access_codes", {
+        p_data: eventData,
+        p_edit_code: eventEditCode,
+        p_event_id: eventId,
+        p_view_code: eventViewCode,
+      })
+      .single();
+    assertSuccess(event, "event aggregate create");
+
+    const standalone = await client
+      .rpc("create_competition_with_access_codes", {
+        p_competition_id: standaloneCompetitionId,
+        p_data: standaloneData,
+        p_edit_code: standaloneEditCode,
+        p_view_code: standaloneViewCode,
+        p_ownership_mode: "standalone",
+        p_owner_event_id: null,
+        p_owner_event_view_code: null,
+        p_owner_event_name_snapshot: null,
+      })
+      .single();
+    assertSuccess(standalone, "standalone competition create");
+
+    const owned = await client
+      .rpc("create_event_owned_competition", {
+        p_event_id: eventId,
+        p_event_edit_code: eventEditCode,
+        p_expected_event_revision: 1,
+        p_competition_id: ownedCompetitionId,
+        p_competition_data: ownedData,
+        p_competition_edit_code: ownedEditCode,
+        p_competition_view_code: ownedViewCode,
+        p_owner_event_view_code: eventViewCode,
+        p_owner_event_name_snapshot: eventData.event.name,
+        p_competition_link: link,
+      })
+      .maybeSingle();
+    assertSuccess(owned, "event-owned competition create");
+    if (!owned.data?.event || !owned.data?.competition) {
+      throw new Error(
+        "event-owned competition RPC did not return both aggregates",
+      );
+    }
+
+    const storedCompetition = await client
+      .from("competitions")
+      .select(
+        "ownership_mode,owner_event_id,owner_event_view_code,owner_event_name_snapshot",
+      )
+      .eq("competition_id", ownedCompetitionId)
+      .single();
+    assertSuccess(storedCompetition, "event-owned ownership read");
+    if (
+      storedCompetition.data.ownership_mode !== "event_owned" ||
+      storedCompetition.data.owner_event_id !== eventId ||
+      storedCompetition.data.owner_event_view_code !== eventViewCode ||
+      storedCompetition.data.owner_event_name_snapshot !== eventData.event.name
+    ) {
+      throw new Error(
+        "event-owned ownership metadata was not persisted correctly",
+      );
+    }
+
+    const forgedOwnership = await client
+      .from("competitions")
+      .update({
+        ownership_mode: "standalone",
+        owner_event_id: null,
+        owner_event_view_code: null,
+        owner_event_name_snapshot: null,
+      })
+      .eq("competition_id", ownedCompetitionId);
+    assertFailure(forgedOwnership, "competition ownership mutation");
+
+    const forgedAttachment = await client.rpc("replace_event_document", {
+      p_event_id: eventId,
+      p_event_code: eventEditCode,
+      p_expected_revision: 2,
+      p_data: {
+        ...eventData,
+        competitions: [
+          link,
+          {
+            competitionId: randomUUID(),
+            competitionViewCode: createAccessCode(),
+            competitionNameSnapshot: "위조 대회",
+            order: 1,
+          },
+        ],
+      },
+      p_change: { kind: "event.name-updated", name: eventData.event.name },
+    });
+    assertFailure(forgedAttachment, "event competition attachment");
+
+    const detached = await client.rpc("replace_event_document", {
+      p_event_id: eventId,
+      p_event_code: eventEditCode,
+      p_expected_revision: 2,
+      p_data: eventData,
+      p_change: { kind: "event.name-updated", name: eventData.event.name },
+    });
+    assertFailure(detached, "event competition detach");
+
+    const renamed = await client.rpc("replace_competition_document", {
+      p_competition_id: ownedCompetitionId,
+      p_competition_code: ownedEditCode,
+      p_expected_revision: 1,
+      p_data: {
+        ...ownedData,
+        competition: { ...ownedData.competition, name: "행사 소속 대회 수정" },
+      },
+      p_change: {
+        kind: "competition.name-updated",
+        name: "행사 소속 대회 수정",
+      },
+    });
+    assertSuccess(renamed, "event-owned competition rename");
+
+    const deleteParent = await client
+      .from("events")
+      .delete()
+      .eq("event_id", eventId);
+    assertFailure(deleteParent, "event delete with child competition");
+  } finally {
+    await client
+      .from("competition_access_codes")
+      .delete()
+      .in("competition_id", [standaloneCompetitionId, ownedCompetitionId]);
+    await client
+      .from("competitions")
+      .delete()
+      .in("competition_id", [standaloneCompetitionId, ownedCompetitionId]);
+    await client.from("event_access_codes").delete().eq("event_id", eventId);
+    await client.from("events").delete().eq("event_id", eventId);
+  }
+}
+
+function createAccessCode() {
+  return uuidBytesToBase64Url(createUuidV7Bytes());
+}
+
 async function injectConcurrentRoomChange(client, roomId, expectedRevision) {
   const current = await readRoom(client, roomId);
   const concurrentData = structuredClone(current.data);
@@ -676,6 +869,12 @@ function requiredEnvironment(name) {
 function assertSuccess(result, operation) {
   if (result.error) {
     throw new Error(`${operation} failed: ${result.error.message}`);
+  }
+}
+
+function assertFailure(result, operation) {
+  if (!result.error) {
+    throw new Error(`${operation} unexpectedly succeeded`);
   }
 }
 

@@ -1,0 +1,35 @@
+import { z } from "zod";
+import { resourceIdSchema } from "./resource-ownership.ts";
+
+const eventChangeSchemas = [
+  z
+    .object({
+      kind: z.literal("event.name-updated"),
+      name: z.string().trim().min(1).max(80),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("event.competition-added"),
+      competitionId: resourceIdSchema,
+      order: z.number().int().min(0).max(511),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("event.competition-order-updated"),
+      competitionId: resourceIdSchema,
+      order: z.number().int().min(0).max(511),
+    })
+    .strict(),
+] as const;
+
+export const eventChangeSchema = z.discriminatedUnion("kind", [
+  ...eventChangeSchemas,
+]);
+
+export type EventChange = z.infer<typeof eventChangeSchema>;
+
+export function parseEventChange(value: unknown): EventChange {
+  return eventChangeSchema.parse(value);
+}

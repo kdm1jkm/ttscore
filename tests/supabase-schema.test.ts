@@ -18,7 +18,15 @@ for (const [source, schema] of [
   ["migrations", migrations],
 ] as const) {
   test(`${source} keeps every application table behind RLS`, () => {
-    for (const table of ["rooms", "room_access_codes", "rate_limit_buckets"]) {
+    for (const table of [
+      "rooms",
+      "room_access_codes",
+      "rate_limit_buckets",
+      "events",
+      "event_access_codes",
+      "competitions",
+      "competition_access_codes",
+    ]) {
       assert.match(
         schema,
         new RegExp(`alter table public\\.${table} enable row level security;`),
@@ -31,6 +39,11 @@ for (const [source, schema] of [
       "replace_room_document",
       "create_room_with_access_codes",
       "consume_rate_limit",
+      "create_event_with_access_codes",
+      "create_competition_with_access_codes",
+      "create_event_owned_competition",
+      "replace_event_document",
+      "replace_competition_document",
     ]) {
       assert.match(
         schema,
@@ -151,5 +164,28 @@ for (const [source, schema] of [
       schema,
       /on realtime\.messages for insert to authenticated/,
     );
+  });
+
+  test(`${source} keeps Event·Competition ownership and membership immutable`, () => {
+    assert.match(
+      schema,
+      /owner_event_id uuid references public\.events\(event_id\) on delete restrict/,
+    );
+    assert.match(schema, /create trigger competitions_owner_immutable/);
+    assert.match(schema, /competition attachment is immutable/);
+    assert.match(schema, /competition membership is immutable/);
+    assert.match(schema, /link->>'competitionViewCode' = \(/);
+    assert.match(schema, /from public\.competition_access_codes/);
+    assert.doesNotMatch(
+      schema,
+      /link->>'competitionNameSnapshot' = current_competition\.owner_event_name_snapshot/,
+    );
+  });
+
+  test(`${source} separates Event·Competition private Realtime topics`, () => {
+    assert.match(schema, /realtime\.topic\(\) like 'event:%'/);
+    assert.match(schema, /realtime\.topic\(\) like 'competition:%'/);
+    assert.match(schema, /'event:' \|\| p_event_code/);
+    assert.match(schema, /'competition:' \|\| p_competition_code/);
   });
 }

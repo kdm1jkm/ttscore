@@ -1,11 +1,27 @@
 import "server-only";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { parseCompetitionChange } from "../../domain/competition-events.ts";
+import { parseEventChange } from "../../domain/event-events.ts";
 import type { RoomAccessMode } from "../../domain/room-access.ts";
 import {
   parseRoomRealtimeChange,
   type RoomRealtimeChange,
 } from "../../domain/room-events.ts";
+import {
+  CompetitionAccessCodeConflictError,
+  type CompetitionDocumentStore,
+  type CompetitionRecord,
+  type NewCompetitionRecord,
+} from "../competition-document-store.ts";
+import {
+  EventAccessCodeConflictError,
+  type EventDocumentStore,
+  type EventRecord,
+  EventRevisionConflictError,
+  type NewEventOwnedCompetitionRecord,
+  type NewEventRecord,
+} from "../event-document-store.ts";
 import {
   type NewRoomRecord,
   type RoomAccessCode,
@@ -34,8 +50,43 @@ type StoredRoomAccessCode = {
   room_id: string;
 };
 
+type StoredEventRecord = {
+  event_id: string;
+  data: unknown;
+  revision: number;
+  created_at: string;
+  updated_at: string;
+};
+
+type StoredEventAccessCode = {
+  access_code: string;
+  access_mode: "edit" | "view";
+  event_id: string;
+};
+
+type StoredCompetitionRecord = {
+  competition_id: string;
+  data: unknown;
+  revision: number;
+  created_at: string;
+  updated_at: string;
+};
+
+type StoredCompetitionAccessCode = {
+  access_code: string;
+  access_mode: "edit" | "view";
+  competition_id: string;
+};
+
+type StoredOwnedCompetitionResult = {
+  event: StoredEventRecord;
+  competition: StoredCompetitionRecord;
+};
+
 let adminClient: SupabaseClient | undefined;
 let documentStore: SupabaseRoomDocumentStore | undefined;
+let eventDocumentStore: SupabaseEventDocumentStore | undefined;
+let competitionDocumentStore: SupabaseCompetitionDocumentStore | undefined;
 
 export function getSupabaseAdmin() {
   if (adminClient) return adminClient;
@@ -48,7 +99,11 @@ export function getSupabaseAdmin() {
 }
 
 export class SupabaseRoomDocumentStore implements RoomDocumentStore {
-  constructor(private readonly client = getSupabaseAdmin()) {}
+  private readonly client: ReturnType<typeof getSupabaseAdmin>;
+
+  constructor(client = getSupabaseAdmin()) {
+    this.client = client;
+  }
 
   async find(roomId: string) {
     const result = await this.client
@@ -132,9 +187,237 @@ export class SupabaseRoomDocumentStore implements RoomDocumentStore {
   }
 }
 
+export class SupabaseEventDocumentStore implements EventDocumentStore {
+  private readonly client: ReturnType<typeof getSupabaseAdmin>;
+
+  constructor(client = getSupabaseAdmin()) {
+    this.client = client;
+  }
+
+  async find(eventId: string): Promise<EventRecord | null> {
+    const result = await this.client
+      .from("events")
+      .select("event_id,data,revision,created_at,updated_at")
+      .eq("event_id", eventId)
+      .maybeSingle<StoredEventRecord>();
+    assertDatabaseSuccess(result.error, "행사를 읽지 못했습니다.");
+    return result.data ? eventRecord(result.data) : null;
+  }
+
+  async findAccessCode(code: string) {
+    const result = await this.client
+      .from("event_access_codes")
+      .select("access_code,access_mode,event_id")
+      .eq("access_code", code)
+      .maybeSingle<StoredEventAccessCode>();
+    assertDatabaseSuccess(result.error, "행사를 읽지 못했습니다.");
+    return result.data
+      ? {
+          code: result.data.access_code,
+          eventId: result.data.event_id,
+          mode: result.data.access_mode,
+        }
+      : null;
+  }
+
+  async findAccessCodes(eventId: string) {
+    const result = await this.client
+      .from("event_access_codes")
+      .select("access_code,access_mode,event_id")
+      .eq("event_id", eventId)
+      .returns<StoredEventAccessCode[]>();
+    assertDatabaseSuccess(result.error, "행사 공유 코드를 읽지 못했습니다.");
+    return (result.data ?? []).map((row) => ({
+      code: row.access_code,
+      mode: row.access_mode,
+    }));
+  }
+
+  async insert(input: NewEventRecord) {
+    const result = await this.client
+      .rpc("create_event_with_access_codes", {
+        p_data: input.data,
+        p_edit_code: accessCodeFor(input.accessCodes, "edit"),
+        p_event_id: input.eventId,
+        p_view_code: accessCodeFor(input.accessCodes, "view"),
+      })
+      .single<StoredEventRecord>();
+    if (result.error?.code === "23505") {
+      throw new EventAccessCodeConflictError();
+    }
+    assertDatabaseSuccess(result.error, "행사를 만들지 못했습니다.");
+    return eventRecord(result.data);
+  }
+
+  async replace(
+    eventId: string,
+    eventCode: string,
+    expectedRevision: number,
+    data: unknown,
+    change: Parameters<EventDocumentStore["replace"]>[4],
+  ) {
+    const result = await this.client
+      .rpc("replace_event_document", {
+        p_change: parseEventChange(change),
+        p_data: data,
+        p_event_code: eventCode,
+        p_event_id: eventId,
+        p_expected_revision: expectedRevision,
+      })
+      .maybeSingle<StoredEventRecord>();
+    assertDatabaseSuccess(result.error, "행사를 저장하지 못했습니다.");
+    return result.data ? eventRecord(result.data) : null;
+  }
+
+  async createOwnedCompetition(input: NewEventOwnedCompetitionRecord) {
+    const owner = input.competition.ownership;
+    if (owner.ownershipMode !== "event_owned") {
+      throw new Error("행사 소속 대회는 event_owned여야 합니다.");
+    }
+    const result = await this.client
+      .rpc("create_event_owned_competition", {
+        p_competition_data: input.competition.data,
+        p_competition_edit_code: accessCodeFor(
+          input.competition.accessCodes,
+          "edit",
+        ),
+        p_competition_id: input.competition.competitionId,
+        p_competition_link: input.link,
+        p_competition_view_code: accessCodeFor(
+          input.competition.accessCodes,
+          "view",
+        ),
+        p_event_edit_code: input.event.eventCode,
+        p_event_id: input.event.eventId,
+        p_expected_event_revision: input.event.expectedRevision,
+        p_owner_event_name_snapshot: owner.ownerEventNameSnapshot,
+        p_owner_event_view_code: owner.ownerEventViewCode,
+      })
+      .maybeSingle<StoredOwnedCompetitionResult>();
+    if (result.error?.code === "23505") {
+      throw new CompetitionAccessCodeConflictError();
+    }
+    assertDatabaseSuccess(result.error, "행사 소속 대회를 만들지 못했습니다.");
+    if (!result.data) throw new EventRevisionConflictError();
+    return {
+      competition: competitionRecord(result.data.competition),
+      event: eventRecord(result.data.event),
+    };
+  }
+}
+
+export class SupabaseCompetitionDocumentStore
+  implements CompetitionDocumentStore
+{
+  private readonly client: ReturnType<typeof getSupabaseAdmin>;
+
+  constructor(client = getSupabaseAdmin()) {
+    this.client = client;
+  }
+
+  async find(competitionId: string): Promise<CompetitionRecord | null> {
+    const result = await this.client
+      .from("competitions")
+      .select("competition_id,data,revision,created_at,updated_at")
+      .eq("competition_id", competitionId)
+      .maybeSingle<StoredCompetitionRecord>();
+    assertDatabaseSuccess(result.error, "대회를 읽지 못했습니다.");
+    return result.data ? competitionRecord(result.data) : null;
+  }
+
+  async findAccessCode(code: string) {
+    const result = await this.client
+      .from("competition_access_codes")
+      .select("access_code,access_mode,competition_id")
+      .eq("access_code", code)
+      .maybeSingle<StoredCompetitionAccessCode>();
+    assertDatabaseSuccess(result.error, "대회를 읽지 못했습니다.");
+    return result.data
+      ? {
+          code: result.data.access_code,
+          competitionId: result.data.competition_id,
+          mode: result.data.access_mode,
+        }
+      : null;
+  }
+
+  async findAccessCodes(competitionId: string) {
+    const result = await this.client
+      .from("competition_access_codes")
+      .select("access_code,access_mode,competition_id")
+      .eq("competition_id", competitionId)
+      .returns<StoredCompetitionAccessCode[]>();
+    assertDatabaseSuccess(result.error, "대회 공유 코드를 읽지 못했습니다.");
+    return (result.data ?? []).map((row) => ({
+      code: row.access_code,
+      mode: row.access_mode,
+    }));
+  }
+
+  async insert(input: NewCompetitionRecord) {
+    const ownership = input.ownership;
+    const result = await this.client
+      .rpc("create_competition_with_access_codes", {
+        p_competition_id: input.competitionId,
+        p_data: input.data,
+        p_edit_code: accessCodeFor(input.accessCodes, "edit"),
+        p_owner_event_id:
+          ownership.ownershipMode === "event_owned"
+            ? ownership.ownerEventId
+            : null,
+        p_owner_event_name_snapshot:
+          ownership.ownershipMode === "event_owned"
+            ? ownership.ownerEventNameSnapshot
+            : null,
+        p_owner_event_view_code:
+          ownership.ownershipMode === "event_owned"
+            ? ownership.ownerEventViewCode
+            : null,
+        p_ownership_mode: ownership.ownershipMode,
+        p_view_code: accessCodeFor(input.accessCodes, "view"),
+      })
+      .single<StoredCompetitionRecord>();
+    if (result.error?.code === "23505") {
+      throw new CompetitionAccessCodeConflictError();
+    }
+    assertDatabaseSuccess(result.error, "대회를 만들지 못했습니다.");
+    return competitionRecord(result.data);
+  }
+
+  async replace(
+    competitionId: string,
+    competitionCode: string,
+    expectedRevision: number,
+    data: unknown,
+    change: Parameters<CompetitionDocumentStore["replace"]>[4],
+  ) {
+    const result = await this.client
+      .rpc("replace_competition_document", {
+        p_change: parseCompetitionChange(change),
+        p_competition_code: competitionCode,
+        p_competition_id: competitionId,
+        p_data: data,
+        p_expected_revision: expectedRevision,
+      })
+      .maybeSingle<StoredCompetitionRecord>();
+    assertDatabaseSuccess(result.error, "대회를 저장하지 못했습니다.");
+    return result.data ? competitionRecord(result.data) : null;
+  }
+}
+
 export function getRoomDocumentStore() {
   documentStore ??= new SupabaseRoomDocumentStore();
   return documentStore;
+}
+
+export function getEventDocumentStore() {
+  eventDocumentStore ??= new SupabaseEventDocumentStore();
+  return eventDocumentStore;
+}
+
+export function getCompetitionDocumentStore() {
+  competitionDocumentStore ??= new SupabaseCompetitionDocumentStore();
+  return competitionDocumentStore;
 }
 
 export function requireSuccess(result: { error: { message: string } | null }) {
@@ -151,6 +434,26 @@ function roomRecord(row: StoredRoomRecord): RoomRecord {
       scoreMode: row.score_mode,
       handicapEnabled: row.handicap_enabled,
     },
+    data: row.data,
+    revision: Number(row.revision),
+    createdAt: new Date(row.created_at),
+    updatedAt: new Date(row.updated_at),
+  };
+}
+
+function eventRecord(row: StoredEventRecord): EventRecord {
+  return {
+    eventId: row.event_id,
+    data: row.data,
+    revision: Number(row.revision),
+    createdAt: new Date(row.created_at),
+    updatedAt: new Date(row.updated_at),
+  };
+}
+
+function competitionRecord(row: StoredCompetitionRecord): CompetitionRecord {
+  return {
+    competitionId: row.competition_id,
     data: row.data,
     revision: Number(row.revision),
     createdAt: new Date(row.created_at),
