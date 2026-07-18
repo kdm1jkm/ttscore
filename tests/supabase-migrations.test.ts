@@ -15,11 +15,12 @@ const migrationSql = new Map(
 );
 const snapshot = read("supabase/schema.sql");
 
-test("migration history preserves the three reviewed schema boundaries", () => {
+test("migration history preserves the four reviewed schema boundaries", () => {
   assert.deepEqual(migrationFiles, [
     "20260714102125_create_room_storage.sql",
     "20260717120233_add_room_access_codes.sql",
     "20260717144142_add_atomic_room_broadcast.sql",
+    "20260718094426_add_room_typed_metadata.sql",
   ]);
 
   const packageJson = JSON.parse(read("package.json"));
@@ -42,6 +43,7 @@ test("historical migrations are forward-only and preserve room data", () => {
   const initial = migration("20260714102125_create_room_storage.sql");
   const access = migration("20260717120233_add_room_access_codes.sql");
   const broadcast = migration("20260717144142_add_atomic_room_broadcast.sql");
+  const metadata = migration("20260718094426_add_room_typed_metadata.sql");
 
   assert.match(initial, /create table public\.rooms/);
   assert.doesNotMatch(initial, /create table if not exists/);
@@ -51,9 +53,15 @@ test("historical migrations are forward-only and preserve room data", () => {
     broadcast,
     /alter table public\.rooms|delete from public\.rooms/,
   );
+  assert.doesNotMatch(metadata, /delete from public\.rooms/);
+  assert.match(metadata, /update public\.rooms/);
   assert.match(
     broadcast,
     /drop function public\.replace_room_document\(uuid, bigint, jsonb\)/,
+  );
+  assert.match(
+    metadata,
+    /drop function if exists public\.create_room_with_access_codes\(\s*uuid, jsonb, text, text\s*\)/,
   );
 });
 
@@ -61,6 +69,7 @@ test("migration result and Compose snapshot share the latest SQL contracts", () 
   const initial = migration("20260714102125_create_room_storage.sql");
   const access = migration("20260717120233_add_room_access_codes.sql");
   const broadcast = migration("20260717144142_add_atomic_room_broadcast.sql");
+  const metadata = migration("20260718094426_add_room_typed_metadata.sql");
 
   for (const [name, source] of [
     ["rooms", initial],
@@ -72,8 +81,8 @@ test("migration result and Compose snapshot share the latest SQL contracts", () 
 
   for (const [name, source] of [
     ["consume_rate_limit", initial],
-    ["create_room_with_access_codes", access],
-    ["replace_room_document", broadcast],
+    ["create_room_with_access_codes", metadata],
+    ["replace_room_document", metadata],
   ] as const) {
     assert.equal(
       extractFunction(snapshot, name),
@@ -87,19 +96,29 @@ test("migration result and Compose snapshot share the latest SQL contracts", () 
   );
 });
 
-test("latest migration locks down the atomic Broadcast function", () => {
-  const broadcast = migration("20260717144142_add_atomic_room_broadcast.sql");
-  assert.match(broadcast, /security definer/);
-  assert.match(broadcast, /set search_path = pg_catalog, pg_temp/);
-  assert.match(broadcast, /expected_room_code := p_room_id::text/);
-  assert.match(broadcast, /realtime\.messages\.extension = 'broadcast'/);
+test("latest migration backfills metadata and locks down compound writes", () => {
+  const metadata = migration("20260718094426_add_room_typed_metadata.sql");
+  assert.match(metadata, /add column if not exists schema_version smallint/);
+  assert.match(metadata, /update public\.rooms/);
   assert.match(
-    broadcast,
+    metadata,
+    /rooms metadata backfill failed for a legacy document/,
+  );
+  assert.match(metadata, /alter column schema_version set not null/);
+  assert.match(metadata, /security definer/);
+  assert.match(metadata, /set search_path = pg_catalog, pg_temp/);
+  assert.match(metadata, /expected_room_code := p_room_id::text/);
+  assert.match(
+    metadata,
     /revoke all on function public\.replace_room_document\([\s\S]*?\)\s*from public, anon, authenticated;/,
   );
   assert.match(
-    broadcast,
+    metadata,
     /grant execute on function public\.replace_room_document\([\s\S]*?\)\s*to service_role;/,
+  );
+  assert.match(
+    metadata,
+    /grant execute on function public\.create_room_with_access_codes\([\s\S]*?\)\s*to service_role;/,
   );
 });
 

@@ -59,7 +59,10 @@ for (const [source, schema] of [
       "score_mode text",
       "handicap_enabled boolean",
     ]) {
-      assert.match(schema, new RegExp(`add column if not exists ${definition}`));
+      assert.match(
+        schema,
+        new RegExp(`add column if not exists ${definition}`),
+      );
     }
 
     for (const rejectedColumn of [
