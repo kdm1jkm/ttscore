@@ -134,6 +134,16 @@ test("viewer code rejects every room mutation before persistence", async () => {
         setIndex: 0,
         winner: "A",
       }),
+    () =>
+      service.ensureMatchSetInitialServer(viewCode, {
+        matchId: match.id,
+        setIndex: 0,
+      }),
+    () =>
+      service.swapMatchSetServer(viewCode, {
+        matchId: match.id,
+        setIndex: 0,
+      }),
   ];
 
   for (const mutate of mutations) {

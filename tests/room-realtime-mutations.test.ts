@@ -189,6 +189,21 @@ test("schedule, score, winner-only, and completion mutations commit match deltas
     phase: "league",
   });
 
+  await detailedService.ensureMatchSetInitialServer(detailedRoom, {
+    matchId: match.id,
+    setIndex: 0,
+  });
+  const seededMatch = storedDocument(detailedStore).matches[0];
+  assert.deepEqual(seededMatch?.status, "in_progress");
+  assert.deepEqual(
+    seededMatch?.status === "in_progress" ? seededMatch.draft.sets : undefined,
+    [{ initialServer: "A", playerAScore: 0, playerBScore: 0 }],
+  );
+  assert.deepEqual(detailedStore.commits.at(-1)?.change, {
+    kind: "match.updated",
+    match: seededMatch,
+  });
+
   const beforeUnchangedSetting = detailedStore.commits.length;
   const unchangedSetting = await detailedService.updateRoomMatchFormat(
     detailedRoom,
@@ -228,7 +243,7 @@ test("schedule, score, winner-only, and completion mutations commit match deltas
     setIndex: 0,
   });
   const clearedMatch = storedDocument(detailedStore).matches[0];
-  assert.equal(clearedMatch?.status, "scheduled");
+  assert.equal(clearedMatch?.status, "in_progress");
   assert.deepEqual(detailedStore.commits.at(-1)?.change, {
     kind: "match.updated",
     match: clearedMatch,

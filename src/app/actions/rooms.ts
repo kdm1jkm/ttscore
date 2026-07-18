@@ -8,10 +8,12 @@ import {
   completeRoom,
   createRoom,
   deleteMember,
+  ensureMatchSetInitialServer,
   generateSchedule,
   moveMember,
   saveMatchDraft,
   selectMatchSetWinner,
+  swapMatchSetServer,
   updateMemberSkillLevel,
   updateRoomDetailedScoreSetting,
   updateRoomHandicapSettings,
@@ -41,7 +43,9 @@ import {
 } from "./room-form";
 import {
   type ChangeMatchDraftScoreInput,
+  type MatchSetServerInput,
   readChangeMatchDraftScoreInput,
+  readMatchSetServerInput,
   readSaveMatchDraftInput,
   readSelectMatchSetWinnerInput,
   type SaveMatchDraftInput,
@@ -230,6 +234,22 @@ export async function selectMatchSetWinnerAction(
   const winnerInput = readSelectMatchSetWinnerInput(input);
   return mutateMatchDraft(winnerInput, () =>
     selectMatchSetWinner(winnerInput.roomCode, winnerInput),
+  );
+}
+
+export async function ensureMatchSetInitialServerAction(
+  input: MatchSetServerInput,
+) {
+  const serverInput = readMatchSetServerInput(input);
+  return mutateMatchDraft(serverInput, () =>
+    ensureMatchSetInitialServer(serverInput.roomCode, serverInput),
+  );
+}
+
+export async function swapMatchSetServerAction(input: MatchSetServerInput) {
+  const serverInput = readMatchSetServerInput(input);
+  return mutateMatchDraft(serverInput, () =>
+    swapMatchSetServer(serverInput.roomCode, serverInput),
   );
 }
 
