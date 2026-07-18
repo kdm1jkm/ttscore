@@ -58,6 +58,7 @@ pnpm start
 
 운영 migration, Auth·Realtime 설정, 백업과 배포 순서는
 [배포와 Supabase migration](docs/deployment.md)을 따릅니다.
+운영 schema 변경은 저장소의 `supabase/migrations/`를 통해 적용하며, 운영 schema는 SQL Editor나 Table Editor에서 직접 변경하지 않습니다.
 
 ## 기술 스택
 
