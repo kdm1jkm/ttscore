@@ -192,7 +192,7 @@ test("winner-only room surfaces use action language and hide detailed set cards"
   assert.match(row, /\{canEdit \? "결과 입력" : "결과 보기"\}/);
 });
 
-test("winner-only match screen shares one judge/result layout without synthetic scores", () => {
+test("winner-only match screen reuses the detailed input shell without synthetic scores", () => {
   const matchRoute = join(
     process.cwd(),
     "src",
@@ -217,7 +217,13 @@ test("winner-only match screen shares one judge/result layout without synthetic 
     input,
     /MatchReadOnlyScreen|playerAScore: 1|playerBScore: 1/,
   );
+  assert.match(layout, /<MatchSetStrip/);
+  assert.match(
+    layout,
+    /grid-template-columns:minmax\(0,1fr\)_auto_minmax\(0,1fr\)/,
+  );
   assert.match(layout, /aria-live="polite"/);
   assert.match(layout, /aria-pressed=\{player\.selected\}/);
+  assert.doesNotMatch(layout, /WinnerOnlyJudgeSurface/);
   assert.match(layout, /view\.locked \? \(/);
 });

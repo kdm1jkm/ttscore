@@ -54,6 +54,16 @@ test("edit room exposes one share menu with a read-only checkbox", () => {
   assert.match(statusView, /canEdit && shareUrls/);
 });
 
+test("room setup participant input submits when Enter is pressed", () => {
+  const memberForm = source("_controls", "room-add-member-form.tsx");
+
+  assert.match(memberForm, /name="displayName"/);
+  assert.match(memberForm, /placeholder="이름 입력 후 Enter"/);
+  assert.match(memberForm, /if \(event\.key !== "Enter"\)/);
+  assert.match(memberForm, /event\.preventDefault\(\)/);
+  assert.match(memberForm, /event\.currentTarget\.form\?\.requestSubmit\(\)/);
+});
+
 test("view room hides write controls while retaining match detail links", () => {
   const roomClient = source("_room", "room-client.tsx");
   const header = source("_room", "room-page-header.tsx");

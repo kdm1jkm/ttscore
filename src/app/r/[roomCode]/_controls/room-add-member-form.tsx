@@ -63,8 +63,14 @@ export function AddMemberForm({
           minLength={minimumDisplayNameLength}
           name="displayName"
           onKeyDown={(event) => {
-            if (pending && event.key === "Enter") {
-              event.preventDefault();
+            if (event.key !== "Enter") {
+              return;
+            }
+
+            event.preventDefault();
+
+            if (!pending) {
+              event.currentTarget.form?.requestSubmit();
             }
           }}
           placeholder="이름 입력 후 Enter"
