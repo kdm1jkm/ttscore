@@ -38,9 +38,10 @@ const templates: Record<
   CompetitionDslTemplateKind,
   () => CompetitionDslDraftV1
 > = {
-  round_robin_only: () => draft("round-robin", "round_robin", [allEntries()]),
+  round_robin_only: () =>
+    draft("round-robin", "round_robin", [allEntries()], [], 2),
   single_elimination_only: () =>
-    draft("knockout", "single_elimination", [allEntries()]),
+    draft("knockout", "single_elimination", [allEntries()], [], 2),
   groups_to_knockout: () =>
     draft(
       "finals",
@@ -84,10 +85,11 @@ function draft(
   kind: CompetitionDslRoomKind,
   participants: CompetitionDslParticipantSourceDraft[],
   children: CompetitionDslNodeDraftV1[] = [],
+  slots: number | null = null,
 ): CompetitionDslDraftV1 {
   return {
     dslVersion: 1,
-    root: node(rootKey, kind, participants, children),
+    root: node(rootKey, kind, participants, children, slots),
   };
 }
 
@@ -96,10 +98,12 @@ function node(
   kind: CompetitionDslRoomKind,
   participants: CompetitionDslParticipantSourceDraft[],
   children: CompetitionDslNodeDraftV1[] = [],
+  slots: number | null = null,
 ): CompetitionDslNodeDraftV1 {
   return {
     key,
     kind,
+    slots,
     participants,
     children,
   };
@@ -122,6 +126,8 @@ function partition(
       kind: "balanced_partition",
       partitionIndex,
       partitionCount,
+      partitionSize: null,
+      emptyPolicy: null,
     },
   };
 }

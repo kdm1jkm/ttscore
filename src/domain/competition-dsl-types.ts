@@ -6,6 +6,8 @@ export const competitionDslLimits = {
   maxNodes: 64,
   maxParticipantSources: 64,
   maxRank: 512,
+  maxRepeat: 64,
+  maxSlots: 512,
 } as const;
 
 export const competitionDslRoomKinds = [
@@ -15,30 +17,17 @@ export const competitionDslRoomKinds = [
 
 export type CompetitionDslRoomKind = (typeof competitionDslRoomKinds)[number];
 
-export type CompetitionEntriesSourceDraft =
-  | {
-      source: { kind: "competition_entries" };
-      selector: { kind: "all" };
-    }
-  | {
-      source: { kind: "competition_entries" };
-      selector: {
-        kind: "balanced_partition";
-        partitionIndex: number | null;
-        partitionCount: number | null;
-      };
-    };
+export type CompetitionDslEmptyPolicy = "allow" | "reject";
 
-export type RoomResultSourceDraft = {
-  source: { kind: "room_result"; roomKey: string };
-  selector: { kind: "rank"; positions: number[] } | { kind: "winner" };
+export type CompetitionDslRepeatIndexToken = {
+  kind: "repeat_index";
 };
+
+export type CompetitionDslPartitionIndex =
+  | number
+  | CompetitionDslRepeatIndexToken;
 
 export type CompetitionDslParticipantSourceDraft =
-  | CompetitionEntriesSourceDraft
-  | RoomResultSourceDraft;
-
-export type CompetitionEntriesSource =
   | {
       source: { kind: "competition_entries" };
       selector: { kind: "all" };
@@ -47,23 +36,48 @@ export type CompetitionEntriesSource =
       source: { kind: "competition_entries" };
       selector: {
         kind: "balanced_partition";
-        partitionIndex: number;
-        partitionCount: number;
+        partitionIndex: CompetitionDslPartitionIndex | null;
+        partitionCount: number | null;
+        partitionSize: number | null;
+        emptyPolicy: CompetitionDslEmptyPolicy | null;
       };
+    }
+  | {
+      source: { kind: "room_result"; roomKey: string };
+      selector:
+        | { kind: "rank"; positions: number[] }
+        | { kind: "rank_per_repeat"; positions: number[] }
+        | { kind: "winner" };
     };
 
-export type RoomResultSource = {
-  source: { kind: "room_result"; roomKey: string };
-  selector: { kind: "rank"; positions: number[] } | { kind: "winner" };
-};
-
 export type CompetitionDslParticipantSource =
-  | CompetitionEntriesSource
-  | RoomResultSource;
+  | {
+      source: { kind: "competition_entries" };
+      selector: { kind: "all" };
+    }
+  | {
+      source: { kind: "competition_entries" };
+      selector: {
+        kind: "balanced_partition";
+        partitionIndex: CompetitionDslPartitionIndex;
+        partitionCount: number;
+        partitionSize: number;
+        emptyPolicy: CompetitionDslEmptyPolicy;
+      };
+    }
+  | {
+      source: { kind: "room_result"; roomKey: string };
+      selector:
+        | { kind: "rank"; positions: number[] }
+        | { kind: "rank_per_repeat"; positions: number[] }
+        | { kind: "winner" };
+    };
 
 export type CompetitionDslNodeDraftV1 = {
   key: string;
   kind: CompetitionDslRoomKind;
+  slots: number | null;
+  repeat?: number | null;
   participants: CompetitionDslParticipantSourceDraft[];
   children: CompetitionDslNodeDraftV1[];
 };
@@ -71,6 +85,8 @@ export type CompetitionDslNodeDraftV1 = {
 export type CompetitionDslNodeV1 = {
   key: string;
   kind: CompetitionDslRoomKind;
+  slots: number;
+  repeat?: number;
   participants: CompetitionDslParticipantSource[];
   children: CompetitionDslNodeV1[];
 };
@@ -85,6 +101,16 @@ export type CompetitionDslV1 = {
   root: CompetitionDslNodeV1;
 };
 
+export type CompetitionDslCompiledParticipantSource =
+  | Extract<
+      CompetitionDslParticipantSource,
+      { source: { kind: "competition_entries" } }
+    >
+  | {
+      source: { kind: "room_result"; roomKey: string };
+      selector: { kind: "rank"; positions: number[] } | { kind: "winner" };
+    };
+
 export type CompetitionDslIssue = {
   code: string;
   message: string;
@@ -98,9 +124,10 @@ export type CompetitionDslResult<T> =
 export type CompetitionDslCompiledNode = {
   key: string;
   kind: CompetitionDslRoomKind;
+  slots: number;
   parentKey: string | null;
   depth: number;
-  participants: CompetitionDslParticipantSource[];
+  participants: CompetitionDslCompiledParticipantSource[];
 };
 
 export type CompetitionDslIrV1 = {

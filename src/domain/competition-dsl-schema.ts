@@ -14,6 +14,58 @@ const nodeKeySchema = z
   .max(competitionDslLimits.maxKeyLength)
   .regex(/^[a-z][a-z0-9-]*$/);
 
+const slotsSchema = z.number().int().min(2).max(competitionDslLimits.maxSlots);
+
+const draftSlotsSchema = slotsSchema.nullable();
+const draftRepeatSchema = z
+  .number()
+  .int()
+  .min(2)
+  .max(competitionDslLimits.maxRepeat)
+  .nullable()
+  .optional();
+const repeatSchema = z
+  .number()
+  .int()
+  .min(2)
+  .max(competitionDslLimits.maxRepeat)
+  .optional();
+
+const repeatIndexSchema = z
+  .object({ kind: z.literal("repeat_index") })
+  .strict();
+
+const draftPartitionIndexSchema = z
+  .union([
+    z
+      .number()
+      .int()
+      .min(0)
+      .max(competitionDslLimits.maxRepeat - 1),
+    repeatIndexSchema,
+  ])
+  .nullable();
+
+const partitionIndexSchema = z.union([
+  z
+    .number()
+    .int()
+    .min(0)
+    .max(competitionDslLimits.maxRepeat - 1),
+  repeatIndexSchema,
+]);
+
+const partitionCountSchema = z
+  .number()
+  .int()
+  .min(2)
+  .max(competitionDslLimits.maxRepeat);
+const partitionSizeSchema = z
+  .number()
+  .int()
+  .min(1)
+  .max(competitionDslLimits.maxSlots);
+
 const allEntriesSourceSchema = z
   .object({
     source: z.object({ kind: z.literal("competition_entries") }).strict(),
@@ -27,18 +79,10 @@ const draftPartitionSourceSchema = z
     selector: z
       .object({
         kind: z.literal("balanced_partition"),
-        partitionIndex: z
-          .number()
-          .int()
-          .min(0)
-          .max(competitionDslLimits.maxNodes - 1)
-          .nullable(),
-        partitionCount: z
-          .number()
-          .int()
-          .min(2)
-          .max(competitionDslLimits.maxNodes)
-          .nullable(),
+        partitionIndex: draftPartitionIndexSchema,
+        partitionCount: partitionCountSchema.nullable(),
+        partitionSize: partitionSizeSchema.nullable(),
+        emptyPolicy: z.enum(["allow", "reject"]).nullable(),
       })
       .strict(),
   })
@@ -50,18 +94,50 @@ const partitionSourceSchema = z
     selector: z
       .object({
         kind: z.literal("balanced_partition"),
-        partitionIndex: z
-          .number()
-          .int()
-          .min(0)
-          .max(competitionDslLimits.maxNodes - 1),
-        partitionCount: z
-          .number()
-          .int()
-          .min(2)
-          .max(competitionDslLimits.maxNodes),
+        partitionIndex: partitionIndexSchema,
+        partitionCount: partitionCountSchema,
+        partitionSize: partitionSizeSchema,
+        emptyPolicy: z.enum(["allow", "reject"]),
       })
       .strict(),
+  })
+  .strict();
+
+const draftRankSelectorSchema = z
+  .object({
+    kind: z.literal("rank"),
+    positions: z
+      .array(z.number().int().min(1).max(competitionDslLimits.maxRank))
+      .max(competitionDslLimits.maxParticipantSources),
+  })
+  .strict();
+
+const rankSelectorSchema = z
+  .object({
+    kind: z.literal("rank"),
+    positions: z
+      .array(z.number().int().min(1).max(competitionDslLimits.maxRank))
+      .min(1)
+      .max(competitionDslLimits.maxParticipantSources),
+  })
+  .strict();
+
+const draftRankPerRepeatSelectorSchema = z
+  .object({
+    kind: z.literal("rank_per_repeat"),
+    positions: z
+      .array(z.number().int().min(1).max(competitionDslLimits.maxRank))
+      .max(competitionDslLimits.maxParticipantSources),
+  })
+  .strict();
+
+const rankPerRepeatSelectorSchema = z
+  .object({
+    kind: z.literal("rank_per_repeat"),
+    positions: z
+      .array(z.number().int().min(1).max(competitionDslLimits.maxRank))
+      .min(1)
+      .max(competitionDslLimits.maxParticipantSources),
   })
   .strict();
 
@@ -74,14 +150,8 @@ const draftRoomResultSourceSchema = z
       })
       .strict(),
     selector: z.discriminatedUnion("kind", [
-      z
-        .object({
-          kind: z.literal("rank"),
-          positions: z
-            .array(z.number().int().min(1).max(competitionDslLimits.maxRank))
-            .max(competitionDslLimits.maxParticipantSources),
-        })
-        .strict(),
+      draftRankSelectorSchema,
+      draftRankPerRepeatSelectorSchema,
       z.object({ kind: z.literal("winner") }).strict(),
     ]),
   })
@@ -96,15 +166,8 @@ const roomResultSourceSchema = z
       })
       .strict(),
     selector: z.discriminatedUnion("kind", [
-      z
-        .object({
-          kind: z.literal("rank"),
-          positions: z
-            .array(z.number().int().min(1).max(competitionDslLimits.maxRank))
-            .min(1)
-            .max(competitionDslLimits.maxParticipantSources),
-        })
-        .strict(),
+      rankSelectorSchema,
+      rankPerRepeatSelectorSchema,
       z.object({ kind: z.literal("winner") }).strict(),
     ]),
   })
@@ -126,6 +189,8 @@ const draftNodeSchema: z.ZodType<CompetitionDslNodeDraftV1> = z.lazy(() =>
     .object({
       key: nodeKeySchema,
       kind: z.enum(competitionDslRoomKinds),
+      slots: draftSlotsSchema,
+      repeat: draftRepeatSchema,
       participants: z
         .array(draftParticipantSourceSchema)
         .min(1)
@@ -140,6 +205,8 @@ const nodeSchema: z.ZodType<CompetitionDslNodeV1> = z.lazy(() =>
     .object({
       key: nodeKeySchema,
       kind: z.enum(competitionDslRoomKinds),
+      slots: slotsSchema,
+      repeat: repeatSchema,
       participants: z
         .array(participantSourceSchema)
         .min(1)

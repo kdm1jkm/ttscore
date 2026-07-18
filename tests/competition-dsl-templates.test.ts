@@ -43,6 +43,7 @@ test("templates contain only structure and return fresh copies", () => {
     "key",
     "kind",
     "participants",
+    "slots",
   ]);
   assert.deepEqual(first.root.participants[0]?.selector, {
     kind: "rank",

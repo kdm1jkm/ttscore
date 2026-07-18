@@ -34,6 +34,7 @@ Competition DSL은 하나의 대회 안에서 같은 대회에 소속된 경기�
 {
   "key": "finals",
   "kind": "single_elimination",
+  "slots": 4,
   "participants": [],
   "children": []
 }
@@ -43,6 +44,8 @@ Competition DSL은 하나의 대회 안에서 같은 대회에 소속된 경기�
 |---|---|
 | key | DSL 안에서 고유한 구조 식별자. 소문자로 시작하고 소문자·숫자·하이픈만 사용하며 최대 40자다. |
 | kind | round_robin 또는 single_elimination이다. |
+| slots | 이 node가 받아 실행할 참가 자리 수다. 2 이상 512 이하이며 single_elimination은 2의 거듭제곱이어야 한다. |
+| repeat | 같은 형태의 node를 2~64회 확장한다. root에는 사용할 수 없고 확장 key는 `key-01`부터 생성된다. |
 | participants | 이 node에 참가자를 공급하는 구조화된 source 목록이다. |
 | children | 이 node 아래에 포함되는 Room node다. |
 
@@ -69,12 +72,14 @@ children은 화면과 구조의 포함 방향이다. 실제 실행은 child가 �
   "selector": {
     "kind": "balanced_partition",
     "partitionIndex": 0,
-    "partitionCount": 2
+    "partitionCount": 2,
+    "partitionSize": 3,
+    "emptyPolicy": "allow"
   }
 }
 ~~~
 
-partitionIndex는 0부터 시작하며 partitionCount보다 작아야 한다.
+partitionIndex는 0부터 시작하며 partitionCount보다 작아야 한다. `partitionSize`는 각 partition의 최대 참가 수다. `emptyPolicy`가 `allow`이면 빈자리를 허용하고 `reject`이면 실행 시 정원을 채워야 한다. 반복 node 안에서는 partitionIndex에 `{ "kind": "repeat_index" }`를 사용해 반복 번호와 partition을 대응시킬 수 있다.
 
 ### 하위 Room 순위
 
@@ -105,6 +110,17 @@ partitionIndex는 0부터 시작하며 partitionCount보다 작아야 한다.
 
 room_result.roomKey는 현재 node의 descendant만 참조할 수 있다. 자기 자신, ancestor와 sibling은 참조할 수 없다. rank.positions는 1부터 시작하고 중복될 수 없다.
 
+### 반복 Room의 동일 순위
+
+~~~json
+{
+  "source": { "kind": "room_result", "roomKey": "group" },
+  "selector": { "kind": "rank_per_repeat", "positions": [1, 2] }
+}
+~~~
+
+`roomKey`가 `repeat` node를 가리키면 `rank_per_repeat`는 각 concrete Room에서 같은 순위를 선택한다. 예를 들어 `repeat: 16`, `slots: 3`인 조별리그에서 `[1, 2]`를 선택하면 parent에는 최대 32명이 공급된다. 반복 Room에는 일반 `rank`를 사용할 수 없다.
+
 ## 조별리그에서 본선으로 진행하는 예
 
 ~~~json
@@ -113,6 +129,7 @@ room_result.roomKey는 현재 node의 descendant만 참조할 수 있다. 자기
   "root": {
     "key": "finals",
     "kind": "single_elimination",
+    "slots": 4,
     "participants": [
       {
         "source": {
@@ -139,6 +156,7 @@ room_result.roomKey는 현재 node의 descendant만 참조할 수 있다. 자기
       {
         "key": "group-a",
         "kind": "round_robin",
+        "slots": 2,
         "participants": [
           {
             "source": {
@@ -147,7 +165,9 @@ room_result.roomKey는 현재 node의 descendant만 참조할 수 있다. 자기
             "selector": {
               "kind": "balanced_partition",
               "partitionIndex": 0,
-              "partitionCount": 2
+              "partitionCount": 2,
+              "partitionSize": 2,
+              "emptyPolicy": "allow"
             }
           }
         ],
@@ -156,6 +176,7 @@ room_result.roomKey는 현재 node의 descendant만 참조할 수 있다. 자기
       {
         "key": "group-b",
         "kind": "round_robin",
+        "slots": 2,
         "participants": [
           {
             "source": {
@@ -164,7 +185,9 @@ room_result.roomKey는 현재 node의 descendant만 참조할 수 있다. 자기
             "selector": {
               "kind": "balanced_partition",
               "partitionIndex": 1,
-              "partitionCount": 2
+              "partitionCount": 2,
+              "partitionSize": 2,
+              "emptyPolicy": "allow"
             }
           }
         ],
@@ -183,11 +206,13 @@ compiler는 위 구조를 group-a, group-b, finals 순서의 child-first 실행 
 
 - key, kind, source와 selector 종류처럼 구조를 결정하는 값만 들어 있다.
 - 진출 순위와 partition 수처럼 아직 정하지 않은 구조값은 빈 배열이나 null일 수 있다.
+- slots와 partitionSize, emptyPolicy처럼 실행 capacity를 결정하는 값도 null일 수 있다.
 - 구조값이 모두 확정된 단일 풀리그·단일 탈락 템플릿은 생성 즉시 Executable일 수 있다.
 
 Executable schema는 다음을 요구한다.
 
-- 완전한 partition index/count
+- 완전한 partition index/count, partitionSize와 emptyPolicy
+- node slots와 participant source capacity의 일치
 - 비어 있지 않고 중복 없는 진출 순위
 - 유효한 descendant 결과 참조
 - 고유한 node key
@@ -220,7 +245,7 @@ TTScore는 선택한 템플릿, DSL v1 구조 규칙과 사용자의 자연어 �
 1. UTF-8 byte 상한 확인
 2. JSON parse
 3. Draft 또는 Executable strict schema
-4. node 수·깊이, key, tree와 source 의미 검증
+4. repeat 확장과 graph invariant, source cardinality·slot capacity 의미 검증
 5. object key가 정렬된 canonical JSON 생성
 6. child-first canonical IR 생성
 7. 서버에서 canonical JSON의 SHA-256 hash 생성
@@ -234,6 +259,8 @@ canonical IR도 key, kind, parentKey, depth와 participant source만 가진다. 
 | JSON 크기 | UTF-8 64 KiB |
 | Room node | 최대 64개 |
 | 내부 tree 깊이 | 최대 8 |
+| 확장 repeat | 최대 64회 |
+| node slots | 최대 512 |
 | node key | 최대 40자 |
 | rank 값 | 최대 512 |
 | 보고 오류 | 최대 20개 |
@@ -248,6 +275,7 @@ DSL에는 다음 값을 넣을 수 없다.
 - JavaScript, SQL, 동적 import와 실행 표현식
 - 사용자 정의 정규식
 - 다중 부모 DAG와 순환 edge
+- repeat_index 외의 임의 표현식과 계산식
 
 parser와 compiler는 eval이나 Function을 사용하지 않는다. runtime ID와 링크는 검증이 끝난 뒤 서버가 생성한다.
 

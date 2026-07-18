@@ -24,7 +24,19 @@ test("compiler accepts completed versions of all approved templates", () => {
         if (participant.selector.kind === "rank") {
           participant.selector.positions = [1, 2];
         }
+        if (participant.selector.kind === "balanced_partition") {
+          participant.selector.partitionSize = 2;
+          participant.selector.emptyPolicy = "allow";
+        }
       }
+      node.slots = node.participants.reduce((capacity, participant) => {
+        if (participant.selector.kind === "all") return capacity + 2;
+        if (participant.selector.kind === "balanced_partition") {
+          return capacity + (participant.selector.partitionSize ?? 0);
+        }
+        if (participant.selector.kind === "winner") return capacity + 1;
+        return capacity + participant.selector.positions.length;
+      }, 0);
       pending.push(...node.children);
     }
 
@@ -81,6 +93,7 @@ test("compiler creates deterministic child-first IR", () => {
       "kind",
       "parentKey",
       "participants",
+      "slots",
     ]);
   }
 });
@@ -165,6 +178,8 @@ function completeGroupsToKnockoutDsl() {
       kind: "balanced_partition" as const,
       partitionIndex,
       partitionCount: 2,
+      partitionSize: 2,
+      emptyPolicy: "allow" as const,
     },
   });
   const ranked = (roomKey: string) => ({
@@ -177,17 +192,20 @@ function completeGroupsToKnockoutDsl() {
     root: {
       key: "finals",
       kind: "single_elimination" as const,
+      slots: 4,
       participants: [ranked("group-a"), ranked("group-b")],
       children: [
         {
           key: "group-a",
           kind: "round_robin" as const,
+          slots: 2,
           participants: [partition(0)],
           children: [],
         },
         {
           key: "group-b",
           kind: "round_robin" as const,
+          slots: 2,
           participants: [partition(1)],
           children: [],
         },
