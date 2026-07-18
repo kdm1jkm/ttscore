@@ -26,7 +26,14 @@ export const addMember = (
   roomCode: string,
   displayName: string,
   skillLevel?: number,
-) => getRoomApplicationService().addMember(roomCode, displayName, skillLevel);
+  affiliation?: string,
+) =>
+  getRoomApplicationService().addMember(
+    roomCode,
+    displayName,
+    skillLevel,
+    affiliation,
+  );
 export const deleteMember = (roomCode: string, memberId: string) =>
   getRoomApplicationService().deleteMember(roomCode, memberId);
 export const moveMember = (

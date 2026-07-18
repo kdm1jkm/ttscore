@@ -3,7 +3,10 @@ import { addMemberAction, type RoomFormState } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { minimumDisplayNameLength } from "@/domain/room-rules";
+import {
+  maximumAffiliationLength,
+  minimumDisplayNameLength,
+} from "@/domain/room-rules";
 import { NumberKeypadField } from "./number-keypad-field";
 
 const joinInitialState: RoomFormState = { message: "" };
@@ -20,6 +23,7 @@ export function AddMemberForm({
     joinInitialState,
   );
   const inputRef = useRef<HTMLInputElement>(null);
+  const affiliationInputRef = useRef<HTMLInputElement>(null);
   const wasPendingRef = useRef(false);
   const [skillLevel, setSkillLevel] = useState(10);
 
@@ -30,6 +34,9 @@ export function AddMemberForm({
       if (input) {
         if (!state.message) {
           input.value = "";
+          if (affiliationInputRef.current) {
+            affiliationInputRef.current.value = "";
+          }
         }
 
         input.focus({ preventScroll: true });
@@ -44,8 +51,8 @@ export function AddMemberForm({
       action={action}
       className={`grid w-full max-w-[42rem] gap-2 pt-2.5 ${
         handicapEnabled
-          ? "grid-cols-[minmax(0,1fr)_4.5rem_auto] max-[620px]:grid-cols-1"
-          : "grid-cols-[minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
+          ? "grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_4.5rem_auto] max-[620px]:grid-cols-1"
+          : "grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
       }`}
     >
       <input type="hidden" name="roomCode" value={roomCode} />
@@ -63,6 +70,21 @@ export function AddMemberForm({
           placeholder="이름 입력 후 Enter"
           ref={inputRef}
           required
+        />
+      </Label>
+      <Label className="text-[13px] font-extrabold">
+        소속
+        <Input
+          autoComplete="organization"
+          maxLength={maximumAffiliationLength}
+          name="affiliation"
+          onKeyDown={(event) => {
+            if (pending && event.key === "Enter") {
+              event.preventDefault();
+            }
+          }}
+          placeholder="선택 입력"
+          ref={affiliationInputRef}
         />
       </Label>
       {handicapEnabled ? (
@@ -91,8 +113,8 @@ export function AddMemberForm({
         <p
           className={`m-0 text-sm font-extrabold text-destructive ${
             handicapEnabled
-              ? "col-span-3 max-[620px]:col-span-1"
-              : "col-span-2 max-[620px]:col-span-1"
+              ? "col-span-4 max-[620px]:col-span-1"
+              : "col-span-3 max-[620px]:col-span-1"
           }`}
         >
           {state.message}

@@ -25,6 +25,7 @@ import type { MemberMoveDirection } from "../domain/room-member-order.ts";
 import { roomMessages } from "../domain/room-messages.ts";
 import { roomCreateValues } from "../domain/room-model.ts";
 import {
+  affiliationInput,
   displayNameInput,
   scheduleMemberCountMessage,
 } from "../domain/room-rules.ts";
@@ -263,26 +264,28 @@ export class RoomApplicationService {
     };
   }
 
-  async addMember(roomCode: string, displayName: string, skillLevel = 10) {
+  async addMember(
+    roomCode: string,
+    displayName: string,
+    skillLevel = 10,
+    affiliation?: string,
+  ) {
     const input = displayNameInput(displayName);
     if (!input.ok) {
       throw new Error(input.message);
     }
+    const normalizedAffiliation = affiliationInput(affiliation).affiliation;
     const memberId = this.createUuid();
 
     return this.mutateRoom(roomCode, (document) => {
       assertParticipantSetupEditable(document);
-      if (
-        document.members.some(
-          (member) => member.displayName === input.displayName,
-        )
-      ) {
-        throw new Error(roomMessages.duplicateMemberName);
-      }
       const member = {
         id: memberId,
         displayName: input.displayName,
         skillLevel: clampSkillLevel(skillLevel),
+        ...(normalizedAffiliation
+          ? { affiliation: normalizedAffiliation }
+          : {}),
       };
       document.members.push(member);
       return changed(undefined, { kind: "member.added", member });

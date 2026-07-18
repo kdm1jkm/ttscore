@@ -1,6 +1,7 @@
 export const minimumScheduleMemberCount = 2;
 export const minimumDisplayNameLength = 2;
 export const maximumDisplayNameLength = 40;
+export const maximumAffiliationLength = 40;
 
 export function hasEnoughMembersForSchedule(memberCount: number) {
   return memberCount >= minimumScheduleMemberCount;
@@ -33,6 +34,26 @@ export function displayNameInput(displayName: string) {
       };
 }
 
+export function affiliationInput(affiliation: string | undefined) {
+  const normalizedAffiliation = String(affiliation ?? "")
+    .split("")
+    .filter(isAllowedShortTextChar)
+    .join("")
+    .trim()
+    .slice(0, maximumAffiliationLength);
+
+  return {
+    affiliation: normalizedAffiliation || undefined,
+    message: "",
+    ok: true as const,
+  };
+}
+
 export function scheduleMemberCountMessage() {
   return `참가자가 ${minimumScheduleMemberCount}명 이상 필요합니다.`;
+}
+
+function isAllowedShortTextChar(char: string) {
+  const code = char.charCodeAt(0);
+  return code > 31 && code !== 127;
 }

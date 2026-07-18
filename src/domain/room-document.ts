@@ -82,6 +82,7 @@ export const roomDocumentMemberSchema = z
     id: uuidV7Schema,
     displayName: z.string().min(2).max(40),
     skillLevel: z.number().int().min(1).max(10),
+    affiliation: z.string().min(1).max(40).optional(),
   })
   .strict();
 
@@ -242,7 +243,6 @@ function validateDocument(
   context: z.RefinementCtx,
 ) {
   const memberIds = new Set<string>();
-  const memberNames = new Set<string>();
   const membersById = new Map(
     document.members.map((member) => [member.id, member]),
   );
@@ -251,11 +251,7 @@ function validateDocument(
     if (memberIds.has(member.id)) {
       addIssue(context, ["members", index, "id"]);
     }
-    if (memberNames.has(member.displayName)) {
-      addIssue(context, ["members", index, "displayName"]);
-    }
     memberIds.add(member.id);
-    memberNames.add(member.displayName);
   }
 
   const matchIds = new Set<string>();

@@ -245,6 +245,7 @@ function projectMember(value: unknown) {
     id: member.id,
     displayName: member.displayName,
     skillLevel: member.skillLevel,
+    ...("affiliation" in member ? { affiliation: member.affiliation } : {}),
   });
 }
 
@@ -403,7 +404,12 @@ function mergeMembers(members: RoomDocument["members"], source: unknown) {
       (candidate) => isRecord(candidate) && candidate.id === member.id,
     );
     return {
-      ...unknownProperties(original, ["id", "displayName", "skillLevel"]),
+      ...unknownProperties(original, [
+        "id",
+        "displayName",
+        "skillLevel",
+        "affiliation",
+      ]),
       ...member,
     };
   });

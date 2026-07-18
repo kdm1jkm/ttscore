@@ -1,5 +1,4 @@
 export const roomMessages = {
-  duplicateMemberName: "이미 같은 이름의 참가자가 있습니다.",
   duplicateSchedule: "이미 대진이 생성되었습니다.",
   matchNotFound: "경기를 찾을 수 없습니다.",
   memberNotFound: "참가자를 찾을 수 없습니다.",

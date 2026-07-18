@@ -22,6 +22,7 @@ const memberB = {
   id: "0190f000-0000-7000-8000-000000000002",
   displayName: "Beta",
   skillLevel: 8,
+  affiliation: "East",
 };
 const matchId = "0190f000-0000-7000-8000-000000000003";
 
@@ -177,6 +178,7 @@ test("all ten change kinds apply contiguously without recovery", () => {
     [memberB.id, memberA.id],
   );
   assert.equal(state.snapshot.members[1]?.skillLevel, 4);
+  assert.equal(state.snapshot.members[0]?.affiliation, "East");
   assert.equal(state.snapshot.room.matchFormat, "FT3");
   assert.deepEqual(state.snapshot.room.handicap, {
     enabled: true,

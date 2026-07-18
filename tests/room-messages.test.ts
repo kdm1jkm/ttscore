@@ -3,10 +3,6 @@ import test from "node:test";
 import { roomMessages } from "../src/domain/room-messages.ts";
 
 test("room domain messages keep lookup failures consistent", () => {
-  assert.equal(
-    roomMessages.duplicateMemberName,
-    "이미 같은 이름의 참가자가 있습니다.",
-  );
   assert.equal(roomMessages.memberNotFound, "참가자를 찾을 수 없습니다.");
   assert.equal(roomMessages.matchNotFound, "경기를 찾을 수 없습니다.");
   assert.equal(

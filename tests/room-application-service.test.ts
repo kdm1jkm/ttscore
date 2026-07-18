@@ -151,6 +151,56 @@ test("snapshot is built from one mocked document read", async () => {
   assert.equal(snapshot?.room.shareUrl, `https://example.com/r/${roomCode}`);
 });
 
+test("same display names keep distinct UUIDs and member-scoped affiliations", async () => {
+  const store = new MockRoomDocumentStore();
+  const service = serviceWith(store);
+  const roomCode = await service.createRoom({ name: "League" });
+
+  await service.addMember(roomCode, "Same Name", 7, " \u0000 North\u007f ");
+  await service.addMember(roomCode, "Same Name", 6, "A".repeat(50));
+
+  const members = storedDocument(store).members;
+  const first = members[0];
+  const second = members[1];
+  assert.ok(first);
+  assert.ok(second);
+  assert.notEqual(first.id, second.id);
+  assert.equal(first.affiliation, "North");
+  assert.equal(second.affiliation, "A".repeat(40));
+
+  const snapshot = await service.loadRoomSnapshot(roomCode);
+  assert.deepEqual(
+    snapshot?.members.map(({ displayName, affiliation }) => ({
+      displayName,
+      affiliation,
+    })),
+    [
+      { displayName: "Same Name", affiliation: "North" },
+      { displayName: "Same Name", affiliation: "A".repeat(40) },
+    ],
+  );
+
+  await service.moveMember(roomCode, second.id, "up");
+  assert.deepEqual(
+    storedDocument(store).members.map((member) => member.id),
+    [second.id, first.id],
+  );
+
+  await service.updateMemberSkillLevel(roomCode, first.id, 3);
+  const updated = storedDocument(store).members;
+  assert.equal(updated.find((member) => member.id === first.id)?.skillLevel, 3);
+  assert.equal(
+    updated.find((member) => member.id === second.id)?.affiliation,
+    "A".repeat(40),
+  );
+
+  await service.deleteMember(roomCode, first.id);
+  assert.deepEqual(
+    storedDocument(store).members.map((member) => member.id),
+    [second.id],
+  );
+});
+
 test("new rooms and every match state write only semantic v3 keys", async () => {
   const store = new MockRoomDocumentStore();
   const service = serviceWith(store);

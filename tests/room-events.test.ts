@@ -10,6 +10,7 @@ const memberA = {
   id: "0190f000-0000-7000-8000-000000000001",
   displayName: "Alpha",
   skillLevel: 10,
+  affiliation: "North",
 };
 const memberB = {
   id: "0190f000-0000-7000-8000-000000000002",

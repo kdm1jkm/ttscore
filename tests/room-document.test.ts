@@ -117,6 +117,74 @@ test("v3 writer splits five metadata columns from JSONB settings and aggregate",
   assert.deepEqual(decodeStoredRoomDocument(stored).document, decoded.document);
 });
 
+test("member affiliation round-trips and duplicate names remain UUID-distinct", () => {
+  const stored = encodeStoredRoomDocument(
+    decodeStoredRoomDocument(legacyRow()).document,
+  );
+  const members = (stored.data as { members: Array<Record<string, unknown>> })
+    .members;
+  const first = members[0];
+  const second = members[1];
+  assert.ok(first);
+  assert.ok(second);
+  first.displayName = "Same Name";
+  first.affiliation = "North";
+  second.displayName = "Same Name";
+  const matches = (
+    stored.data as {
+      matches: Array<{
+        playerA: { memberId: string; displayName: string };
+        playerB: { memberId: string; displayName: string };
+      }>;
+    }
+  ).matches;
+  for (const match of matches) {
+    if (match.playerA.memberId === first.id) {
+      match.playerA.displayName = "Same Name";
+    }
+    if (match.playerB.memberId === first.id) {
+      match.playerB.displayName = "Same Name";
+    }
+    if (match.playerA.memberId === second.id) {
+      match.playerA.displayName = "Same Name";
+    }
+    if (match.playerB.memberId === second.id) {
+      match.playerB.displayName = "Same Name";
+    }
+  }
+
+  const decoded = decodeStoredRoomDocument(stored).document;
+
+  assert.equal(decoded.members[0]?.displayName, "Same Name");
+  assert.equal(decoded.members[1]?.displayName, "Same Name");
+  assert.equal(decoded.members[0]?.affiliation, "North");
+  assert.notEqual(decoded.members[0]?.id, decoded.members[1]?.id);
+
+  const roundTripped = encodeStoredRoomDocument(decoded, {
+    data: structuredClone(stored.data) as Record<string, unknown>,
+  });
+  const outputMembers = (
+    roundTripped.data as { members: Array<Record<string, unknown>> }
+  ).members;
+  assert.equal(outputMembers[0]?.affiliation, "North");
+});
+
+test("member UUID duplicates remain invalid even when names are duplicated", () => {
+  const stored = encodeStoredRoomDocument(
+    decodeStoredRoomDocument(legacyRow()).document,
+  );
+  const members = (stored.data as { members: Array<Record<string, unknown>> })
+    .members;
+  const first = members[0];
+  const second = members[1];
+  assert.ok(first);
+  assert.ok(second);
+  second.id = first.id;
+  second.displayName = first.displayName;
+
+  assertInvalid(stored);
+});
+
 test("winner-only legacy fake scores normalize to winner-only result objects", () => {
   const decoded = decodeStoredRoomDocument(legacyRow(false));
   const progress = decoded.document.matches[1];
