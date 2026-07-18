@@ -44,6 +44,10 @@ description: |
    - `| #{N} | {타스크 제목} | 진행중 | 수행계획서 작성 후 승인 대기 |` 행을 작업 표에 추가한다.
 5. 수행계획서 생성: `mydocs/plans/task_{N}.md`
    - `mydocs/_templates/task_plan.md`을 기준으로 필수 섹션을 채운다.
+   - 타스크의 Next.js 서버를 검증할 때는 Issue 번호 `N`의 포트를 `10000 + N`으로 계산하고,
+     `pnpm dev -p {포트}` 또는 `pnpm start -p {포트}`에 명시적으로 전달한다.
+   - 검증 기록에는 계산한 포트와 서버 종료 결과를 남기며, 포트가 점유 중이면 임의의
+     다른 포트로 전환하지 않는다.
 6. 변경 검증
    ```bash
    git status --short
@@ -61,6 +65,8 @@ description: |
 - 최신 커밋이 `Task #{N}: 수행 계획서 작성과 오늘할일 갱신`이다.
 - `mydocs/orders/{yyyymmdd}.md`에 #{N} 행이 존재한다.
 - `mydocs/plans/task_{N}.md`가 수행계획서 필수 섹션을 채운다.
+- 타스크 검증을 시작할 때 사용할 Next.js 포트가 `10000 + N`으로 계산된다.
+- `pnpm dev -p {포트}`와 `pnpm start -p {포트}`가 같은 계산 포트를 사용한다.
 
 ## 절대 하지 말 것
 
