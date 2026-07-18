@@ -3,29 +3,3 @@ services:
     environment:
       GOTRUE_SITE_URL: "http://127.0.0.1:${APP_PORT:?Run pnpm local:final first}"
       GOTRUE_URI_ALLOW_LIST: "http://127.0.0.1:${APP_PORT:?Run pnpm local:final first}/**,http://localhost:${APP_PORT:?Run pnpm local:final first}/**"
-
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile.local-final
-    depends_on:
-      kong:
-        condition: service_healthy
-      migrate:
-        condition: service_completed_successfully
-    env_file:
-      - .env.local
-    environment:
-      HOSTNAME: 0.0.0.0
-      NODE_ENV: production
-      PORT: 3000
-      SUPABASE_SERVER_URL: http://kong:8000
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-      start_period: 10s
-    ports:
-      - "127.0.0.1:${APP_PORT:?Run pnpm local:final first}:3000"
-    restart: "no"

@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
 import test from "node:test";
 import {
   buildLocalFinalPlan,
   createLocalFinalConfig,
   getCurrentBranchName,
   parseTaskNumber,
+  runForegroundProcesses,
   runLocalFinal,
 } from "../scripts/local-final.mjs";
 
@@ -44,9 +46,18 @@ test("prioritizes CLI, local branch, publish branch, then rejects", () => {
   }
 });
 
-test("builds foreground Compose commands without detached mode", () => {
+test("builds host start and Supabase-only foreground commands", () => {
   const plan = buildLocalFinalPlan(86);
 
+  assert.deepEqual(plan.hostStart, {
+    command: "pnpm",
+    args: ["start", "-H", "127.0.0.1", "-p", "10086"],
+    environment: {
+      HOSTNAME: "127.0.0.1",
+      NODE_ENV: "production",
+      PORT: "10086",
+    },
+  });
   assert.deepEqual(plan.composeUp, {
     command: "docker",
     args: [
@@ -60,7 +71,6 @@ test("builds foreground Compose commands without detached mode", () => {
       "-p",
       "ttscore-local-final-86",
       "up",
-      "--build",
     ],
     environment: { APP_PORT: "10086" },
   });
@@ -84,7 +94,7 @@ test("builds foreground Compose commands without detached mode", () => {
   assert.equal(plan.composeUp.args.includes("-d"), false);
 });
 
-test("runs env, build, Compose up, and cleanup in order", async () => {
+test("runs env, build, host start, Supabase up, and cleanup in order", async () => {
   const calls: Array<{
     command: string;
     args: string[];
@@ -97,6 +107,15 @@ test("runs env, build, Compose up, and cleanup in order", async () => {
       calls.push({ command, args, env: options.env });
       return { status: 0 };
     },
+    foreground: async ({ hostStart, composeUp, run, environment }) => {
+      await run(hostStart.command, hostStart.args, {
+        env: { ...environment, ...hostStart.environment },
+      });
+      await run(composeUp.command, composeUp.args, {
+        env: { ...environment, ...composeUp.environment },
+      });
+      return { interrupted: false };
+    },
   });
 
   assert.equal(result.interrupted, false);
@@ -105,12 +124,14 @@ test("runs env, build, Compose up, and cleanup in order", async () => {
     [
       ["pnpm", ["env:local", "--", "--force"]],
       ["pnpm", ["build"]],
+      ["pnpm", buildLocalFinalPlan(86).hostStart.args],
       ["docker", buildLocalFinalPlan(86).composeUp.args],
       ["docker", buildLocalFinalPlan(86).composeDown.args],
     ],
   );
-  assert.equal(calls[2].env.APP_PORT, "10086");
-  assert.equal(calls[2].env.SAFE_TEST_VALUE, "kept");
+  assert.equal(calls[3].env.APP_PORT, "10086");
+  assert.equal(calls[3].env.SAFE_TEST_VALUE, "kept");
+  assert.equal(calls[2].env.PORT, "10086");
 });
 
 test("cleans the Compose project when foreground up fails", async () => {
@@ -125,6 +146,20 @@ test("cleans the Compose project when foreground up fails", async () => {
           return { status: 17 };
         }
         return { status: 0 };
+      },
+      foreground: async ({ hostStart, composeUp, run, environment }) => {
+        await run(hostStart.command, hostStart.args, {
+          env: { ...environment, ...hostStart.environment },
+        });
+        const result = await run(composeUp.command, composeUp.args, {
+          env: { ...environment, ...composeUp.environment },
+        });
+        if (result.status !== 0) {
+          throw new Error(
+            `Command failed: ${composeUp.command} ${composeUp.args.join(" ")} (exit ${result.status}).`,
+          );
+        }
+        return { interrupted: false };
       },
     }),
     /Command failed: docker compose.*exit 17/,
@@ -154,13 +189,45 @@ test("does not run Compose cleanup when env:local fails before startup", async (
 test("treats Ctrl-C from Compose as an intentional final-test stop", async () => {
   const result = await runLocalFinal({
     taskNumber: 86,
-    run: async (command, args) => {
-      if (command === "docker" && args.includes("up")) {
-        return { status: 130, signal: "SIGINT" };
-      }
+    run: async () => {
       return { status: 0 };
+    },
+    foreground: async ({ hostStart, composeUp, run, environment }) => {
+      await run(hostStart.command, hostStart.args, {
+        env: { ...environment, ...hostStart.environment },
+      });
+      await run(composeUp.command, composeUp.args, {
+        env: { ...environment, ...composeUp.environment },
+      });
+      return { interrupted: true };
     },
   });
 
   assert.equal(result.interrupted, true);
+});
+
+test("stops the host app when the foreground Compose child is interrupted", async () => {
+  type FakeChild = EventEmitter & { kill: (signal: string) => void };
+  const children: Array<{ command: string; child: FakeChild }> = [];
+  const killed: Array<{ command: string; signal: string }> = [];
+  const spawnProcess = (command: string) => {
+    const child = new EventEmitter() as FakeChild;
+    child.kill = (signal) => {
+      killed.push({ command, signal });
+      queueMicrotask(() => child.emit("close", 130, signal));
+    };
+    children.push({ command, child });
+    return child;
+  };
+
+  const resultPromise = runForegroundProcesses({
+    hostStart: { command: "pnpm", args: ["start"] },
+    composeUp: { command: "docker", args: ["compose", "up"] },
+    spawnProcess,
+  });
+  children[1].child.emit("close", 130, "SIGINT");
+
+  const result = await resultPromise;
+  assert.equal(result.interrupted, true);
+  assert.deepEqual(killed, [{ command: "pnpm", signal: "SIGINT" }]);
 });

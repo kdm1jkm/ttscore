@@ -75,12 +75,16 @@ pnpm local:final -- {task번호}
 branch나 다른 GitHub 정보를 임의로 추정하지 않습니다.
 
 이 명령은 `pnpm env:local -- --force`로 `.env.local`을 새로 생성한 뒤,
-`pnpm build`, Docker production 앱과 Supabase 기동을 순서대로 실행합니다. 앱 port는
-`10000 + N`, Compose project는 `ttscore-local-final-{task번호}`로 자동 결정됩니다.
-Compose는 `-d` 없이
-foreground로 실행되므로 검증 중 `Ctrl-C`를 누르면 해당 앱·Supabase 컨테이너와
-네트워크가 정리됩니다. 이 flow에서는 기존 `.env.local`의 local 비밀번호·키·port도
-새로 생성되므로, 보존해야 하는 환경파일은 실행 전에 별도로 복사합니다. 일반
+`pnpm build`, host의 production `pnpm start`와 Supabase Compose 기동을 순서대로
+실행합니다. 앱 port는 `10000 + N`, Compose project는
+`ttscore-local-final-{task번호}`로 자동 결정됩니다. Docker에는 앱을 넣지 않고
+Supabase service만 올리며, 앱은 계산된 host port로 실행합니다. 따라서 Dockerfile이나
+앱 image build는 필요하지 않습니다.
+
+Compose와 host 앱은 `-d` 없이 foreground로 함께 실행됩니다. 검증 중 `Ctrl-C`를
+누르면 host `pnpm start`와 해당 Compose project의 컨테이너·네트워크가 함께
+정리됩니다. 이 flow에서는 기존 `.env.local`의 local 비밀번호·키·port도 새로
+생성되므로, 보존해야 하는 환경파일은 실행 전에 별도로 복사합니다. 일반
 `pnpm env:local` 명령은 기존 파일 보호 정책을 그대로 유지합니다.
 
 ## 호스팅 Supabase 설정

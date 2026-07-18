@@ -14,7 +14,6 @@ import {
   type RoomDocumentStore,
   type RoomRecord,
 } from "../room-document-store.ts";
-import { getSupabaseServerUrl } from "../supabase-url.ts";
 
 type StoredRoomRecord = {
   room_id: string;
@@ -41,7 +40,7 @@ let documentStore: SupabaseRoomDocumentStore | undefined;
 export function getSupabaseAdmin() {
   if (adminClient) return adminClient;
   adminClient = createClient(
-    getSupabaseServerUrl(),
+    requiredEnvironment("NEXT_PUBLIC_SUPABASE_URL"),
     requiredEnvironment("SUPABASE_SECRET_KEY"),
     { auth: { autoRefreshToken: false, persistSession: false } },
   );
@@ -189,8 +188,8 @@ function assertDatabaseSuccess(
   if (error) throw new Error(message, { cause: error });
 }
 
-function requiredEnvironment(name: string, environment = process.env) {
-  const value = environment[name]?.trim();
+function requiredEnvironment(name: string) {
+  const value = process.env[name]?.trim();
   if (!value) throw new Error(`${name} 환경 변수가 설정되지 않았습니다.`);
   return value;
 }
