@@ -38,7 +38,7 @@ GitHub Issue: [#93](https://github.com/kdm1jkm/ttscore/issues/93)
 | README 역할 | 제품 소개와 로컬·운영 기술 세부사항이 혼합됨 | 사용자 설명, 세 실행 경로, 기술 스택과 상세 문서 링크 중심 |
 | 실행 경로 | 로컬 실행·final·운영·일반 실행이 여러 섹션에 분산됨 | `dev` → `local final` → 실제 Supabase 운영의 3개 섹션으로 정리 |
 | 기술 세부사항 진실 원천 | README와 공식 문서에 일부 중복 | 로컬·배포·migration은 `docs/deployment.md`, 구조·데이터·Realtime은 `docs/architecture.md` |
-| 전체 테스트 | 271개 테스트 기준 | 271/271 통과 |
+| 전체 테스트 | 271개 테스트 기준 | rebase 후 274/274 통과 |
 
 ## 검증 결과
 
@@ -70,7 +70,7 @@ git diff --check
 결과:
 
 - Biome가 211개 파일을 검사했고 수정 사항이 없었다.
-- 테스트 271개가 모두 통과했다.
+- rebase 전 271개, 최신 `origin/main` rebase 후 274개 테스트가 모두 통과했다.
 - Next.js 16.2.10 production build, TypeScript와 정적 페이지 생성이 통과했다.
 - `git diff --check`가 통과했다.
 
