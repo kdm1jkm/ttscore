@@ -319,7 +319,9 @@ function isMainModule() {
 }
 
 if (isMainModule()) {
-  runLocalUp({ mode: parseUserMode(process.argv.slice(2)) })
+  Promise.resolve()
+    .then(() => parseUserMode(process.argv.slice(2)))
+    .then((mode) => runLocalUp({ mode }))
     .then(({ config, interrupted }) => {
       console.log(
         `Local ${config.mode} run finished for ${config.projectName} on port ${config.appPort}.`,

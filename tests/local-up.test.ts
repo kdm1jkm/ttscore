@@ -171,3 +171,138 @@ test("runs prod build, Compose up, host start, down, and env cleanup in order", 
   assert.equal(calls[1].env.APP_PORT, "10096");
   assert.equal(cleaned, true);
 });
+
+test("runs dev Compose up, host dev, down, and env cleanup without a build", async () => {
+  const calls = [];
+  let cleaned = false;
+  const result = await runLocalUp({
+    mode: "dev",
+    createRun: async () => ({
+      config: createRunConfig("dev", {
+        runId: "0123456789abcdef",
+        appPort: 3000,
+        apiPort: 8000,
+        dbPort: 54322,
+        envFile: "C:/temp/ttscore/.env.local",
+      }),
+      environment: { GENERATED_VALUE: "yes" },
+      cleanup: async () => {
+        cleaned = true;
+      },
+    }),
+    run: async (command, args, options) => {
+      calls.push({ command, args, env: options.env });
+      return { status: 0 };
+    },
+  });
+
+  assert.equal(result.interrupted, false);
+  assert.deepEqual(
+    calls.map(({ command, args }) => [command, args[0], args.at(-1)]),
+    [
+      ["docker", "compose", "--wait"],
+      ["pnpm", "dev", "3000"],
+      ["docker", "compose", "--remove-orphans"],
+    ],
+  );
+  assert.equal(calls[1].env.NODE_ENV, "development");
+  assert.equal(calls[1].env.PORT, "3000");
+  assert.equal(cleaned, true);
+});
+
+test("cleans the dev Compose project when Compose up fails", async () => {
+  const calls = [];
+  let cleaned = false;
+
+  await assert.rejects(
+    runLocalUp({
+      mode: "dev",
+      createRun: async () => ({
+        config: createRunConfig("dev", {
+          runId: "0123456789abcdef",
+          appPort: 3000,
+          apiPort: 8000,
+          dbPort: 54322,
+          envFile: "C:/temp/ttscore/.env.local",
+        }),
+        environment: {},
+        cleanup: async () => {
+          cleaned = true;
+        },
+      }),
+      run: async (command, args) => {
+        calls.push({ command, args });
+        return command === "docker" && args.includes("up")
+          ? { status: 17 }
+          : { status: 0 };
+      },
+    }),
+    /Command failed: docker compose.*exit 17/,
+  );
+
+  assert.equal(calls.at(-1)?.args.at(-2), "down");
+  assert.equal(calls.at(-1)?.args.at(-1), "--remove-orphans");
+  assert.equal(cleaned, true);
+});
+
+test("cleans the dev Compose project when the host app fails", async () => {
+  const calls = [];
+  let cleaned = false;
+
+  await assert.rejects(
+    runLocalUp({
+      mode: "dev",
+      createRun: async () => ({
+        config: createRunConfig("dev", {
+          runId: "0123456789abcdef",
+          appPort: 3000,
+          apiPort: 8000,
+          dbPort: 54322,
+          envFile: "C:/temp/ttscore/.env.local",
+        }),
+        environment: {},
+        cleanup: async () => {
+          cleaned = true;
+        },
+      }),
+      run: async (command, args) => {
+        calls.push({ command, args });
+        return command === "pnpm" && args.includes("dev")
+          ? { status: 17 }
+          : { status: 0 };
+      },
+    }),
+    /Command failed: pnpm dev.*exit 17/,
+  );
+
+  assert.equal(calls.at(-1)?.args.at(-2), "down");
+  assert.equal(calls.at(-1)?.args.at(-1), "--remove-orphans");
+  assert.equal(cleaned, true);
+});
+
+test("treats Ctrl-C from the dev host as an intentional stop and cleans up", async () => {
+  let cleaned = false;
+  const result = await runLocalUp({
+    mode: "dev",
+    createRun: async () => ({
+      config: createRunConfig("dev", {
+        runId: "0123456789abcdef",
+        appPort: 3000,
+        apiPort: 8000,
+        dbPort: 54322,
+        envFile: "C:/temp/ttscore/.env.local",
+      }),
+      environment: {},
+      cleanup: async () => {
+        cleaned = true;
+      },
+    }),
+    run: async (command, args) =>
+      command === "pnpm" && args.includes("dev")
+        ? { status: 130, signal: "SIGINT" }
+        : { status: 0 },
+  });
+
+  assert.equal(result.interrupted, true);
+  assert.equal(cleaned, true);
+});
