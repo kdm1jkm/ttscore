@@ -1,0 +1,215 @@
+import { spawn } from "node:child_process";
+import { pathToFileURL } from "node:url";
+
+const APP_PORT_BASE = 10_000;
+const MAX_TASK_NUMBER = 65_535 - APP_PORT_BASE;
+const TASK_NUMBER_PATTERN = /^[1-9]\d*$/;
+const COMPOSE_FILES = ["docker-compose.yml", "docker-compose.local-final.yml"];
+
+export function parseTaskNumber(args) {
+  const normalizedArgs = args[0] === "--" ? args.slice(1) : args;
+  if (
+    normalizedArgs.length !== 1 ||
+    !TASK_NUMBER_PATTERN.test(normalizedArgs[0])
+  ) {
+    throw new Error("Usage: pnpm local:final -- {task-number}");
+  }
+
+  const taskNumber = Number(normalizedArgs[0]);
+  if (!Number.isSafeInteger(taskNumber) || taskNumber > MAX_TASK_NUMBER) {
+    throw new Error(
+      `Task number must be an integer from 1 through ${MAX_TASK_NUMBER}.`,
+    );
+  }
+  return taskNumber;
+}
+
+export function createLocalFinalConfig(taskNumber) {
+  if (!Number.isSafeInteger(taskNumber) || taskNumber < 1) {
+    throw new Error("Task number must be a positive integer.");
+  }
+  if (taskNumber > MAX_TASK_NUMBER) {
+    throw new Error(
+      `Task number must be an integer from 1 through ${MAX_TASK_NUMBER}.`,
+    );
+  }
+
+  return {
+    taskNumber,
+    appPort: APP_PORT_BASE + taskNumber,
+    projectName: `ttscore-local-final-${taskNumber}`,
+  };
+}
+
+export function buildLocalFinalPlan(taskNumber) {
+  const config = createLocalFinalConfig(taskNumber);
+  const composePrefix = [
+    "docker",
+    "compose",
+    ...COMPOSE_FILES.flatMap((file) => ["-f", file]),
+    "--env-file",
+    ".env.local",
+    "-p",
+    config.projectName,
+  ];
+
+  return {
+    config,
+    envLocal: {
+      command: "pnpm",
+      args: ["env:local"],
+    },
+    build: {
+      command: "pnpm",
+      args: ["build"],
+    },
+    composeUp: {
+      command: composePrefix[0],
+      args: [...composePrefix.slice(1), "up", "--build"],
+      environment: { APP_PORT: String(config.appPort) },
+    },
+    composeDown: {
+      command: composePrefix[0],
+      args: [...composePrefix.slice(1), "down", "--remove-orphans"],
+      environment: { APP_PORT: String(config.appPort) },
+    },
+  };
+}
+
+export async function runLocalFinal({
+  taskNumber,
+  run = runCommand,
+  environment = process.env,
+} = {}) {
+  const plan = buildLocalFinalPlan(taskNumber);
+  await runRequired(plan.envLocal, run, environment);
+  await runRequired(plan.build, run, environment);
+
+  let composeResult;
+  let composeFailure;
+  let cleanupFailure;
+  try {
+    composeResult = await runRequired(plan.composeUp, run, environment, {
+      allowInterrupt: true,
+    });
+  } catch (error) {
+    composeFailure = error;
+  } finally {
+    try {
+      await runRequired(plan.composeDown, run, environment);
+    } catch (error) {
+      cleanupFailure = error;
+    }
+  }
+
+  if (composeFailure && cleanupFailure) {
+    throw new AggregateError(
+      [composeFailure, cleanupFailure],
+      "Local final test failed and cleanup failed.",
+    );
+  }
+  if (composeFailure) throw composeFailure;
+  if (cleanupFailure) throw cleanupFailure;
+
+  return {
+    config: plan.config,
+    interrupted: Boolean(composeResult?.interrupted),
+  };
+}
+
+async function runRequired(
+  step,
+  run,
+  environment,
+  { allowInterrupt = false } = {},
+) {
+  const result = await run(step.command, step.args, {
+    env: { ...environment, ...step.environment },
+  });
+  const normalized = result ?? { status: 0 };
+  if (normalized.status === 0) return normalized;
+  if (allowInterrupt && isInterrupt(normalized)) {
+    return { ...normalized, interrupted: true };
+  }
+
+  throw new Error(
+    `Command failed: ${step.command} ${step.args.join(" ")} (exit ${normalized.status ?? 1}).`,
+  );
+}
+
+function isInterrupt(result) {
+  return (
+    result.interrupted === true ||
+    result.signal === "SIGINT" ||
+    result.signal === "SIGTERM" ||
+    result.status === 130
+  );
+}
+
+export function runCommand(
+  command,
+  args,
+  { spawnProcess = spawn, env = process.env } = {},
+) {
+  return new Promise((resolve, reject) => {
+    let child;
+    let interrupted = false;
+    const forwardSignal = (signal) => {
+      interrupted = true;
+      child?.kill?.(signal);
+    };
+    const removeSignalHandlers = () => {
+      process.removeListener("SIGINT", onInterrupt);
+      process.removeListener("SIGTERM", onTerminate);
+    };
+    const onInterrupt = () => forwardSignal("SIGINT");
+    const onTerminate = () => forwardSignal("SIGTERM");
+
+    process.once("SIGINT", onInterrupt);
+    process.once("SIGTERM", onTerminate);
+
+    try {
+      child = spawnProcess(command, args, { env, stdio: "inherit" });
+    } catch (error) {
+      removeSignalHandlers();
+      reject(error);
+      return;
+    }
+
+    child.once("error", (error) => {
+      removeSignalHandlers();
+      reject(error);
+    });
+    child.once("close", (status, signal) => {
+      removeSignalHandlers();
+      resolve({
+        status: status ?? (signal ? 130 : 1),
+        signal,
+        interrupted,
+      });
+    });
+  });
+}
+
+function isMainModule() {
+  return Boolean(
+    process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href,
+  );
+}
+
+if (isMainModule()) {
+  runLocalFinal({ taskNumber: parseTaskNumber(process.argv.slice(2)) })
+    .then(({ config, interrupted }) => {
+      if (interrupted) {
+        process.exitCode = 130;
+        return;
+      }
+      console.log(
+        `Local final test finished for task ${config.taskNumber} on port ${config.appPort}.`,
+      );
+    })
+    .catch((error) => {
+      console.error(error instanceof Error ? error.message : String(error));
+      process.exitCode = 1;
+    });
+}
