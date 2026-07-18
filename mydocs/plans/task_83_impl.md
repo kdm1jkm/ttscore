@@ -240,3 +240,11 @@ Task #83 Stage 4: 통합 검증과 단계 보고서 정리
 - 각 Stage 승인 후 다음 Stage로 진행하고, Stage 산출물과 완료 보고서를 같은 커밋에 포함하는 방식
 
 승인되면 Stage 1 구현을 시작한다.
+## 추가 라우팅 결정
+
+앞선 Stage 설명의 URL 경계를 다음처럼 구체화한다.
+
+- Stage 1의 미생성 설정 진입 경로는 고정된 `/create`로 구현한다.
+- `/create`에는 경로 세그먼트·쿼리·해시·라우트 파라미터 어느 곳에도 room code가 없으며, 미생성 임시 상태·props·저장 키에도 room code 개념을 포함하지 않는다.
+- `/r/[roomCode]`는 경기 시작 서버 액션이 방 코드와 실제 경기방을 생성한 뒤 redirect하는 최종 화면 전용 경로다.
+- Stage 1 URL 테스트는 `/create`에서 room code가 전혀 나타나지 않는지 확인하고, Stage 2 성공 시에만 `/r/[roomCode]`로 이동하는지 확인한다.
