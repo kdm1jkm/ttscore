@@ -12,6 +12,81 @@
 - migration 실패나 예상하지 못한 drift가 발견되면 추가 SQL을 임의 실행하지 않고 중단한다.
 - DB migration을 자동 역실행하지 않는다. 롤백은 최신 DB 계약과 호환되는 이전 앱 버전으로만 수행한다.
 
+## 로컬 개발과 최종 확인
+
+README에는 아래 실행 경로의 요약만 두고, 로컬 Supabase의 환경값·포트·데이터 수명과
+빌드 기반 최종 확인의 종료 경계는 이 문서를 따른다. 로컬에서 생성되는 비밀값은
+Git에서 제외되는 `.env.local`에만 둔다.
+
+### 개발 서버와 로컬 Supabase
+
+Docker Desktop을 실행한 뒤 worktree별로 로컬 환경값과 Supabase 스택을 준비한다.
+
+```bash
+pnpm env:local
+pnpm supabase:up -- -p ttscore-supabase-1
+pnpm supabase:verify
+pnpm dev
+```
+
+로컬 Supabase를 내릴 때는 기동할 때와 같은 Compose project명을 사용한다.
+
+```bash
+pnpm supabase:down -- -p ttscore-supabase-1
+```
+
+project명은 `ttscore-supabase-{N}` 형식이며 `{N}`은 0보다 큰 정수다. worktree마다
+서로 다른 번호를 선택하고 `up`과 `down`에 항상 같은 값을 전달한다. 각 worktree는
+자체 `.env.local`을 생성한다. Supabase API와 DB port는 기본 후보 `8000`, `54322`부터
+Windows 예약 범위와 이미 사용 중인 port를 건너뛰어 선택되며 `127.0.0.1`에만
+노출된다. 선택 결과는 생성 로그와 `.env.local`의
+`NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_API_PORT`, `SUPABASE_DB_PORT`에서 확인한다.
+
+로컬 DB는 Docker `tmpfs`를 사용한다. `pnpm supabase:down`으로 컨테이너를 제거하면
+로컬 경기 데이터도 폐기되며, 다음 `up`은 역할, Realtime과 애플리케이션 schema를
+빈 DB에 다시 초기화한다. named 또는 anonymous DB volume은 생성하지 않는다.
+
+기존 `.env.local`이 있으면 `pnpm env:local`은 덮어쓰지 않고 종료한다.
+`pnpm env:local -- --force`는 기존 local 비밀번호·key·port를 새로 생성하므로, 실행
+중인 project를 먼저 같은 project명으로 내린 뒤 사용한다.
+
+### 빌드 기반 로컬 최종 확인
+
+개발 서버가 아닌 production build와 `start` 서버를 로컬 Supabase와 함께 확인할 때는
+다음 명령을 사용한다.
+
+```bash
+pnpm local:final
+pnpm local:final -- {task번호}
+```
+
+명시한 task 번호를 먼저 사용하고, 인자가 없으면 `local/task{번호}` 다음
+`publish/task{번호}` branch 순서로 번호를 추론한다. 둘 다 아니면 오류로 종료한다.
+이 명령은 `pnpm build`, `.env.local` 강제 재생성, Supabase `docker compose up -d`,
+host의 production `pnpm start` 순서로 실행한다. 앱 port는 `10000 + N`, Compose
+project는 `ttscore-local-final-{task번호}`로 결정한다. Docker에는 앱을 넣지 않고
+Supabase service만 실행하며 앱은 host에서 실행한다.
+
+host `start`가 정상 종료되거나 `Ctrl-C`·실패로 종료되면 같은 Compose project에
+`down --remove-orphans`를 실행해 컨테이너와 네트워크를 정리한다. 이 flow에서는
+`.env.local`의 local 비밀번호·key·port도 새로 생성되므로 보존해야 하는 환경파일은
+실행 전에 별도로 복사한다.
+
+### 타스크별 Next.js 검증 port
+
+타스크의 Next.js 개발·운영 서버를 검증할 때는 GitHub Issue 번호를 `N`이라 하고
+HTTP port를 `10000 + N`으로 계산한다.
+
+```bash
+pnpm dev -p {포트}
+pnpm start -p {포트}
+```
+
+계산한 port가 이미 사용 중이면 임의의 다른 port로 바꾸지 않는다. 점유 프로세스를
+확인해 충돌을 해결하거나 검증을 중단하고, 기록에는 task 번호·계산 port·서버 종류와
+종료 결과를 남긴다. 이 규칙은 Next.js HTTP 서버에만 적용하며 Supabase API·DB port
+자동 선택과는 별개다.
+
 ## 자격 증명과 로컬 상태
 
 Supabase Access Token, DB 비밀번호, Secret Key와 전체 연결 문자열은 Git, 문서, 이슈, PR과 명령 출력에 남기지 않는다.
