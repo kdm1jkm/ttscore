@@ -4,30 +4,45 @@ import { join } from "node:path";
 import test from "node:test";
 
 const roomRouteDirectory = join(process.cwd(), "src", "app", "r", "[roomCode]");
+const uiComponentDirectory = join(process.cwd(), "src", "components", "ui");
 
 function source(...segments: string[]) {
   return readFileSync(join(roomRouteDirectory, ...segments), "utf8");
 }
 
-test("edit room exposes one share menu with edit and view actions only", () => {
+test("edit room exposes one share menu with a read-only checkbox", () => {
   const share = source("_room", "room-share.tsx");
   const header = source("_room", "room-page-header.tsx");
   const statusView = source("_room", "room-status-view.tsx");
+  const dropdownMenu = readFileSync(
+    join(uiComponentDirectory, "dropdown-menu.tsx"),
+    "utf8",
+  );
 
   assert.match(share, /const shareTargets = \[/);
   assert.match(share, /\{ label: "편집", value: "edit" \}/);
   assert.match(share, /\{ label: "읽기 전용", value: "view" \}/);
   assert.match(share, /<DropdownMenuTrigger asChild>/);
+  assert.match(share, /<DropdownMenuCheckboxItem/);
+  assert.match(share, /checked=\{shareKind === "view"\}/);
+  assert.match(share, /setShareKind\(checked \? "view" : "edit"\)/);
+  assert.match(share, /onSelect=\{\(event\) => event\.preventDefault\(\)\}/);
+  assert.match(share, /읽기 전용\s+<\/DropdownMenuCheckboxItem>/);
   assert.match(share, /const \[copiedShareKind, setCopiedShareKind\]/);
   assert.match(share, /<span aria-live="polite">/);
   assert.match(share, /`\$\{copiedShareLabel\} 링크 복사됨`/);
-  assert.match(share, /\{target\.label\} 링크 복사/);
-  assert.match(share, /\{target\.label\} QR 표시/);
-  assert.match(share, /copyText\(shareUrls\[target\]\)/);
+  assert.match(share, /<Copy \/>\s*링크 복사/);
+  assert.match(share, /<QrCode \/>\s*QR 표시/);
+  assert.match(share, /copyText\(shareUrls\[shareKind\]\)/);
   assert.match(share, /window\.clearTimeout\(copiedResetTimer\.current\)/);
-  assert.match(share, /setCopiedShareKind\(target\)/);
+  assert.match(share, /setCopiedShareKind\(shareKind\)/);
   assert.match(share, /shareUrl=\{shareUrls\[shareKind\]\}/);
   assert.doesNotMatch(share, /aria-pressed=/);
+  assert.doesNotMatch(share, /\{shareLabel\} 링크 복사/);
+  assert.doesNotMatch(share, /\{shareLabel\} QR 표시/);
+  assert.doesNotMatch(share, /\{target\.label\} 링크 복사/);
+  assert.match(dropdownMenu, /DropdownMenuPrimitive\.CheckboxItem/);
+  assert.match(dropdownMenu, /DropdownMenuPrimitive\.ItemIndicator/);
   assert.match(header, /canEdit && room\.shareUrls/);
   assert.match(statusView, /canEdit && shareUrls/);
 });
