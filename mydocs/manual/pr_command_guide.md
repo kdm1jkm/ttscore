@@ -2,7 +2,7 @@
 
 ## 목적
 
-이 문서는 내부 task PR을 생성할 때 사용하는 게시 전 rebase, `publish/task{번호}` push, `gh pr create`, 게시 후 재충돌 시 PR head 갱신, merge commit 명령과 PR 본문 문서 링크 규칙을 정의한다.
+이 문서는 내부 task PR을 생성할 때 사용하는 게시 전 rebase, `publish/task{번호}` push, `gh pr create`, 게시 후 재충돌 시 PR head 갱신, squash merge 명령과 PR 본문 문서 링크 규칙을 정의한다.
 
 내부 task PR 본문 구조는 [`internal_pr_guide.md`](internal_pr_guide.md)를 따른다.
 
@@ -68,19 +68,44 @@ gh pr view {PR번호} --json state,headRefOid,mergeable,mergeStateStatus,statusC
 - 새 `headRefOid`와 검증 결과를 작업지시자에게 보고하고 merge 승인을 다시 확인한다.
 - 충돌이 재발하면 rebase·충돌 해결·전체 검증·head 갱신·승인 재확인을 반복한다.
 
-## merge commit 명령
+## squash merge 명령
 
-작업지시자가 현재 `headRefOid`의 merge를 명시 승인하고 PR이 merge 가능하며 필수 검증을 통과한 경우에만 merge commit 방식으로 병합한다.
+작업지시자가 현재 `headRefOid`의 merge를 명시 승인하고 PR이 merge 가능하며 필수 검증을 통과한 경우에만 squash 방식으로 병합한다. 승인된 head SHA는 `--match-head-commit`으로 고정한다.
 
 ```bash
 gh pr view {PR번호} --json state,headRefOid,mergeable,mergeStateStatus,statusCheckRollup
-gh pr merge {PR번호} --merge
+gh pr merge {PR번호} \
+  --squash \
+  --match-head-commit {승인된 head SHA} \
+  --subject "type(#{task번호}): {task 제목의 압축 버전} (PR #{PR번호})" \
+  --body-file /tmp/task{task번호}-squash-body.md
 gh pr view {PR번호} --json state,mergedAt,mergeCommit,url
 ```
 
-- `--squash`와 `--rebase` merge 옵션은 사용하지 않는다.
+- task PR subject는 `type(#{task번호}): {task 제목의 압축 버전} (PR #{PR번호})` 형식을 사용한다. 예: `docs(#101): squash merge·커밋 규칙 정리 (PR #102)`.
+- release PR subject는 `chore(release): {version} 릴리즈 (PR #{PR번호})` 형식을 사용한다.
+- squash body는 다음 구조를 기본으로 하며, 실제 실행한 검증만 기록한다.
+
+  ```md
+  ## 요약
+  {왜, 무엇을 변경했는지}
+
+  ## 주요 변경
+  - {핵심 변경 1}
+  - {핵심 변경 2}
+
+  ## 검증
+  - {명령}: {결과}
+
+  ## 추적
+  - Task: #{task번호}
+  - PR: #{PR번호}
+  - {계획서·보고서 링크}
+  ```
+
+- `--merge`와 `--rebase` merge 옵션은 사용하지 않는다.
 - merge 명령이 새 충돌이나 최신화 요구로 거부되면 강행하지 않고 PR 상태 확인과 재-rebase 판단으로 돌아간다.
-- `MERGED` 상태와 merge commit 확인 뒤 이슈·브랜치 정리는 `pr-merge-cleanup`으로 넘긴다.
+- `MERGED` 상태와 squash 결과 `mergeCommit` 확인 뒤 이슈·브랜치 정리는 `pr-merge-cleanup`으로 넘긴다.
 
 ## PR 본문 문서 링크 규칙
 
@@ -118,6 +143,6 @@ Stage별 요약에서는 Stage 제목을 단계 보고서로 링크하고, 옆�
 - `--fill`을 기본 PR 본문 작성 방식으로 사용
 - PR 생성 후 재-rebase한 head를 일반 `--force`로 push
 - 작업지시자가 승인한 SHA와 현재 PR head가 다른 상태에서 merge
-- squash merge 또는 rebase merge 사용
+- `--merge` 또는 `--rebase` merge 방식 사용
 
-위 방식은 merge 후 탐색성과 가독성을 떨어뜨리거나, 원격 이력과 승인 경계를 훼손할 수 있으므로 사용하지 않는다.
+위 방식은 squash 정책과 승인된 head 고정 절차를 우회하므로 사용하지 않는다. 단계별 상세 흔적은 연결 PR, Issue, 작업 문서와 각 task branch에서 확인한다.
