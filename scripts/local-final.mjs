@@ -101,7 +101,7 @@ export function buildLocalFinalPlan(taskNumber) {
     config,
     envLocal: {
       command: "pnpm",
-      args: ["env:local"],
+      args: ["env:local", "--", "--force"],
     },
     build: {
       command: "pnpm",

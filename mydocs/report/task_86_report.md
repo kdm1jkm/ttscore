@@ -8,7 +8,9 @@ GitHub Issue: [#86](https://github.com/kdm1jkm/ttscore/issues/86)
 - 단계 수: 3
 - 작업 목적: 필요할 때 직접 실행할 수 있는 production build/start 기반 로컬 앱·Supabase 최종 확인 flow를 제공한다.
 
-`local:final`은 개발자가 필요할 때 직접 실행하는 선택적 수동 확인용이다.
+`local:final`은 개발자가 필요할 때 직접 실행하는 선택적 수동 확인용이다. 실행할
+때마다 `env:local -- --force`로 `.env.local`을 재생성하므로 기존 local secret과
+port가 교체된다.
 하이퍼-워터폴 각 Stage의 필수 검증 명령이나 일반 `verify` 절차에는 포함하지
 않는다.
 
@@ -53,7 +55,7 @@ GitHub Issue: [#86](https://github.com/kdm1jkm/ttscore/issues/86)
 | env·build·foreground Compose up 순서와 Ctrl-C cleanup | OK — Stage 1 테스트에서 `-d` 미사용·순서·실패·Ctrl-C cleanup 계약 검증 |
 | Docker에 production build 결과와 필요한 runtime 입력만 포함 | OK — Stage 2 Dockerfile/context 테스트와 image runtime 파일 확인 |
 | 앱이 Supabase와 내부 network로 연결되고 health/migration 후 기동 | OK — Stage 2 Compose config·image build·health/migration·HTTP 확인 |
-| 일반형 수동 실행법과 개발용 flow의 구분 | OK — README에 자동 추론·명시 인자를 안내하고 필수 Hyper-Waterfall 검증에서 제외 |
+| 일반형 수동 실행법과 개발용 flow의 구분 | OK — README에 자동 추론·명시 인자·`.env.local` 강제 재생성을 안내하고 필수 Hyper-Waterfall 검증에서 제외 |
 | 전체 회귀 검증 | OK — `pnpm lint` 209 files, `pnpm test` 264/264, `pnpm build` 성공 |
 
 ### 단계별 검증 결과
@@ -62,8 +64,9 @@ GitHub Issue: [#86](https://github.com/kdm1jkm/ttscore/issues/86)
 - Stage 2: [Stage 2 보고서](../working/task_86_stage2.md) — Docker production image·Compose·Supabase 통합 완료.
 - Stage 3: [Stage 3 보고서](../working/task_86_stage3.md) — README 일반형 수동 사용법과 선택적 foreground 확인 완료.
 
-선택적 수동 확인에서는 clean `.env.local` 생성, production build, 앱·Supabase
-health, `http://127.0.0.1:10086/` HTTP 200, Ctrl-C cleanup 경로를 확인했다.
+선택적 수동 확인에서는 `env:local -- --force`를 통한 `.env.local` 재생성,
+production build, 앱·Supabase health, `http://127.0.0.1:10086/` HTTP 200,
+Ctrl-C cleanup 경로를 확인했다.
 검증 후 Task #86 컨테이너·network·port listener는 남지 않았다. 이 확인은
 Hyper-Waterfall 필수 검증이 아니라 기능의 직접 실행 가능성을 확인하기 위한
 별도 시나리오다.

@@ -42,7 +42,7 @@ GitHub Issue: [#86](https://github.com/kdm1jkm/ttscore/issues/86)
 - 구현 전 `node_modules/next/dist/docs/`에서 현재 Next.js 16.2.10의 `next start`, 환경변수 로딩, production output 관련 가이드를 확인하고 필요한 규칙을 계획 범위 안에 반영한다.
 - `scripts/local-final.mjs`를 import-safe 함수와 CLI 경계로 나눈다. CLI에 양의 정수 `N`이 있으면 먼저 사용하고, 없으면 `local/task{N}` 다음 `publish/task{N}` branch를 순서대로 자동 추론하며, 둘 다 아니면 오류로 종료한다. `10000 + N`이 유효한 TCP port인지 검사한다. Task #86의 앱 port는 `10086`이다.
 - Compose project명은 `ttscore-local-final-${N}`처럼 flow 전용 prefix와 task 번호를 결합해 기존 `ttscore-supabase-${N}` 단독 실행과 구분한다. 같은 N의 기존 project가 점유 중일 때 다른 project나 port로 조용히 전환하지 않고 실패 원인을 출력한다.
-- 명령 순서를 `pnpm env:local` → `pnpm build` → `docker compose ... up --build`로 고정한다. `env:local`에 `--force`를 자동 추가하거나 `.env.local`을 삭제하지 않는다.
+- 명령 순서를 `pnpm env:local -- --force` → `pnpm build` → `docker compose ... up --build`로 고정한다. `local:final`에서만 `--force`를 사용해 `.env.local`을 새로 생성하고, 파일을 직접 삭제하지 않는다. 일반 `pnpm env:local`의 기존 파일 보호 정책은 유지한다.
 - Compose 호출에는 `.env.local`, 전용 compose 파일, 계산된 project명과 앱 port를 전달한다. 앱 port는 Compose interpolation 환경으로 넘기고 Supabase API·DB port는 `env:local`이 생성한 값을 사용한다.
 - `docker compose up --build`에는 `-d`를 넣지 않는다. child process의 정상 종료·SIGINT·실패를 모두 수집하고, 동일 project에 대해 `docker compose down --remove-orphans`를 한 번 실행한 뒤 원래 실패/종료 코드를 반환한다.
 - cleanup은 이 flow가 계산한 project에만 적용한다. `.env.local`, 다른 Compose project, named volume을 임의로 삭제하지 않는다.
@@ -140,14 +140,14 @@ Compose config, image build, Stage 2 자동 테스트와 실제 health/migration
 
 ### 변경 내용
 
-- README에 일반형 `pnpm local:final -- {task번호}` 수동 실행법만 추가한다. `env:local`의 기존 파일 보호, 자동 Supabase API·DB port, 앱 port `10000 + N`, `-d` 미사용과 Ctrl-C cleanup을 함께 설명한다.
+- README에 일반형 `pnpm local:final -- {task번호}` 수동 실행법만 추가한다. `local:final`의 `.env.local` 강제 재생성, 일반 `env:local`의 기존 파일 보호, 자동 Supabase API·DB port, 앱 port `10000 + N`, `-d` 미사용과 Ctrl-C cleanup을 함께 설명한다.
 - 기존 `pnpm dev`, `pnpm start`, `pnpm supabase:up/down` 안내를 삭제하지 않고, final flow가 필요할 때 직접 실행하는 production build/start 확인용 별도 진입점이며 하이퍼-워터폴 필수 검증 명령이 아님을 명시한다.
 
 ### 선택적 수동 확인
 
 - Docker Desktop 실행 상태와 현재 `ttscore-local-final-86` project·10086 port 점유를 먼저 확인한다. 다른 작업의 project·container·network는 건드리지 않는다.
-- 새 `.env.local`이 필요한 clean 환경에서 `pnpm local:final -- 86`을 직접 실행한다. `env:local` 로그, build 완료, app/Supabase healthy, `http://127.0.0.1:10086` 접근, Supabase room 생성·조회와 Realtime 연결 가능성을 확인한다.
-- foreground 상태에서 Ctrl-C를 보내고 cleanup 완료를 확인한다. 컨테이너·network·project·10086 listener가 남지 않는지 확인하며 `.env.local`은 보호 대상으로 남긴다.
+- 기존 `.env.local` 유무와 관계없이 `pnpm local:final -- 86`을 직접 실행한다. `env:local -- --force` 로그, build 완료, app/Supabase healthy, `http://127.0.0.1:10086` 접근, Supabase room 생성·조회와 Realtime 연결 가능성을 확인한다.
+- foreground 상태에서 Ctrl-C를 보내고 cleanup 완료를 확인한다. 컨테이너·network·project·10086 listener가 남지 않는지 확인하며, 재생성된 `.env.local`의 secret은 기록하지 않는다.
 - 선택적 수동 확인 결과에는 task 번호, 계산 port `10086`, Compose project명, 실행·종료 시각, HTTP/Supabase 확인, cleanup 결과를 남긴다. secret·JWT·password는 기록하지 않는다.
 
 ### 검증
@@ -200,7 +200,7 @@ Task #86 Stage 3: 로컬 최종 검증 flow 문서화와 통합 검증
 - **Docker build context에 비밀값 유입**: `.dockerignore`, Dockerfile의 명시적 `COPY`, image history 검사를 사용하고 `.env.local`을 image에 복사하지 않는다.
 - **Ctrl-C 신호 전달 차이**: Windows에서 Node child process에 SIGINT를 전달하는 경로와 Compose 자체 종료를 함께 확인하고, cleanup을 `finally` 또는 명시적 종료 handler에서 보장한다.
 - **기존 project·port 충돌**: `ttscore-local-final-${N}`과 `10000 + N`을 실행 전에 점검한다. 다른 project나 임의의 포트로 자동 전환하지 않고 충돌을 보고한다.
-- **기존 env 보호 정책과 반복 실행**: `.env.local`이 있으면 `pnpm env:local`의 기존 오류를 그대로 보여 주며 자동 `--force`, 파일 삭제, DB 초기화를 수행하지 않는다.
+- **기존 env와 반복 실행**: 일반 `pnpm env:local`은 기존 파일을 보호하지만, `local:final`은 `env:local -- --force`로 `.env.local`을 재생성한다. 파일을 직접 삭제하지 않으며 새 secret·port가 생성된다는 점을 README에 경고한다.
 - **Next.js output/runtime 불일치**: 구현 전 로컬 Next.js 가이드를 확인하고, 실제 image에서 호스트 build 결과가 `pnpm start`로 동작하는지 별도 확인한다.
 
 ## 승인 요청 사항

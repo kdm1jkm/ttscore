@@ -103,7 +103,7 @@ test("runs env, build, Compose up, and cleanup in order", async () => {
   assert.deepEqual(
     calls.map(({ command, args }) => [command, args]),
     [
-      ["pnpm", ["env:local"]],
+      ["pnpm", ["env:local", "--", "--force"]],
       ["pnpm", ["build"]],
       ["docker", buildLocalFinalPlan(86).composeUp.args],
       ["docker", buildLocalFinalPlan(86).composeDown.args],

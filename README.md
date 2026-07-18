@@ -74,12 +74,14 @@ pnpm local:final -- {task번호}
 `publish/task{번호}` branch 순서로 자동 추론합니다. 둘 다 아니면 오류로 종료하며,
 branch나 다른 GitHub 정보를 임의로 추정하지 않습니다.
 
-이 명령은 `.env.local` 생성, `pnpm build`, Docker production 앱과 Supabase
-기동을 순서대로 실행합니다. 앱 port는 `10000 + N`, Compose project는
-`ttscore-local-final-{task번호}`로 자동 결정됩니다. Compose는 `-d` 없이
+이 명령은 `pnpm env:local -- --force`로 `.env.local`을 새로 생성한 뒤,
+`pnpm build`, Docker production 앱과 Supabase 기동을 순서대로 실행합니다. 앱 port는
+`10000 + N`, Compose project는 `ttscore-local-final-{task번호}`로 자동 결정됩니다.
+Compose는 `-d` 없이
 foreground로 실행되므로 검증 중 `Ctrl-C`를 누르면 해당 앱·Supabase 컨테이너와
-네트워크가 정리됩니다. 기존 `.env.local`이 있으면 `env:local`의 파일 보호
-정책에 따라 덮어쓰지 않고 종료합니다.
+네트워크가 정리됩니다. 이 flow에서는 기존 `.env.local`의 local 비밀번호·키·port도
+새로 생성되므로, 보존해야 하는 환경파일은 실행 전에 별도로 복사합니다. 일반
+`pnpm env:local` 명령은 기존 파일 보호 정책을 그대로 유지합니다.
 
 ## 호스팅 Supabase 설정
 
