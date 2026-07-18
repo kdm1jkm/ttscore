@@ -108,13 +108,21 @@ function matchEvent(
         status: "in_progress";
         draft: {
           activeSetIndex: number;
-          sets: Array<{ playerAScore: number; playerBScore: number }>;
+          sets: Array<{
+            initialServer?: "A" | "B";
+            playerAScore: number;
+            playerBScore: number;
+          }>;
           updatedAt: string;
         };
       }
     | {
         status: "completed";
-        sets: Array<{ playerAScore: number; playerBScore: number }>;
+        sets: Array<{
+          initialServer?: "A" | "B";
+          playerAScore: number;
+          playerBScore: number;
+        }>;
       },
 ): RoomRealtimeEvent {
   const identity = {
@@ -149,12 +157,13 @@ test("match realtime snapshots apply draft, clear, and final states", () => {
       status: "in_progress",
       draft: {
         activeSetIndex: 0,
-        sets: [{ playerAScore: 3, playerBScore: 1 }],
+        sets: [{ initialServer: "B", playerAScore: 3, playerBScore: 1 }],
         updatedAt: "2026-07-17T00:00:00.000Z",
       },
     }),
     matchId,
   );
+  assert.equal(snapshot.draft?.sets[0]?.initialServer, "B");
   assert.equal(snapshot.draft?.sets[0]?.playerAScore, 3);
   assert.equal(snapshot.matchStatus, "in_progress");
 
