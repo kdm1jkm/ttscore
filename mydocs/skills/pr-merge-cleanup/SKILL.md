@@ -5,7 +5,7 @@ description: |
   GitHub 이슈 close, publish/task{N} 원격 브랜치 삭제,
   로컬 local/task{N} 브랜치 정리와 main 복귀를 수행한다.
   기존 작업 폴더와 분리 worktree 디렉터리는 보존한다.
-  PR이 실제로 merge된 직후에만 호출.
+  PR이 실제로 squash merge된 직후에만 호출.
 ---
 
 # PR merge 후 부산물 정리
@@ -48,10 +48,14 @@ description: |
    - `git worktree list`에 기존 분리 worktree가 남아 있어도 정상이다.
 6. 로컬 작업 브랜치 삭제
    ```bash
-   git branch -d local/task{N}
+   git branch --show-current
+   git rev-parse local/task{N}
+   # gh pr view에서 확인한 headRefOid와 local/task{N}의 SHA가 같은지 확인
+   git branch -D local/task{N}
    ```
-   - task PR은 merge commit 방식으로 병합하므로 최신 `main`에 `local/task{N}` 이력이 포함된 것을 확인한 뒤 `-d`로 안전하게 삭제한다.
-   - `-d`가 병합되지 않은 이력을 감지해 거부하면 `-D`로 우회하지 않는다. PR merge commit, 최신 `main`, 대상 브랜치 이력을 다시 확인하고 브랜치가 보존된 이유를 보고한다.
+   - squash commit은 source branch 커밋의 조상이 아닐 수 있으므로 `git branch -d`가 정상적으로 거부할 수 있다.
+   - PR이 `MERGED`이고 `mergeCommit`이 존재하며, 최신 `main`으로 복귀했고, `local/task{N}`의 tip SHA가 merge 직전 승인된 `headRefOid`와 같을 때만 이 제한된 `-D` 삭제를 허용한다. 이 조건은 squash로 이미 PR에 반영된 source branch만 제거하기 위한 안전 경계다.
+   - SHA가 다르거나, 현재 branch가 `main`이 아니거나, 다른 worktree가 대상 branch를 체크아웃한 경우에는 삭제하지 않고 브랜치와 이유를 보고한다.
    - 보존된 worktree가 대상 브랜치를 체크아웃해 Git이 삭제를 거부하면, worktree를 제거하거나 강제로 checkout하지 않는다. 브랜치가 보존된 이유와 해당 worktree를 결과로 보고한다.
 7. 오늘할일 최종 정리: `mydocs/orders/{yyyymmdd}.md`의 #{N} 행이 `완료` + 시각 기록되어 있는지 재확인
 8. 결과 보고: 정리된 항목 목록을 작업지시자에게 짧게 회신
@@ -59,7 +63,7 @@ description: |
 ## 검증
 
 - `gh pr view {번호}` `state == MERGED` 확인
-- `git branch -vv | grep local/task{N}` 출력 없음 (삭제 성공 시)
+- `git branch -vv | grep local/task{N}` 출력 없음 (조건부 `-D` 삭제 성공 시)
 - 대상 브랜치가 보존 worktree에 체크아웃되어 삭제되지 않은 경우, 해당 브랜치와 worktree를 결과에 기록
 - `git ls-remote origin publish/task{N}` 빈 출력 (원격 삭제 확인)
 - `git worktree list` 출력으로 기존 작업 폴더와 분리 worktree가 보존됐음을 확인
@@ -68,7 +72,7 @@ description: |
 ## 절대 하지 말 것
 
 - PR이 merged 상태가 아닌데 이슈 close
-- `git branch -d`가 거부한 로컬 작업 브랜치를 `git branch -D`로 강제 삭제
+- `MERGED`·`mergeCommit`·승인 head SHA·`main` 복귀를 확인하지 않고 `git branch -D` 실행
 - 기존 작업 폴더, 분리 worktree, 작업지시자 다른 task 브랜치(`local/task{다른번호}`) 또는 메인 worktree 삭제
 - `git worktree remove`, `git worktree prune` 또는 파일 시스템 삭제 명령으로 기존 작업 폴더를 정리
 - 다른 작업자의 stash 삭제
