@@ -118,7 +118,7 @@ export function buildLocalFinalPlan(taskNumber) {
     },
     composeUp: {
       command: composePrefix[0],
-      args: [...composePrefix.slice(1), "up"],
+      args: [...composePrefix.slice(1), "up", "-d"],
       environment: { APP_PORT: String(config.appPort) },
     },
     composeDown: {
@@ -132,25 +132,22 @@ export function buildLocalFinalPlan(taskNumber) {
 export async function runLocalFinal({
   taskNumber,
   run = runCommand,
-  foreground = runForegroundProcesses,
   environment = process.env,
 } = {}) {
   const plan = buildLocalFinalPlan(taskNumber);
-  await runRequired(plan.envLocal, run, environment);
   await runRequired(plan.build, run, environment);
+  await runRequired(plan.envLocal, run, environment);
 
-  let foregroundResult;
-  let foregroundFailure;
+  let startResult;
+  let startupFailure;
   let cleanupFailure;
   try {
-    foregroundResult = await foreground({
-      hostStart: plan.hostStart,
-      composeUp: plan.composeUp,
-      run,
-      environment,
+    await runRequired(plan.composeUp, run, environment);
+    startResult = await runRequired(plan.hostStart, run, environment, {
+      allowInterrupt: true,
     });
   } catch (error) {
-    foregroundFailure = error;
+    startupFailure = error;
   } finally {
     try {
       await runRequired(plan.composeDown, run, environment);
@@ -159,129 +156,19 @@ export async function runLocalFinal({
     }
   }
 
-  if (foregroundFailure && cleanupFailure) {
+  if (startupFailure && cleanupFailure) {
     throw new AggregateError(
-      [foregroundFailure, cleanupFailure],
+      [startupFailure, cleanupFailure],
       "Local final test failed and cleanup failed.",
     );
   }
-  if (foregroundFailure) throw foregroundFailure;
+  if (startupFailure) throw startupFailure;
   if (cleanupFailure) throw cleanupFailure;
 
   return {
     config: plan.config,
-    interrupted: Boolean(foregroundResult?.interrupted),
+    interrupted: Boolean(startResult?.interrupted),
   };
-}
-
-export function runForegroundProcesses({
-  hostStart,
-  composeUp,
-  environment = process.env,
-  spawnProcess = spawn,
-} = {}) {
-  const steps = [hostStart, composeUp];
-
-  return new Promise((resolve, reject) => {
-    let pending = steps.length;
-    let firstFailure;
-    let interrupted = false;
-    let stopping = false;
-    const children = new Set();
-
-    const removeSignalHandlers = () => {
-      process.removeListener("SIGINT", onInterrupt);
-      process.removeListener("SIGTERM", onTerminate);
-    };
-    const stopChildren = (signal) => {
-      for (const child of children) child.kill?.(signal);
-    };
-    const finish = () => {
-      if (pending !== 0) return;
-      removeSignalHandlers();
-      if (firstFailure) {
-        reject(firstFailure);
-        return;
-      }
-      resolve({ interrupted });
-    };
-    const stopForFailure = (error) => {
-      firstFailure ??= error;
-      if (stopping) return;
-      stopping = true;
-      stopChildren("SIGTERM");
-    };
-    const onInterrupt = () => {
-      if (stopping) return;
-      stopping = true;
-      interrupted = true;
-      stopChildren("SIGINT");
-    };
-    const onTerminate = () => {
-      if (stopping) return;
-      stopping = true;
-      interrupted = true;
-      stopChildren("SIGTERM");
-    };
-
-    process.once("SIGINT", onInterrupt);
-    process.once("SIGTERM", onTerminate);
-
-    for (const step of steps) {
-      if (firstFailure) {
-        pending -= 1;
-        continue;
-      }
-
-      let child;
-      try {
-        child = spawnProcess(step.command, step.args, {
-          env: { ...environment, ...step.environment },
-          stdio: "inherit",
-        });
-      } catch (error) {
-        pending -= 1;
-        stopForFailure(error);
-        finish();
-        continue;
-      }
-
-      children.add(child);
-      child.once("error", stopForFailure);
-      child.once("close", (status, signal) => {
-        children.delete(child);
-        pending -= 1;
-        const result = {
-          status: status ?? (signal ? 130 : 1),
-          signal,
-        };
-
-        if (!stopping) {
-          if (isInterrupt(result)) {
-            stopping = true;
-            interrupted = true;
-            stopChildren("SIGINT");
-          } else if (result.status !== 0) {
-            stopForFailure(
-              new Error(
-                `Command failed: ${step.command} ${step.args.join(" ")} (exit ${result.status}).`,
-              ),
-            );
-          } else {
-            stopForFailure(
-              new Error(
-                `Foreground command exited before its companion: ${step.command} ${step.args.join(" ")}.`,
-              ),
-            );
-          }
-        }
-
-        finish();
-      });
-    }
-
-    finish();
-  });
 }
 
 async function runRequired(

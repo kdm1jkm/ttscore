@@ -9,7 +9,7 @@ Stage: 2
 최종 확인 flow를 직접 실행하는 구조를 재검토한 결과, 이 Stage에서 추가했던
 `Dockerfile.local-final`·`.dockerignore`·app service·Docker 내부 server URL은
 최종 구조에 필요하지 않아 후속 변경에서 제거했다. 현재 수용 기준은 host의
-production `pnpm start`와 Supabase 전용 Compose overlay이며, 아래의 image 검증
+foreground production `pnpm start`와 detached Supabase 전용 Compose overlay이며, 아래의 image 검증
 기록은 해당 후속 변경 전 Stage 2 당시의 역사적 검증 결과다.
 
 ## 단계 목적

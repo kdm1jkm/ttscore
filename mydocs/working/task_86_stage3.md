@@ -8,8 +8,8 @@ Stage: 3
 
 최종 승인 후 Docker 앱 image를 제거하는 방향으로 구조를 정정했다. 따라서 아래
 Stage 3의 기존 Docker app foreground 확인은 당시 구현의 역사적 기록이며, 현재
-`local:final`은 host `pnpm start`와 Supabase 전용 Compose를 함께 foreground로
-관리하고 `Ctrl-C`에서 둘 다 정리한다. 현재 계약과 검증 결과는
+`local:final`은 detached Supabase Compose 뒤에 host `pnpm start`를 foreground로
+관리하고 `start` 종료 시 Compose를 정리한다. 현재 계약과 검증 결과는
 [`task_86_report.md`](../report/task_86_report.md)에 반영했다.
 
 ## 단계 목적

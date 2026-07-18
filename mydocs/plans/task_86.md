@@ -6,7 +6,7 @@ GitHub Issue: [#86](https://github.com/kdm1jkm/ttscore/issues/86)
 
 `env:local`로 생성한 로컬 환경값과 `pnpm build` 결과물로, 개발 서버가 아닌 Next.js production `start`와 로컬 Supabase를 함께 검증하는 단일 최종 확인 flow를 추가한다. 앱은 host에서 `pnpm start`로 실행하고 Docker는 Supabase만 담당한다. 작업자는 task 번호 하나만 전달하고, 나머지 Compose project명과 앱 포트를 자동으로 사용한다.
 
-foreground Compose 실행과 종료 정리를 하나의 스크립트 경계에 두어 Ctrl-C 이후 앱·Supabase 컨테이너와 네트워크가 남지 않게 한다. 기존 `env:local`의 비밀값 보호 및 Supabase 포트 자동 선택 정책은 유지하고, task별 앱 포트는 Task #86의 규칙에 따라 `10000 + 86 = 10086`을 사용한다.
+Compose를 detached로 올린 뒤 host 앱을 foreground로 실행하고, start 종료 후 Compose 정리를 하나의 스크립트 경계에 두어 앱·Supabase 컨테이너와 네트워크가 남지 않게 한다. 기존 `env:local`의 비밀값 보호 및 Supabase 포트 자동 선택 정책은 유지하고, task별 앱 포트는 Task #86의 규칙에 따라 `10000 + 86 = 10086`을 사용한다.
 
 ## 배경
 
@@ -19,11 +19,11 @@ Task #82가 task별 개발·운영 서버 포트 컨벤션을 도입했지만 �
 ### 포함
 
 - task 번호 하나를 받는 로컬 최종 검증 명령과 인자 검증
-- `env:local` 실행 후 `pnpm build`를 수행하는 순서 보장
+- `pnpm build` 후 `env:local`을 수행하는 순서 보장
 - 호스트에서 만든 `.next` production build를 `pnpm start`로 실행하는 구성
 - 로컬 Supabase만 실행하고 host 앱 port를 Auth 설정에 반영하는 전용 Compose overlay
 - task 번호 기반 Compose project명과 앱 host port 자동 계산
-- `-d` 없는 foreground 실행 및 Ctrl-C/종료 시 Compose 정리
+- `docker compose up -d` 후 host start foreground 실행 및 Ctrl-C/종료 시 Compose 정리
 - Docker·Compose invocation, 입력 검증, 종료 정리의 자동 테스트
 - README의 실행·포트·종료 안내
 
@@ -40,8 +40,8 @@ Task #82가 task별 개발·운영 서버 포트 컨벤션을 도입했지만 �
 - 새 flow는 전용 Node 스크립트와 전용 Compose overlay로 격리해 기존 `docker-compose.yml`과 `pnpm supabase:up/down`의 계약을 깨지 않는다. 앱 Dockerfile이나 app image는 만들지 않는다.
 - 명령은 정확히 하나의 양의 정수 task 번호를 받고, 앱 port는 `10000 + N`으로 계산한다. Task #86의 검증 포트는 `10086`이며, 포트 범위를 벗어나면 실행하지 않는다.
 - Compose project명은 task 번호를 포함한 flow 전용 이름으로 만들고, `.env.local`의 자동 선택 API·DB 포트는 Supabase 서비스에 그대로 전달한다.
-- host 앱은 계산된 port에서 `pnpm start`를 실행하고, Compose는 Supabase healthcheck·migration이 완료될 때까지 foreground로 올린다. Auth site/allow-list는 host 앱 port에 맞춰 overlay에서 보정한다.
-- `docker compose up`은 `-d`와 `--build` 없이 foreground로 실행한다. 스크립트는 정상 종료와 Ctrl-C 모두에서 host 앱을 종료하고 동일 project에 대해 `down --remove-orphans`를 수행하며, `.env.local`은 기존 보호 정책에 따라 자동 삭제하지 않는다.
+- Compose는 `docker compose up -d`로 Supabase를 background 실행하고, host 앱은 계산된 port에서 `pnpm start`로 foreground 실행한다. Auth site/allow-list는 host 앱 port에 맞춰 overlay에서 보정한다.
+- host `pnpm start`가 정상 종료·Ctrl-C·실패하면 스크립트는 동일 project에 `down --remove-orphans`를 수행하며, `.env.local`은 기존 보호 정책에 따라 자동 삭제하지 않는다.
 - 구현 전 저장소의 Next.js 16.2.10 로컬 가이드(`node_modules/next/dist/docs/`)에서 현재 `start`, 환경변수, Docker/standalone 관련 규칙을 확인한다.
 
 ## 문서 위치 판단
@@ -81,7 +81,7 @@ Task #82가 task별 개발·운영 서버 포트 컨벤션을 도입했지만 �
   - 호스트 build 결과물을 `pnpm start`로 실행하고, Docker는 Supabase service만 올린다.
   - Supabase healthcheck·migration과 Auth의 task별 host port `10086`을 연결해 Compose config 및 통합 기동을 검증한다.
 - **Stage 3 — 사용자 flow·문서·통합 검증**
-  - `env:local → pnpm build → foreground compose up → Ctrl-C cleanup` 전체 flow와 실패/종료 경계를 완성한다.
+- `pnpm build → env:local → compose up -d → pnpm start → Ctrl-C cleanup` 전체 flow와 실패/종료 경계를 완성한다.
   - README를 갱신하고 자동 검증 및 실제 Docker 최종 확인을 수행한다.
 
 ## 검증 계획
@@ -96,7 +96,7 @@ Task #82가 task별 개발·운영 서버 포트 컨벤션을 도입했지만 �
 - Stage 2
   - `docker compose -f docker-compose.yml -f docker-compose.local-final.yml --env-file .env.local -p {project} config --quiet`
   - `pnpm build`
-  - host `pnpm start`와 foreground Compose 기동, Supabase healthcheck·migration 로그 확인
+  - `docker compose up -d` 후 host `pnpm start` 기동, Supabase healthcheck·migration 로그 확인
   - 앱 접근은 `http://127.0.0.1:10086`에서 확인하고, 종료 후 사용한 port와 컨테이너 종료 결과를 기록한다.
 - Stage 3
   - `pnpm lint`
@@ -107,9 +107,9 @@ Task #82가 task별 개발·운영 서버 포트 컨벤션을 도입했지만 �
 
 ### 통합 검증
 
-- `env:local` 이후 build 결과가 host의 production `pnpm start`로 실행된다.
+- `pnpm build` 이후 `env:local`, detached Supabase, host production `pnpm start` 순서가 실행된다.
 - 로컬 Supabase와 앱이 task별 project/port로 함께 접근된다.
-- `-d` 없이 실행되며 Ctrl-C 이후 앱·Supabase 컨테이너와 네트워크가 남지 않는다.
+- Compose는 `-d`로 실행되지만 host start는 foreground이며, start 종료·Ctrl-C 이후 Supabase 컨테이너와 네트워크가 남지 않는다.
 - `pnpm dev`가 최종 flow에 사용되지 않는다.
 - `git status --short`가 PR 준비 전 빈 출력이다.
 - `git diff --check`가 경고 없이 통과한다.

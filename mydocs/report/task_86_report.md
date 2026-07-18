@@ -14,7 +14,7 @@ port가 교체된다. 하이퍼-워터폴 각 Stage의 필수 검증 명령이�
 절차에는 포함하지 않는다.
 
 최종 구조에서는 Docker에 앱을 넣지 않는다. `pnpm build` 결과는 host의
-`pnpm start`가 사용하고, Docker Compose는 Supabase service만 foreground로
+`pnpm start`가 사용하고, Docker Compose는 Supabase service만 detached로
 실행한다. 앱 port에 맞춘 Auth site URL·allow-list만 local-final overlay에서
 보정한다.
 
@@ -22,7 +22,7 @@ port가 교체된다. 하이퍼-워터폴 각 Stage의 필수 검증 명령이�
 
 | 경로 | 변경 요약 | 영향 범위 |
 |---|---|---|
-| `scripts/local-final.mjs` | CLI 인자 우선 및 `local`·`publish` branch fallback으로 task 번호를 결정하고 env·build·host start·foreground Supabase up·cleanup 순서를 실행 | 직접 실행용 CLI flow |
+| `scripts/local-final.mjs` | CLI 인자 우선 및 `local`·`publish` branch fallback으로 task 번호를 결정하고 build·env·detached Supabase up·host start·cleanup 순서를 실행 | 직접 실행용 CLI flow |
 | `tests/local-final.test.ts` | CLI·branch 우선순위, port·project·host start·순서·cleanup·Ctrl-C 계약 검증 | 자동 회귀 테스트 |
 | `docker-compose.local-final.yml` | 앱 service와 image build 없이 Supabase Auth의 host 앱 port만 overlay 보정 | 수동 Compose 확인 환경 |
 | `tests/docker-local-final.test.ts` | Dockerfile·`.dockerignore`·앱 service가 제거되고 host port Auth override만 남는지 검증 | 자동 회귀 테스트 |
@@ -46,7 +46,7 @@ fallback은 host `pnpm start` 구조에 필요하지 않아 제거했다. 일반
 | 수용 기준 | 결과 |
 |---|---|
 | CLI 또는 branch task 번호로 앱 port와 Compose project 자동 계산 | OK — CLI → `local/taskN` → `publish/taskN` 우선순위와 `10000 + N`, 전용 project, 입력 범위를 테스트 |
-| env·build·host start·foreground Supabase up 순서와 Ctrl-C cleanup | OK — `-d`·`--build` 없이 두 foreground child를 관리하고 동일 project에 `down --remove-orphans`를 실행하는 계약을 테스트 |
+| build·env·detached Supabase up·host start 순서와 cleanup | OK — `up -d` 후 host start가 종료되면 동일 project에 `down --remove-orphans`를 실행하는 계약을 테스트 |
 | Dockerfile 없이 Supabase만 Compose로 실행 | OK — Dockerfile·`.dockerignore`·app service·Docker image build가 없고 Auth host port override만 유지됨을 테스트 |
 | production build 결과를 host `pnpm start`로 확인 | OK — 계산된 host port를 `pnpm start -H 127.0.0.1 -p {port}`에 전달하고 `NODE_ENV=production`을 설정 |
 | 일반형 수동 실행법과 개발용 flow의 구분 | OK — README에 자동 추론·명시 인자·`.env.local` 강제 재생성을 안내하고 필수 Hyper-Waterfall 검증에서 제외 |
@@ -57,7 +57,7 @@ fallback은 host `pnpm start` 구조에 필요하지 않아 제거했다. 일반
 | 명령 | 결과 |
 |---|---|
 | `pnpm lint` | 통과 — 207개 파일 검사 |
-| `pnpm test` | 통과 — 261 passed, 0 failed |
+| `pnpm test` | 통과 — 262 passed, 0 failed |
 | `pnpm build` | 통과 — Next.js 16.2.10 production build |
 | `docker compose ... config --quiet` | 통과 |
 | `git diff --check` | 통과 |
@@ -69,9 +69,9 @@ pnpm local:final
 pnpm local:final -- {task번호}
 ```
 
-실행 중에는 host `pnpm start`와 Supabase Compose가 함께 foreground로 유지된다.
-`Ctrl-C` 또는 child 실패 시 host process를 종료하고 계산된 Compose project에만
-`down --remove-orphans`를 실행한다. `.env.local`의 secret과 port는 보고서에
+실행 중에는 host `pnpm start`만 foreground로 유지되고 Supabase Compose는 detached로
+실행된다. `start`가 정상 종료하거나 `Ctrl-C`·실패로 종료되면 계산된 Compose
+project에만 `down --remove-orphans`를 실행한다. `.env.local`의 secret과 port는 보고서에
 기록하지 않는다.
 
 ## 잔여 위험과 후속 작업
