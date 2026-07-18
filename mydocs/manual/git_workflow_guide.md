@@ -30,7 +30,7 @@ local/task{N} ── 커밋 · 커밋 · 커밋 ──→ origin/main rebase · 
                                                                                                   │
                                                            재충돌 시 rebase · 재검증 · head 갱신 ─┤
                                                                                                   │
-                                                                                                  └─→ merge commit → main 누적
+                                                           └─→ squash commit → main 누적
                                                                                                                          │
                                                                                                                          └─→ main PR (릴리즈 시점) → 태그
 ```
@@ -43,7 +43,8 @@ local/task{N} ── 커밋 · 커밋 · 커밋 ──→ origin/main rebase · 
 - **원격 push**: `local/task` 브랜치는 **로컬 유지 (원격 push 금지)**를 원칙으로 한다. 원격에는 `publish/task{N}`와 merge 결과 브랜치만 유지한다.
 - **`main` 대상 PR**: 작업 단위 PR은 기본적으로 Open PR로 생성하고, 최종 보고와 검증 결과를 PR 본문에 반영한 상태에서 review/merge 한다.
 - **PR 생성 후 재충돌**: 다른 PR merge로 현재 PR이 충돌하거나 저장소 정책상 최신화가 필요하면 최신 `origin/main`에 다시 rebase하고 전체 검증 후 `--force-with-lease`로 기존 PR head를 갱신한다. 새 head 기준 merge 승인을 다시 확인하며 충돌이 재발하면 반복한다.
-- **merge 전략**: `main` 대상 task PR은 `gh pr merge --merge`로 merge commit을 만든다. squash merge와 rebase merge는 단계별 커밋 의미가 사라지므로 사용하지 않는다.
+- **merge 전략**: `main` 대상 task PR은 승인된 head를 `--match-head-commit`으로 고정한 뒤 `gh pr merge --squash`로 squash commit 하나를 만든다. 단계 커밋과 세부 작업 흔적은 연결 PR·Issue·작업 문서에서 보존하고, `main` 이력은 task 단위로 간결하게 유지한다. rebase merge는 사용하지 않는다.
+- **squash subject/body**: task PR subject는 `type(#task): {task 제목의 압축 버전} (PR #{pr})` 형식을 사용한다. 예: `docs(#101): squash merge·커밋 규칙 정리 (PR #102)`. release PR subject는 `chore(release): {version} 릴리즈 (PR #{pr})` 형식을 사용한다. body에는 `요약 / 주요 변경 / 검증 / 추적`을 짧게 기록한다.
 - **`main` merge (PR 기반)**: 릴리즈 시점에 `main` → `main` PR 생성 → 리뷰(approve) → merge 후 태그 생성.
 
 ## PR 유형 구분
@@ -83,16 +84,25 @@ git status --short
 git push --force-with-lease origin local/task17:publish/task17
 # 새 head SHA·검증 결과 보고 + merge 승인 재확인
 
-# 5. 승인된 최신 head와 검증 상태 확인 후 merge commit 병합
+# 5. 승인된 최신 head와 검증 상태 확인 후 squash 병합
 gh pr view {PR번호} --json state,headRefOid,mergeable,mergeStateStatus,statusCheckRollup
-gh pr merge {PR번호} --merge
+gh pr merge {PR번호} \
+  --squash \
+  --match-head-commit {승인된 head SHA} \
+  --subject "type(#17): 압축된 task 제목 (PR #{PR번호})" \
+  --body-file /tmp/task17-squash-body.md
 gh pr view {PR번호} --json state,mergedAt,mergeCommit,url
-# MERGED와 merge commit 확인 후 pr-merge-cleanup으로 인계
+# MERGED와 squash 결과 commit 확인 후 pr-merge-cleanup으로 인계
 
 # 6. main → main PR (릴리즈 시)
 gh pr create --base main --head main --title "Release: 제목"
 gh pr review --approve
-gh pr merge --merge --delete-branch=false
+gh pr merge {PR번호} \
+  --squash \
+  --match-head-commit {승인된 head SHA} \
+  --subject "chore(release): {version} 릴리즈 (PR #{PR번호})" \
+  --body-file /tmp/release-squash-body.md \
+  --delete-branch=false
 
 # 7. 릴리즈 tag 생성 전 manifest/migration 확인
 ruby -rjson -e 'JSON.parse(File.read("templates/manifest.json"))'

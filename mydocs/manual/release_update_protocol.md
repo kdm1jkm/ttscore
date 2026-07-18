@@ -36,8 +36,15 @@ Release 준비 시 다음 항목을 확인한다.
 ```bash
 gh pr create --base main --head main --title "Release: {version}"
 gh pr review --approve
-gh pr merge --merge --delete-branch=false
+gh pr merge {PR번호} \
+  --squash \
+  --match-head-commit {승인된 head SHA} \
+  --subject "chore(release): {version} 릴리즈 (PR #{PR번호})" \
+  --body-file /tmp/release-squash-body.md \
+  --delete-branch=false
 ```
+
+Release PR의 squash subject는 `chore(release): {version} 릴리즈 (PR #{PR번호})` 형식을 사용한다. body에는 릴리즈 요약, manifest·migration 검증 결과, tag와 연결되는 추적 정보를 짧게 남긴다. merge 전 승인된 head SHA와 필수 검증 상태를 다시 확인한다.
 
 Tag 생성 전에는 manifest와 migration guide를 다시 확인한다.
 
