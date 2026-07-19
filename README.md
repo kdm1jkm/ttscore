@@ -37,8 +37,10 @@ pnpm produp
 ```
 
 각 실행은 내부에서 새로운 랜덤 식별자를 생성해 `ttscore-dev-{식별자}` 또는
-`ttscore-prod-{식별자}` Compose project를 만듭니다. 실행별 app/API/DB port도 사용
-가능한 값으로 자동 선택하므로 두 실행을 동시에 시작할 수 있습니다.
+`ttscore-prod-{식별자}` Compose project를 만듭니다. 실행별 app/API/DB port는 무작위
+후보에서 선택하며 Windows 예약 범위, 이미 사용 중인 port, 같은 실행 안의 중복을
+피하므로 두 실행을 동시에 시작할 수 있습니다. 사용자는 port 번호를 입력하지
+않습니다.
 
 실행 전용 환경값은 OS 임시 디렉터리에 생성되며 기존 `.env.local`을 덮어쓰지
 않습니다. `devup`은 host `pnpm dev`, `produp`은 `pnpm build` 후 host `pnpm start`를
@@ -68,6 +70,8 @@ pnpm supabase:down -- -p ttscore-supabase-1
 `127.0.0.1`에만 노출됩니다. 기존 `.env.local`이 있으면 `pnpm env:local`은 덮어쓰지
 않습니다. 새 비밀값과 port가 필요할 때만 실행 중인 project를 먼저 내리고
 `pnpm env:local -- --force`를 사용합니다.
+이 고정 시작 후보 정책은 standalone Supabase 경로에만 적용되며, 위 사용자용
+`devup`·`produp`은 실행별 무작위 후보를 사용합니다.
 
 ### 에이전트·타스크별 최종 확인
 
