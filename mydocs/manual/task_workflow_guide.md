@@ -51,6 +51,12 @@ Lifecycle 판단 결과가 승인되어 실제 파일 변경으로 넘어가면,
 - 진행 중인 작업 브랜치 최신화와 최초 PR 게시 전 통합은 `git fetch origin` 후 `git merge origin/main`으로 수행한다.
 - `git rebase origin/main`과 `git pull --rebase`는 동기화 표준으로 사용하지 않는다. 작업 브랜치 merge와 최종 PR의 `--squash --match-head-commit` merge는 목적과 승인 경계가 다른 별도 절차다.
 
+### 저장소 로컬 정책 검증
+
+- `pnpm verify:git-policy`는 `AGENTS.md`, `mydocs/manual/`, `mydocs/skills/`의 활성 문서를 검사한다.
+- 검증은 핵심 문서에 `git fetch origin`과 `git merge origin/main`이 있는지 확인하고, 금지·오류 문맥을 제외한 활성 절차에 `git rebase origin/main` 또는 `git pull --rebase`가 남아 있으면 실패한다.
+- `mydocs/troubleshootings/`의 회귀 기록은 자동 검사 대상에서 제외하며, 전체 문맥과 예외는 `rg` 검색 및 수동 검토로 확인한다.
+
 ## 타스크 검증 서버 포트
 
 타스크의 Next.js 개발·운영 서버를 검증할 때는 GitHub Issue 번호를 `N`이라고 하여
