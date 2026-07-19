@@ -47,7 +47,7 @@ GitHub Issue: #121 (https://github.com/kdm1jkm/ttscore/issues/121)
 ### 변경 내용
 
 - 공식 UUPM 저장소의 skill.json, README, release asset, LICENSE, CLI package metadata를 확인한다.
-- 현재 release와 설치 문서에서 Codex 플랫폼 이름, 생성 대상 디렉터리, CLI 패키지명을 확인한다. CLI가 project-local pnpx 실행을 지원하는지와 전역 설치 없이 같은 산출물을 만들 수 있는지 검증한다.
+- 현재 release와 설치 문서에서 Codex 플랫폼 이름, 생성 대상 디렉터리, CLI 패키지명을 확인한다. CLI가 project-local pnpx 실행을 지원하는지와 전역 설치 없이 같은 산출물을 만들 수 있는지 검증한다. upstream Codex 템플릿이 .codex/skills를 대상으로 하는지와 TTScore의 mydocs/skills 구조에 옮길 수 있는지도 확정한다.
 - temporary directory에서 --offline 또는 동등한 dry-run/생성 명령을 사용해 생성 구조를 확인한다. 실제 저장소에는 Stage 1에서 UUPM 파일을 생성하지 않는다.
 - upstream 생성 경로를 TTScore의 mydocs/skills/ 진실 원천 및 .agents/skills, .claude/skills 심볼릭 링크와 대조한다.
 - skills-lock.json의 기존 source/hash 형식이 UUPM 생성 산출물을 재현 가능하게 기록할 수 있는지 확인한다. 경로·해시를 검증할 수 없으면 파일을 수정하지 않고 그 이유를 조사 문서에 적는다.
@@ -83,15 +83,15 @@ GitHub Issue: #121 (https://github.com/kdm1jkm/ttscore/issues/121)
 
 수정:
 
-- skills-lock.json — Stage 1에서 source·path·hash를 재현 가능하게 확정한 경우에만
+- 없음 — upstream source·path가 기존 lock 형식과 다르고 local Skill 경로를 별도 lock 항목으로 임의 추가하지 않는다.
 
 ### 변경 내용
 
-- Stage 1에서 승인한 release와 CLI 명령으로 Codex용 UUPM Skill을 저장소 로컬에 생성한다. 전역 pnpm add -g, 전역 uipro init, 사용자 홈 경로는 사용하지 않는다.
-- CLI가 .agents/skills/ui-ux-pro-max/ 또는 동등한 Codex 경로에 생성하더라도 기존 심볼릭 링크를 통해 mydocs/skills/ui-ux-pro-max/에만 파일이 생기는지 확인한다. .claude/skills에 별도 복사본을 만들지 않는다.
+- Stage 1에서 승인한 release와 CLI 명령으로 저장소 밖의 정확한 임시 staging directory에 Codex용 UUPM Skill을 생성한 뒤, .codex/skills/ui-ux-pro-max/**만 mydocs/skills/ui-ux-pro-max/**로 복사한다. 전역 pnpm add -g, 전역 uipro init, 사용자 홈 경로, 저장소 루트에서의 직접 CLI 실행은 사용하지 않는다.
+- upstream CLI가 함께 생성하는 banner-design, brand, design, design-system, slides, ui-styling은 이번 UUPM repo scope에서 제외하고, .agents/skills·.claude/skills 심볼릭 링크가 선택된 mydocs/skills/ui-ux-pro-max/**를 공유하는지만 확인한다.
 - upstream에서 제공한 SKILL.md, scripts, data, templates, license 중 실제 Codex 실행에 필요한 파일을 보존하고, 생성 결과를 수동으로 재작성하지 않는다. 불필요한 플랫폼별 산출물은 도입하지 않는다.
 - 기존 frontend-design 파일과 mydocs/skills/README.md의 규칙을 보존한다. 기존 Skill을 수정하거나 UUPM 내용을 덮어쓰지 않는다.
-- skills-lock.json을 수정하는 경우 실제 source URL, skill path, computed hash가 로컬 파일과 일치하는지 확인하고, 기록 형식이 맞지 않으면 수정하지 않는다.
+- skills-lock.json은 기존 외부 Skill 설치 기록의 source/path 형식과 upstream 생성 경로가 일치하지 않으므로 이번 Stage에서는 수정하지 않는다. 이 결정과 local Skill의 upstream release·hash는 기술 조사 문서에 기록한다.
 
 ### 검증
 
@@ -104,7 +104,7 @@ GitHub Issue: #121 (https://github.com/kdm1jkm/ttscore/issues/121)
     git diff --check
 
 - SKILL.md frontmatter와 저장소 Skill 규칙의 필수 항목을 확인한다.
-- .agents/skills/ui-ux-pro-max와 .claude/skills/ui-ux-pro-max가 같은 mydocs/skills/ui-ux-pro-max를 가리키는지 확인한다.
+- .agents/skills/ui-ux-pro-max와 .claude/skills/ui-ux-pro-max가 같은 mydocs/skills/ui-ux-pro-max를 가리키는지 확인한다. upstream probe의 .codex/skills 경로는 저장소에 남지 않는지 확인한다.
 - UUPM search script의 --help 또는 표준 샘플 검색을 실행해 로컬 Skill이 Python 표준 라이브러리 범위에서 동작하는지 확인한다. Python이 없으면 설치하지 않고 작업지시자에게 보고한다.
 - 변경 파일이 Stage 1에서 확정한 허용 목록 밖으로 나가지 않았는지 확인한다.
 
@@ -218,7 +218,7 @@ GitHub Issue: #121 (https://github.com/kdm1jkm/ttscore/issues/121)
 
 - **CLI 패키지명·release 불일치**: Stage 1에서 공식 README·release·package metadata를 대조하고, 최신 명칭과 버전을 승인된 값으로 고정한다.
 - **CLI 또는 Skill 라이선스 범위 혼동**: 저장소에 보존하는 생성 산출물과 임시 실행 도구의 LICENSE를 각각 확인하고, 불명확하면 도입을 멈춘다.
-- **심볼릭 링크가 생성 경로를 바꾸지 않음**: 임시 디렉터리에서 먼저 생성 결과를 확인하고, 실제 저장소에는 mydocs/skills/에만 반영한다.
+- **upstream Codex 경로와 저장소 Skill 경로 불일치**: 임시 디렉터리에서 .codex/skills 생성 결과를 확인한 뒤 ui-ux-pro-max 디렉터리만 mydocs/skills/로 복사하고, .codex·다른 생성 Skill은 저장소에 남기지 않는다.
 - **UUPM 데이터·스크립트 규모 과다**: Stage 1의 파일 목록과 해시를 기준으로 필요한 Codex 산출물만 도입할지 결정하며, 불필요한 플랫폼 산출물은 제외한다.
 - **기존 Skill·토큰과 충돌**: 제품 요구와 기존 TTScore 토큰·접근성 계약을 우선하고, 충돌 결과를 기술 조사 문서에 기록한다.
 - **파일럿의 제품 UI 개편 확장**: 코드 수정은 허용하지 않고 후속 Issue 후보로만 기록한다.
