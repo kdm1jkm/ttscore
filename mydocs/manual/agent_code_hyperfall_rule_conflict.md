@@ -15,7 +15,7 @@ Claude와 Codex는 기본적으로 빠른 실행과 자율 수정에 최적화�
 
 1. 작업지시자 명시 지시
 2. `AGENTS.md` 강제 규칙
-3. task 문서(`plans`, `working`, `report`, `orders`)
+3. task 문서(`plans`, `working`, `report`)
 4. 자동화 도구/에이전트 기본 동작
 
 상위 규칙과 충돌하면 하위 규칙을 적용하지 않는다.
