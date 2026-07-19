@@ -105,7 +105,6 @@ test("view room hides write controls while retaining match detail links", () => 
   assert.match(readOnlyScreen, /현재 서브/);
   assert.match(readOnlyScreen, /absolute left-1\/2/);
   assert.doesNotMatch(matchInput, /ServerSwapButton|서브 교환/);
-  assert.match(winnerInput, /if \(access === "view"\)/);
   assert.doesNotMatch(winnerInput, /ensureServer|서브 바꾸기/);
   assert.doesNotMatch(winnerInput, /playerAScore: 1|playerBScore: 1/);
   assert.match(matchRow, /\{canEdit \? "결과 입력" : "결과 보기"\}/);

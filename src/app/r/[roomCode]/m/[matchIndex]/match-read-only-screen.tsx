@@ -98,7 +98,7 @@ function ReadOnlyMatchResult({
         />
         <span className="font-mono text-3xl font-black text-muted-foreground/45">
           :
-        />
+        </span>
         <ReadOnlyScoreSide
           isServing={servingSide === "right"}
           name={rightName}

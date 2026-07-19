@@ -210,6 +210,7 @@ export function MatchInputActions({
   onSelectSet,
   onServerSwap,
   onSwap,
+  serverSwapDisabled = false,
 }: {
   nextSetIndex: number | null;
   onBack: () => void;

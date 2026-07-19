@@ -19,7 +19,7 @@ GitHub Issue: [#69](https://github.com/kdm1jkm/ttscore/issues/69)
 | `tests/*.test.ts` 관련 도메인·서비스·codec·실시간·UI 테스트 | 듀스, NoSQL 키 생략, CAS, 권한, UI 노출과 회귀 고정 | 자동 수용 검증 |
 | `mydocs/plans/task_69.md`, `mydocs/plans/task_69_impl.md` | 수행계획과 5개 Stage 산출·검증 기준 기록 | 내부 작업 추적 |
 | `mydocs/working/task_69_stage{1..5}.md` | 단계별 구현·검증·잔여 위험·승인 근거 기록 | 내부 작업 추적 |
-| `mydocs/report/task_69_report.md`, `mydocs/orders/20260719.md` | 최종 결과와 완료 상태 기록 | 최종 보고·오늘할일 |
+| `mydocs/report/task_69_report.md` | 최종 결과 기록 | 최종 보고 |
 
 ## 문서 위치 검증
 
@@ -31,7 +31,7 @@ GitHub Issue: [#69](https://github.com/kdm1jkm/ttscore/issues/69)
 | `task_69_impl.md` | `mydocs/plans/` | `mydocs/plans/task_69_impl.md` | OK | 구현계획서·Stage 기준 문서 |
 | `task_69_stage{N}.md` | `mydocs/working/` | `mydocs/working/task_69_stage{1..5}.md` | OK | 단계 보고서 템플릿과 일치 |
 | `task_69_report.md` | `mydocs/report/` | `mydocs/report/task_69_report.md` | OK | 최종 보고서 템플릿과 일치 |
-| `20260719.md` | `mydocs/orders/` | `mydocs/orders/20260719.md` | OK | 오늘할일 보드 위치와 일치 |
+| 해당 없음 | `mydocs/orders/` | 없음 | OK | 최신 `origin/main`의 Task #106에서 날짜별 오늘할일 파일을 정리했으므로 게시 브랜치에 이전 보드를 되살리지 않았다. 완료 상태는 이 최종 보고서와 PR에 보존한다. |
 
 ## 변경 전·후 정량 비교
 
@@ -41,8 +41,8 @@ GitHub Issue: [#69](https://github.com/kdm1jkm/ttscore/issues/69)
 | 파생 서버 상태 영속 필드 | 없음 | `currentServer`·교대 횟수·듀스 상태 0개 유지 |
 | 듀스 전 서버 교대 | 표시·계산 없음 | 합산 2점마다 |
 | 듀스 이후 서버 교대 | 표시·계산 없음 | 매 점수마다 |
-| 전체 자동 테스트 | 기존 서버 기능 없음 | 300개 통과, 실패 0개 |
-| Biome 검사 | 기존 기준 | 217개 파일, 오류 0개 |
+| 전체 자동 테스트 | 기존 서버 기능 없음 | 320개 통과, 실패 0개 |
+| Biome 검사 | 기존 기준 | 227개 파일, 오류 0개 |
 
 ## 검증 결과
 
@@ -55,7 +55,7 @@ GitHub Issue: [#69](https://github.com/kdm1jkm/ttscore/issues/69)
 | 서버 교환은 저장된 최초 서버만 반전하고 실시간으로 공유된다. | OK — 최소 입력 Server Action, 권한 검증, `match.updated` payload와 실시간 snapshot 회귀가 통과했다. |
 | 점수 입력·읽기 전용 화면의 UI가 상세점수에만 표시되고 좌우 교체와 구분된다. | OK — 현재 서버 강조, 크기를 차지하지 않는 `현재 서브` overlay, 하단 `서브 바꾸기`, 읽기 전용 미노출, winner-only 미노출을 소스 회귀 테스트로 확인했다. |
 | 기존 문서·점수·순위·핸디캡·실시간 흐름이 회귀하지 않는다. | OK — 기존 v1·v2·v3 codec, 점수 draft, 순위, 핸디캡, 실시간과 권한 테스트가 통과했다. |
-| 최종 게시 전 기준 상태가 clean이고 build가 통과한다. | OK — `origin/main` rebase 완료, 전체 테스트 300개, TypeScript, Biome, Next.js 16.2.10 production build, `git diff --check` 통과. |
+| 최종 게시 전 기준 상태가 clean이고 build가 통과한다. | OK — `origin/main` rebase 완료, 전체 테스트 320개, TypeScript, Biome, Next.js 16.2.10 production build, `git diff --check` 통과. |
 
 ### 단계별 검증 결과
 
