@@ -381,6 +381,9 @@ function projectSet(
       return invalidStoredRoom();
     }
     return {
+      ...(set.initialServer === undefined
+        ? {}
+        : { initialServer: set.initialServer }),
       ...(draft && set.playerAScore === undefined
         ? {}
         : { playerAScore: set.playerAScore }),
@@ -390,6 +393,9 @@ function projectSet(
     };
   }
 
+  if ("initialServer" in set) {
+    return invalidStoredRoom();
+  }
   const hasScores = "playerAScore" in set || "playerBScore" in set;
   if (hasScores && (set.playerAScore !== 0 || set.playerBScore !== 0)) {
     return invalidStoredRoom();
@@ -485,6 +491,7 @@ function mergeSets(sets: readonly unknown[], source: unknown) {
   const sourceSets = Array.isArray(source) ? source : [];
   return sets.map((set, index) => ({
     ...unknownProperties(sourceSets[index], [
+      "initialServer",
       "playerAScore",
       "playerBScore",
       "winner",

@@ -14,12 +14,14 @@ export function ScoreSide({
   onScoreChange,
   onMinus,
   onPlus,
+  serving = false,
 }: {
   label: string;
   score: number | undefined;
   onScoreChange: (score: number | undefined) => void;
   onMinus: () => void;
   onPlus: () => void;
+  serving?: boolean;
 }) {
   const [keypadOpen, setKeypadOpen] = useState(false);
   const [draftScore, setDraftScore] = useState("");
@@ -48,10 +50,23 @@ export function ScoreSide({
   }
 
   return (
-    <div className="grid min-h-0 min-w-0 self-center gap-2 rounded-lg border border-border bg-card p-2 text-foreground [grid-template-rows:auto_auto_auto] sm:p-3 [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:p-1.5">
-      <strong className="min-w-0 truncate text-center text-lg font-extrabold sm:text-xl [@media(max-height:520px)]:text-sm">
-        {label}
-      </strong>
+    <div
+      className={`relative grid min-h-0 min-w-0 self-center gap-2 rounded-lg border p-2 text-foreground [grid-template-rows:auto_auto_auto] sm:p-3 [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:p-1.5 ${
+        serving
+          ? "border-primary/65 bg-primary/5 shadow-md"
+          : "border-border bg-card"
+      }`}
+    >
+      {serving ? (
+        <span className="pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-primary/35 bg-background px-1.5 py-0.5 text-[10px] font-black leading-none text-primary [@media(max-height:520px)]:px-1 [@media(max-height:520px)]:text-[9px]">
+          현재 서브
+        </span>
+      ) : null}
+      <div className="flex min-w-0 items-center justify-center gap-1.5">
+        <strong className="min-w-0 truncate text-center text-lg font-extrabold sm:text-xl [@media(max-height:520px)]:text-sm">
+          {label}
+        </strong>
+      </div>
       <button
         aria-label={`${label} 점수 수정, ${score === undefined ? "현재 입력 안 됨" : `현재 ${score}점`}`}
         className="grid aspect-[4/3] min-h-0 w-full cursor-pointer grid-rows-[minmax(0,1fr)_auto] place-items-center rounded-md border border-border bg-background px-2 py-1.5 text-center text-foreground outline-none transition-colors hover:border-primary/45 hover:bg-accent/55 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-ring/25"

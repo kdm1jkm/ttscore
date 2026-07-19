@@ -19,6 +19,22 @@ test("draft set sanitizing tolerates malformed server action payloads", () => {
   );
 });
 
+test("draft set sanitizing preserves only valid initial servers", () => {
+  assert.deepEqual(
+    sanitizeDraftSets(
+      [
+        { initialServer: "B", playerAScore: 1, playerBScore: 2 },
+        { initialServer: "invalid", playerAScore: 3 },
+      ],
+      scoringRuleForFormat("FT2"),
+    ),
+    [
+      { initialServer: "B", playerAScore: 1, playerBScore: 2 },
+      { playerAScore: 3 },
+    ],
+  );
+});
+
 test("draft set JSON parsing rejects malformed or empty drafts", () => {
   assert.deepEqual(
     parseDraftSetsJson('[{"playerAScore":1,"playerBScore":2}]'),
@@ -82,6 +98,18 @@ test("draft score changes preserve zero and remove only an explicitly cleared si
     ).sets,
     [{ playerBScore: 4 }],
   );
+});
+
+test("draft score changes preserve the initial server SOT", () => {
+  const result = applyDraftScoreChangeResult(
+    [{ initialServer: "B", playerAScore: 2, playerBScore: 1 }],
+    { delta: 1, player: "B", setIndex: 0 },
+    scoringRuleForFormat("FT2"),
+  );
+
+  assert.deepEqual(result.sets, [
+    { initialServer: "B", playerAScore: 2, playerBScore: 2 },
+  ]);
 });
 
 test("draft score change result includes the next active set", () => {

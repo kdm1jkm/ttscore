@@ -1,4 +1,10 @@
-import { ArrowLeftRight, CornerUpLeft, Maximize2, Shrink } from "lucide-react";
+import {
+  ArrowLeftRight,
+  CornerUpLeft,
+  Maximize2,
+  Repeat2,
+  Shrink,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { setScoreDisplay } from "../../_matches/set-score-label";
 
@@ -202,19 +208,23 @@ export function MatchInputActions({
   nextSetIndex,
   onBack,
   onSelectSet,
+  onServerSwap,
   onSwap,
+  serverSwapDisabled = false,
 }: {
   nextSetIndex: number | null;
   onBack: () => void;
   onSelectSet: (index: number) => void;
+  onServerSwap?: () => void;
   onSwap: () => void;
+  serverSwapDisabled?: boolean;
 }) {
   const utilityButtonClassName =
     "h-11 min-w-0 flex-col gap-0.5 px-1 text-[11px] leading-none lg:flex-row lg:gap-1.5 lg:px-2 lg:text-sm";
 
   return (
     <div className="grid gap-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,1fr)]">
-      <div className="grid grid-cols-2 gap-1.5">
+      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
         <Button
           className={utilityButtonClassName}
           onClick={onSwap}
@@ -224,6 +234,19 @@ export function MatchInputActions({
           <ArrowLeftRight />
           <span>좌우 교체</span>
         </Button>
+        {onServerSwap ? (
+          <Button
+            aria-label="서브 바꾸기"
+            className={`${utilityButtonClassName} border-primary/45 text-primary`}
+            disabled={serverSwapDisabled}
+            onClick={onServerSwap}
+            type="button"
+            variant="outline"
+          >
+            <Repeat2 />
+            <span>서브 바꾸기</span>
+          </Button>
+        ) : null}
         <Button
           className={utilityButtonClassName}
           onClick={onBack}

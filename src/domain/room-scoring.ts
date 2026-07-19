@@ -2,6 +2,7 @@ import { parseJsonOrNull } from "../lib/json.ts";
 import { clampZeroBasedIndex } from "../lib/numbers.ts";
 import { clampScoreValue } from "../lib/score-values.ts";
 import { isRecord } from "../lib/type-guards.ts";
+import { isServeSide, type ServeSide } from "./table-tennis-serve.ts";
 import {
   type ScoringRule,
   type SetScore,
@@ -9,6 +10,7 @@ import {
 } from "./tournament.ts";
 
 export type DraftSetScore = {
+  initialServer?: ServeSide;
   playerAScore?: number;
   playerBScore?: number;
   winner?: "A" | "B";
@@ -32,6 +34,9 @@ function sanitizeDraftSetValues(sets: unknown[], maxSetCount: number) {
     const playerBScore = sanitizedDraftScore(value.playerBScore);
 
     return {
+      ...(isServeSide(value.initialServer)
+        ? { initialServer: value.initialServer }
+        : {}),
       ...(playerAScore === undefined ? {} : { playerAScore }),
       ...(playerBScore === undefined ? {} : { playerBScore }),
       ...(isWinner(value.winner) ? { winner: value.winner } : {}),
@@ -71,6 +76,7 @@ export function draftSetsOrFallback(
 }
 
 function isDraftSetInput(value: unknown): value is {
+  initialServer?: unknown;
   playerAScore?: unknown;
   playerBScore?: unknown;
   winner?: unknown;
@@ -122,6 +128,7 @@ export function hasDraftSetInput(set: DraftSetScore) {
   return (
     set.playerAScore !== undefined ||
     set.playerBScore !== undefined ||
+    set.initialServer !== undefined ||
     set.winner !== undefined
   );
 }
