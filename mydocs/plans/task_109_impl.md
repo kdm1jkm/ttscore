@@ -61,7 +61,7 @@ GitHub Issue: [#109](https://github.com/kdm1jkm/ttscore/issues/109)
 ```bash
 node --version
 pnpm test
-node --env-file-if-exists=.env --experimental-test-coverage --test tests
+node --env-file-if-exists=.env --experimental-test-coverage --test "tests/**/*.test.ts"
 rg --files tests | Sort-Object
 rg -n "tests/.*\.test\.ts|tests/\*\.test\.ts" package.json .github docs
 git diff --check
@@ -111,7 +111,7 @@ Task #109 Stage 1: 테스트 분류·명명 및 coverage 기준 문서화
 ```bash
 pnpm test
 pnpm lint
-node --env-file-if-exists=.env --test tests/integration/supabase
+node --env-file-if-exists=.env --test "tests/integration/supabase/**/*.test.ts"
 rg --files tests | Sort-Object
 rg -n "tests/.*\.test\.ts|tests/\*\.test\.ts" package.json .github docs
 git diff --check
