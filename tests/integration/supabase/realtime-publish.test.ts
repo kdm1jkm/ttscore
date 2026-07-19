@@ -12,6 +12,11 @@ const localVerification = readFileSync(
   "scripts/verify-local-supabase.mjs",
   "utf8",
 );
+const realtimePublisher = readFileSync("src/server/data/realtime.ts", "utf8");
+const realtimePublisherCore = readFileSync(
+  "src/server/data/realtime-publisher.ts",
+  "utf8",
+);
 
 describe("integration / supabase / realtime publish", () => {
   test("room replacement updates and inserts Broadcast inside one database function", () => {
@@ -112,12 +117,15 @@ describe("integration / supabase / realtime publish", () => {
     );
   });
 
-  test("server actions no longer publish or revalidate after persistence", () => {
+  test("server actions use a server-only direct Broadcast publisher boundary", () => {
     assert.doesNotMatch(
       actionMutators,
       /broadcastRoom|createRoomMutationPublisher|revalidatePath/,
     );
-    assert.equal(existsSync("src/server/data/realtime.ts"), false);
+    assert.equal(existsSync("src/server/data/realtime.ts"), true);
     assert.equal(existsSync("src/server/room-mutation-publisher.ts"), false);
+    assert.match(realtimePublisher, /import "server-only"/);
+    assert.match(realtimePublisherCore, /SUPABASE_SECRET_KEY/);
+    assert.match(realtimePublisherCore, /realtime\/v1\/api\/broadcast/);
   });
 });
