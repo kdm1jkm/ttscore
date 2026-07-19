@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { requestOriginFromHeaders } from "@/server/request-origin";
 import { loadRoomSnapshot } from "@/server/rooms";
 import { RoomPageView } from "./_room/room-page";
@@ -46,20 +45,6 @@ export async function generateMetadata({
   };
 }
 
-export default async function RoomPage({
-  params,
-}: {
-  params: Promise<{ roomCode: string }>;
-}) {
-  const { roomCode } = await params;
-  const snapshot = await loadRoomSnapshot(
-    roomCode,
-    requestOriginFromHeaders(await headers()),
-  );
-
-  if (!snapshot) {
-    redirect("/");
-  }
-
-  return <RoomPageView activeTab="status" snapshot={snapshot} />;
+export default function RoomPage() {
+  return <RoomPageView activeTab="status" />;
 }

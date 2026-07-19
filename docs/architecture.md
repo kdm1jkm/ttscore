@@ -75,7 +75,7 @@ v4에서는 이 metadata를 JSONB에 중복하지 않고 column을 유일한 SOT
 
 ### v3 JSONB aggregate
 
-`data`는 `settings`, `members`, `matches`를 중심으로 구성한다. 경기 형식과 점수 규칙처럼 독립적으로 유지해야 하는 설정은 JSONB에 두며, 조건부 설정은 활성화된 경우에만 세부값을 저장한다. 다른 설정에서 결정되는 값은 저장하지 않고 읽는 시점에 파생한다.
+`data`는 `settings`, `members`, `matches`를 중심으로 구성한다. 경기 형식과 점수 규칙처럼 독립적으로 유지해야 하는 설정은 JSONB에 두며, 전역 방 lifecycle 상태인 `archived`도 `settings.archived`에 포함한다. 조건부 설정은 활성화된 경우에만 세부값을 저장한다. 다른 설정에서 결정되는 값은 저장하지 않고 읽는 시점에 파생한다.
 
 `members[]`의 `id`는 UUIDv7 안정 식별자이고 `displayName`과 선택적 `affiliation`은 화면용 의미 필드다. `affiliation`이 비어 있으면 저장하지 않으며, 이름과 소속은 참가자를 식별하는 키로 사용하지 않는다.
 
@@ -109,11 +109,11 @@ writer는 알려진 필드만 canonical 값으로 갱신하고 아직 알지 못
 
 ### create·replace transaction 경계
 
-생성 시에는 경기방 row와 접근 정보를 하나의 transaction으로 저장한다. 수정 시에는 metadata, JSONB, revision과 Realtime 알림을 하나의 transaction으로 처리한다. 어느 단계든 실패하면 일부만 저장하지 않는다.
+생성 시에는 경기방 row와 접근 정보를 하나의 transaction으로 저장한다. 수정 시에는 metadata, JSONB와 revision을 하나의 CAS transaction으로 처리한다. 저장 성공 뒤 서버 전용 direct Broadcast가 authoritative snapshot을 전달한다. Broadcast 실패는 DB 저장 실패와 별개의 결과이며, 이미 저장된 DB SOT를 임의로 rollback하지 않는다.
 
 동시 수정이 충돌하면 최신 row를 다시 읽고 변경을 재적용해 이미 저장된 metadata와 확장 필드를 덮어쓰지 않는다.
 
-snapshot과 Realtime payload에는 raw row를 노출하지 않는다. snapshot은 canonical `phase`, `scoreMode`, handicap union을 사용하고, 화면용 `scoringRule`만 `matchFormat + pointRule`에서 파생한다. Realtime 설정 변경도 `pointRule`, `scoreMode`, handicap union 전체를 원자적으로 전달한다.
+snapshot과 Realtime payload에는 raw row를 노출하지 않는다. snapshot은 canonical `phase`, `archived`, `scoreMode`, handicap union을 사용하고, 화면용 `scoringRule`만 `matchFormat + pointRule`에서 파생한다. Realtime 설정 변경은 `pointRule`, `scoreMode`, handicap union 전체를 원자적으로 전달하고, `archived`는 authoritative 전체 snapshot에서 동기화한다.
 
 ### 버전 호환과 롤백
 
@@ -155,6 +155,8 @@ TTScore에는 서로 다른 목적의 트리가 있다.
 
 - `page.tsx`, `layout.tsx`는 기본적으로 Server Component로 유지한다.
 - 브라우저 상태나 이벤트 처리가 필요한 가장 작은 하위 컴포넌트에만 `use client`를 둔다.
+- `/r/[roomCode]/layout.tsx`는 방 진입 시 DB의 초기 `RoomSnapshot`을 한 번 읽고, 모든 하위 route를 `RoomRealtimeProvider`로 감싼다. layout 내부의 탭·경기 route는 DB를 다시 읽지 않고 provider가 소유한 Zustand room snapshot을 사용한다.
+- `RoomRealtimeProvider`는 roomCode별 Zustand store와 Realtime 구독 하나를 소유한다. `/r/[roomCode]` 밖으로 나가거나 다른 roomCode로 이동하면 provider가 교체·unmount되어 구독 cleanup이 실행된다.
 - Server Action은 외부 POST 진입점으로 보고 입력을 검증한 뒤 `src/server`의 애플리케이션 처리를 호출한다.
 - Server Action에서 Supabase 구현 세부를 직접 다루지 않는다.
 
@@ -166,33 +168,43 @@ TTScore에는 서로 다른 목적의 트리가 있다.
 
 ## 경기방 Realtime 일관성
 
-경기방 상태의 유일한 SOT는 `public.rooms`의 metadata 5개 column, `data`, `revision`을 합친 row다. Realtime 메시지는 DB 상태를 대체하는 저장소가 아니라, 커밋된 변경분을 연결된 화면에 전달하고 짧은 구독 공백을 보완하는 전송 기록이다.
+경기방 상태의 유일한 SOT는 `public.rooms`의 metadata 5개 column, `data`, `revision`을 합친 row다. Realtime은 DB 상태를 대체하는 저장소가 아니라 연결된 화면에 저지연 변경을 전달하는 전송 경로다. DB 저장 RPC는 `realtime.messages`에 mutation event를 insert하지 않으며, 서버 전용 HTTP Broadcast가 Supabase Realtime 채널로 직접 전송한다.
 
 ```text
-Server Action
-  -> RoomApplicationService가 저장 후 authoritative typed change 생성
-  -> replace_room_document RPC
-     -> expected revision으로 public.rooms CAS update
-     -> 새 revision과 typed change를 realtime.messages에 strict insert
-     -> 한 transaction으로 commit
-  -> private room:{realtimeKey} 구독자가 room:changed 수신
-  -> 클라이언트 snapshot에 변경분만 적용
+Client 1
+  -> Server Action
+     -> RoomApplicationService가 mutationId와 typed provisional delta 생성
+     -> 서버 전용 direct Broadcast: room:provisional
+        -> private room:{realtimeKey}의 Client 1·Client 2에 즉시 전달
+     -> replace_room_document RPC
+        -> expected revision으로 public.rooms CAS update
+        -> 저장된 canonical row와 새 revision 반환
+     -> authoritative mutable snapshot 투영
+     -> 서버 전용 direct Broadcast: room:authoritative
+        -> private room:{realtimeKey}의 연결된 client에 전달
+
+DB 저장 실패·CAS 충돌
+  -> direct Broadcast: room:rejected
+     -> provisional pending 변경을 제거하거나 rollback
 ```
 
-- 모든 공유 mutation은 `src/domain/room-events.ts`의 10개 change kind 중 하나를 사용한다. 범용 JSON Patch와 전체 경기방 JSON은 전송하지 않는다.
-- RPC는 CAS update와 Broadcast message insert를 같은 transaction에서 수행한다. update가 없거나 message insert가 실패하면 둘 다 커밋하지 않는다.
-- 편집·읽기 전용 URL의 access code는 서로 다르지만 같은 DB room UUID를 `realtimeKey`로 사용한다. 따라서 두 링크는 `room:{realtimeKey}` private 채널 하나를 구독한다. event 이름은 `room:changed`이며 기존 envelope의 `roomCode` 필드에는 이 공통 key가 담긴다.
-- 브라우저는 anonymous authenticated JWT로 private 채널을 구독하며 `realtime.messages`의 Broadcast select 권한만 가진다. client insert 정책은 두지 않는다.
+- 모든 공유 mutation은 `src/domain/room-events.ts`의 10개 typed change kind 중 하나를 사용한다. 범용 JSON Patch와 전체 경기방 JSON을 provisional delta로 전송하지 않는다.
+- provisional delta는 DB commit을 기다리지 않고 전송한다. 저장 성공 후에는 RPC가 반환한 row에서 공통 mutable room metadata·members·matches·standings를 투영한 authoritative 전체 snapshot을 전송한다. 저장 성공 뒤 별도 DB 재조회는 하지 않는다.
+- authoritative 전체 snapshot은 `archived`를 포함한 aggregate room 상태를 전달한다. 기존 저장 문서에 해당 값이 없으면 codec이 `false`로 보정한다.
+- `room:rejected`는 `conflict`, `storage-failed`, `broadcast-failed`를 구분한다. provisional Broadcast가 실패해도 DB 저장은 계속할 수 있고, authoritative Broadcast 실패도 이미 저장된 SOT를 rollback하지 않는다.
+- 편집·읽기 전용 URL의 access code는 서로 다르지만 같은 DB room UUID를 `realtimeKey`로 사용한다. 따라서 두 링크는 `room:{realtimeKey}` private 채널 하나를 구독하며 `room:provisional`, `room:authoritative`, `room:rejected` 세 event를 받는다.
+- authoritative snapshot에는 접속자별 `access`, `shareUrl`, `shareUrls`와 secret을 넣지 않는다. 클라이언트는 자신의 접속 정보를 보존하고 공통 mutable 상태만 교체한다.
+- 브라우저는 anonymous authenticated JWT로 private 채널을 구독하고 receive-only 권한을 가진다. client가 권위 있는 room mutation을 Broadcast로 직접 insert하는 정책은 두지 않는다.
 - 운영 Supabase Realtime은 public channel 허용을 비활성화한다.
 
-클라이언트는 방 단위 revision 하나로 모든 설정·대진·점수·완료 event를 정렬한다.
+클라이언트는 provisional pending mutation과 authoritative revision을 분리해 관리한다.
 
-- `event.revision <= appliedRevision`은 replay·중복·과거 event로 무시한다.
-- 바로 다음 revision만 적용하고, 미래 revision은 최대 64개 pending map에 보관한 뒤 DB recovery를 즉시 요청한다.
-- recovery snapshot으로 상태를 교체한 다음 snapshot보다 큰 연속 event만 이어 적용한다.
-- 첫 Server Component snapshot과 구독 사이의 공백은 최근 5분·최대 25개 private Broadcast replay로 보완한다. replay로 공백을 메우지 못하면 DB recovery가 최종 일관성을 보장한다.
-
-정상 연결 경로에서는 event를 클라이언트 상태에 바로 적용하며 추가 fetch, `revalidatePath`, `router.refresh()`를 호출하지 않는다. DB 전체 snapshot 재조회는 초기 진입, revision 공백, 실제 재연결, 저장 실패 recovery에만 사용한다.
+- provisional delta는 mutationId로 중복을 제거하고 화면에 즉시 적용하지만 authoritative revision은 올리지 않는다.
+- authoritative snapshot은 pending mutation을 정리하고 실제 DB revision과 전체 mutable 상태를 확정한다. 과거 revision의 snapshot은 현재 revision을 뒤로 이동시키지 않는다.
+- rejected event는 해당 provisional 변경을 제거하고 authoritative baseline 위에서 남은 pending 변경만 다시 적용한다.
+- authoritative 적용 시 현재 client의 `access`, `shareUrl`, `shareUrls`는 보존한다. 초기 Server Component snapshot과 전체 새로고침만 DB snapshot을 다시 읽는 경계다.
+- `broadcast.replay` 설정과 Replay recovery는 사용하지 않는다. 연결 종료·재연결에서는 구독 상태만 갱신하며 DB 자동 fetch, `router.refresh()` 또는 recovery query를 실행하지 않는다. 누락된 변경은 사용자가 전체 새로고침할 때 DB SOT로 수렴한다.
+- `/r/[roomCode]` 아래의 setup·현황·경기 입력 화면은 같은 room snapshot을 Zustand에서 읽는다. 경기 입력 화면은 별도 Realtime 채널을 만들지 않고 store의 match projection을 사용한다.
 
 ## 새 파일 배치 순서
 
@@ -224,7 +236,8 @@ Server Action
 - 방 저장 포트: `src/server/room-document-store.ts`
 - Supabase 저장 구현: `src/server/data/supabase.ts`
 - 폼 입력 해석과 Server Action: `src/app/actions/rooms.ts`, `src/app/actions/room-form.ts`
-- 방 화면 전용 Realtime 브라우저 어댑터: `src/app/r/[roomCode]/supabase-room-realtime.ts`
+- 방 route 경계·공유 live 상태: `src/app/r/[roomCode]/layout.tsx`, `src/app/r/[roomCode]/_live/room-live-provider.tsx`, `src/app/r/[roomCode]/_live/room-live-store.ts`
+- 방 화면 전용 Realtime 브라우저 어댑터: `src/app/r/[roomCode]/_live/supabase-room-realtime.ts`
 - 공유 버튼: `src/components/ui/button.tsx`
 
 ## 구조 변경 검증

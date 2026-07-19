@@ -6,7 +6,6 @@ import {
   decodeStoredRoomDocument,
   encodeStoredRoomDocument,
 } from "../../../src/domain/room-document-codec.ts";
-import type { RoomRealtimeChange } from "../../../src/domain/room-events.ts";
 import { generateRoundRobin } from "../../../src/domain/tournament.ts";
 import {
   createUuidV7Bytes,
@@ -40,7 +39,6 @@ describe("domain / room / room application service", () => {
     insertCalls = 0;
     replaceCalls = 0;
     conflictsRemaining = 0;
-    changes: RoomRealtimeChange[] = [];
     onConflict?: (record: RoomRecord) => RoomRecord;
 
     async find(roomId: string) {
@@ -91,7 +89,6 @@ describe("domain / room / room application service", () => {
       _roomCode: string,
       expectedRevision: number,
       document: Pick<RoomRecord, "data" | "metadata">,
-      change: RoomRealtimeChange,
     ) {
       this.replaceCalls += 1;
       if (!this.record || this.record.roomId !== roomId) {
@@ -114,7 +111,6 @@ describe("domain / room / room application service", () => {
         revision: expectedRevision + 1,
         updatedAt: now,
       };
-      this.changes.push(structuredClone(change));
       return structuredClone(this.record);
     }
   }
@@ -352,13 +348,13 @@ describe("domain / room / room application service", () => {
     assert.equal(randomCalls, 1);
 
     const revisionBeforeUnchanged = store.record?.revision;
-    const changesBeforeUnchanged = store.changes.length;
+    const replaceCallsBeforeUnchanged = store.replaceCalls;
     const unchanged = await service.ensureMatchSetInitialServer(roomCode, {
       matchId: match.id,
       setIndex: 0,
     });
     assert.equal(unchanged.revision, revisionBeforeUnchanged);
-    assert.equal(store.changes.length, changesBeforeUnchanged);
+    assert.equal(store.replaceCalls, replaceCallsBeforeUnchanged);
     assert.equal(randomCalls, 1);
 
     await service.changeMatchDraftScore(roomCode, {
@@ -590,10 +586,6 @@ describe("domain / room / room application service", () => {
     });
     const snapshot = await service.loadRoomSnapshot(roomCode);
     assert.equal(snapshot?.matches[0]?.draft?.sets[0]?.playerAScore, 3);
-    assert.deepEqual(store.changes.at(-1), {
-      kind: "match.updated",
-      match: storedDocument(store).matches[0],
-    });
   });
 
   test("clearing the last entered score preserves the 0:0 server baseline", async () => {

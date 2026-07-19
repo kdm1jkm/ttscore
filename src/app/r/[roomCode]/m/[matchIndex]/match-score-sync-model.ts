@@ -1,5 +1,8 @@
 import type { RoomDocumentMatch } from "@/domain/room-document";
-import type { RoomRealtimeEvent } from "@/domain/room-events";
+import type {
+  RoomRealtimeChange,
+  RoomRealtimeSnapshot,
+} from "@/domain/room-events";
 import type { MatchStatus, SetScore } from "@/domain/tournament";
 import type { MatchDraftSaveResult } from "@/server/rooms";
 import type {
@@ -46,29 +49,53 @@ export function initialMatchRealtimeSnapshot(
   };
 }
 
-export function applyMatchRealtimeEvent(
+export function applyMatchRealtimeChange(
   snapshot: MatchRealtimeSnapshot,
-  event: RoomRealtimeEvent,
+  change: RoomRealtimeChange,
   matchId: string,
-  roomCode = event.roomCode,
+  roomCode: string,
 ): MatchRealtimeSnapshot {
-  if (event.change.kind === "room.completed") {
+  if (change.kind === "room.completed") {
     return snapshot.roomCompleted
       ? snapshot
       : { ...snapshot, roomCompleted: true };
   }
 
-  if (
-    event.change.kind !== "match.updated" ||
-    event.change.match.id !== matchId
-  ) {
+  if (change.kind === "schedule.generated") {
+    const match = change.matches.find((candidate) => candidate.id === matchId);
+    return match
+      ? {
+          ...snapshot,
+          draft: draftFromDocumentMatch(match, roomCode),
+          matchStatus: match.status,
+        }
+      : snapshot;
+  }
+
+  if (change.kind !== "match.updated" || change.match.id !== matchId) {
     return snapshot;
   }
 
   return {
     ...snapshot,
-    draft: draftFromDocumentMatch(event.change.match, roomCode),
-    matchStatus: event.change.match.status,
+    draft: draftFromDocumentMatch(change.match, roomCode),
+    matchStatus: change.match.status,
+  };
+}
+
+export function applyMatchRealtimeSnapshot(
+  _current: MatchRealtimeSnapshot,
+  incoming: RoomRealtimeSnapshot,
+  matchId: string,
+  roomCode: string,
+): MatchRealtimeSnapshot | null {
+  const match = incoming.matches.find((candidate) => candidate.id === matchId);
+  if (!match) return null;
+
+  return {
+    draft: draftFromRealtimeMatch(match, roomCode),
+    matchStatus: match.status,
+    roomCompleted: incoming.room.phase === "completed",
   };
 }
 
@@ -103,6 +130,25 @@ function draftFromDocumentMatch(
   }
 
   return "sets" in match && match.sets.length > 0
+    ? finalSetsDraft(match.id, roomCode, match.sets)
+    : null;
+}
+
+function draftFromRealtimeMatch(
+  match: RoomRealtimeSnapshot["matches"][number],
+  roomCode: string,
+): MatchDraft | null {
+  if (match.status === "in_progress") {
+    return {
+      activeSetIndex: match.draft.activeSetIndex,
+      matchId: match.id,
+      roomCode,
+      sets: structuredClone(match.draft.sets),
+      updatedAt: match.draft.updatedAt,
+    };
+  }
+
+  return match.status === "completed" || match.status === "corrected"
     ? finalSetsDraft(match.id, roomCode, match.sets)
     : null;
 }

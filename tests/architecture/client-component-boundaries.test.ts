@@ -13,8 +13,11 @@ describe("client component boundaries", () => {
       .sort();
 
     assert.deepEqual(clientEntryPoints, [
+      "_live/room-live-provider.tsx",
+      "_live/room-live-state.ts",
       "_room/room-client.tsx",
       "m/[matchIndex]/match-input-client.tsx",
+      "m/[matchIndex]/match-route-client.tsx",
       "m/[matchIndex]/winner-only-match-input.tsx",
     ]);
   });
@@ -25,6 +28,10 @@ describe("client component boundaries", () => {
       join(roomRouteDirectory, "[tab]", "page.tsx"),
       "utf8",
     );
+    const matchPage = readFileSync(
+      join(roomRouteDirectory, "m", "[matchIndex]", "page.tsx"),
+      "utf8",
+    );
     const serverComposition = readFileSync(
       join(roomRouteDirectory, "_room", "room-page.tsx"),
       "utf8",
@@ -32,10 +39,13 @@ describe("client component boundaries", () => {
 
     assert.match(roomPage, /<RoomPageView/);
     assert.match(tabPage, /<RoomPageView/);
+    assert.match(matchPage, /<MatchRouteClient/);
+    assert.doesNotMatch(tabPage, /loadRoomSnapshot|getRoomByCode/);
+    assert.doesNotMatch(matchPage, /loadRoomSnapshot|getRoomByCode/);
     assert.doesNotMatch(roomPage, /<RoomClient/);
     assert.doesNotMatch(tabPage, /<RoomClient/);
     assert.match(serverComposition, /<Shell/);
-    assert.match(serverComposition, /identity={<RoomIdentity/);
+    assert.match(serverComposition, /<RoomClient activeTab/);
   });
 
   function sourceFiles(directory: string): string[] {
