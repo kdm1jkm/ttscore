@@ -7,9 +7,9 @@ GitHub Issue: [#128](https://github.com/kdm1jkm/ttscore/issues/128)
 
 | Stage | 제목 | 주요 산출 | 검증 |
 |---|---|---|---|
-| 1 | 저지연 이벤트 계약·전송 경계 확정 | 이벤트 schema, direct Broadcast publisher, 관련 단위 테스트 | provisional/committed/rejected 계약, private 권한, DB 비의존 전송 경로 |
-| 2 | DB 저장과 Realtime 전파 분리 | 서버 mutation·Supabase RPC·migration·publisher 연결, Stage 2 보고서 | DB 저장과 이벤트 병렬성, 저장 실패·CAS 충돌, Realtime 전송 실패 |
-| 3 | 클라이언트 live 상태·재연결 정책 변경 | 브라우저 adapter/model, Stage 3 보고서 | 이벤트 상태 적용, 중복·순서 역전, 재연결 시 DB 자동 조회 부재 |
+| 1 | 저지연 delta·snapshot 이벤트 계약 확정 | 이벤트 schema, direct Broadcast publisher, 관련 단위 테스트 | provisional delta/authoritative snapshot/rejected 계약, private 권한, DB 비의존 전송 경로 |
+| 2 | DB 저장과 Realtime 전파 분리 | 서버 mutation·Supabase RPC·migration·publisher 연결, Stage 2 보고서 | delta 선행 전파, 저장 후 authoritative snapshot, 저장 실패·CAS 충돌 |
+| 3 | 클라이언트 delta·snapshot 상태 적용 | 브라우저 adapter/model, Stage 3 보고서 | delta 즉시 적용, 전체 snapshot 확정, 중복·순서 역전, 재연결 시 DB 자동 조회 부재 |
 | 4 | 통합 검증·문서 인계 | 아키텍처 문서, Stage 4 보고서 | 두 세션, 지연·실패·새로고침 시나리오, 전체 검증 |
 
 ## 문서 위치 확인
@@ -21,7 +21,7 @@ GitHub Issue: [#128](https://github.com/kdm1jkm/ttscore/issues/128)
 | `docs/architecture.md` | `docs/` | `docs/architecture.md` | OK | SOT·Realtime 전송·새로고침 복구 정책 |
 | 작업 계획·보고서 | `mydocs/` | `mydocs/plans/`, `mydocs/working/`, `mydocs/report/` | OK | Hyper-Waterfall 내부 산출물 |
 
-## Stage 1 — 저지연 이벤트 계약·전송 경계 확정
+## Stage 1 — 저지연 delta·snapshot 이벤트 계약 확정
 
 ### 산출물
 
@@ -37,9 +37,10 @@ GitHub Issue: [#128](https://github.com/kdm1jkm/ttscore/issues/128)
 
 ### 변경 내용
 
-- 현재 `RoomRealtimeEvent`가 DB commit 이후의 revision event만 표현하는 구조를 확인하고, provisional·committed·rejected 상태를 표현하는 명시적 envelope을 추가한다.
-- 모든 이벤트에 mutation 식별자를 두고, provisional에는 `baseRevision`과 typed change를, committed에는 실제 `revision`을, rejected에는 실패 사유와 원래 mutation 식별자를 전달한다.
-- 기존 change kind와 strict Zod validation을 유지한다. 전체 room document나 범용 JSON Patch를 새 payload로 도입하지 않는다.
+- 현재 `RoomRealtimeEvent`가 DB commit 이후의 revision delta만 표현하는 구조를 확인하고, provisional delta·authoritative snapshot·rejected 상태를 표현하는 명시적 envelope을 추가한다.
+- 모든 이벤트에 mutation 식별자를 두고, provisional에는 `baseRevision`과 typed change를, authoritative snapshot에는 DB가 반환한 실제 `revision`과 전체 mutable room snapshot을, rejected에는 실패 사유와 원래 mutation 식별자를 전달한다.
+- 현재 `RoomSnapshot`의 `access`, `shareUrl`, `shareUrls`는 접속자별 값이므로 전체 Broadcast payload에 넣지 않는다. Broadcast snapshot은 모든 접속자에게 공통인 room metadata·members·matches·standings만 담는 canonical mutable snapshot으로 정의하고, 클라이언트는 자신의 access·URL 정보를 보존한 채 mutable 부분만 교체한다.
+- 기존 change kind와 strict Zod validation을 유지한다. 전체 room document나 범용 JSON Patch를 새 delta payload로 도입하지 않는다.
 - 서버 전용 direct Broadcast publisher를 정의한다. `@supabase/supabase-js`의 HTTP Broadcast 또는 동일한 Realtime REST 계약을 사용하되, `SUPABASE_SECRET_KEY`가 브라우저 bundle로 유출되지 않도록 `server-only` 경계를 둔다.
 - private channel의 topic·event·payload와 client subscribe 계약을 대조한다. client insert 권한을 자동으로 열지 않고, 필요한 경우 RLS와 channel authorization을 먼저 검증한다.
 - Broadcast Replay가 DB-originated message만 대상으로 한다는 제약을 기록하고, direct event에는 Replay를 복구 수단으로 사용하지 않는다.
@@ -57,7 +58,7 @@ git diff --check
 ### 커밋
 
 ```text
-Task #128 Stage 1: 저지연 Realtime 이벤트 계약과 전송 경계 확정
+Task #128 Stage 1: 저지연 delta·snapshot 이벤트 계약 확정
 ```
 
 소스 변경과 `mydocs/working/task_128_stage1.md`를 같은 커밋에 포함한다.
@@ -82,10 +83,10 @@ Task #128 Stage 1: 저지연 Realtime 이벤트 계약과 전송 경계 확정
 
 ### 변경 내용
 
-- DB 저장 완료가 direct Broadcast의 선행 조건이 되지 않도록 mutation 요청에서 provisional event 전송과 DB persistence를 분리한다. 두 작업은 명시적인 결과 관찰 경계를 가지며, 무제어 background fire-and-forget으로 남기지 않는다.
+- DB 저장 완료가 최초 direct Broadcast의 선행 조건이 되지 않도록 mutation 요청에서 provisional delta 전송과 DB persistence를 분리한다. DB 저장 성공 후에는 `replace_room_document`가 반환한 저장 결과로 authoritative full snapshot을 만들어 다시 Broadcast한다. 두 작업은 명시적인 결과 관찰 경계를 가지며, 무제어 background fire-and-forget으로 남기지 않는다.
 - DB RPC는 `public.rooms` CAS update와 revision 갱신만 책임지도록 정리하고, 경기방 변경을 `realtime.messages`에 insert하는 책임을 제거한다. 기존 migration을 수정하지 않고 새 migration으로 적용한다.
-- `RoomDocumentStore.replace`의 transport payload 의존성을 제거하고, server application service가 typed change와 mutation 결과를 publisher에 전달하도록 책임을 분리한다.
-- CAS 실패 시 해당 provisional mutation을 rejected로 종료하고, 재시도하는 경우 새 mutation 식별자를 사용한다. 저장 성공 시 DB가 반환한 실제 revision을 committed event에 넣는다.
+- `RoomDocumentStore.replace`의 transport payload 의존성을 제거하고, server application service가 typed change와 mutation 결과를 publisher에 전달하도록 책임을 분리한다. 저장 결과 row에서 canonical mutable room snapshot을 투영하며, 성공 후 별도 DB 재조회는 하지 않는다.
+- CAS 실패 시 해당 provisional mutation을 rejected로 종료하고, 재시도하는 경우 새 mutation 식별자를 사용한다. 저장 성공 시 DB가 반환한 실제 revision과 snapshot을 authoritative event에 넣는다.
 - Broadcast 전송 실패와 DB 저장 실패를 서로 다른 오류로 관찰한다. DB SOT 저장을 임의로 rollback하거나 `realtime.messages` 의존성을 다시 추가하지 않는다.
 - 기존 `realtime.messages` RLS는 private channel authorization에 필요한 범위를 확인한 뒤 최소 변경만 한다. client가 권위 있는 room change를 직접 insert하는 정책은 만들지 않는다.
 
@@ -102,7 +103,7 @@ git diff --check
 ### 커밋
 
 ```text
-Task #128 Stage 2: DB 저장과 Realtime 전파 경로 분리
+Task #128 Stage 2: DB 저장과 delta·snapshot 전파 경로 분리
 ```
 
 소스·migration·schema snapshot과 `mydocs/working/task_128_stage2.md`를 같은 커밋에 포함한다.
@@ -126,8 +127,9 @@ Task #128 Stage 2: DB 저장과 Realtime 전파 경로 분리
 
 ### 변경 내용
 
-- direct Broadcast의 provisional·committed·rejected 이벤트를 구독하고 mutation 식별자로 origin의 중복 수신을 제거한다.
-- provisional 이벤트는 임시 화면 상태로 적용하고 committed 이벤트에서 실제 revision과 함께 확정한다. rejected 이벤트는 임시 변경을 제거하거나 이전 상태로 되돌린다.
+- direct Broadcast의 provisional delta·authoritative snapshot·rejected 이벤트를 구독하고 mutation 식별자로 origin의 중복 수신을 제거한다.
+- provisional delta는 즉시 임시 화면 상태로 적용하고 authoritative full snapshot에서 실제 revision과 전체 mutable 상태를 확정한다. rejected 이벤트는 임시 변경을 제거하거나 이전 상태로 되돌린다.
+- authoritative snapshot을 적용할 때 접속자별 `access`, `shareUrl`, `shareUrls`는 현재 클라이언트 값을 보존하고, Broadcast로 받은 공통 mutable room 상태만 교체한다.
 - 기존 revision model의 중복·과거 event 무시 규칙은 유지하되, 최종 revision이 없는 provisional event를 별도 pending map으로 관리한다.
 - `broadcast.replay` 설정과 Replay 전용 recovery 경로를 제거한다. 채널 재연결 후 DB snapshot을 자동으로 읽지 않는다.
 - 초기 Server Component snapshot과 전체 새로고침은 여전히 DB를 읽는 경계로 유지한다. 서버 mutation을 위한 CAS current row 조회는 클라이언트 live recovery 조회와 혼동하지 않는다.
@@ -146,7 +148,7 @@ git diff --check
 ### 커밋
 
 ```text
-Task #128 Stage 3: 클라이언트 provisional Realtime 상태와 새로고침 복구 적용
+Task #128 Stage 3: 클라이언트 delta·snapshot 상태와 새로고침 복구 적용
 ```
 
 소스 변경과 `mydocs/working/task_128_stage3.md`를 같은 커밋에 포함한다.
@@ -168,7 +170,7 @@ Task #128 Stage 3: 클라이언트 provisional Realtime 상태와 새로고침 �
 
 - 현재 문서의 `Server Action -> replace_room_document -> realtime.messages -> client` 흐름을 direct Broadcast와 DB SOT가 분리된 흐름으로 갱신한다.
 - 새로고침만 DB snapshot 복구 경계이며, Realtime 재연결에는 자동 DB recovery가 없다는 정책을 문서화한다.
-- 두 브라우저 세션에서 입력 즉시 provisional 반영, DB commit 확정, 저장 실패 rejected, 새로고침 snapshot 수렴을 검증한다.
+- 두 브라우저 세션에서 입력 즉시 provisional delta 반영, DB 저장 후 authoritative full snapshot 확정, 저장 실패 rejected, 새로고침 snapshot 수렴을 검증한다.
 - Task #128의 Next.js 서버 검증은 포트 `10128`만 사용한다. 개발 서버 또는 production 서버를 실행한 경우 HTTP 응답과 종료 결과를 기록한다.
 
 ### 검증
@@ -188,7 +190,7 @@ git status --short
 ### 커밋
 
 ```text
-Task #128 Stage 4: Realtime 이벤트 분리 통합 검증과 아키텍처 문서 정리
+Task #128 Stage 4: delta·snapshot Realtime 통합 검증과 아키텍처 문서 정리
 ```
 
 아키텍처 문서와 `mydocs/working/task_128_stage4.md`를 같은 커밋에 포함한다.
@@ -202,13 +204,18 @@ Task #128 Stage 4: Realtime 이벤트 분리 통합 검증과 아키텍처 문�
 - 기존 다른 task worktree, 브랜치, stash와 무관한 변경은 되돌리거나 이동하지 않는다.
 - 최종 Stage 후 `git status --short`가 clean인지 확인하고, 실제 실행하지 않은 검증은 성공으로 보고하지 않는다.
 
+## 위험과 대응
+
+- **authoritative snapshot payload 크기**: 매 mutation마다 전체 mutable room snapshot을 보내므로 대형 대진·점수판에서 Broadcast 비용이 증가할 수 있다. 이번 task에서는 정합성과 구현 단순성을 우선하고 payload 크기·전송 지연을 측정해 후속 최적화 대상으로 기록한다.
+- **접속자별 정보 노출**: `RoomSnapshot` 전체를 그대로 Broadcast하면 access mode와 share URL이 다른 사용자에게 전달될 수 있다. canonical mutable snapshot을 별도 schema로 두고 클라이언트별 access·URL 필드는 전송·교체 대상에서 제외한다.
+
 ## 커밋 순서
 
 - 구현계획서: `Task #128: 구현 계획서 작성`
-- Stage 1: `Task #128 Stage 1: 저지연 Realtime 이벤트 계약과 전송 경계 확정`
-- Stage 2: `Task #128 Stage 2: DB 저장과 Realtime 전파 경로 분리`
-- Stage 3: `Task #128 Stage 3: 클라이언트 provisional Realtime 상태와 새로고침 복구 적용`
-- Stage 4: `Task #128 Stage 4: Realtime 이벤트 분리 통합 검증과 아키텍처 문서 정리`
+- Stage 1: `Task #128 Stage 1: 저지연 delta·snapshot 이벤트 계약 확정`
+- Stage 2: `Task #128 Stage 2: DB 저장과 delta·snapshot 전파 경로 분리`
+- Stage 3: `Task #128 Stage 3: 클라이언트 delta·snapshot 상태와 새로고침 복구 적용`
+- Stage 4: `Task #128 Stage 4: delta·snapshot Realtime 통합 검증과 아키텍처 문서 정리`
 
 ## 단계 의존성
 
@@ -221,7 +228,7 @@ Task #128 Stage 4: Realtime 이벤트 분리 통합 검증과 아키텍처 문�
 ## 승인 요청 사항
 
 - 4개 Stage를 위 순서로 진행하고, 각 Stage의 소스 변경과 완료보고서를 하나의 커밋으로 묶는 절차를 승인해 주십시오.
-- provisional·committed·rejected 이벤트 envelope과 mutation 식별자·base revision을 도입하는 구체화 방향을 승인해 주십시오.
+- provisional delta·authoritative full snapshot·rejected 이벤트 envelope과 mutation 식별자·base revision을 도입하는 구체화 방향을 승인해 주십시오.
 - DB RPC에서 `realtime.messages` insert를 제거하고 direct Broadcast publisher를 서버 전용 경계로 두는 범위를 승인해 주십시오.
 - Realtime Replay와 재연결 자동 DB recovery를 제거하고 전체 새로고침만 DB snapshot 복구 경계로 두는 클라이언트 변경을 승인해 주십시오.
 - Stage 4의 통합 검증에서 Issue #128의 계산 포트 `10128`을 사용하고, 실행한 서버를 종료하는 검증 절차를 승인해 주십시오.
