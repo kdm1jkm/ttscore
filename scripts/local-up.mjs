@@ -1,8 +1,8 @@
-import { randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createLocalEnv } from "./create-local-env.mjs";
 import { selectLocalRunPorts } from "./local-port-selection.mjs";
@@ -73,9 +73,7 @@ export function buildLocalUpPlan(config) {
 
   return {
     build:
-      config.mode === "prod"
-        ? { command: "pnpm", args: ["build"] }
-        : undefined,
+      config.mode === "prod" ? { command: "pnpm", args: ["build"] } : undefined,
     composeUp: {
       command: "docker",
       args: [...composePrefix, "up", "-d", "--wait"],
@@ -293,7 +291,9 @@ function assertMode(mode) {
 
 function assertRunId(runId) {
   if (!RUN_ID_PATTERN.test(runId)) {
-    throw new Error("Run identifier must be 16 lowercase hexadecimal characters.");
+    throw new Error(
+      "Run identifier must be 16 lowercase hexadecimal characters.",
+    );
   }
 }
 
@@ -314,7 +314,8 @@ function isInterrupt(result) {
 
 function isMainModule() {
   return Boolean(
-    process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href,
+    process.argv[1] &&
+      import.meta.url === pathToFileURL(resolve(process.argv[1])).href,
   );
 }
 

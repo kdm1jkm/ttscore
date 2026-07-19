@@ -13,7 +13,10 @@ test("accepts only the internal dev and prod package modes", () => {
   assert.equal(parseUserMode(["dev"]), "dev");
   assert.equal(parseUserMode(["prod"]), "prod");
   for (const args of [[], ["dev", "custom-id"], ["test"], ["prod", "96"]]) {
-    assert.throws(() => parseUserMode(args), /Usage: pnpm devup \| pnpm produp/);
+    assert.throws(
+      () => parseUserMode(args),
+      /Usage: pnpm devup \| pnpm produp/,
+    );
   }
 });
 
@@ -104,7 +107,7 @@ test("builds one-file Compose plans for dev and prod", () => {
 test("parses generated env files without losing values containing equals", () => {
   assert.deepEqual(
     parseEnvironmentFile(
-      "# comment\nAPI_URL=http://127.0.0.1:8000\nTOKEN=abc=def\nQUOTED=\"value\"\n",
+      '# comment\nAPI_URL=http://127.0.0.1:8000\nTOKEN=abc=def\nQUOTED="value"\n',
     ),
     {
       API_URL: "http://127.0.0.1:8000",
@@ -144,26 +147,32 @@ test("runs prod build, Compose up, host start, down, and env cleanup in order", 
     calls.map(({ command, args }) => [command, args]),
     [
       ["pnpm", ["build"]],
-      ["docker", [
-        "compose",
-        "-p",
-        "ttscore-prod-0123456789abcdef",
-        "--env-file",
-        "C:\\temp\\ttscore\\.env.local",
-        "up",
-        "-d",
-        "--wait",
-      ]],
+      [
+        "docker",
+        [
+          "compose",
+          "-p",
+          "ttscore-prod-0123456789abcdef",
+          "--env-file",
+          "C:\\temp\\ttscore\\.env.local",
+          "up",
+          "-d",
+          "--wait",
+        ],
+      ],
       ["pnpm", ["start", "-p", "10096"]],
-      ["docker", [
-        "compose",
-        "-p",
-        "ttscore-prod-0123456789abcdef",
-        "--env-file",
-        "C:\\temp\\ttscore\\.env.local",
-        "down",
-        "--remove-orphans",
-      ]],
+      [
+        "docker",
+        [
+          "compose",
+          "-p",
+          "ttscore-prod-0123456789abcdef",
+          "--env-file",
+          "C:\\temp\\ttscore\\.env.local",
+          "down",
+          "--remove-orphans",
+        ],
+      ],
     ],
   );
   assert.equal(calls[0].env.KEEP_ME, "yes");
