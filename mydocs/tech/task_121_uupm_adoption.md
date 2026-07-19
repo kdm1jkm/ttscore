@@ -72,7 +72,7 @@ Issue #121은 UI/UX Pro Max(UUPM)을 TTScore 저장소 범위에 한정해 도�
 
 - Stage 2는 upstream이 생성한 7개 UUPM Skill 디렉터리를 추가하며 .codex 디렉터리는 추가하지 않는다.
 - Stage 3은 TTScore의 홈 화면, 공통 Shell, Button, 전역 토큰을 UUPM 기준으로 평가하고 결과를 이 문서에 추가한다.
-- Stage 4 허용 경로는 mydocs/plans, mydocs/skills 아래의 승인된 7개 UUPM Skill, mydocs/tech, mydocs/working으로 제한하며 skills-lock.json은 변경하지 않는다.
+- Stage 4 허용 경로는 package.json, mydocs/plans, mydocs/skills 아래의 승인된 7개 UUPM Skill, mydocs/tech, mydocs/working으로 제한하며 skills-lock.json은 변경하지 않는다. package.json의 lint는 제품 코드·테스트·운영 스크립트·Next/PostCSS 설정만 검사하고, UUPM 생성 파일 자체는 수정하지 않는다.
 - UUPM을 실제 제품 화면 구현에 사용할 때도 저장소 로컬 Skill과 기존 frontend-design·TTScore 토큰 우선순위를 유지한다.
 
 ## Stage 3 파일럿 평가

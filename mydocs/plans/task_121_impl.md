@@ -42,7 +42,7 @@ GitHub Issue: #121 (https://github.com/kdm1jkm/ttscore/issues/121)
 
 수정:
 
-- 없음
+- package.json
 
 ### 변경 내용
 
@@ -171,6 +171,7 @@ GitHub Issue: #121 (https://github.com/kdm1jkm/ttscore/issues/121)
 ### 변경 내용
 
 - UUPM Skill·기술 조사·단계 보고서·계획서의 경로와 설명이 서로 일치하는지 교차 검토한다.
+- upstream으로 보존하는 저장소 로컬 Skill payload가 제품 코드 lint 범위에 섞이지 않도록 package.json의 lint 대상 경계를 명시한다. UUPM 생성 파일 자체는 수정하지 않는다.
 - 제품 코드, 공식 문서 루트, 전역 설정, 다른 저장소가 변경되지 않았는지 확인한다.
 - frontend-design과 UUPM의 역할 분리, 기존 TTScore 토큰 보존, Issue #120 제외, 후속 UI task 분리가 최종 결과에 반영됐는지 확인한다.
 - 최종 보고서에 변경 파일, upstream version/license 근거, 검증 결과, 남은 리스크, 후속 task 후보를 인계한다.
@@ -186,14 +187,14 @@ GitHub Issue: #121 (https://github.com/kdm1jkm/ttscore/issues/121)
     git status --short --branch
 
 - pnpm lint, pnpm test, pnpm build는 실제 실행 결과를 기록하며 실행하지 못한 항목을 성공으로 적지 않는다.
-- git diff --name-only origin/main...HEAD 결과가 계획서의 허용 경로(mydocs/plans/, mydocs/skills/{승인된 7개 UUPM Skill}/, mydocs/tech/, mydocs/working/, skills-lock.json 제외)와 일치하는지 확인한다.
+- git diff --name-only origin/main...HEAD 결과가 계획서의 허용 경로(package.json, mydocs/plans/, mydocs/skills/{승인된 7개 UUPM Skill}/, mydocs/tech/, mydocs/working/, skills-lock.json 제외)와 일치하는지 확인한다.
 - PR 준비 전 git status --short가 빈 출력인지 확인한다.
 
 ### 커밋
 
     Task #121 Stage 4: UUPM 적용 통합 검증
 
-커밋 대상은 mydocs/working/task_121_stage4.md로 한정한다.
+커밋 대상은 package.json과 mydocs/working/task_121_stage4.md로 한정한다.
 
 ## 공통 검증 및 커밋 규칙
 
