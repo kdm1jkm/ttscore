@@ -104,7 +104,7 @@ GitHub Issue: #121 (https://github.com/kdm1jkm/ttscore/issues/121)
 
 - 승인된 7개 디렉터리의 SKILL.md frontmatter와 저장소 Skill 규칙의 필수 항목을 확인한다.
 - .agents/skills와 .claude/skills가 같은 mydocs/skills를 가리키고, 그 아래의 전체 UUPM Skill 묶음이 두 경로에서 보이는지 확인한다. upstream probe의 .codex/skills 경로는 저장소에 남지 않는지 확인한다.
-- UUPM search script의 --help 또는 표준 샘플 검색을 실행해 로컬 Skill이 Python 표준 라이브러리 범위에서 동작하는지 확인한다. Python이 없으면 설치하지 않고 작업지시자에게 보고한다.
+- UUPM search script의 --help 또는 표준 샘플 검색을 실행해 로컬 Skill이 Python 표준 라이브러리 범위에서 동작하는지 확인한다. PATH에 Python이 없으면 Codex workspace bundled Python을 사용하고, bundled runtime도 없을 때만 설치하지 않고 작업지시자에게 보고한다.
 - 변경 파일이 Stage 1에서 확정한 허용 목록 밖으로 나가지 않았는지 확인한다.
 
 ### 커밋
@@ -139,9 +139,9 @@ GitHub Issue: #121 (https://github.com/kdm1jkm/ttscore/issues/121)
 
 ### 검증
 
-    python .agents/skills/ui-ux-pro-max/scripts/search.py "table tennis tournament scoreboard real-time standings" --design-system -f markdown -p "TTScore"
-    python .agents/skills/ui-ux-pro-max/scripts/search.py "responsive layout" --stack react
-    python .agents/skills/ui-ux-pro-max/scripts/search.py "form validation" --stack react
+    $bundledPython .agents/skills/ui-ux-pro-max/scripts/search.py "table tennis tournament scoreboard real-time standings" --design-system -f markdown -p "TTScore"
+    $bundledPython .agents/skills/ui-ux-pro-max/scripts/search.py "responsive layout" --stack react
+    $bundledPython .agents/skills/ui-ux-pro-max/scripts/search.py "form validation" --stack react
     pnpm dev -p 10121
 
 - 실제 지원 stack key는 Stage 1의 search.py --help 결과를 기준으로 사용한다. nextjs가 지원되면 --stack nextjs를 추가하고, 아니면 react와 html-tailwind 결과를 함께 사용한다.
