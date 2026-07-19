@@ -140,7 +140,7 @@ description: |
     ```
     - `state`가 `MERGED`이고 squash 결과 `mergeCommit`이 존재하는지 확인한다.
     - merge 완료 결과를 보고하고 `pr-merge-cleanup` 진입 승인을 요청한다.
-    - 이 Skill에서는 이슈 close, `main` 복귀, 원격·로컬 브랜치 삭제를 수행하지 않는다.
+    - 이 Skill에서는 Issue 상태 변경, `main` 복귀, 원격·로컬 브랜치 삭제를 수행하지 않는다.
 
 ## 검증
 

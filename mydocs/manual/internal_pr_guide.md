@@ -12,7 +12,7 @@
 - 템플릿은 이 저장소의 하이퍼-워터폴 산출물과 연결되도록 확장한 형식이다.
 - PR 본문은 최종 결과 보고서의 짧은 압축본이다.
 - 상세 내용은 `변경 내역`의 Stage 링크와 작업 문서 링크로 참조한다.
-- 대상 task Issue는 PR 본문의 `추적`에서 `Closes #N`으로 연결한다. PR merge 후 GitHub가 해당 Issue를 자동 종료하므로 수동 close를 사용하지 않는다.
+- 대상 task Issue는 PR 본문의 `추적`에서 `Closes #N`으로 연결한다. PR merge 후 GitHub가 해당 Issue를 자동 종료하므로 Issue 상태를 별도로 변경하지 않는다.
 
 ## 섹션 구성
 
