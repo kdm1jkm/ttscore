@@ -71,6 +71,8 @@ PR 생성 후 GitHub Verify Check에서 기존 테스트가 `allowedDevOrigins`�
 `127.0.0.1`로 고정해 검사하는 것을 확인했다. 기본 `localhost` 허용 동작은 유지하면서
 기존 로컬 검증 계약과 순서를 맞추도록 목록을 `127.0.0.1`, `localhost` 순으로
 조정했다. 수정 후 `pnpm verify`에서 lint, 305개 테스트, build가 모두 통과했다.
+후속 커밋 게시 후 GitHub Verify Check도 성공했으며, 동일하게 305개 테스트 통과를
+확인했다. [Verify 실행](https://github.com/kdm1jkm/ttscore/actions/runs/29673856247)
 
 ## 잔여 위험과 후속 작업
 
@@ -80,7 +82,7 @@ PR 생성 후 GitHub Verify Check에서 기존 테스트가 `allowedDevOrigins`�
   요구사항을 따른다.
 - 실제 개인 네트워크 장비의 브라우저 화면 검증은 수행하지 않았으며, 대표 Origin의
   HTTP·HMR 핸드셰이크로 대체했다.
-- 후속 커밋 게시 후 GitHub Verify Check를 재확인한다.
+- GitHub Verify Check 성공 결과와 305개 테스트 통과를 확인했다.
 
 ### 후속 작업 후보
 
