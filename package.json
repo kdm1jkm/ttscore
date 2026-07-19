@@ -21,7 +21,9 @@
     "lint": "biome check",
     "format": "biome format --write",
     "test": "node --env-file-if-exists=.env --test tests/**/*.test.ts",
-    "verify": "pnpm lint && pnpm test && pnpm build"
+    "test:coverage": "node --env-file-if-exists=.env --experimental-test-coverage --test-coverage-lines=70 --test-coverage-branches=60 --test \"tests/**/*.test.ts\"",
+    "test:coverage:core": "node --env-file-if-exists=.env --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-include=\"src/domain/**/*.ts\" --test-coverage-include=\"src/server/room-application-service.ts\" --test \"tests/**/*.test.ts\"",
+    "verify": "pnpm lint && pnpm test:coverage && pnpm test:coverage:core && pnpm build"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.52.1",

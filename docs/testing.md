@@ -81,6 +81,17 @@ node --env-file-if-exists=.env --test "tests/**/*.test.ts"
 
 커버리지 실행에서 사용하는 재귀 glob과 일반 테스트 실행 범위는 일치해야 한다. 테스트를 이동한 뒤에는 `tests/` 루트에 `*.test.ts`가 남지 않았는지 확인한다.
 
+## Coverage 실행
+
+`package.json`의 coverage 명령은 Node.js 내장 test runner의 임계값 검사와 동일한 재귀 테스트 범위를 사용한다.
+
+```bash
+pnpm test:coverage       # 전체 Line 70% 이상, Branch 60% 이상
+pnpm test:coverage:core  # 핵심 Line 90% 이상, Branch 80% 이상
+```
+
+`pnpm verify`와 GitHub Actions `Verify` workflow는 lint, 전체 coverage, 핵심 coverage, build 순서로 실행한다. Node runner가 coverage 표를 CI 로그에 출력하므로 별도 coverage 서비스나 artifact는 추가하지 않는다. 전체 기준은 기본 gate이고, 핵심 기준은 `src/domain/**/*.ts`와 `src/server/room-application-service.ts`에만 적용한다.
+
 ## Coverage 운영 기준
 
 ### 지표와 초기 기준
