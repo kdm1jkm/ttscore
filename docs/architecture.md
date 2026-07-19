@@ -216,12 +216,12 @@ Server Action
 구조나 import를 바꾼 뒤 최소한 다음 명령을 실행한다.
 
 ```bash
-node --env-file-if-exists=.env --test tests/architecture-boundaries.test.ts
+node --env-file-if-exists=.env --test tests/architecture/architecture-boundaries.test.ts
 pnpm lint
 pnpm test
 ```
 
-`tests/architecture-boundaries.test.ts`는 다음을 검사한다.
+`tests/architecture/architecture-boundaries.test.ts`는 다음을 검사한다.
 
 - 계층별 허용 의존 방향
 - type-only를 포함한 로컬 import/export 순환
