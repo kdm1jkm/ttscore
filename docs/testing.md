@@ -137,7 +137,20 @@ node --env-file-if-exists=.env \
 
 ## Mutation testing
 
-Mutation testing은 전체 코드와 모든 PR의 필수 gate가 아니다. `src/domain/`과 핵심 application service처럼 변경 영향이 큰 모듈에 선택 적용하고, 반복 실행 가능한 명령과 결과를 기록한다.
+Mutation testing은 전체 코드와 모든 PR의 필수 gate가 아니다. 현재는 추가 dependency나 lockfile 변경 없이 Node.js 표준 `child_process`, ESM loader와 저장소의 TypeScript parser로 만든 최소 runner를 핵심 모듈에 선택 적용한다.
+
+```bash
+pnpm test:mutation
+```
+
+runner는 다음 네 모듈에서 비교 연산자와 boolean literal을 최대 8개씩 선택해 mutant를 만든다.
+
+- `src/domain/room-scoring.ts`
+- `src/domain/room-model.ts`
+- `src/domain/tournament-result-validation.ts`
+- `src/server/room-application-service.ts`
+
+실제 소스 파일은 덮어쓰지 않고 loader가 자식 test runner에 mutant를 주입한다. 결과의 `Killed`는 테스트가 mutant를 검출했다는 뜻이고, `Survived`는 해당 변형을 검출하지 못한 테스트 공백 후보이며, `Errors`는 실행 절차 오류다. 출력에는 대상 모듈, 생성 mutant 수, killed·survived·error 수, mutation score, 실행 시간이 포함된다. 이 명령은 일반 `pnpm verify`와 GitHub Actions PR gate에서 분리해 주기 실행 또는 수동 실행으로 운영한다.
 
 - 일반 `pnpm verify`와 분리한다.
 - 도구 선택은 Node.js 내장 test runner와 TypeScript 소스 호환성, 실행 시간, 결과 해석 가능성을 기준으로 한다.
