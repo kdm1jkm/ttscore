@@ -54,9 +54,9 @@ jobs:
       - name: Verify migration contracts
         run: >-
           node --env-file-if-exists=.env --test
-          tests/supabase-migrations.test.ts
-          tests/supabase-schema.test.ts
-          tests/supabase-deploy-workflow.test.ts
+          tests/integration/supabase/supabase-migrations.test.ts
+          tests/integration/supabase/supabase-schema.test.ts
+          tests/integration/supabase/supabase-deploy-workflow.test.ts
       - name: List current migration state
         run: pnpm exec supabase migration list --db-url "$SUPABASE_DB_URL"
       - name: Preview pending migrations
