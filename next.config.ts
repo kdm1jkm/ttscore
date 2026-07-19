@@ -4,7 +4,7 @@ const configuredDevOrigins =
   process.env.ALLOWED_DEV_ORIGINS?.split(",").filter(Boolean) ?? [];
 
 const nextConfig: NextConfig = {
-  allowedDevOrigins: ["localhost", "127.0.0.1", ...configuredDevOrigins],
+  allowedDevOrigins: ["127.0.0.1", "localhost", ...configuredDevOrigins],
   poweredByHeader: false,
   reactCompiler: true,
   async headers() {

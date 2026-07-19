@@ -42,7 +42,7 @@ GitHub Issue: [#111](https://github.com/kdm1jkm/ttscore/issues/111)
 | 개인 개발 주소의 소스 하드코딩 | 있음 | 없음 |
 | 런타임 소스 변경 파일 수 | 1개 설정 파일 | 1개 설정 파일 |
 | Stage 보고서 | 없음 | 3개 |
-| `pnpm lint` | 미검증 | 통과, 218개 파일 확인 |
+| `pnpm lint` | 미검증 | 통과, 223개 파일 확인 |
 | `pnpm build` | 미검증 | Next.js 16.2.10 build·TypeScript·정적 페이지 생성 통과 |
 
 ## 검증 결과
@@ -67,6 +67,11 @@ GitHub Issue: [#111](https://github.com/kdm1jkm/ttscore/issues/111)
 최종 보고서 작성 전 통합 검증에서도 `pnpm lint`, `pnpm build`, `git diff --check`가
 통과했다.
 
+PR 생성 후 GitHub Verify Check에서 기존 테스트가 `allowedDevOrigins`의 첫 항목을
+`127.0.0.1`로 고정해 검사하는 것을 확인했다. 기본 `localhost` 허용 동작은 유지하면서
+기존 로컬 검증 계약과 순서를 맞추도록 목록을 `127.0.0.1`, `localhost` 순으로
+조정했다. 수정 후 `pnpm verify`에서 lint, 305개 테스트, build가 모두 통과했다.
+
 ## 잔여 위험과 후속 작업
 
 ### 잔여 위험
@@ -75,7 +80,7 @@ GitHub Issue: [#111](https://github.com/kdm1jkm/ttscore/issues/111)
   요구사항을 따른다.
 - 실제 개인 네트워크 장비의 브라우저 화면 검증은 수행하지 않았으며, 대표 Origin의
   HTTP·HMR 핸드셰이크로 대체했다.
-- CI 원격 Check 결과는 PR 생성 후 확인한다.
+- 후속 커밋 게시 후 GitHub Verify Check를 재확인한다.
 
 ### 후속 작업 후보
 
