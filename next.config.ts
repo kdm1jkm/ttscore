@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
+const configuredDevOrigins =
+  process.env.ALLOWED_DEV_ORIGINS?.split(",").filter(Boolean) ?? [];
+
 const nextConfig: NextConfig = {
-  allowedDevOrigins: ["127.0.0.1", "192.168.0.3"],
+  allowedDevOrigins: ["127.0.0.1", "localhost", ...configuredDevOrigins],
   poweredByHeader: false,
   reactCompiler: true,
   async headers() {
