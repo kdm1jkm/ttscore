@@ -24,6 +24,7 @@ import {
   type NewEventRecord,
 } from "../event-document-store.ts";
 import {
+  type CompetitionRoomSummaryRecord,
   type NewRoomRecord,
   type RoomAccessCode,
   RoomAccessCodeConflictError,
@@ -126,6 +127,31 @@ export class SupabaseRoomDocumentStore implements RoomDocumentStore {
       .maybeSingle<StoredRoomRecord>();
     assertDatabaseSuccess(result.error, "경기방을 읽지 못했습니다.");
     return result.data ? roomRecord(result.data) : null;
+  }
+
+  async findByCompetitionId(
+    competitionId: string,
+  ): Promise<CompetitionRoomSummaryRecord[]> {
+    const result = await this.client
+      .from("rooms")
+      .select("room_id,phase,ownership_mode,owner_competition_id")
+      .eq("ownership_mode", "competition_owned")
+      .eq("owner_competition_id", competitionId)
+      .returns<
+        Array<{
+          room_id: string;
+          phase: "setup" | "league" | "completed";
+          ownership_mode: "standalone" | "competition_owned";
+          owner_competition_id: string | null;
+        }>
+      >();
+    assertDatabaseSuccess(result.error, "대회 경기방 현황을 읽지 못했습니다.");
+    return (result.data ?? []).map((row) => ({
+      roomId: row.room_id,
+      phase: row.phase,
+      ownershipMode: row.ownership_mode,
+      ownerCompetitionId: row.owner_competition_id,
+    }));
   }
 
   async findAccessCode(code: string): Promise<RoomAccessRecord | null> {

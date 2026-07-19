@@ -15,7 +15,7 @@ const migrationSql = new Map(
 );
 const snapshot = read("supabase/schema.sql");
 
-test("migration history preserves the seven reviewed schema boundaries", () => {
+test("migration history preserves the eight reviewed schema boundaries", () => {
   assert.deepEqual(migrationFiles, [
     "20260714102125_create_room_storage.sql",
     "20260717120233_add_room_access_codes.sql",
@@ -24,6 +24,7 @@ test("migration history preserves the seven reviewed schema boundaries", () => {
     "20260719090000_add_event_competition_storage.sql",
     "20260719120000_add_room_tournament_ownership.sql",
     "20260720100000_add_competition_runtime.sql",
+    "20260720110000_add_event_competition_summary.sql",
   ]);
 
   const packageJson = JSON.parse(read("package.json"));
@@ -174,6 +175,25 @@ test("대회 runtime migration은 revision lock과 경기방 원자 생성을 �
   assert.match(
     runtime,
     /grant execute on function public\.create_competition_runtime_rooms/,
+  );
+});
+
+test("행사 summary migration은 하위 대회 최소 요약만 Realtime으로 전달한다", () => {
+  const summary = migration("20260720110000_add_event_competition_summary.sql");
+  assert.match(
+    summary,
+    /create or replace function public\.publish_event_competition_summary/,
+  );
+  assert.match(summary, /roomCounts/);
+  assert.match(summary, /event\.competition-summary-updated/);
+  assert.match(summary, /after update on public\.competitions/);
+  assert.match(
+    summary,
+    /revoke all on function public\.publish_event_competition_summary/,
+  );
+  assert.match(
+    summary,
+    /grant execute on function public\.publish_event_competition_summary/,
   );
 });
 

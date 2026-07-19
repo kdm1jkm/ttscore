@@ -1,6 +1,8 @@
+import type { EventSnapshot } from "../domain/event-types.ts";
 import {
   type EventDocument,
   parseEventDocument,
+  reorderEventCompetition,
 } from "../domain/event-types.ts";
 import { resourceNameInput } from "../domain/resource-ownership.ts";
 import {
@@ -8,6 +10,7 @@ import {
   type EventDocumentStore,
   EventRevisionConflictError,
 } from "./event-document-store.ts";
+import type { EventSnapshotProjector } from "./event-snapshot-projector.ts";
 import {
   createUuidV7Bytes,
   createUuidV7String,
@@ -28,6 +31,7 @@ export class EventApplicationService {
   private readonly dependencies: {
     createEventId?: () => string;
     createEventAccessCode?: () => string;
+    snapshotProjector?: Pick<EventSnapshotProjector, "projectByCode">;
   };
   private readonly store: EventDocumentStore;
 
@@ -89,6 +93,13 @@ export class EventApplicationService {
     };
   }
 
+  async loadEventSnapshot(eventCode: string): Promise<EventSnapshot | null> {
+    if (!this.dependencies.snapshotProjector) {
+      throw new Error("행사 현황 저장소가 없습니다.");
+    }
+    return this.dependencies.snapshotProjector.projectByCode(eventCode);
+  }
+
   async requireEventWriteTarget(eventCode: string) {
     const access = await this.resolveAccessCode(eventCode);
     if (!access) throw new Error("행사를 찾을 수 없습니다.");
@@ -136,24 +147,11 @@ export class EventApplicationService {
     const record = await this.store.find(target.eventId);
     if (!record) throw new Error("행사를 찾을 수 없습니다.");
     const document = parseEventDocument(record.data);
-    const current = document.competitions.find(
-      (link) => link.competitionId === input.competitionId,
+    const next = reorderEventCompetition(
+      document,
+      input.competitionId,
+      input.order,
     );
-    if (!current) throw new Error("행사에 속한 대회를 찾을 수 없습니다.");
-    const conflict = document.competitions.find(
-      (link) =>
-        link.order === input.order &&
-        link.competitionId !== input.competitionId,
-    );
-    if (conflict) throw new Error("이미 사용 중인 행사 순서입니다.");
-    const next = parseEventDocument({
-      ...document,
-      competitions: document.competitions.map((link) =>
-        link.competitionId === input.competitionId
-          ? { ...link, order: input.order }
-          : link,
-      ),
-    });
     const updated = await this.store.replace(
       target.eventId,
       target.eventCode,
