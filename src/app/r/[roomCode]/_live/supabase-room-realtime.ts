@@ -1,8 +1,9 @@
-import { roomRealtimeEventSchema } from "../../../../domain/room-events.ts";
+import {
+  roomRealtimeBroadcastEventNames,
+  roomRealtimeLiveEventSchema,
+} from "../../../../domain/room-events.ts";
 import { getSupabaseBrowser } from "../../../../lib/supabase-browser.ts";
 import type { RoomRealtimePort } from "./room-realtime-port";
-
-const replayWindowMs = 5 * 60 * 1_000;
 
 type RealtimeChannel = {
   on: (
@@ -30,7 +31,7 @@ type RoomRealtimeClient = {
     topic: string,
     options: {
       config: {
-        broadcast: { replay: { limit: 25; since: number } };
+        broadcast: { self: true };
         private: true;
       };
     },
@@ -45,13 +46,11 @@ export function createSupabaseRoomRealtime(
   getClient: () => RoomRealtimeClient,
 ): RoomRealtimePort {
   return {
-    subscribe(roomCode, { onEvent, onReconnect }) {
+    subscribe(roomCode, { onEvent }) {
       const supabase = getClient();
       let channel: RealtimeChannel | undefined;
       let disposed = false;
-      let disconnected = false;
       let removed = false;
-      let subscribed = false;
 
       const removeOwnedChannel = () => {
         if (!channel || removed) return;
@@ -69,34 +68,28 @@ export function createSupabaseRoomRealtime(
           channel = supabase
             .channel(`room:${roomCode}`, {
               config: {
-                broadcast: {
-                  replay: { limit: 25, since: Date.now() - replayWindowMs },
-                },
+                broadcast: { self: true },
                 private: true,
               },
             })
-            .on("broadcast", { event: "room:changed" }, ({ payload }) => {
-              const parsed = roomRealtimeEventSchema.safeParse(payload);
-              if (parsed.success && parsed.data.roomCode === roomCode) {
-                onEvent(parsed.data);
-              }
-            })
+            .on(
+              "broadcast",
+              { event: roomRealtimeBroadcastEventNames.provisional },
+              ({ payload }) => receiveLiveEvent(payload, roomCode, onEvent),
+            )
+            .on(
+              "broadcast",
+              { event: roomRealtimeBroadcastEventNames.authoritative },
+              ({ payload }) => receiveLiveEvent(payload, roomCode, onEvent),
+            )
+            .on(
+              "broadcast",
+              { event: roomRealtimeBroadcastEventNames.rejected },
+              ({ payload }) => receiveLiveEvent(payload, roomCode, onEvent),
+            )
             .subscribe((status) => {
               if (disposed) return;
-              if (status === "SUBSCRIBED") {
-                if (subscribed && disconnected) onReconnect();
-                subscribed = true;
-                disconnected = false;
-                return;
-              }
-              if (
-                subscribed &&
-                (status === "CHANNEL_ERROR" ||
-                  status === "TIMED_OUT" ||
-                  status === "CLOSED")
-              ) {
-                disconnected = true;
-              }
+              void status;
             });
         })
         .catch(() => {});
@@ -107,6 +100,17 @@ export function createSupabaseRoomRealtime(
       };
     },
   };
+}
+
+function receiveLiveEvent(
+  payload: unknown,
+  roomCode: string,
+  onEvent: (
+    event: import("../../../../domain/room-events.ts").RoomRealtimeLiveEvent,
+  ) => void,
+) {
+  const parsed = roomRealtimeLiveEventSchema.safeParse(payload);
+  if (parsed.success && parsed.data.roomCode === roomCode) onEvent(parsed.data);
 }
 
 async function ensureSession(client: RoomRealtimeClient) {

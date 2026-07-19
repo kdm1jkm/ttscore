@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { type ReactNode, useCallback, useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { Notice, Panel, PanelBody } from "@/components/ttscore/app-chrome";
 import { canEditRoom } from "@/domain/room-access";
 import type { RoomSnapshot } from "@/domain/room-types";
@@ -27,13 +26,10 @@ export function RoomClient({
   identity,
   initialSnapshot,
 }: Props) {
-  const router = useRouter();
-  const recover = useCallback(() => router.refresh(), [router]);
   const initialIsSetupPhase = initialSnapshot.room.phase === "setup";
   const { matchDrafts, snapshot } = useRoomLiveState(initialSnapshot, {
     realtime: supabaseRoomRealtime,
     enabled: !initialIsSetupPhase,
-    recover,
   });
   const roomCode = snapshot.room.code;
   const { matchSortMode, setMatchSortMode, setStatusSortMode, statusSortMode } =

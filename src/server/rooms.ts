@@ -100,7 +100,7 @@ export const swapMatchSetServer = (
 
 export type {
   RoomRealtimeChange,
-  RoomRealtimeEvent,
+  RoomRealtimeLiveEvent,
 } from "../domain/room-events.ts";
 export type {
   MatchDraftSnapshot,

@@ -1,7 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { selectMatchSetWinnerAction } from "@/app/actions/rooms";
 import type { RoomAccessMode } from "@/domain/room-access";
 import type { DraftSetScore } from "@/domain/room-scoring";
@@ -11,20 +18,20 @@ import type {
   WinnerOnlySetResult,
 } from "@/domain/tournament";
 import {
-  initialRoomEventSequence,
-  type RoomEventSequenceState,
-  receiveRoomRealtimeEvent,
-  replaceRoomRealtimeSnapshot,
-  requestRoomRealtimeRecovery,
+  initialRoomRealtimeState,
+  type RoomRealtimeProjection,
+  type RoomRealtimeState,
+  receiveRoomRealtimeLiveEvent,
+  replaceRoomRealtimeStateSnapshot,
 } from "../../_live/room-live-model";
 import type { MatchTableMatch } from "../../_matches/room-match-utils";
 import { roomHref } from "../../_room/room-tabs";
 import { matchScoreAdapter } from "./match-score-adapter";
 import {
-  applyMatchRealtimeEvent,
+  applyMatchRealtimeChange,
+  applyMatchRealtimeSnapshot,
   initialMatchRealtimeSnapshot,
   type MatchRealtimeSnapshot,
-  matchRealtimeSnapshotFromSaved,
 } from "./match-score-sync-model";
 import { WinnerOnlyMatchLayout } from "./winner-only-match-layout";
 import {
@@ -65,14 +72,23 @@ export function WinnerOnlyMatchInput({
   const [pending, startTransition] = useTransition();
   const [saveError, setSaveError] = useState("");
   const [roomCompleted, setRoomCompleted] = useState(initialRoomCompleted);
-  const sequenceRef = useRef<RoomEventSequenceState<MatchRealtimeSnapshot>>(
-    initialRoomEventSequence(
-      realtimeKey,
-      revision,
-      initialMatchRealtimeSnapshot(match, roomCode, initialRoomCompleted),
-    ),
+  const projection = useMemo<RoomRealtimeProjection<MatchRealtimeSnapshot>>(
+    () => ({
+      applyChange: (surface, change) =>
+        applyMatchRealtimeChange(surface, change, match.id, roomCode),
+      applySnapshot: (surface, incoming) =>
+        applyMatchRealtimeSnapshot(surface, incoming, match.id, roomCode),
+    }),
+    [match.id, roomCode],
   );
-  const recoveryInFlightRef = useRef(false);
+  const stateRef = useRef<RoomRealtimeState<MatchRealtimeSnapshot> | null>(
+    null,
+  );
+  stateRef.current ??= initialRoomRealtimeState(
+    realtimeKey,
+    revision,
+    initialMatchRealtimeSnapshot(match, roomCode, initialRoomCompleted),
+  );
 
   const applySurface = useCallback(
     (surface: MatchRealtimeSnapshot) => {
@@ -92,56 +108,36 @@ export function WinnerOnlyMatchInput({
     [bestOfSets],
   );
 
-  const startRecovery = useCallback(() => {
-    sequenceRef.current = requestRoomRealtimeRecovery(sequenceRef.current);
-    if (recoveryInFlightRef.current) return;
-    recoveryInFlightRef.current = true;
-    router.refresh();
-  }, [router]);
-
   useEffect(() => {
-    const recoveredSurface = initialMatchRealtimeSnapshot(
+    const state = stateRef.current;
+    if (!state) return;
+    const refreshedSurface = initialMatchRealtimeSnapshot(
       match,
       roomCode,
       initialRoomCompleted,
     );
-    sequenceRef.current = replaceRoomRealtimeSnapshot(
-      sequenceRef.current,
+    const next = replaceRoomRealtimeStateSnapshot(
+      state,
       revision,
-      recoveredSurface,
-      (surface, event) =>
-        applyMatchRealtimeEvent(surface, event, match.id, roomCode),
+      refreshedSurface,
     );
-    recoveryInFlightRef.current = false;
-    applySurface(sequenceRef.current.snapshot);
-    if (sequenceRef.current.recoveryRequired) startRecovery();
-  }, [
-    applySurface,
-    initialRoomCompleted,
-    match,
-    revision,
-    roomCode,
-    startRecovery,
-  ]);
+    stateRef.current = next;
+    applySurface(next.snapshot);
+  }, [applySurface, initialRoomCompleted, match, revision, roomCode]);
 
   useEffect(() => {
     return matchScoreAdapter.subscribe(realtimeKey, {
       onEvent: (event) => {
-        const previous = sequenceRef.current;
-        sequenceRef.current = receiveRoomRealtimeEvent(
-          previous,
-          event,
-          (surface, nextEvent) =>
-            applyMatchRealtimeEvent(surface, nextEvent, match.id, roomCode),
-        );
-        if (sequenceRef.current.snapshot !== previous.snapshot) {
-          applySurface(sequenceRef.current.snapshot);
+        const previous = stateRef.current;
+        if (!previous) return;
+        const next = receiveRoomRealtimeLiveEvent(previous, event, projection);
+        stateRef.current = next;
+        if (next.snapshot !== previous.snapshot) {
+          applySurface(next.snapshot);
         }
-        if (sequenceRef.current.recoveryRequired) startRecovery();
       },
-      onReconnect: startRecovery,
     });
-  }, [applySurface, match.id, realtimeKey, roomCode, startRecovery]);
+  }, [applySurface, projection, realtimeKey]);
 
   function goBack() {
     if (window.history.length > 1) {
@@ -155,32 +151,19 @@ export function WinnerOnlyMatchInput({
     startTransition(async () => {
       setSaveError("");
       try {
-        const saved = await selectMatchSetWinnerAction({
+        await selectMatchSetWinnerAction({
           matchId: match.id,
           roomCode,
           setIndex: activeSetIndex,
           winner,
         });
-        const savedSurface = matchRealtimeSnapshotFromSaved(
-          sequenceRef.current.snapshot,
-          saved,
-        );
-        sequenceRef.current = replaceRoomRealtimeSnapshot(
-          sequenceRef.current,
-          saved.revision,
-          savedSurface,
-          (surface, event) =>
-            applyMatchRealtimeEvent(surface, event, match.id, roomCode),
-        );
-        applySurface(sequenceRef.current.snapshot);
-        if (sequenceRef.current.recoveryRequired) startRecovery();
+        setSaveError("");
       } catch (error) {
         setSaveError(
           error instanceof Error
             ? error.message
             : "승자를 저장하지 못했습니다. 다시 선택해 주세요.",
         );
-        startRecovery();
       }
     });
   }

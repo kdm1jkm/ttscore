@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  initialRoomEventSequence,
-  type RoomEventSequenceState,
-  receiveRoomRealtimeEvent,
-  replaceRoomRealtimeSnapshot,
-  requestRoomRealtimeRecovery,
+  initialRoomRealtimeState,
+  type RoomRealtimeProjection,
+  type RoomRealtimeState,
+  receiveRoomRealtimeLiveEvent,
+  replaceRoomRealtimeStateSnapshot,
 } from "../../_live/room-live-model";
 import type { MatchTableMatch } from "../../_matches/room-match-utils";
 import {
@@ -13,10 +13,10 @@ import {
 } from "./match-display-side";
 import type { MatchScorePort } from "./match-score-port";
 import {
-  applyMatchRealtimeEvent,
+  applyMatchRealtimeChange,
+  applyMatchRealtimeSnapshot,
   initialMatchRealtimeSnapshot,
   type MatchRealtimeSnapshot,
-  matchRealtimeSnapshotFromSaved,
   type SavedMatchStateTarget,
 } from "./match-score-sync-model";
 
@@ -24,7 +24,6 @@ export function useMatchScoreSync({
   activeSetIndex,
   clearRemoteDraft,
   match,
-  recover,
   realtimeKey,
   replaceWithRemote,
   revision,
@@ -36,7 +35,6 @@ export function useMatchScoreSync({
   activeSetIndex: number;
   clearRemoteDraft: () => void;
   match: MatchTableMatch;
-  recover: () => void;
   realtimeKey: string;
   replaceWithRemote: SavedMatchStateTarget["replaceWithRemote"];
   revision: number;
@@ -53,10 +51,23 @@ export function useMatchScoreSync({
   const [liveRoomCompleted, setLiveRoomCompleted] = useState(roomCompleted);
   const [saveError, setSaveError] = useState("");
   const [serverPending, setServerPending] = useState(false);
-  const sequenceRef = useRef<RoomEventSequenceState<MatchRealtimeSnapshot>>(
-    initialRoomEventSequence(realtimeKey, revision, initialSurface),
+  const projection = useMemo<RoomRealtimeProjection<MatchRealtimeSnapshot>>(
+    () => ({
+      applyChange: (surface, change) =>
+        applyMatchRealtimeChange(surface, change, match.id, roomCode),
+      applySnapshot: (surface, incoming) =>
+        applyMatchRealtimeSnapshot(surface, incoming, match.id, roomCode),
+    }),
+    [match.id, roomCode],
   );
-  const recoveryInFlightRef = useRef(false);
+  const stateRef = useRef<RoomRealtimeState<MatchRealtimeSnapshot> | null>(
+    null,
+  );
+  stateRef.current ??= initialRoomRealtimeState(
+    realtimeKey,
+    revision,
+    initialSurface,
+  );
 
   const applySurface = useCallback(
     (surface: MatchRealtimeSnapshot) => {
@@ -67,44 +78,13 @@ export function useMatchScoreSync({
     [clearRemoteDraft, replaceWithRemote],
   );
 
-  const startRecovery = useCallback(() => {
-    sequenceRef.current = requestRoomRealtimeRecovery(sequenceRef.current);
-    if (recoveryInFlightRef.current) return;
-    recoveryInFlightRef.current = true;
-    recover();
-  }, [recover]);
-
-  const applySavedState = useCallback(
-    (saved: Awaited<ReturnType<MatchScorePort["saveScore"]>>) => {
-      setSaveError("");
-      const savedSurface = matchRealtimeSnapshotFromSaved(
-        sequenceRef.current.snapshot,
-        saved,
-      );
-      sequenceRef.current = replaceRoomRealtimeSnapshot(
-        sequenceRef.current,
-        saved.revision,
-        savedSurface,
-        (surface, event) =>
-          applyMatchRealtimeEvent(surface, event, match.id, roomCode),
-      );
-      applySurface(sequenceRef.current.snapshot);
-      if (sequenceRef.current.recoveryRequired) startRecovery();
-    },
-    [applySurface, match.id, roomCode, startRecovery],
-  );
-
-  const handleSaveError = useCallback(
-    (error: unknown) => {
-      setSaveError(
-        error instanceof Error
-          ? error.message
-          : "점수를 저장하지 못했습니다. 다시 시도해 주세요.",
-      );
-      startRecovery();
-    },
-    [startRecovery],
-  );
+  const handleSaveError = useCallback((error: unknown) => {
+    setSaveError(
+      error instanceof Error
+        ? error.message
+        : "점수를 저장하지 못했습니다. 다시 시도해 주세요.",
+    );
+  }, []);
 
   const runServerMutation = useCallback(
     (
@@ -113,11 +93,11 @@ export function useMatchScoreSync({
       setSaveError("");
       setServerPending(true);
       void mutation()
-        .then(applySavedState)
+        .then(() => setSaveError(""))
         .catch(handleSaveError)
         .finally(() => setServerPending(false));
     },
-    [applySavedState, handleSaveError],
+    [handleSaveError],
   );
 
   const ensureServer = useCallback(() => {
@@ -153,18 +133,10 @@ export function useMatchScoreSync({
             ...input,
           }),
         )
-        .then(applySavedState)
+        .then(() => setSaveError(""))
         .catch(handleSaveError);
     },
-    [
-      activeSetIndex,
-      applySavedState,
-      handleSaveError,
-      match.id,
-      roomCode,
-      scorePort,
-      swapped,
-    ],
+    [activeSetIndex, handleSaveError, match.id, roomCode, scorePort, swapped],
   );
 
   const stepDisplaySide = useCallback(
@@ -179,41 +151,35 @@ export function useMatchScoreSync({
   );
 
   useEffect(() => {
-    const recoveredSurface = initialMatchRealtimeSnapshot(
+    const state = stateRef.current;
+    if (!state) return;
+    const refreshedSurface = initialMatchRealtimeSnapshot(
       match,
       roomCode,
       roomCompleted,
     );
-    sequenceRef.current = replaceRoomRealtimeSnapshot(
-      sequenceRef.current,
+    const next = replaceRoomRealtimeStateSnapshot(
+      state,
       revision,
-      recoveredSurface,
-      (surface, event) =>
-        applyMatchRealtimeEvent(surface, event, match.id, roomCode),
+      refreshedSurface,
     );
-    recoveryInFlightRef.current = false;
-    applySurface(sequenceRef.current.snapshot);
-    if (sequenceRef.current.recoveryRequired) startRecovery();
-  }, [applySurface, match, revision, roomCode, roomCompleted, startRecovery]);
+    stateRef.current = next;
+    applySurface(next.snapshot);
+  }, [applySurface, match, revision, roomCode, roomCompleted]);
 
   useEffect(() => {
     return scorePort.subscribe(realtimeKey, {
       onEvent: (event) => {
-        const previous = sequenceRef.current;
-        sequenceRef.current = receiveRoomRealtimeEvent(
-          previous,
-          event,
-          (surface, nextEvent) =>
-            applyMatchRealtimeEvent(surface, nextEvent, match.id, roomCode),
-        );
-        if (sequenceRef.current.snapshot !== previous.snapshot) {
-          applySurface(sequenceRef.current.snapshot);
+        const previous = stateRef.current;
+        if (!previous) return;
+        const next = receiveRoomRealtimeLiveEvent(previous, event, projection);
+        stateRef.current = next;
+        if (next.snapshot !== previous.snapshot) {
+          applySurface(next.snapshot);
         }
-        if (sequenceRef.current.recoveryRequired) startRecovery();
       },
-      onReconnect: startRecovery,
     });
-  }, [applySurface, match.id, realtimeKey, roomCode, scorePort, startRecovery]);
+  }, [applySurface, projection, realtimeKey, scorePort]);
 
   return {
     ensureServer,

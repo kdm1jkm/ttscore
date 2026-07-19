@@ -10,8 +10,8 @@ type SessionResult = {
 };
 
 class MockChannel {
-  event = "";
-  messageCallback?: (message: { payload: unknown }) => void;
+  events: string[] = [];
+  messageCallbacks = new Map<string, (message: { payload: unknown }) => void>();
   statusCallback?: (status: string, error?: Error) => void;
 
   on(
@@ -19,8 +19,8 @@ class MockChannel {
     filter: { event: string },
     callback: (message: { payload: unknown }) => void,
   ) {
-    this.event = filter.event;
-    this.messageCallback = callback;
+    this.events.push(filter.event);
+    this.messageCallbacks.set(filter.event, callback);
     return this;
   }
 
@@ -29,8 +29,8 @@ class MockChannel {
     return this;
   }
 
-  emitPayload(payload: unknown) {
-    this.messageCallback?.({ payload });
+  emitPayload(event: string, payload: unknown) {
+    this.messageCallbacks.get(event)?.({ payload });
   }
 
   emitStatus(status: string) {
@@ -42,7 +42,7 @@ class MockRealtimeClient {
   channels: MockChannel[] = [];
   channelOptions: Array<{
     config: {
-      broadcast: { replay: { limit: 25; since: number } };
+      broadcast: { self: true };
       private: true;
     };
   }> = [];
@@ -75,7 +75,7 @@ class MockRealtimeClient {
     _topic: string,
     options: {
       config: {
-        broadcast: { replay: { limit: 25; since: number } };
+        broadcast: { self: true };
         private: true;
       };
     },
@@ -93,58 +93,54 @@ class MockRealtimeClient {
 }
 
 describe("domain / room / room realtime lifecycle", () => {
-  test("runtime parsing and actual reconnect use one private channel", async () => {
+  test("runtime parsing subscribes to three private events without replay", async () => {
     const client = new MockRealtimeClient();
     const realtime = createSupabaseRoomRealtime(() => client);
     const events: unknown[] = [];
-    let reconnects = 0;
     const unsubscribe = realtime.subscribe(roomCode, {
       onEvent: (event) => events.push(event),
-      onReconnect: () => {
-        reconnects += 1;
-      },
     });
     await flushPromises();
 
     const channel = client.channels[0];
     assert.ok(channel);
-    assert.equal(channel.event, "room:changed");
+    assert.deepEqual(channel.events, [
+      "room:provisional",
+      "room:authoritative",
+      "room:rejected",
+    ]);
     assert.deepEqual(client.setAuthTokens, ["existing-token"]);
     assert.equal(client.channelOptions[0]?.config.private, true);
-    assert.equal(client.channelOptions[0]?.config.broadcast.replay.limit, 25);
-    assert.ok(
-      (client.channelOptions[0]?.config.broadcast.replay.since ?? 0) <=
-        Date.now(),
-    );
+    assert.equal(client.channelOptions[0]?.config.broadcast.self, true);
 
     channel.emitStatus("SUBSCRIBED");
-    assert.equal(reconnects, 0);
-    channel.emitPayload({ invalid: true });
-    channel.emitPayload({
-      id: "0190f000-0000-4000-8000-000000000099",
+    channel.emitPayload("room:provisional", { invalid: true });
+    channel.emitPayload("room:provisional", {
+      status: "provisional",
+      mutationId: "0190f000-0000-7000-8000-000000000099",
       roomCode: "B".repeat(22),
-      revision: 2,
+      baseRevision: 1,
       change: { kind: "room.completed", phase: "completed" },
     });
     assert.equal(events.length, 0);
 
-    channel.emitPayload({
-      id: "0190f000-0000-4000-8000-000000000099",
+    channel.emitPayload("room:provisional", {
+      status: "provisional",
+      mutationId: "0190f000-0000-7000-8000-000000000099",
       roomCode,
-      revision: 2,
+      baseRevision: 1,
       change: { kind: "room.completed", phase: "completed" },
     });
-    assert.deepEqual(events, [
-      {
-        roomCode,
-        revision: 2,
-        change: { kind: "room.completed", phase: "completed" },
-      },
-    ]);
-
-    channel.emitStatus("CHANNEL_ERROR");
-    channel.emitStatus("SUBSCRIBED");
-    assert.equal(reconnects, 1);
+    channel.emitPayload("room:rejected", {
+      status: "rejected",
+      mutationId: "0190f000-0000-7000-8000-000000000099",
+      roomCode,
+      baseRevision: 1,
+      reason: "conflict",
+    });
+    assert.equal(events.length, 2);
+    assert.equal((events[0] as { status: string }).status, "provisional");
+    assert.equal((events[1] as { status: string }).status, "rejected");
 
     unsubscribe();
     unsubscribe();
@@ -160,7 +156,6 @@ describe("domain / room / room realtime lifecycle", () => {
 
     const unsubscribe = realtime.subscribe(roomCode, {
       onEvent: () => {},
-      onReconnect: () => {},
     });
     unsubscribe();
     session.resolve({
@@ -183,11 +178,9 @@ describe("domain / room / room realtime lifecycle", () => {
     const realtime = createSupabaseRoomRealtime(() => client);
     const first = realtime.subscribe(roomCode, {
       onEvent: () => {},
-      onReconnect: () => {},
     });
     const second = realtime.subscribe(roomCode, {
       onEvent: () => {},
-      onReconnect: () => {},
     });
     await flushPromises();
 

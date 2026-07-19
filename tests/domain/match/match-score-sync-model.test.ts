@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  applyMatchRealtimeEvent,
+  applyMatchRealtimeChange,
+  applyMatchRealtimeSnapshot,
   applySavedMatchState,
   initialMatchRealtimeSnapshot,
   matchRealtimeSnapshotFromSaved,
 } from "../../../src/app/r/[roomCode]/m/[matchIndex]/match-score-sync-model.ts";
-import type { RoomRealtimeEvent } from "../../../src/domain/room-events.ts";
+import type {
+  RoomRealtimeChange,
+  RoomRealtimeSnapshot,
+} from "../../../src/domain/room-events.ts";
 
 describe("domain / match / match score sync model", () => {
   const draft = {
@@ -85,6 +89,7 @@ describe("domain / match / match score sync model", () => {
   });
 
   const roomCode = "A".repeat(22);
+  const realtimeKey = "0190f000-0000-7000-8000-000000000010";
   const matchId = "0190f000-0000-7000-8000-000000000003";
   const memberAId = "0190f000-0000-7000-8000-000000000001";
   const memberBId = "0190f000-0000-7000-8000-000000000002";
@@ -101,8 +106,7 @@ describe("domain / match / match score sync model", () => {
     draft: null,
   };
 
-  function matchEvent(
-    revision: number,
+  function matchChange(
     input:
       | { status: "scheduled" }
       | {
@@ -125,7 +129,7 @@ describe("domain / match / match score sync model", () => {
             playerBScore: number;
           }>;
         },
-  ): RoomRealtimeEvent {
+  ): RoomRealtimeChange {
     const identity = {
       id: matchId,
       roundIndex: 1,
@@ -139,22 +143,81 @@ describe("domain / match / match score sync model", () => {
         : input.status === "in_progress"
           ? { ...identity, draft: input.draft, status: input.status }
           : { ...identity, sets: input.sets, status: input.status };
+    return { kind: "match.updated", match: updatedMatch };
+  }
+
+  function canonicalSnapshot(
+    status: "scheduled" | "in_progress" | "completed",
+  ): RoomRealtimeSnapshot {
+    const canonicalMatch =
+      status === "scheduled"
+        ? {
+            id: matchId,
+            round_index: 1,
+            sequence_index: 1,
+            player_a_member_id: memberAId,
+            player_b_member_id: memberBId,
+            player_a_name: "Alpha",
+            player_b_name: "Beta",
+            status,
+            sets: [],
+            draft: null,
+          }
+        : status === "in_progress"
+          ? {
+              id: matchId,
+              round_index: 1,
+              sequence_index: 1,
+              player_a_member_id: memberAId,
+              player_b_member_id: memberBId,
+              player_a_name: "Alpha",
+              player_b_name: "Beta",
+              status,
+              sets: [],
+              draft: {
+                roomCode: realtimeKey,
+                matchId,
+                activeSetIndex: 0,
+                sets: [{ playerAScore: 3, playerBScore: 1 }],
+                updatedAt: 123,
+              },
+            }
+          : {
+              id: matchId,
+              round_index: 1,
+              sequence_index: 1,
+              player_a_member_id: memberAId,
+              player_b_member_id: memberBId,
+              player_a_name: "Alpha",
+              player_b_name: "Beta",
+              status,
+              sets: [{ playerAScore: 11, playerBScore: 7 }],
+              draft: null,
+            };
 
     return {
-      roomCode,
-      revision,
-      change: {
-        kind: "match.updated" as const,
-        match: updatedMatch,
+      revision: 4,
+      room: {
+        code: realtimeKey,
+        realtimeKey,
+        name: "League",
+        matchFormat: "FT2",
+        phase: "completed",
+        scoringRule: { targetPoints: 11, winBy: 2, bestOfSets: 3 },
+        handicap: { enabled: false },
+        scoreMode: "detailed",
       },
+      members: [],
+      matches: [canonicalMatch],
+      standings: [],
     };
   }
 
-  test("match realtime snapshots apply draft, clear, and final states", () => {
+  test("provisional match changes apply draft, clear, and final states", () => {
     let snapshot = initialMatchRealtimeSnapshot(match, roomCode, false);
-    snapshot = applyMatchRealtimeEvent(
+    snapshot = applyMatchRealtimeChange(
       snapshot,
-      matchEvent(2, {
+      matchChange({
         status: "in_progress",
         draft: {
           activeSetIndex: 0,
@@ -163,22 +226,24 @@ describe("domain / match / match score sync model", () => {
         },
       }),
       matchId,
+      roomCode,
     );
     assert.equal(snapshot.draft?.sets[0]?.initialServer, "B");
     assert.equal(snapshot.draft?.sets[0]?.playerAScore, 3);
     assert.equal(snapshot.matchStatus, "in_progress");
 
-    snapshot = applyMatchRealtimeEvent(
+    snapshot = applyMatchRealtimeChange(
       snapshot,
-      matchEvent(3, { status: "scheduled" }),
+      matchChange({ status: "scheduled" }),
       matchId,
+      roomCode,
     );
     assert.equal(snapshot.draft, null);
     assert.equal(snapshot.matchStatus, "scheduled");
 
-    snapshot = applyMatchRealtimeEvent(
+    snapshot = applyMatchRealtimeChange(
       snapshot,
-      matchEvent(4, {
+      matchChange({
         status: "completed",
         sets: [
           { playerAScore: 11, playerBScore: 7 },
@@ -186,33 +251,48 @@ describe("domain / match / match score sync model", () => {
         ],
       }),
       matchId,
+      roomCode,
     );
     assert.equal(snapshot.draft?.activeSetIndex, 1);
     assert.equal(snapshot.draft?.sets.length, 2);
     assert.equal(snapshot.matchStatus, "completed");
   });
 
-  test("match realtime snapshots apply room completion and ignore other matches", () => {
+  test("provisional match changes ignore other matches and room completion", () => {
     const initial = initialMatchRealtimeSnapshot(match, roomCode, false);
-    const otherMatch = matchEvent(2, {
+    const otherMatch = matchChange({
       status: "completed",
       sets: [{ playerAScore: 11, playerBScore: 7 }],
     });
-    otherMatch.change.match.id = "0190f000-0000-7000-8000-000000000004";
+    if (otherMatch.kind === "match.updated") {
+      otherMatch.match.id = "0190f000-0000-7000-8000-000000000004";
+    }
     assert.equal(
-      applyMatchRealtimeEvent(initial, otherMatch, matchId),
+      applyMatchRealtimeChange(initial, otherMatch, matchId, roomCode),
       initial,
     );
 
-    const completed = applyMatchRealtimeEvent(
+    const completed = applyMatchRealtimeChange(
       initial,
-      {
-        roomCode,
-        revision: 3,
-        change: { kind: "room.completed", phase: "completed" },
-      },
+      { kind: "room.completed", phase: "completed" },
       matchId,
+      roomCode,
     );
     assert.equal(completed.roomCompleted, true);
+  });
+
+  test("authoritative match snapshot replaces the target surface", () => {
+    const snapshot = applyMatchRealtimeSnapshot(
+      initialMatchRealtimeSnapshot(match, roomCode, false),
+      canonicalSnapshot("in_progress"),
+      matchId,
+      roomCode,
+    );
+    assert.ok(snapshot);
+    assert.equal(snapshot.matchStatus, "in_progress");
+    assert.equal(snapshot.roomCompleted, true);
+    assert.equal(snapshot.draft?.roomCode, roomCode);
+    assert.equal(snapshot.draft?.updatedAt, 123);
+    assert.equal(snapshot.draft?.sets[0]?.playerAScore, 3);
   });
 });

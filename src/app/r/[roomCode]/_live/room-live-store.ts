@@ -1,6 +1,6 @@
 import type { StoreApi } from "zustand";
 import { createStore } from "zustand/vanilla";
-import type { RoomRealtimeEvent } from "@/domain/room-events";
+import type { RoomRealtimeLiveEvent } from "@/domain/room-events";
 import type { RoomSnapshot } from "@/domain/room-types";
 import {
   initialRoomLiveState,
@@ -9,9 +9,8 @@ import {
 } from "./room-live-model.ts";
 
 export type RoomLiveStore = RoomLiveState & {
-  receiveEvent: (event: RoomRealtimeEvent) => void;
+  receiveEvent: (event: RoomRealtimeLiveEvent) => void;
   replaceSnapshot: (snapshot: RoomSnapshot) => void;
-  requestRecovery: () => void;
 };
 
 export function createRoomLiveStore(
@@ -34,9 +33,6 @@ export function createRoomLiveStore(
           type: "snapshot-replaced",
         }),
       );
-    },
-    requestRecovery: () => {
-      set(reduceRoomLiveState(get(), { type: "recovery-requested" }));
     },
   }));
 }

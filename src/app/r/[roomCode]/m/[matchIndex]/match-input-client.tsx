@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { RoomAccessMode } from "@/domain/room-access";
 import type { ScoringRule } from "@/domain/tournament";
 import { useScoreboardFullscreen } from "@/lib/use-scoreboard-fullscreen";
@@ -41,7 +41,6 @@ export function MatchInputClient({
   room: MatchInputRoom;
 }) {
   const router = useRouter();
-  const recover = useCallback(() => router.refresh(), [router]);
   const [viewMode, setViewMode] = useState<"input" | "scoreboard">("input");
   const initialIsFinal = isFinalMatch(match.status);
   const roomCode = room.code;
@@ -74,7 +73,6 @@ export function MatchInputClient({
     activeSetIndex,
     clearRemoteDraft,
     match,
-    recover,
     realtimeKey: room.realtimeKey,
     replaceWithRemote,
     revision,

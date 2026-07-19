@@ -135,11 +135,23 @@ describe("ui / room access ui", () => {
     assert.match(liveState, /realtime\.subscribe\(realtimeKey/);
     assert.match(
       liveModel,
-      /initialRoomEventSequence\(\s*snapshot\.room\.realtimeKey/,
+      /initialRoomRealtimeState\(\s*snapshot\.room\.realtimeKey/,
     );
     assert.match(liveModel, /event\.roomCode !== state\.roomCode/);
     assert.match(matchSync, /scorePort\.subscribe\(realtimeKey/);
     assert.match(winnerInput, /matchScoreAdapter\.subscribe\(realtimeKey/);
+  });
+
+  test("live reconnect never triggers database recovery or replay", () => {
+    const liveState = source("_live", "room-live-state.ts");
+    const realtime = source("_live", "supabase-room-realtime.ts");
+
+    assert.doesNotMatch(liveState, /router\.refresh|recoveryRequired|recover/);
+    assert.doesNotMatch(
+      realtime,
+      /router\.refresh|replay|room:changed|onReconnect/,
+    );
+    assert.match(realtime, /roomRealtimeBroadcastEventNames\.authoritative/);
   });
 
   test("detailed score edit toggles a local scoreboard without changing access", () => {
