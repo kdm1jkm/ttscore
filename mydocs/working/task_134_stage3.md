@@ -38,7 +38,7 @@ git diff --check
 결과:
 
 - OK — `.env.local` 생성 후 `ttscore-supabase-134` stack이 정상 기동했다. API port는 `8000`, DB port는 `54322`였다.
-- OK — 로컬 migration list에 `20260714102125`, `20260717120233`, `20260717144142`, `20260718094426`, `20260719153000` 5개가 모두 표시되었고 remote 적용 version도 각 항목에 대응했다.
+- OK — 로컬 migration list에 `20260714102125`, `20260717120233`, `20260717144142`, `20260718094426`, `20260719153000` 5개가 모두 표시되었다. local stack은 `supabase/schema.sql` baseline으로 기동되어 `remote` history 필드는 비어 있었으므로 production 적용 history의 증거로 사용하지 않았다.
 - OK — `pnpm supabase:verify` exit code 0. JSONB v1→v3 보존, stable UUID·unknown preservation·CAS retry, direct Broadcast, partition-independent room save, anonymous auth, receive-only Realtime 검증이 통과했다.
 - OK — 검증 후 `pnpm supabase:down`이 모든 container와 `ttscore-supabase-134_default` network를 제거했다. 종료 후 잔여 container 출력은 없었다.
 - OK — 작업 트리에는 Stage 3 보고서 외 소스 변경이 없고 `git diff --check` 경고가 없다.
@@ -46,7 +46,7 @@ git diff --check
 
 ## 잔여 위험
 
-- 운영 production DB의 실제 migration list·dry-run·apply·final JSON list는 아직 GitHub Actions에서 확인하지 않았다.
+- 로컬 stack은 schema snapshot baseline을 사용하므로 production과 동일한 `supabase_migrations.schema_migrations` 적용 history를 제공하지 않는다. 실제 production migration list·dry-run·apply·final JSON list는 아직 GitHub Actions에서 확인하지 않았다.
 - `supabase:verify` 출력에 의도된 Broadcast publisher `CHANNEL_ERROR` 시나리오 로그가 포함되었으나 전체 검증은 exit code 0으로 종료되었고, 해당 실패 경로의 저장·복구 검증은 통과했다.
 
 ## 다음 단계 영향
