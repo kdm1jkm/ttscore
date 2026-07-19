@@ -10,7 +10,7 @@ import {
   updateRoomViewPreferences,
 } from "@/lib/room-view-preferences";
 
-export function useRoomSortPreferences(roomCode: string) {
+export function useRoomSortPreferences(roomCode: string, enabled = true) {
   const [statusSortMode, setStatusSortMode] = useState<AggregateSortMode>(
     defaultAggregateSortMode,
   );
@@ -19,6 +19,7 @@ export function useRoomSortPreferences(roomCode: string) {
   const [loadedRoomCode, setLoadedRoomCode] = useState("");
 
   useEffect(() => {
+    if (!enabled) return;
     const preferences = readRoomViewPreferences(roomCode);
 
     if (preferences.statusSortMode) {
@@ -30,10 +31,10 @@ export function useRoomSortPreferences(roomCode: string) {
     }
 
     setLoadedRoomCode(roomCode);
-  }, [roomCode]);
+  }, [enabled, roomCode]);
 
   useEffect(() => {
-    if (loadedRoomCode !== roomCode) {
+    if (!enabled || loadedRoomCode !== roomCode) {
       return;
     }
 
@@ -41,7 +42,7 @@ export function useRoomSortPreferences(roomCode: string) {
       matchSortMode,
       statusSortMode,
     });
-  }, [loadedRoomCode, matchSortMode, roomCode, statusSortMode]);
+  }, [enabled, loadedRoomCode, matchSortMode, roomCode, statusSortMode]);
 
   return {
     matchSortMode,

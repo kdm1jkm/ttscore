@@ -7,9 +7,11 @@ import type { RoomRealtimePort } from "./room-realtime-port";
 export function useRoomLiveState(
   initialSnapshot: RoomSnapshot,
   {
+    enabled = true,
     realtime,
     recover,
   }: {
+    enabled?: boolean;
     realtime: RoomRealtimePort;
     recover: () => void;
   },
@@ -37,11 +39,12 @@ export function useRoomLiveState(
   }, [startRecovery, state.recoveryRequired]);
 
   useEffect(() => {
+    if (enabled === false) return;
     return realtime.subscribe(realtimeKey, {
       onEvent: (event) => store.getState().receiveEvent(event),
       onReconnect: () => store.getState().requestRecovery(),
     });
-  }, [realtime, realtimeKey, store]);
+  }, [enabled, realtime, realtimeKey, store]);
 
   return state;
 }
