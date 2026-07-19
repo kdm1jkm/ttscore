@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import test from "node:test";
+import { describe, test } from "node:test";
 
+describe("ui / room access ui", () => {
 const roomRouteDirectory = join(process.cwd(), "src", "app", "r", "[roomCode]");
 const uiComponentDirectory = join(process.cwd(), "src", "components", "ui");
 
@@ -164,4 +165,5 @@ test("setup room keeps post-creation UI and realtime boundaries closed", () => {
   assert.match(header, /canEdit && !isSetupPhase && room\.shareUrls/);
   assert.match(liveState, /if \(enabled === false\) return/);
   assert.match(sortPreferences, /if \(!enabled\) return/);
+});
 });

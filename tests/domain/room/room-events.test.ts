@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { describe, test } from "node:test";
 import {
   parseRoomRealtimeChange,
   parseRoomRealtimeEvent,
@@ -59,54 +59,56 @@ const changes: RoomRealtimeChange[] = [
   { kind: "room.completed", phase: "completed" },
 ];
 
-test("all ten room change kinds accept only the typed delta", () => {
-  for (const change of changes) {
-    assert.deepEqual(parseRoomRealtimeChange(change), change);
+describe("domain / room / room events", () => {
+  test("all ten room change kinds accept only the typed delta", () => {
+    for (const change of changes) {
+      assert.deepEqual(parseRoomRealtimeChange(change), change);
+      assert.deepEqual(
+        parseRoomRealtimeEvent({
+          roomCode: realtimeKey,
+          revision: 2,
+          change,
+        }).change,
+        change,
+      );
+    }
+  });
+
+  test("known Database Broadcast transport metadata is removed", () => {
     assert.deepEqual(
       parseRoomRealtimeEvent({
+        id: "0190f000-0000-4000-8000-000000000099",
         roomCode: realtimeKey,
         revision: 2,
-        change,
-      }).change,
-      change,
+        change: changes[0],
+      }),
+      {
+        roomCode: realtimeKey,
+        revision: 2,
+        change: changes[0],
+      },
     );
-  }
-});
+  });
 
-test("known Database Broadcast transport metadata is removed", () => {
-  assert.deepEqual(
-    parseRoomRealtimeEvent({
-      id: "0190f000-0000-4000-8000-000000000099",
-      roomCode: realtimeKey,
-      revision: 2,
-      change: changes[0],
-    }),
-    {
-      roomCode: realtimeKey,
-      revision: 2,
-      change: changes[0],
-    },
-  );
-});
-
-test("room events reject invalid revisions, full documents, and secret fields", () => {
-  assert.throws(() =>
-    parseRoomRealtimeEvent({
-      roomCode: "A".repeat(22),
-      revision: 0,
-      change: changes[0],
-    }),
-  );
-  assert.throws(() =>
-    parseRoomRealtimeChange({
-      ...changes[0],
-      room: { name: "full snapshot must not be broadcast" },
-    }),
-  );
-  assert.throws(() =>
-    parseRoomRealtimeChange({
-      ...changes[0],
-      secret: "must-not-leave-the-server",
-    }),
-  );
+  test("room events reject invalid revisions, full documents, and secret fields", () => {
+    assert.throws(() =>
+      parseRoomRealtimeEvent({
+        roomCode: "A".repeat(22),
+        revision: 0,
+        change: changes[0],
+      }),
+    );
+    assert.throws(() =>
+      parseRoomRealtimeChange({
+        ...changes[0],
+        room: { name: "full snapshot must not be broadcast" },
+      }),
+    );
+    assert.throws(() =>
+      parseRoomRealtimeChange({
+        ...changes[0],
+        secret: "must-not-leave-the-server",
+      }),
+    );
+  });
 });

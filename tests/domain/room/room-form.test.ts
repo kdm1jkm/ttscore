@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { readCreateRoomDraft } from "../src/app/actions/room-create-form.ts";
+import { describe, test } from "node:test";
+import { readCreateRoomDraft } from "../../../src/app/actions/room-create-form.ts";
 import {
   readAffiliation,
   readDisplayName,
@@ -9,6 +9,7 @@ import {
   readShuffleEnabled,
 } from "../../../src/app/actions/room-form.ts";
 
+describe("domain / room / room form", () => {
 test("room form text readers trim control characters and length", () => {
   const roomForm = new FormData();
   roomForm.set("name", ` \u0000 ${"A".repeat(90)}\u007f `);
@@ -102,4 +103,5 @@ test("create draft parser rejects room-code injection", () => {
   const result = readCreateRoomDraft(formData);
 
   assert.equal(result.ok, false);
+});
 });

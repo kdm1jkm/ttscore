@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { describe, test } from "node:test";
 import {
   calculateStandings,
   countSets,
@@ -14,36 +14,38 @@ const sets = [
   { winner: "A" as const },
 ];
 
-test("winner-only sets preserve set wins and complete the match", () => {
-  assert.deepEqual(countSets(sets), { playerASets: 2, playerBSets: 1 });
-  assert.equal(winnerSideFromSets(sets, rule), "A");
-  assert.equal(validSetWindow(sets, rule).matchComplete, true);
-  assert.equal(JSON.stringify(sets).includes("playerAScore"), false);
-});
+describe("domain / match / winner only sets", () => {
+  test("winner-only sets preserve set wins and complete the match", () => {
+    assert.deepEqual(countSets(sets), { playerASets: 2, playerBSets: 1 });
+    assert.equal(winnerSideFromSets(sets, rule), "A");
+    assert.equal(validSetWindow(sets, rule).matchComplete, true);
+    assert.equal(JSON.stringify(sets).includes("playerAScore"), false);
+  });
 
-test("winner-only sets affect set diff but not point diff", () => {
-  const standings = calculateStandings(
-    ["a", "b"],
-    [
-      {
-        playerAId: "a",
-        playerBId: "b",
-        sets,
-        winnerId: "a",
-      },
-    ],
-  );
+  test("winner-only sets affect set diff but not point diff", () => {
+    const standings = calculateStandings(
+      ["a", "b"],
+      [
+        {
+          playerAId: "a",
+          playerBId: "b",
+          sets,
+          winnerId: "a",
+        },
+      ],
+    );
 
-  assert.deepEqual(
-    standings.map(({ memberId, pointDiff, setDiff, wins }) => ({
-      memberId,
-      pointDiff,
-      setDiff,
-      wins,
-    })),
-    [
-      { memberId: "a", pointDiff: 0, setDiff: 1, wins: 1 },
-      { memberId: "b", pointDiff: 0, setDiff: -1, wins: 0 },
-    ],
-  );
+    assert.deepEqual(
+      standings.map(({ memberId, pointDiff, setDiff, wins }) => ({
+        memberId,
+        pointDiff,
+        setDiff,
+        wins,
+      })),
+      [
+        { memberId: "a", pointDiff: 0, setDiff: 1, wins: 1 },
+        { memberId: "b", pointDiff: 0, setDiff: -1, wins: 0 },
+      ],
+    );
+  });
 });

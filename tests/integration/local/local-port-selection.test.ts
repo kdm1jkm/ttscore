@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:net";
-import test from "node:test";
+import { describe, test } from "node:test";
 import {
   findAvailablePort,
   findRandomAvailablePort,
@@ -11,6 +11,7 @@ import {
   selectLocalSupabasePorts,
 } from "../../../scripts/local-port-selection.mjs";
 
+describe("integration / local / local port selection", () => {
 test("parses numeric Windows excluded port rows without depending on headers", () => {
   const output = `
 Protocol tcp Port Exclusion Ranges
@@ -64,6 +65,7 @@ test("queries excluded ranges only on Windows and falls back on query failure", 
     }),
     [],
   );
+});
 });
 
 test("reports an already bound loopback port as unavailable", async (context) => {

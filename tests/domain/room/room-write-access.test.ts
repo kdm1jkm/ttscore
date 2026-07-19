@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { describe, test } from "node:test";
 import { roomMessages } from "../../../src/domain/room-messages.ts";
 import {
   createUuidV7Bytes,
@@ -14,6 +14,7 @@ import type {
   RoomRecord,
 } from "../../../src/server/room-document-store.ts";
 
+describe("domain / room / room write access", () => {
 const now = new Date("2026-07-17T00:00:00.000Z");
 
 class MemoryRoomStore implements RoomDocumentStore {
@@ -160,3 +161,4 @@ function roomCode(index: number) {
   bytes[15] = index + 1;
   return uuidBytesToBase64Url(bytes);
 }
+});

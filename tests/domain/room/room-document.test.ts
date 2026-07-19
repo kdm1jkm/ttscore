@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { describe, test } from "node:test";
 import {
   decodeStoredRoomDocument,
   encodeStoredRoomDocument,
@@ -15,6 +15,7 @@ const matchIds = [
 ] as const;
 const updatedAt = "2026-07-16T10:00:00.000Z";
 
+describe("domain / room / room document", () => {
 test("v1 rows decode into storage-version-independent detailed domain unions", () => {
   const decoded = decodeStoredRoomDocument(legacyRow());
 
@@ -490,3 +491,4 @@ function assertInvalid(value: unknown) {
     message: "저장된 경기방 데이터를 읽을 수 없습니다.",
   });
 }
+});

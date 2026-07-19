@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { describe, test } from "node:test";
 import {
   activeDraftSetIndex,
   applyDraftScoreChangeResult,
@@ -9,6 +9,7 @@ import {
 } from "../../../src/domain/room-scoring.ts";
 import { scoringRuleForFormat } from "../../../src/domain/tournament.ts";
 
+describe("domain / room / room scoring", () => {
 test("draft set sanitizing tolerates malformed server action payloads", () => {
   assert.deepEqual(
     sanitizeDraftSets(
@@ -17,6 +18,7 @@ test("draft set sanitizing tolerates malformed server action payloads", () => {
     ),
     [{}, {}, { playerAScore: 99, playerBScore: 0 }],
   );
+});
 });
 
 test("draft set sanitizing preserves only valid initial servers", () => {

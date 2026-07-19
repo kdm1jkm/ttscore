@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import test from "node:test";
+import { describe, test } from "node:test";
 import {
   buildLocalUpPlan,
   createRunConfig,
@@ -11,6 +11,7 @@ import {
   runLocalUp,
 } from "../../../scripts/local-up.mjs";
 
+describe("integration / local / local up", () => {
 const TEST_ENV_FILE = resolve("C:/temp/ttscore/.env.local");
 
 test("accepts only the internal dev and prod package modes", () => {
@@ -247,6 +248,7 @@ test("runs prod build, Compose up, host start, down, and env cleanup in order", 
   assert.equal(calls[0].env.GENERATED_VALUE, "yes");
   assert.equal(calls[1].env.APP_PORT, "10096");
   assert.equal(cleaned, true);
+});
 });
 
 test("runs dev Compose up, host dev, down, and env cleanup without a build", async () => {

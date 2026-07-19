@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { describe, test } from "node:test";
 import {
   applyMatchRealtimeEvent,
   applySavedMatchState,
@@ -8,6 +8,7 @@ import {
 } from "../../../src/app/r/[roomCode]/m/[matchIndex]/match-score-sync-model.ts";
 import type { RoomRealtimeEvent } from "../../../src/domain/room-events.ts";
 
+describe("domain / match / match score sync model", () => {
 const draft = {
   activeSetIndex: 0,
   matchId: "match",
@@ -34,6 +35,7 @@ test("saved draft or final state replaces the transient draft", () => {
     );
     assert.deepEqual(calls, ["replace"]);
   }
+});
 });
 
 test("saved clear state clears the transient draft", () => {
@@ -210,4 +212,5 @@ test("match realtime snapshots apply room completion and ignore other matches", 
     matchId,
   );
   assert.equal(completed.roomCompleted, true);
+});
 });

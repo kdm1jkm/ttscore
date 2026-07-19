@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { describe, test } from "node:test";
 import { decodeStoredRoomDocument } from "../../../src/domain/room-document-codec.ts";
 import type { RoomRealtimeChange } from "../../../src/domain/room-events.ts";
 import { RoomApplicationService } from "../../../src/server/room-application-service.ts";
@@ -10,6 +10,7 @@ import type {
   RoomRecord,
 } from "../../../src/server/room-document-store.ts";
 
+describe("domain / room / room realtime mutations", () => {
 const now = new Date("2026-07-17T00:00:00.000Z");
 
 class CapturingRoomDocumentStore implements RoomDocumentStore {
@@ -375,3 +376,4 @@ function storedDocument(store: CapturingRoomDocumentStore) {
     metadata: store.record.metadata,
   }).document;
 }
+});

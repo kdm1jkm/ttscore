@@ -1,25 +1,27 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { describe, test } from "node:test";
 import { matrixCellTone } from "../../../src/app/r/[roomCode]/_matrix/room-matrix-cell-tone.ts";
 
-test("matrix cell tone labels every visible match state", () => {
-  assert.deepEqual(
-    [
-      matrixCellTone("not-played").label,
-      matrixCellTone("in-progress").label,
-      matrixCellTone("completed-win").label,
-      matrixCellTone("completed-loss").label,
-    ],
-    ["미실시", "실시 중", "실시(승)", "실시(패)"],
-  );
-});
+describe("domain / room / room matrix cell tone", () => {
+  test("matrix cell tone labels every visible match state", () => {
+    assert.deepEqual(
+      [
+        matrixCellTone("not-played").label,
+        matrixCellTone("in-progress").label,
+        matrixCellTone("completed-win").label,
+        matrixCellTone("completed-loss").label,
+      ],
+      ["미실시", "실시 중", "실시(승)", "실시(패)"],
+    );
+  });
 
-test("matrix cell tone colors score text by state", () => {
-  assert.equal(
-    matrixCellTone("not-played").scoreClass,
-    "text-muted-foreground/55",
-  );
-  assert.equal(matrixCellTone("in-progress").scoreClass, "text-score");
-  assert.equal(matrixCellTone("completed-win").scoreClass, "text-primary");
-  assert.equal(matrixCellTone("completed-loss").scoreClass, "text-ui-danger");
+  test("matrix cell tone colors score text by state", () => {
+    assert.equal(
+      matrixCellTone("not-played").scoreClass,
+      "text-muted-foreground/55",
+    );
+    assert.equal(matrixCellTone("in-progress").scoreClass, "text-score");
+    assert.equal(matrixCellTone("completed-win").scoreClass, "text-primary");
+    assert.equal(matrixCellTone("completed-loss").scoreClass, "text-ui-danger");
+  });
 });

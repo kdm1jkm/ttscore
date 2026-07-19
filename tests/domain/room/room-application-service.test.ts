@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { describe, test } from "node:test";
 import type { RoomAccessMode } from "../../../src/domain/room-access.ts";
 import type { RoomDocument } from "../../../src/domain/room-document.ts";
 import {
@@ -20,6 +20,7 @@ import type {
 } from "../../../src/server/room-document-store.ts";
 import { RoomAccessCodeConflictError } from "../../../src/server/room-document-store.ts";
 
+describe("domain / room / room application service", () => {
 const ids = [
   "0190f000-0000-7000-8000-000000000001",
   "0190f000-0000-7000-8000-000000000002",
@@ -838,3 +839,4 @@ function matchPairs(
 function matchPairsFrom(matches: ReturnType<typeof generateRoundRobin>) {
   return matches.map((match) => [match.playerAId, match.playerBId]);
 }
+});
