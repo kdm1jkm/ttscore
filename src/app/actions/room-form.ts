@@ -31,7 +31,11 @@ export function readRoomCode(formData: FormData) {
 }
 
 export function readRoomName(formData: FormData) {
-  return sanitizeShortText(formData.get("name"), maxRoomNameLength);
+  return sanitizeRoomName(formData.get("name"));
+}
+
+export function sanitizeRoomName(value: unknown) {
+  return sanitizeShortText(value, maxRoomNameLength);
 }
 
 export function readDisplayName(formData: FormData) {

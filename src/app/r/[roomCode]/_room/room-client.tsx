@@ -29,13 +29,15 @@ export function RoomClient({
 }: Props) {
   const router = useRouter();
   const recover = useCallback(() => router.refresh(), [router]);
+  const initialIsSetupPhase = initialSnapshot.room.phase === "setup";
   const { matchDrafts, snapshot } = useRoomLiveState(initialSnapshot, {
     realtime: supabaseRoomRealtime,
+    enabled: !initialIsSetupPhase,
     recover,
   });
   const roomCode = snapshot.room.code;
   const { matchSortMode, setMatchSortMode, setStatusSortMode, statusSortMode } =
-    useRoomSortPreferences(roomCode);
+    useRoomSortPreferences(roomCode, !initialIsSetupPhase);
   const isSetupPhase = snapshot.room.phase === "setup";
   const isCompleted = snapshot.room.phase === "completed";
   const canEdit = canEditRoom(snapshot.room.access);

@@ -135,6 +135,53 @@ function roomAccessCode(index: number) {
   return uuidBytesToBase64Url(bytes);
 }
 
+test("final room creation inserts members and schedule in one write", async () => {
+  const store = new MockRoomDocumentStore();
+  const service = serviceWith(store);
+  const roomCode = await service.createRoom({
+    name: "League",
+    matchFormat: "FT2",
+    detailedScoreEnabled: false,
+    handicap: { enabled: true, formula: "1+1", maxHandicap: 4 },
+    members: [
+      { displayName: " Alpha ", skillLevel: 8 },
+      { displayName: "Beta", skillLevel: 5 },
+    ],
+    scheduleVariant: 0,
+    shuffleEnabled: false,
+  });
+
+  const document = storedDocument(store);
+  const editCode = [...store.accessCodes.entries()].find(
+    ([, access]) => access.mode === "edit",
+  )?.[0];
+
+  assert.equal(store.insertCalls, 1);
+  assert.equal(store.replaceCalls, 0);
+  assert.equal(document.room.phase, "league");
+  assert.equal(document.room.scoreMode, "winner_only");
+  assert.equal(document.room.handicap.enabled, true);
+  assert.equal(document.members.length, 2);
+  assert.equal(document.members[0]?.displayName, "Alpha");
+  assert.equal(document.matches.length, 1);
+  assert.equal(document.matches[0]?.status, "scheduled");
+  assert.equal(store.accessCodes.size, 2);
+  assert.equal(roomCode, editCode);
+});
+
+test("final room creation rejects too few members before insert", async () => {
+  const store = new MockRoomDocumentStore();
+  const service = serviceWith(store);
+
+  await assert.rejects(
+    service.createRoom({
+      name: "League",
+      members: [{ displayName: "Alpha", skillLevel: 8 }],
+    }),
+    /참가자가 2명 이상/,
+  );
+  assert.equal(store.insertCalls, 0);
+});
 test("snapshot is built from one mocked document read", async () => {
   const store = new MockRoomDocumentStore();
   const service = serviceWith(store);

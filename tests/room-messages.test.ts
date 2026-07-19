@@ -12,6 +12,10 @@ test("room domain messages keep lookup failures consistent", () => {
 });
 
 test("room domain messages keep room state failures consistent", () => {
+  assert.equal(
+    roomMessages.duplicateMemberName,
+    "이미 같은 이름의 참가자가 있습니다.",
+  );
   assert.equal(roomMessages.duplicateSchedule, "이미 대진이 생성되었습니다.");
   assert.equal(
     roomMessages.participantSetupClosed,

@@ -49,7 +49,7 @@ test("edit room exposes one share menu with a read-only checkbox", () => {
   assert.doesNotMatch(share, /\{target\.label\} 링크 복사/);
   assert.match(dropdownMenu, /DropdownMenuPrimitive\.CheckboxItem/);
   assert.match(dropdownMenu, /DropdownMenuPrimitive\.ItemIndicator/);
-  assert.match(header, /canEdit && room\.shareUrls/);
+  assert.match(header, /canEdit && !isSetupPhase && room\.shareUrls/);
 });
 
 test("room setup participant input submits when Enter is pressed", () => {
@@ -127,4 +127,21 @@ test("detailed score edit toggles a local scoreboard without changing access", (
   assert.match(matchLayout, />\s*점수판으로 전환\s*</);
   assert.match(matchLayout, />\s*점수 입력으로 돌아가기\s*</);
   assert.doesNotMatch(winnerInput, /점수판으로 전환/);
+});
+
+test("setup room keeps post-creation UI and realtime boundaries closed", () => {
+  const client = source("_room", "room-client.tsx");
+  const header = source("_room", "room-page-header.tsx");
+  const liveState = source("_live", "room-live-state.ts");
+  const sortPreferences = source("_room", "use-room-sort-preferences.ts");
+
+  assert.match(client, /const initialIsSetupPhase/);
+  assert.match(client, /enabled: !initialIsSetupPhase/);
+  assert.match(
+    client,
+    /useRoomSortPreferences\(roomCode, !initialIsSetupPhase\)/,
+  );
+  assert.match(header, /canEdit && !isSetupPhase && room\.shareUrls/);
+  assert.match(liveState, /if \(enabled === false\) return/);
+  assert.match(sortPreferences, /if \(!enabled\) return/);
 });

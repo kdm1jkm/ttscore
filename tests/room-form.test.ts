@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readCreateRoomDraft } from "../src/app/actions/room-create-form.ts";
 import {
   readAffiliation,
   readDisplayName,
@@ -46,4 +47,59 @@ test("schedule shuffle is enabled only by its allowed form value", () => {
   assert.equal(readShuffleEnabled(enabled), true);
   assert.equal(readShuffleEnabled(new FormData()), false);
   assert.equal(readShuffleEnabled(unexpected), false);
+});
+
+test("create draft parser normalizes members and drops client ids", () => {
+  const formData = new FormData();
+  formData.set(
+    "draft",
+    JSON.stringify({
+      name: " League ",
+      matchFormat: "FT2",
+      detailedScoreEnabled: false,
+      handicap: { enabled: false },
+      members: [
+        { id: "client-a", displayName: " Alpha ", skillLevel: 8 },
+        { id: "client-b", displayName: "Beta", skillLevel: 5 },
+      ],
+      scheduleVariant: 0,
+      shuffleEnabled: false,
+    }),
+  );
+
+  const result = readCreateRoomDraft(formData);
+
+  assert.equal(result.ok, true);
+  if (!result.ok) {
+    return;
+  }
+  assert.equal(result.input.name, "League");
+  assert.deepEqual(result.input.members, [
+    { displayName: "Alpha", skillLevel: 8 },
+    { displayName: "Beta", skillLevel: 5 },
+  ]);
+});
+
+test("create draft parser rejects room-code injection", () => {
+  const formData = new FormData();
+  formData.set(
+    "draft",
+    JSON.stringify({
+      name: "League",
+      roomCode: "attacker-controlled-code",
+      matchFormat: "FT2",
+      detailedScoreEnabled: false,
+      handicap: { enabled: false },
+      members: [
+        { displayName: "Alpha", skillLevel: 8 },
+        { displayName: "Beta", skillLevel: 5 },
+      ],
+      scheduleVariant: 0,
+      shuffleEnabled: false,
+    }),
+  );
+
+  const result = readCreateRoomDraft(formData);
+
+  assert.equal(result.ok, false);
 });

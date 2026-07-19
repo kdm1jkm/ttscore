@@ -40,6 +40,7 @@ import {
 import type {
   HandicapSettings,
   MatchDraftSnapshot,
+  RoomPhase,
   RoomShareUrls,
   RoomSnapshot,
 } from "../domain/room-types.ts";
@@ -72,6 +73,22 @@ import {
 const maximumCasAttempts = 8;
 const maximumRoomCreateAttempts = 8;
 type RoomDocumentMatch = RoomDocument["matches"][number];
+
+export type RoomCreationMemberInput = {
+  displayName: string;
+  skillLevel: number;
+};
+
+export type RoomCreationInput = {
+  name: string;
+  matchFormat?: MatchFormat;
+  scoringRule?: ScoringRule;
+  detailedScoreEnabled?: boolean;
+  handicap?: HandicapSettings;
+  members?: RoomCreationMemberInput[];
+  scheduleVariant?: number;
+  shuffleEnabled?: boolean;
+};
 
 export type SaveMatchDraftInput = {
   activeSetIndex: number;
@@ -149,14 +166,54 @@ export class RoomApplicationService {
     this.dependencies = dependencies;
   }
 
-  async createRoom(input: {
-    name: string;
-    matchFormat?: MatchFormat;
-    scoringRule?: ScoringRule;
-    detailedScoreEnabled?: boolean;
-    handicap?: HandicapSettings;
-  }) {
+  async createRoom(input: RoomCreationInput) {
     const matchFormat = input.matchFormat ?? "FT2";
+    const memberNames = new Set<string>();
+    const members =
+      input.members === undefined
+        ? []
+        : input.members.map((member) => {
+            const inputName = displayNameInput(member.displayName);
+            if (!inputName.ok) {
+              throw new Error(inputName.message);
+            }
+            if (memberNames.has(inputName.displayName)) {
+              throw new Error(roomMessages.duplicateMemberName);
+            }
+            memberNames.add(inputName.displayName);
+            return {
+              id: this.createUuid(),
+              displayName: inputName.displayName,
+              skillLevel: clampSkillLevel(member.skillLevel),
+            };
+          });
+    if (input.members !== undefined && members.length < 2) {
+      throw new Error(scheduleMemberCountMessage());
+    }
+    const memberIds = members.map((member) => member.id);
+    const scheduledMemberIds =
+      input.shuffleEnabled === true
+        ? shuffledIds(memberIds, this.dependencies.randomInt ?? randomInt)
+        : memberIds;
+    const membersById = new Map(members.map((member) => [member.id, member]));
+    const matches =
+      input.members === undefined
+        ? []
+        : generateRoundRobin(scheduledMemberIds, input.scheduleVariant).map(
+            (match) => ({
+              id: this.createUuid(),
+              roundIndex: match.roundIndex,
+              sequenceIndex: match.sequenceIndex,
+              playerA: persistedPlayerSnapshot(
+                membersById.get(match.playerAId),
+              ),
+              playerB: persistedPlayerSnapshot(
+                membersById.get(match.playerBId),
+              ),
+              status: "scheduled" as const,
+            }),
+          );
+    const phase: RoomPhase = matches.length > 0 ? "league" : "setup";
     const values = roomCreateValues({
       ...input,
       date: this.now(),
@@ -168,7 +225,7 @@ export class RoomApplicationService {
       room: {
         name: values.name,
         matchFormat: values.matchFormat,
-        phase: "setup",
+        phase,
         pointRule: pointRuleFromScoringRule(
           JSON.parse(values.scoringRuleJson) as ScoringRule,
         ),
@@ -180,8 +237,8 @@ export class RoomApplicationService {
         scoreMode:
           values.detailedScoreEnabled === 1 ? "detailed" : "winner_only",
       },
-      members: [],
-      matches: [],
+      members,
+      matches,
     });
     const stored = encodeStoredRoomDocument(document);
 
