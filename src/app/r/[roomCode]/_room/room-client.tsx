@@ -1,14 +1,18 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { type ReactNode, useCallback, useMemo } from "react";
-import { Notice, Panel, PanelBody } from "@/components/ttscore/app-chrome";
+import { House } from "lucide-react";
+import Link from "next/link";
+import { useMemo } from "react";
+import {
+  Notice,
+  Panel,
+  PanelBody,
+  RoomTitle,
+} from "@/components/ttscore/app-chrome";
 import { canEditRoom } from "@/domain/room-access";
-import type { RoomSnapshot } from "@/domain/room-types";
 import { idIndexById } from "@/lib/id-index";
 import { RoomControlPanel } from "../_controls/room-controls";
 import { useRoomLiveState } from "../_live/room-live-state";
-import { supabaseRoomRealtime } from "../_live/supabase-room-realtime";
 import { RoomPageHeader } from "./room-page-header";
 import type { RoomTab } from "./room-tabs";
 import { RoomTabContent } from "./room-view-sections";
@@ -16,30 +20,15 @@ import { useRoomSortPreferences } from "./use-room-sort-preferences";
 
 type Props = {
   activeTab?: RoomTab;
-  completedNotice: ReactNode;
-  identity: ReactNode;
-  initialSnapshot: RoomSnapshot;
 };
 
-export function RoomClient({
-  activeTab = "status",
-  completedNotice,
-  identity,
-  initialSnapshot,
-}: Props) {
-  const router = useRouter();
-  const recover = useCallback(() => router.refresh(), [router]);
-  const initialIsSetupPhase = initialSnapshot.room.phase === "setup";
-  const { matchDrafts, snapshot } = useRoomLiveState(initialSnapshot, {
-    realtime: supabaseRoomRealtime,
-    enabled: !initialIsSetupPhase,
-    recover,
-  });
+export function RoomClient({ activeTab = "status" }: Props) {
+  const { matchDrafts, snapshot } = useRoomLiveState();
   const roomCode = snapshot.room.code;
-  const { matchSortMode, setMatchSortMode, setStatusSortMode, statusSortMode } =
-    useRoomSortPreferences(roomCode, !initialIsSetupPhase);
   const isSetupPhase = snapshot.room.phase === "setup";
   const isCompleted = snapshot.room.phase === "completed";
+  const { matchSortMode, setMatchSortMode, setStatusSortMode, statusSortMode } =
+    useRoomSortPreferences(roomCode, !isSetupPhase);
   const canEdit = canEditRoom(snapshot.room.access);
   const members = snapshot.members;
   const memberIndexById = useMemo(() => idIndexById(members), [members]);
@@ -51,7 +40,7 @@ export function RoomClient({
         canEdit={canEdit}
         hasMatches={snapshot.matches.length > 0}
         isSetupPhase={isSetupPhase}
-        identity={identity}
+        identity={<RoomIdentity name={snapshot.room.name} />}
         matchSortMode={matchSortMode}
         memberCount={snapshot.members.length}
         onMatchSortModeChange={setMatchSortMode}
@@ -60,11 +49,9 @@ export function RoomClient({
         roomCode={roomCode}
         statusSortMode={statusSortMode}
       />
-      {isCompleted
-        ? (completedNotice ?? (
-            <Notice>종료된 경기방입니다. 결과는 보존됩니다.</Notice>
-          ))
-        : null}
+      {isCompleted ? (
+        <Notice>종료된 경기방입니다. 결과는 보존됩니다.</Notice>
+      ) : null}
       {isSetupPhase && canEdit ? (
         <RoomControlPanel
           hasMatches={snapshot.matches.length > 0}
@@ -93,6 +80,23 @@ export function RoomClient({
           </PanelBody>
         </Panel>
       )}
+    </>
+  );
+}
+
+function RoomIdentity({ name }: { name: string }) {
+  return (
+    <>
+      <Link
+        aria-label="메인 화면으로 이동"
+        className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-card text-primary transition hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20"
+        href="/"
+      >
+        <House className="h-4 w-4" />
+      </Link>
+      <RoomTitle className="min-w-0 truncate text-[clamp(22px,3vw,34px)]">
+        {name}
+      </RoomTitle>
     </>
   );
 }

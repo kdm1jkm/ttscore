@@ -70,6 +70,33 @@ services:
             - admin
             - anon
 
+  - name: realtime-v1-http
+    url: http://realtime-dev.supabase-realtime:4000/api/broadcast
+    routes:
+      - name: realtime-v1-http
+        strip_path: true
+        paths:
+          - /realtime/v1/api/broadcast
+        protocols:
+          - http
+          - https
+    plugins:
+      - name: cors
+      - name: key-auth
+        config:
+          hide_credentials: false
+      - name: request-transformer
+        config:
+          add:
+            headers:
+              - "x-api-key: $LUA_AUTH_EXPR"
+      - name: acl
+        config:
+          hide_groups_header: true
+          allow:
+            - admin
+            - anon
+
   - name: realtime-v1-ws
     url: http://realtime-dev.supabase-realtime:4000/socket
     protocol: ws

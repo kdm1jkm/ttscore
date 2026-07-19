@@ -26,6 +26,7 @@ describe("domain / room / room document", () => {
       pointRule: { targetPoints: 11, winBy: 2 },
       handicap: { enabled: true, formula: "1+1", maxHandicap: 5 },
       phase: "league",
+      archived: false,
       scoreMode: "detailed",
     });
     assert.deepEqual(decoded.document.matches[0], {
@@ -108,6 +109,7 @@ describe("domain / room / room document", () => {
       matchFormat: "FT2",
       pointRule: { targetPoints: 11, winBy: 2 },
       handicap: { formula: "1+1", maxHandicap: 5 },
+      archived: false,
     });
     const json = JSON.stringify(stored.data);
     assert.doesNotMatch(
@@ -119,6 +121,21 @@ describe("domain / room / room document", () => {
       decodeStoredRoomDocument(stored).document,
       decoded.document,
     );
+  });
+
+  test("archived state round-trips through the aggregate JSONB settings", () => {
+    const decoded = decodeStoredRoomDocument(legacyRow());
+    const archivedDocument = {
+      ...decoded.document,
+      room: { ...decoded.document.room, archived: true },
+    };
+    const stored = encodeStoredRoomDocument(archivedDocument, decoded.source);
+
+    assert.equal(
+      (stored.data as { settings: { archived: boolean } }).settings.archived,
+      true,
+    );
+    assert.equal(decodeStoredRoomDocument(stored).document.room.archived, true);
   });
 
   test("member affiliation round-trips and duplicate names remain UUID-distinct", () => {

@@ -13,14 +13,24 @@ const localVerification = readFileSync(
   "scripts/verify-local-supabase.mjs",
   "utf8",
 );
+const realtimePublisher = readFileSync("src/server/data/realtime.ts", "utf8");
+const realtimePublisherCore = readFileSync(
+  "src/server/data/realtime-publisher.ts",
+  "utf8",
+);
+const roomApplicationService = readFileSync(
+  "src/server/room-application-service.ts",
+  "utf8",
+);
+const kongConfig = readFileSync("supabase/docker/kong.yml", "utf8");
 
 describe("integration / supabase / realtime publish", () => {
-  test("room replacement persists independently from Realtime messages", () => {
+  test("room replacement only persists the DB row inside the database function", () => {
     const functionStart = schema.indexOf(
       "create or replace function public.replace_room_document(",
     );
     const updateIndex = schema.indexOf("update public.rooms", functionStart);
-    const functionEnd = schema.indexOf("$$;", updateIndex);
+    const functionEnd = schema.indexOf("$$;", functionStart);
     const revokeIndex = schema.indexOf(
       "revoke all on function public.replace_room_document(",
       functionEnd,
@@ -63,15 +73,11 @@ describe("integration / supabase / realtime publish", () => {
     );
   });
 
-  test("database and adapter reject mismatched topics and validate typed changes", () => {
+  test("database storage and direct Broadcast responsibilities stay separate", () => {
     assert.match(schema, /p_room_code is distinct from expected_room_code/);
-    assert.match(
+    assert.doesNotMatch(
       adapter,
-      /const parsedChange = parseRoomRealtimeChange\(change\)/,
-    );
-    assert.match(
-      adapter,
-      /tryPublishRoomChange\(roomCode, saved\.revision, parsedChange\)/,
+      /parseRoomRealtimeChange|tryPublishRoomChange/,
     );
     assert.match(adapter, /p_room_code: roomCode/);
     for (const parameter of [
@@ -85,6 +91,10 @@ describe("integration / supabase / realtime publish", () => {
       assert.match(adapter, new RegExp(`${parameter}:`));
     }
     assert.doesNotMatch(adapter, /\.channel\(|\.send\(/);
+    assert.match(roomApplicationService, /status: "provisional"/);
+    assert.match(roomApplicationService, /status: "authoritative"/);
+    assert.match(realtimePublisher, /supabaseRoomRealtimePublisher/);
+    assert.match(realtimePublisherCore, /parseRoomRealtimeLiveEvent/);
     assert.match(broadcast, /createClient\(supabaseUrl, secretKey/);
     assert.match(broadcast, /channel\(`room:\$\{roomCode\}`/);
     assert.match(broadcast, /config: \{ private: true \}/);
@@ -93,36 +103,62 @@ describe("integration / supabase / realtime publish", () => {
     assert.match(broadcast, /client\.realtime\.disconnect\(\)/);
   });
 
-  test("local verification covers v3 metadata and partition-independent save", () => {
+  test("local verification covers v3 metadata and direct Broadcast", () => {
     assert.match(localVerification, /prepareAndBackfillLegacyRoom/);
     assert.match(localVerification, /schemaVersion: 3/);
+    assert.match(localVerification, /direct private Realtime Broadcast/);
     assert.match(localVerification, /verificationProjectName/);
     assert.match(localVerification, /ttscore-supabase-/);
     assert.match(localVerification, /dropCurrentRealtimeMessagesPartition/);
-    assert.match(localVerification, /publishRoomChange/);
-    assert.match(localVerification, /partition-independent room saves/);
-    assert.doesNotMatch(localVerification, /atomic Broadcast RPC/);
-  });
-
-  test("local verification detects a missing current Realtime messages partition", () => {
     assert.match(localVerification, /assertCurrentRealtimeMessagesPartition/);
-    assert.match(
-      localVerification,
-      /pg_get_expr\(child\.relpartbound, child\.oid\)/,
-    );
     assert.match(localVerification, /current_date::timestamp/);
     assert.match(
       localVerification,
       /Realtime current-day messages partition is missing/,
     );
+    assert.doesNotMatch(
+      localVerification,
+      /Broadcast insert failure did not roll back/,
+    );
+    assert.doesNotMatch(
+      localVerification,
+      /room\.detailed-score-updated|detailedScoreEnabled: false/,
+    );
   });
 
-  test("server actions no longer publish or revalidate after persistence", () => {
+  test("local verification covers partition-independent room saves", () => {
+    assert.match(localVerification, /dropCurrentRealtimeMessagesPartition/);
+    assert.match(localVerification, /partition-independent room saves/);
+    assert.match(localVerification, /assertCurrentRealtimeMessagesPartition/);
+    assert.doesNotMatch(localVerification, /atomic Broadcast RPC/);
+  });
+
+  test("server actions use a server-only direct Broadcast publisher boundary", () => {
     assert.doesNotMatch(
       actionMutators,
       /broadcastRoom|createRoomMutationPublisher|revalidatePath/,
     );
-    assert.equal(existsSync("src/server/data/realtime.ts"), false);
+    assert.equal(existsSync("src/server/data/realtime.ts"), true);
     assert.equal(existsSync("src/server/room-mutation-publisher.ts"), false);
+    assert.match(realtimePublisher, /import "server-only"/);
+    assert.match(realtimePublisherCore, /SUPABASE_SECRET_KEY/);
+    assert.match(realtimePublisherCore, /realtime\/v1\/api\/broadcast/);
+  });
+
+  test("local Kong exposes the Realtime HTTP Broadcast route separately from WebSocket", () => {
+    assert.match(kongConfig, /name: realtime-v1-http/);
+    assert.match(
+      kongConfig,
+      /url: http:\/\/realtime-dev\.supabase-realtime:4000\/api\/broadcast\n/,
+    );
+    assert.match(
+      kongConfig,
+      /paths:\n\s+- \/realtime\/v1\/api\/broadcast\n\s+protocols:\n\s+- http\n\s+- https/,
+    );
+    assert.match(kongConfig, /name: realtime-v1-ws/);
+    assert.match(
+      kongConfig,
+      /url: http:\/\/realtime-dev\.supabase-realtime:4000\/socket/,
+    );
   });
 });

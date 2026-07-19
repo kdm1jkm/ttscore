@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import { decodeStoredRoomDocument } from "../src/domain/room-document-codec.ts";
 import {
   createUuidV7Bytes,
+  createUuidV7String,
   uuidBytesToBase64Url,
   uuidBytesToString,
 } from "../src/server/ids.ts";
@@ -16,7 +17,7 @@ const publishableKey = requiredEnvironment(
 );
 const secretKey = requiredEnvironment("SUPABASE_SECRET_KEY");
 const verificationId = randomUUID();
-const roomId = randomUUID();
+const roomId = createUuidV7String();
 const roomCode = roomId;
 const legacyRoomBytes = createUuidV7Bytes();
 const legacyRoomId = uuidBytesToString(legacyRoomBytes);
@@ -24,14 +25,10 @@ const legacyRoomCode = uuidBytesToBase64Url(legacyRoomBytes);
 const legacyViewCode = uuidBytesToBase64Url(createUuidV7Bytes());
 const bucketKey = `compose:${verificationId}`;
 const topic = `room:${roomCode}`;
-const event = "room:changed";
+const event = "room:authoritative";
 const composeProjectName = verificationProjectName(process.argv.slice(2));
 const roomColumns =
   "room_id,schema_version,name,phase,score_mode,handicap_enabled,data,revision,created_at,updated_at";
-const change = {
-  kind: "room.score-mode-updated",
-  scoreMode: "winner_only",
-};
 const options = { auth: { autoRefreshToken: false, persistSession: false } };
 const admin = createClient(url, secretKey, options);
 const subscriberClient = createClient(url, publishableKey, options);
@@ -39,7 +36,17 @@ const now = new Date("2026-07-17T00:00:00.000Z");
 const cleanupRoomIds = new Set([legacyRoomId, roomId]);
 const legacyDocument = createLegacyDocument();
 const { stats, store } = createRoomStore(admin, legacyRoomId);
-const service = new RoomApplicationService(store, { now: () => now });
+const service = new RoomApplicationService(store, {
+  now: () => now,
+  publisher: {
+    publish: (payload) =>
+      sendDirectBroadcast(
+        payload.roomCode,
+        eventNameForStatus(payload.status),
+        payload,
+      ),
+  },
+});
 let subscriber;
 let anonymousUserId;
 let resolveNextPayload = () => {};
@@ -186,7 +193,7 @@ try {
   // A fresh self-hosted tenant starts its Broadcast replication slot lazily.
   await delay(500);
 
-  const received = waitForNextPayload("private Realtime Broadcast");
+  const received = waitForNextPayload("direct private Realtime Broadcast");
 
   const replaced = await admin
     .rpc("replace_room_document", {
@@ -212,9 +219,31 @@ try {
   if (Number(replaced.data.revision) !== 2) {
     throw new Error("room replace RPC returned an unexpected revision");
   }
-  await publishRoomChange(roomCode, 2, change);
+  const authoritativePayload = {
+    status: "authoritative",
+    mutationId: createUuidV7String(),
+    roomCode,
+    revision: 2,
+    snapshot: {
+      revision: 2,
+      room: {
+        code: roomCode,
+        realtimeKey: roomCode,
+        name: "Realtime verification",
+        matchFormat: "FT2",
+        phase: "setup",
+        scoringRule: { targetPoints: 11, winBy: 2, bestOfSets: 3 },
+        handicap: { enabled: false },
+        scoreMode: "winner_only",
+      },
+      members: [],
+      matches: [],
+      standings: [],
+    },
+  };
+  await sendDirectBroadcast(roomCode, event, authoritativePayload);
   await received;
-  assertRoomEvent(payloads[0], { change, revision: 2, roomCode });
+  assertDirectRoomEvent(payloads[0], { revision: 2, roomCode });
 
   dropCurrentRealtimeMessagesPartition();
   assertNoCurrentRealtimeMessagesPartition();
@@ -257,7 +286,8 @@ try {
     kind: "room.score-mode-updated",
     scoreMode: "winner_only",
   });
-
+  await delay(300);
+  const broadcastCountAfterPartitionlessSave = payloads.length;
   const casMiss = await admin
     .rpc("replace_room_document", {
       p_room_id: roomId,
@@ -276,8 +306,8 @@ try {
     throw new Error("room replace CAS miss unexpectedly returned a row");
   }
   await delay(300);
-  if (payloads.length !== 1) {
-    throw new Error("room replace CAS miss unexpectedly broadcast an event");
+  if (payloads.length !== broadcastCountAfterPartitionlessSave) {
+    throw new Error("room replace CAS miss unexpectedly sent a direct event");
   }
 
   const mismatchedTopic = await admin.rpc("replace_room_document", {
@@ -320,7 +350,7 @@ try {
   }
 
   console.log(
-    "Local Supabase JSONB, partition-independent room saves, WebSocket Broadcast, anonymous auth, and receive-only Realtime passed.",
+    "Local Supabase JSONB, direct Broadcast, partition-independent room saves, anonymous auth, and receive-only Realtime passed.",
   );
 } finally {
   if (subscriber) await subscriberClient.removeChannel(subscriber);
@@ -764,6 +794,34 @@ function jsonBytes(value) {
   return Buffer.byteLength(JSON.stringify(value), "utf8");
 }
 
+function eventNameForStatus(status) {
+  return {
+    provisional: "room:provisional",
+    authoritative: "room:authoritative",
+    rejected: "room:rejected",
+  }[status];
+}
+
+async function sendDirectBroadcast(roomCodeForEvent, eventName, payload) {
+  const endpoint = new URL(
+    `/realtime/v1/api/broadcast/${encodeURIComponent(`room:${roomCodeForEvent}`)}/events/${encodeURIComponent(eventName)}`,
+    url,
+  );
+  endpoint.searchParams.set("private", "true");
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${secretKey}`,
+      "Content-Type": "application/json",
+      apikey: secretKey,
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw new Error("direct Realtime Broadcast failed");
+  }
+}
+
 function assertRevision(row, expected, operation) {
   if (Number(row.revision) !== expected) {
     throw new Error(`${operation} returned an unexpected revision`);
@@ -782,16 +840,15 @@ function assertSuccess(result, operation) {
   }
 }
 
-function assertRoomEvent(payload, expected) {
+function assertDirectRoomEvent(payload, expected) {
   if (
+    payload?.status !== "authoritative" ||
     payload?.roomCode !== expected.roomCode ||
     payload?.revision !== expected.revision ||
-    payload?.change?.kind !== expected.change.kind ||
-    payload?.change?.scoreMode !== expected.change.scoreMode ||
-    typeof payload?.id !== "string"
+    payload?.snapshot?.revision !== expected.revision
   ) {
     throw new Error(
-      `database-origin Realtime returned an unexpected payload: ${JSON.stringify(payload)}`,
+      `direct Realtime returned an unexpected payload: ${JSON.stringify(payload)}`,
     );
   }
 }

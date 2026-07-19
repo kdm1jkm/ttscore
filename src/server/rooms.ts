@@ -1,3 +1,6 @@
+import "server-only";
+
+import { supabaseRoomRealtimePublisher } from "./data/realtime.ts";
 import { getRoomDocumentStore } from "./data/supabase.ts";
 import {
   type ChangeMatchDraftScoreInput,
@@ -10,7 +13,9 @@ import {
 let service: RoomApplicationService | undefined;
 
 export function getRoomApplicationService() {
-  service ??= new RoomApplicationService(getRoomDocumentStore());
+  service ??= new RoomApplicationService(getRoomDocumentStore(), {
+    publisher: supabaseRoomRealtimePublisher,
+  });
   return service;
 }
 
@@ -95,7 +100,7 @@ export const swapMatchSetServer = (
 
 export type {
   RoomRealtimeChange,
-  RoomRealtimeEvent,
+  RoomRealtimeLiveEvent,
 } from "../domain/room-events.ts";
 export type {
   MatchDraftSnapshot,

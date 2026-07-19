@@ -9,7 +9,10 @@ import {
   decodeStoredRoomDocument,
   encodeStoredRoomDocument,
 } from "../domain/room-document-codec.ts";
-import type { RoomRealtimeChange } from "../domain/room-events.ts";
+import type {
+  RoomRealtimeChange,
+  RoomRealtimeLiveEvent,
+} from "../domain/room-events.ts";
 import {
   clampSkillLevel,
   defaultHandicapSettings,
@@ -57,6 +60,7 @@ import {
   type SetScore,
   scoringRuleForFormat,
 } from "../domain/tournament.ts";
+import type { RoomRealtimePublisher } from "./data/realtime.ts";
 import {
   createUuidV7Bytes,
   createUuidV7String,
@@ -72,6 +76,7 @@ import {
 } from "./room-document-store.ts";
 import {
   type LoadedRoom,
+  projectRoomRealtimeSnapshot,
   projectRoomSnapshot,
 } from "./room-snapshot-projector.ts";
 
@@ -118,7 +123,15 @@ export type MatchSetServerInput = {
 
 export type RoomMutationResult = {
   changed: boolean;
+  realtime: RoomRealtimeDelivery;
   revision: number;
+};
+
+export type RoomRealtimeDeliveryStatus = "failed" | "sent" | "skipped";
+
+export type RoomRealtimeDelivery = {
+  authoritative: RoomRealtimeDeliveryStatus;
+  provisional: RoomRealtimeDeliveryStatus;
 };
 
 export type RoomWriteTarget = {
@@ -158,11 +171,14 @@ type MutationOutcome<Value> =
 
 export class RoomApplicationService {
   private readonly store: RoomDocumentStore;
+  private readonly publisher: RoomRealtimePublisher;
   private readonly dependencies: {
     createUuid?: () => string;
+    createMutationId?: () => string;
     createRoomAccessCode?: () => string;
     createRoomId?: () => string;
     now?: () => Date;
+    publisher?: RoomRealtimePublisher;
     randomInt?: (exclusiveMax: number) => number;
   };
 
@@ -170,14 +186,17 @@ export class RoomApplicationService {
     store: RoomDocumentStore,
     dependencies: {
       createUuid?: () => string;
+      createMutationId?: () => string;
       createRoomAccessCode?: () => string;
       createRoomId?: () => string;
       now?: () => Date;
+      publisher?: RoomRealtimePublisher;
       randomInt?: (exclusiveMax: number) => number;
     } = {},
   ) {
     this.store = store;
     this.dependencies = dependencies;
+    this.publisher = dependencies.publisher ?? noopRoomRealtimePublisher;
   }
 
   async createRoom(input: RoomCreationInput) {
@@ -240,6 +259,7 @@ export class RoomApplicationService {
         name: values.name,
         matchFormat: values.matchFormat,
         phase,
+        archived: false,
         pointRule: pointRuleFromScoringRule(
           JSON.parse(values.scoringRuleJson) as ScoringRule,
         ),
@@ -811,6 +831,10 @@ export class RoomApplicationService {
       if (!outcome.changed) {
         return {
           changed: false,
+          realtime: {
+            authoritative: "skipped",
+            provisional: "skipped",
+          },
           revision: current.revision,
           value: outcome.value,
         };
@@ -819,20 +843,79 @@ export class RoomApplicationService {
         parseRoomDocument(document),
         decoded.source,
       );
-      const saved = await this.store.replace(
-        roomId,
-        target.realtimeKey,
-        current.revision,
-        validated,
-        outcome.change,
-      );
+      const mutationId = this.createMutationId();
+      const provisionalStatus = await publishRoomRealtimeEvent(this.publisher, {
+        baseRevision: current.revision,
+        change: outcome.change,
+        mutationId,
+        roomCode: target.realtimeKey,
+        status: "provisional",
+      });
+      if (provisionalStatus === "failed") {
+        await publishRoomRealtimeEvent(this.publisher, {
+          baseRevision: current.revision,
+          mutationId,
+          reason: "broadcast-failed",
+          roomCode: target.realtimeKey,
+          status: "rejected",
+        });
+      }
+
+      let saved: RoomRecord | null;
+      try {
+        saved = await this.store.replace(
+          roomId,
+          target.realtimeKey,
+          current.revision,
+          validated,
+        );
+      } catch (error) {
+        await publishRoomRealtimeEvent(this.publisher, {
+          baseRevision: current.revision,
+          mutationId,
+          reason: "storage-failed",
+          roomCode: target.realtimeKey,
+          status: "rejected",
+        });
+        throw error;
+      }
       if (saved) {
+        const savedDocument = decodeStoredRoomDocument(
+          storedDocumentFrom(saved),
+        ).document;
+        const snapshot = projectRoomRealtimeSnapshot({
+          document: savedDocument,
+          realtimeKey: target.realtimeKey,
+          record: saved,
+        });
+        const authoritativeStatus = await publishRoomRealtimeEvent(
+          this.publisher,
+          {
+            mutationId,
+            revision: saved.revision,
+            roomCode: target.realtimeKey,
+            snapshot,
+            status: "authoritative",
+          },
+        );
         return {
           changed: true,
+          realtime: {
+            authoritative: authoritativeStatus,
+            provisional: provisionalStatus,
+          },
           revision: saved.revision,
           value: outcome.value,
         };
       }
+
+      await publishRoomRealtimeEvent(this.publisher, {
+        baseRevision: current.revision,
+        mutationId,
+        reason: "conflict",
+        roomCode: target.realtimeKey,
+        status: "rejected",
+      });
     }
 
     throw new Error(
@@ -842,6 +925,10 @@ export class RoomApplicationService {
 
   private createUuid() {
     return this.dependencies.createUuid?.() ?? createUuidV7String();
+  }
+
+  private createMutationId() {
+    return this.dependencies.createMutationId?.() ?? createUuidV7String();
   }
 
   private createRoomAccessCode() {
@@ -1241,4 +1328,20 @@ function changed<Value>(
 
 function unchanged<Value>(value: Value): MutationOutcome<Value> {
   return { changed: false, value };
+}
+
+const noopRoomRealtimePublisher: RoomRealtimePublisher = {
+  async publish() {},
+};
+
+async function publishRoomRealtimeEvent(
+  publisher: RoomRealtimePublisher,
+  event: RoomRealtimeLiveEvent,
+): Promise<RoomRealtimeDeliveryStatus> {
+  try {
+    await publisher.publish(event);
+    return "sent";
+  } catch {
+    return "failed";
+  }
 }

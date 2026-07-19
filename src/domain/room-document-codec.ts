@@ -76,8 +76,10 @@ export function encodeStoredRoomDocument(
         "pointRule",
         "scoringRule",
         "handicap",
+        "archived",
       ]),
       matchFormat: document.room.matchFormat,
+      archived: document.room.archived,
       pointRule: {
         ...unknownProperties(
           isRecord(sourceSettings?.pointRule)
@@ -185,6 +187,7 @@ function decodeLegacy(
         : { enabled: false as const },
       phase: metadata.phase,
       scoreMode: metadata.scoreMode,
+      archived: false,
     },
     members,
     matches,
@@ -210,6 +213,10 @@ function decodeV3(metadata: StoredRoomMetadata, data: Record<string, unknown>) {
   }
 
   const handicapValue = settings.handicap;
+  const archived =
+    settings.archived === undefined
+      ? false
+      : z.boolean().parse(settings.archived);
   if (
     (metadata.handicapEnabled && !isRecord(handicapValue)) ||
     (!metadata.handicapEnabled && "handicap" in settings)
@@ -231,6 +238,7 @@ function decodeV3(metadata: StoredRoomMetadata, data: Record<string, unknown>) {
         : { enabled: false as const },
       phase: metadata.phase,
       scoreMode: metadata.scoreMode,
+      archived,
     },
     members,
     matches: requiredArray(data.matches).map((match) =>

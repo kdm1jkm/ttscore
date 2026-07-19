@@ -1,5 +1,9 @@
 import type { RoomAccessMode } from "../domain/room-access.ts";
 import type { RoomDocument } from "../domain/room-document.ts";
+import {
+  parseRoomRealtimeSnapshot,
+  type RoomRealtimeSnapshot,
+} from "../domain/room-events.ts";
 import { standingInputsFromEffectiveMatches } from "../domain/room-standings.ts";
 import type {
   MatchSnapshot,
@@ -64,6 +68,7 @@ export function projectRoomSnapshot(
       code: input.code,
       name: room.name,
       realtimeKey: input.realtimeKey,
+      archived: room.archived,
       shareUrl: `${(input.origin ?? "").replace(/\/+$/, "")}/r/${input.code}`,
       shareUrls: input.shareUrls,
       matchFormat: room.matchFormat,
@@ -79,4 +84,24 @@ export function projectRoomSnapshot(
       standingInputsFromEffectiveMatches(matches, scoringRule),
     ),
   };
+}
+
+export function projectRoomRealtimeSnapshot(
+  input: Pick<LoadedRoom, "document" | "realtimeKey" | "record">,
+): RoomRealtimeSnapshot {
+  const snapshot = projectRoomSnapshot({
+    access: "view",
+    code: input.realtimeKey,
+    document: input.document,
+    realtimeKey: input.realtimeKey,
+    record: input.record,
+  });
+  const {
+    access: _access,
+    shareUrl: _shareUrl,
+    shareUrls: _shareUrls,
+    ...room
+  } = snapshot.room;
+
+  return parseRoomRealtimeSnapshot({ ...snapshot, room });
 }

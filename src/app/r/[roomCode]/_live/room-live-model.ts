@@ -1,6 +1,7 @@
 import type {
   RoomRealtimeChange,
-  RoomRealtimeEvent,
+  RoomRealtimeLiveEvent,
+  RoomRealtimeSnapshot,
 } from "../../../../domain/room-events.ts";
 import { standingInputsFromEffectiveMatches } from "../../../../domain/room-standings.ts";
 import type { RoomSnapshot } from "../../../../domain/room-types.ts";
@@ -14,139 +15,209 @@ import {
   roomDocumentMatchToSnapshot,
 } from "../_matches/room-match-utils.ts";
 
-const maximumPendingEvents = 64;
+export type RoomRealtimeProjection<Snapshot> = {
+  applyChange: (
+    snapshot: Snapshot,
+    change: RoomRealtimeChange,
+  ) => Snapshot | null;
+  applySnapshot: (
+    snapshot: Snapshot,
+    incoming: RoomRealtimeSnapshot,
+  ) => Snapshot | null;
+  setRevision?: (snapshot: Snapshot, revision: number) => Snapshot;
+};
 
-export type RoomEventSequenceState<Snapshot> = {
-  pendingEvents: ReadonlyMap<number, RoomRealtimeEvent>;
-  recoveryRequired: boolean;
+export type RoomRealtimeState<Snapshot> = {
+  authoritativeSnapshot: Snapshot;
+  pendingMutations: ReadonlyMap<
+    string,
+    Extract<RoomRealtimeLiveEvent, { status: "provisional" }>
+  >;
+  settledMutationIds: ReadonlySet<string>;
+  seenMutationIds: ReadonlySet<string>;
   revision: number;
   roomCode: string;
   snapshot: Snapshot;
 };
 
-export type RoomEventApply<Snapshot> = (
-  snapshot: Snapshot,
-  event: RoomRealtimeEvent,
-) => Snapshot | null;
-
-export function initialRoomEventSequence<Snapshot>(
+export function initialRoomRealtimeState<Snapshot>(
   roomCode: string,
   revision: number,
   snapshot: Snapshot,
-): RoomEventSequenceState<Snapshot> {
+): RoomRealtimeState<Snapshot> {
   return {
-    pendingEvents: new Map(),
-    recoveryRequired: false,
+    authoritativeSnapshot: snapshot,
+    pendingMutations: new Map(),
+    settledMutationIds: new Set(),
+    seenMutationIds: new Set(),
     revision,
     roomCode,
     snapshot,
   };
 }
 
-export function receiveRoomRealtimeEvent<Snapshot>(
-  state: RoomEventSequenceState<Snapshot>,
-  event: RoomRealtimeEvent,
-  apply: RoomEventApply<Snapshot>,
-): RoomEventSequenceState<Snapshot> {
-  if (event.roomCode !== state.roomCode || event.revision <= state.revision) {
+export function receiveRoomRealtimeLiveEvent<Snapshot>(
+  state: RoomRealtimeState<Snapshot>,
+  event: RoomRealtimeLiveEvent,
+  projection: RoomRealtimeProjection<Snapshot>,
+): RoomRealtimeState<Snapshot> {
+  if (event.roomCode !== state.roomCode) {
     return state;
   }
 
-  const pendingEvents = new Map(state.pendingEvents);
-  if (
-    !pendingEvents.has(event.revision) &&
-    pendingEvents.size >= maximumPendingEvents
-  ) {
-    return { ...state, recoveryRequired: true };
-  }
-  pendingEvents.set(event.revision, event);
+  if (event.status === "provisional") {
+    if (
+      state.seenMutationIds.has(event.mutationId) ||
+      state.pendingMutations.has(event.mutationId)
+    ) {
+      return state;
+    }
 
-  return drainPendingEvents(
-    state,
-    pendingEvents,
-    apply,
-    state.recoveryRequired || event.revision > state.revision + 1,
-  );
-}
-
-export function replaceRoomRealtimeSnapshot<Snapshot>(
-  state: RoomEventSequenceState<Snapshot>,
-  revision: number,
-  snapshot: Snapshot,
-  apply: RoomEventApply<Snapshot>,
-): RoomEventSequenceState<Snapshot> {
-  if (revision < state.revision) {
-    return { ...state, recoveryRequired: true };
+    const pendingMutations = new Map(state.pendingMutations);
+    pendingMutations.set(event.mutationId, event);
+    return rebaseRoomRealtimeState(
+      {
+        ...state,
+        pendingMutations,
+        seenMutationIds: rememberMutationId(
+          state.seenMutationIds,
+          event.mutationId,
+        ),
+      },
+      projection,
+    );
   }
 
-  const pendingEvents = new Map(
-    [...state.pendingEvents].filter(
-      ([eventRevision]) => eventRevision > revision,
-    ),
-  );
+  if (state.settledMutationIds.has(event.mutationId)) {
+    return state;
+  }
 
-  return drainPendingEvents(
+  const pendingMutations = new Map(state.pendingMutations);
+  pendingMutations.delete(event.mutationId);
+  const seenMutationIds = rememberMutationId(
+    state.seenMutationIds,
+    event.mutationId,
+  );
+  const settledMutationIds =
+    event.status === "authoritative" || event.reason !== "broadcast-failed"
+      ? rememberMutationId(state.settledMutationIds, event.mutationId)
+      : state.settledMutationIds;
+
+  if (event.status === "rejected") {
+    return rebaseRoomRealtimeState(
+      {
+        ...state,
+        pendingMutations,
+        seenMutationIds,
+        settledMutationIds,
+      },
+      projection,
+    );
+  }
+
+  if (event.revision < state.revision) {
+    return rebaseRoomRealtimeState(
+      {
+        ...state,
+        pendingMutations,
+        seenMutationIds,
+        settledMutationIds,
+      },
+      projection,
+    );
+  }
+
+  const incoming = projection.applySnapshot(
+    state.authoritativeSnapshot,
+    event.snapshot,
+  );
+  if (!incoming) return state;
+
+  const revision = Math.max(state.revision, event.revision);
+  return rebaseRoomRealtimeState(
     {
       ...state,
-      pendingEvents,
-      recoveryRequired: false,
+      authoritativeSnapshot: setRevision(incoming, revision, projection),
+      pendingMutations,
       revision,
-      snapshot,
+      seenMutationIds,
+      settledMutationIds,
     },
-    pendingEvents,
-    apply,
-    false,
+    projection,
   );
 }
 
-export function requestRoomRealtimeRecovery<Snapshot>(
-  state: RoomEventSequenceState<Snapshot>,
-) {
-  return state.recoveryRequired ? state : { ...state, recoveryRequired: true };
-}
-
-function drainPendingEvents<Snapshot>(
-  state: RoomEventSequenceState<Snapshot>,
-  pendingEvents: Map<number, RoomRealtimeEvent>,
-  apply: RoomEventApply<Snapshot>,
-  preserveRecovery: boolean,
-) {
-  let revision = state.revision;
-  let snapshot = state.snapshot;
-
-  for (;;) {
-    const event = pendingEvents.get(revision + 1);
-    if (!event) break;
-
-    const applied = apply(snapshot, event);
-    if (!applied) break;
-
-    pendingEvents.delete(event.revision);
-    revision = event.revision;
-    snapshot = applied;
-  }
-
+export function replaceRoomRealtimeStateSnapshot<Snapshot>(
+  state: RoomRealtimeState<Snapshot>,
+  revision: number,
+  snapshot: Snapshot,
+): RoomRealtimeState<Snapshot> {
   return {
     ...state,
-    pendingEvents,
-    recoveryRequired: preserveRecovery || pendingEvents.size > 0,
+    authoritativeSnapshot: snapshot,
+    pendingMutations: new Map(),
     revision,
+    settledMutationIds: new Set(),
+    seenMutationIds: new Set(),
     snapshot,
   };
 }
 
-export type RoomLiveState = RoomEventSequenceState<RoomSnapshot> & {
+function rebaseRoomRealtimeState<Snapshot>(
+  state: RoomRealtimeState<Snapshot>,
+  projection: RoomRealtimeProjection<Snapshot>,
+) {
+  let snapshot = state.authoritativeSnapshot;
+  for (const mutation of state.pendingMutations.values()) {
+    const applied = projection.applyChange(snapshot, mutation.change);
+    if (applied) snapshot = applied;
+  }
+
+  return {
+    ...state,
+    snapshot: setRevision(snapshot, state.revision, projection),
+  };
+}
+
+function setRevision<Snapshot>(
+  snapshot: Snapshot,
+  revision: number,
+  projection: RoomRealtimeProjection<Snapshot>,
+) {
+  return projection.setRevision
+    ? projection.setRevision(snapshot, revision)
+    : snapshot;
+}
+
+function rememberMutationId(
+  ids: ReadonlySet<string>,
+  mutationId: string,
+): ReadonlySet<string> {
+  const next = new Set(ids);
+  next.add(mutationId);
+  if (next.size > 256) {
+    next.delete(next.values().next().value as string);
+  }
+  return next;
+}
+
+const roomRealtimeProjection: RoomRealtimeProjection<RoomSnapshot> = {
+  applyChange: applyRoomRealtimeChange,
+  applySnapshot: mergeRoomRealtimeSnapshot,
+  setRevision: (snapshot, revision) => ({ ...snapshot, revision }),
+};
+
+export type RoomLiveState = RoomRealtimeState<RoomSnapshot> & {
   matchDrafts: MatchDrafts;
 };
 
 export type RoomLiveEvent =
-  | { event: RoomRealtimeEvent; type: "event-received" }
-  | { type: "recovery-requested" }
+  | { event: RoomRealtimeLiveEvent; type: "event-received" }
   | { snapshot: RoomSnapshot; type: "snapshot-replaced" };
 
 export function initialRoomLiveState(snapshot: RoomSnapshot): RoomLiveState {
   return withMatchDrafts(
-    initialRoomEventSequence(
+    initialRoomRealtimeState(
       snapshot.room.realtimeKey,
       snapshot.revision,
       snapshot,
@@ -158,32 +229,26 @@ export function reduceRoomLiveState(
   state: RoomLiveState,
   event: RoomLiveEvent,
 ): RoomLiveState {
-  if (event.type === "recovery-requested") {
-    const recovered = requestRoomRealtimeRecovery(state);
-    return recovered === state ? state : withMatchDrafts(recovered);
-  }
-
   if (event.type === "snapshot-replaced") {
     return withMatchDrafts(
-      replaceRoomRealtimeSnapshot(
+      replaceRoomRealtimeStateSnapshot(
         state,
         event.snapshot.revision,
         event.snapshot,
-        applyRoomRealtimeEvent,
       ),
     );
   }
 
-  const received = receiveRoomRealtimeEvent(
+  const received = receiveRoomRealtimeLiveEvent(
     state,
     event.event,
-    applyRoomRealtimeEvent,
+    roomRealtimeProjection,
   );
   return received === state ? state : withMatchDrafts(received);
 }
 
 function withMatchDrafts(
-  state: RoomEventSequenceState<RoomSnapshot>,
+  state: RoomRealtimeState<RoomSnapshot>,
 ): RoomLiveState {
   return {
     ...state,
@@ -191,24 +256,60 @@ function withMatchDrafts(
   };
 }
 
-export function applyRoomRealtimeEvent(
+export function applyRoomRealtimeChange(
   snapshot: RoomSnapshot,
-  event: RoomRealtimeEvent,
+  change: RoomRealtimeChange,
 ): RoomSnapshot | null {
-  const changed = applyRoomRealtimeChange(snapshot, event.change);
+  const changed = applyRoomRealtimeChangeRaw(snapshot, change);
   if (!changed) return null;
 
-  const next = { ...changed, revision: event.revision };
   return {
-    ...next,
+    ...changed,
     standings: calculateStandings(
-      next.members.map((member) => member.id),
-      standingInputsFromEffectiveMatches(next.matches, next.room.scoringRule),
+      changed.members.map((member) => member.id),
+      standingInputsFromEffectiveMatches(
+        changed.matches,
+        changed.room.scoringRule,
+      ),
     ),
   };
 }
 
-function applyRoomRealtimeChange(
+export function mergeRoomRealtimeSnapshot(
+  current: RoomSnapshot,
+  incoming: RoomRealtimeSnapshot,
+): RoomSnapshot | null {
+  if (incoming.room.realtimeKey !== current.room.realtimeKey) return null;
+
+  return {
+    revision: incoming.revision,
+    room: {
+      ...current.room,
+      name: incoming.room.name,
+      archived: incoming.room.archived,
+      matchFormat: incoming.room.matchFormat,
+      phase: incoming.room.phase,
+      scoringRule: incoming.room.scoringRule,
+      handicap: structuredClone(incoming.room.handicap),
+      scoreMode: incoming.room.scoreMode,
+    },
+    members: incoming.members.map((member) => ({ ...member })),
+    matches: incoming.matches.map((match) => ({
+      ...match,
+      sets: structuredClone(match.sets),
+      draft: match.draft
+        ? {
+            ...match.draft,
+            roomCode: current.room.code,
+            sets: structuredClone(match.draft.sets),
+          }
+        : null,
+    })),
+    standings: incoming.standings.map((standing) => ({ ...standing })),
+  };
+}
+
+function applyRoomRealtimeChangeRaw(
   snapshot: RoomSnapshot,
   change: RoomRealtimeChange,
 ): RoomSnapshot | null {

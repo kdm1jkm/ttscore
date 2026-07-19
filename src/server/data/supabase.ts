@@ -3,10 +3,6 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { RoomAccessMode } from "../../domain/room-access.ts";
 import {
-  parseRoomRealtimeChange,
-  type RoomRealtimeChange,
-} from "../../domain/room-events.ts";
-import {
   type NewRoomRecord,
   type RoomAccessCode,
   RoomAccessCodeConflictError,
@@ -14,7 +10,6 @@ import {
   type RoomDocumentStore,
   type RoomRecord,
 } from "../room-document-store.ts";
-import { tryPublishRoomChange } from "./realtime-broadcast.ts";
 
 type StoredRoomRecord = {
   room_id: string;
@@ -112,9 +107,7 @@ export class SupabaseRoomDocumentStore implements RoomDocumentStore {
     roomCode: string,
     expectedRevision: number,
     document: Pick<RoomRecord, "data" | "metadata">,
-    change: RoomRealtimeChange,
   ) {
-    const parsedChange = parseRoomRealtimeChange(change);
     const result = await this.client
       .rpc("replace_room_document", {
         p_data: document.data,
@@ -129,11 +122,7 @@ export class SupabaseRoomDocumentStore implements RoomDocumentStore {
       })
       .maybeSingle<StoredRoomRecord>();
     assertDatabaseSuccess(result.error, "경기방을 저장하지 못했습니다.");
-    const saved = result.data ? roomRecord(result.data) : null;
-    if (saved) {
-      await tryPublishRoomChange(roomCode, saved.revision, parsedChange);
-    }
-    return saved;
+    return result.data ? roomRecord(result.data) : null;
   }
 }
 

@@ -1,8 +1,7 @@
-import type { RoomRealtimeEvent } from "@/domain/room-events";
+import type { RoomRealtimeLiveEvent } from "@/domain/room-events";
 
 export type RoomRealtimeHandlers = {
-  onEvent: (event: RoomRealtimeEvent) => void;
-  onReconnect: () => void;
+  onEvent: (event: RoomRealtimeLiveEvent) => void;
 };
 
 export type RoomRealtimePort = {
