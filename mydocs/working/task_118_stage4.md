@@ -51,6 +51,7 @@ git status --short
   - 현재 `2026-07-19`와 다음 `2026-07-20`~`2026-07-22` 일별 bound가 연속으로 존재한다.
 - 운영 경기방·Realtime 수용 기준: OK
   - Stage 3에서 임시 확인 사용자와 합성 경기방으로 생성·수정, revision 2 저장, private `room:changed` Broadcast 수신을 확인했다.
+  - 사용자 정정 범위를 반영해 운영에서 경기방 생성 후 일정이 있는 상세 점수 경기를 대상으로 점수를 1→2로 두 번 수정했다. 두 `replace_room_document` 호출이 revision 2·3으로 저장되고 `match.updated` private Broadcast 두 건이 수신됐다.
   - 임시 사용자·경기방 사후 count는 각각 0이었다.
 - Next.js runtime: OK
   - `pnpm dev -p 10118`과 `pnpm start -p 10118`에서 `/health` HTTP 200.
