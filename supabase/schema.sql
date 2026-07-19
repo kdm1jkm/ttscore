@@ -107,10 +107,6 @@ using (
   and realtime.messages.extension = 'broadcast'
 );
 
-drop function if exists public.replace_room_document(uuid, bigint, jsonb);
-drop function if exists public.replace_room_document(
-  uuid, text, bigint, jsonb, jsonb
-);
 drop function if exists public.replace_room_document(
   uuid, text, bigint, smallint, text, text, text, boolean, jsonb, jsonb
 );
@@ -139,6 +135,7 @@ begin
   if p_room_code is distinct from expected_room_code then
     raise exception 'room code does not match room id' using errcode = '22023';
   end if;
+
   update public.rooms
   set schema_version = p_schema_version,
       name = p_name,

@@ -10,6 +10,7 @@ import {
   type RoomDocumentStore,
   type RoomRecord,
 } from "../room-document-store.ts";
+import { tryPublishRoomChange } from "./realtime-broadcast.ts";
 
 type StoredRoomRecord = {
   room_id: string;
@@ -108,6 +109,7 @@ export class SupabaseRoomDocumentStore implements RoomDocumentStore {
     expectedRevision: number,
     document: Pick<RoomRecord, "data" | "metadata">,
   ) {
+    const parsedChange = parseRoomRealtimeChange(change);
     const result = await this.client
       .rpc("replace_room_document", {
         p_data: document.data,
@@ -122,7 +124,11 @@ export class SupabaseRoomDocumentStore implements RoomDocumentStore {
       })
       .maybeSingle<StoredRoomRecord>();
     assertDatabaseSuccess(result.error, "경기방을 저장하지 못했습니다.");
-    return result.data ? roomRecord(result.data) : null;
+    const saved = result.data ? roomRecord(result.data) : null;
+    if (saved) {
+      await tryPublishRoomChange(roomCode, saved.revision, parsedChange);
+    }
+    return saved;
   }
 }
 

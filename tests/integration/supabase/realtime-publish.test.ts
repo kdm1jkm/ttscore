@@ -4,6 +4,7 @@ import { describe, test } from "node:test";
 
 const schema = readFileSync("supabase/schema.sql", "utf8");
 const adapter = readFileSync("src/server/data/supabase.ts", "utf8");
+const broadcast = readFileSync("src/server/data/realtime-broadcast.ts", "utf8");
 const actionMutators = readFileSync(
   "src/app/actions/room-action-mutators.ts",
   "utf8",
@@ -54,10 +55,9 @@ describe("integration / supabase / realtime publish", () => {
       schema.slice(functionStart, functionEnd),
       /set schema_version = p_schema_version,\s+name = p_name,\s+phase = p_phase,\s+score_mode = p_score_mode,\s+handicap_enabled = p_handicap_enabled,\s+data = p_data,\s+revision = revision \+ 1/,
     );
-    assert.doesNotMatch(schema.slice(functionStart, functionEnd), /p_change/);
     assert.doesNotMatch(
       schema.slice(functionStart, functionEnd),
-      /insert into realtime\.messages/,
+      /realtime\.messages|p_change|room_topic|message_id/,
     );
     assert.doesNotMatch(
       schema.slice(functionStart, functionEnd),
@@ -72,8 +72,12 @@ describe("integration / supabase / realtime publish", () => {
   test("database and adapter reject mismatched topics and validate typed changes", () => {
     assert.match(schema, /p_room_code is distinct from expected_room_code/);
     assert.match(
-      schema,
-      /drop function if exists public\.replace_room_document\(uuid, bigint, jsonb\)/,
+      adapter,
+      /const parsedChange = parseRoomRealtimeChange\(change\)/,
+    );
+    assert.match(
+      adapter,
+      /tryPublishRoomChange\(roomCode, saved\.revision, parsedChange\)/,
     );
     assert.match(adapter, /p_room_code: roomCode/);
     for (const parameter of [
@@ -87,6 +91,12 @@ describe("integration / supabase / realtime publish", () => {
       assert.match(adapter, new RegExp(`${parameter}:`));
     }
     assert.doesNotMatch(adapter, /\.channel\(|\.send\(/);
+    assert.match(broadcast, /createClient\(supabaseUrl, secretKey/);
+    assert.match(broadcast, /channel\(`room:\$\{roomCode\}`/);
+    assert.match(broadcast, /config: \{ private: true \}/);
+    assert.match(broadcast, /channel\.send\(/);
+    assert.match(broadcast, /SUPABASE_SECRET_KEY/);
+    assert.match(broadcast, /client\.realtime\.disconnect\(\)/);
   });
 
   test("local verification covers v3 metadata and direct Broadcast", () => {
@@ -95,6 +105,13 @@ describe("integration / supabase / realtime publish", () => {
     assert.match(localVerification, /direct private Realtime Broadcast/);
     assert.match(localVerification, /verificationProjectName/);
     assert.match(localVerification, /ttscore-supabase-/);
+    assert.match(localVerification, /dropCurrentRealtimeMessagesPartition/);
+    assert.match(localVerification, /assertCurrentRealtimeMessagesPartition/);
+    assert.match(localVerification, /current_date::timestamp/);
+    assert.match(
+      localVerification,
+      /Realtime current-day messages partition is missing/,
+    );
     assert.doesNotMatch(
       localVerification,
       /Broadcast insert failure did not roll back/,
@@ -103,6 +120,13 @@ describe("integration / supabase / realtime publish", () => {
       localVerification,
       /room\.detailed-score-updated|detailedScoreEnabled: false/,
     );
+  });
+
+  test("local verification covers partition-independent room saves", () => {
+    assert.match(localVerification, /dropCurrentRealtimeMessagesPartition/);
+    assert.match(localVerification, /partition-independent room saves/);
+    assert.match(localVerification, /assertCurrentRealtimeMessagesPartition/);
+    assert.doesNotMatch(localVerification, /atomic Broadcast RPC/);
   });
 
   test("server actions use a server-only direct Broadcast publisher boundary", () => {

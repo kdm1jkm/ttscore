@@ -49,6 +49,7 @@ const service = new RoomApplicationService(store, {
 });
 let subscriber;
 let anonymousUserId;
+let resolveNextPayload = () => {};
 
 try {
   prepareAndBackfillLegacyRoom(legacyRoomId, legacyDocument);
@@ -178,25 +179,21 @@ try {
   await subscriberClient.realtime.setAuth(anonymous.data.session.access_token);
 
   const payloads = [];
-  let receiveExpected;
-  const received = withTimeout(
-    new Promise((resolve) => {
-      receiveExpected = resolve;
-    }),
-    10_000,
-    "direct private Realtime Broadcast",
-  );
   subscriber = subscriberClient
     .channel(topic, {
       config: { broadcast: { ack: true }, private: true },
     })
     .on("broadcast", { event }, ({ payload }) => {
       payloads.push(payload);
-      receiveExpected?.();
+      resolveNextPayload();
+      resolveNextPayload = () => {};
     });
   await subscribe(subscriber, "Realtime subscriber");
+  assertCurrentRealtimeMessagesPartition();
   // A fresh self-hosted tenant starts its Broadcast replication slot lazily.
   await delay(500);
+
+  const received = waitForNextPayload("direct private Realtime Broadcast");
 
   const replaced = await admin
     .rpc("replace_room_document", {
@@ -218,7 +215,7 @@ try {
       },
     })
     .single();
-  assertSuccess(replaced, "room replace and broadcast RPC");
+  assertSuccess(replaced, "room replace RPC without Broadcast coupling");
   if (Number(replaced.data.revision) !== 2) {
     throw new Error("room replace RPC returned an unexpected revision");
   }
@@ -248,11 +245,54 @@ try {
   await received;
   assertDirectRoomEvent(payloads[0], { revision: 2, roomCode });
 
+  dropCurrentRealtimeMessagesPartition();
+  assertNoCurrentRealtimeMessagesPartition();
+  const partitionlessSave = await admin
+    .rpc("replace_room_document", {
+      p_room_id: roomId,
+      p_room_code: roomCode,
+      p_expected_revision: 2,
+      p_schema_version: 3,
+      p_name: "Partitionless save",
+      p_phase: "setup",
+      p_score_mode: "winner_only",
+      p_handicap_enabled: false,
+      p_data: {
+        settings: {
+          matchFormat: "FT2",
+          pointRule: { targetPoints: 11, winBy: 2 },
+        },
+        members: [],
+        matches: [],
+      },
+    })
+    .single();
+  assertSuccess(partitionlessSave, "room replace without messages partition");
+  if (Number(partitionlessSave.data.revision) !== 3) {
+    throw new Error(
+      "partitionless room replace returned an unexpected revision",
+    );
+  }
+  const afterPartitionlessSave = await readRoom(admin, roomId);
+  if (
+    afterPartitionlessSave.revision !== 3 ||
+    afterPartitionlessSave.metadata.name !== "Partitionless save"
+  ) {
+    throw new Error(
+      "room replace did not persist without a messages partition",
+    );
+  }
+  await tryPublishRoomChange(roomCode, 3, {
+    kind: "room.score-mode-updated",
+    scoreMode: "winner_only",
+  });
+  await delay(300);
+  const broadcastCountAfterPartitionlessSave = payloads.length;
   const casMiss = await admin
     .rpc("replace_room_document", {
       p_room_id: roomId,
       p_room_code: roomCode,
-      p_expected_revision: 1,
+      p_expected_revision: 2,
       p_schema_version: 3,
       p_name: "CAS miss",
       p_phase: "completed",
@@ -266,14 +306,14 @@ try {
     throw new Error("room replace CAS miss unexpectedly returned a row");
   }
   await delay(300);
-  if (payloads.length !== 1) {
+  if (payloads.length !== broadcastCountAfterPartitionlessSave) {
     throw new Error("room replace CAS miss unexpectedly sent a direct event");
   }
 
   const mismatchedTopic = await admin.rpc("replace_room_document", {
     p_room_id: roomId,
     p_room_code: "A".repeat(22),
-    p_expected_revision: 2,
+    p_expected_revision: 3,
     p_schema_version: 3,
     p_name: "Topic mismatch",
     p_phase: "completed",
@@ -291,8 +331,8 @@ try {
     .single();
   assertSuccess(unchangedRoom, "room read after rejected topic");
   if (
-    Number(unchangedRoom.data.revision) !== 2 ||
-    unchangedRoom.data.name !== "Realtime verification" ||
+    Number(unchangedRoom.data.revision) !== 3 ||
+    unchangedRoom.data.name !== "Partitionless save" ||
     unchangedRoom.data.score_mode !== "winner_only"
   ) {
     throw new Error(
@@ -310,7 +350,7 @@ try {
   }
 
   console.log(
-    "Local Supabase JSONB, direct Broadcast, anonymous auth, and receive-only Realtime passed.",
+    "Local Supabase JSONB, direct Broadcast, partition-independent room saves, anonymous auth, and receive-only Realtime passed.",
   );
 } finally {
   if (subscriber) await subscriberClient.removeChannel(subscriber);
@@ -393,7 +433,7 @@ function createRoomStore(client, conflictRoomId) {
         assertSuccess(result, "room store insert");
         return roomRecord(result.data);
       },
-      async replace(roomId, roomCode, expectedRevision, document) {
+      async replace(roomId, roomCode, expectedRevision, document, _change) {
         stats.replaceAttempts += 1;
         if (roomId === conflictRoomId && stats.conflictsInjected === 0) {
           await injectConcurrentRoomChange(client, roomId, expectedRevision);
@@ -567,7 +607,113 @@ function prepareAndBackfillLegacyRoom(roomId, document) {
   runPsql(readFileSync("supabase/schema.sql", "utf8"));
 }
 
-function runPsql(sql) {
+function dropCurrentRealtimeMessagesPartition() {
+  runPsql(
+    `
+    do $$
+    declare
+      partition_name text;
+    begin
+      select format('%I.%I', namespace.nspname, child.relname)
+      into partition_name
+      from pg_inherits inheritance
+      join pg_class child on child.oid = inheritance.inhrelid
+      join pg_namespace namespace on namespace.oid = child.relnamespace
+      where inheritance.inhparent = 'realtime.messages'::regclass
+        and pg_get_expr(child.relpartbound, child.oid) = format(
+          'FOR VALUES FROM (%L) TO (%L)',
+          current_date::timestamp,
+          (current_date + 1)::timestamp
+        );
+      if partition_name is not null then
+        execute format('drop table %s', partition_name);
+      end if;
+    end;
+    $$;
+  `,
+    "supabase_admin",
+  );
+}
+
+function assertNoCurrentRealtimeMessagesPartition() {
+  if (currentRealtimeMessagesPartition() === "t") {
+    throw new Error(
+      "Realtime current-day messages partition was not removed for verification",
+    );
+  }
+  console.log(
+    "Realtime current-day messages partition was removed for verification.",
+  );
+}
+
+function assertCurrentRealtimeMessagesPartition() {
+  if (currentRealtimeMessagesPartition() !== "t") {
+    throw new Error(
+      "Realtime current-day messages partition is missing after subscription",
+    );
+  }
+  console.log("Realtime current-day messages partition exists.");
+}
+
+function currentRealtimeMessagesPartition() {
+  return runPsqlQuery(
+    "select exists (" +
+      "select 1 " +
+      "from pg_inherits i " +
+      "join pg_class child on child.oid = i.inhrelid " +
+      "where i.inhparent = 'realtime.messages'::regclass " +
+      "and pg_get_expr(child.relpartbound, child.oid) = format(" +
+      "'FOR VALUES FROM (%L) TO (%L)', " +
+      "current_date::timestamp, " +
+      "(current_date + 1)::timestamp" +
+      "))",
+  );
+}
+
+function waitForNextPayload(description) {
+  return withTimeout(
+    new Promise((resolve) => {
+      resolveNextPayload = resolve;
+    }),
+    10_000,
+    description,
+  );
+}
+
+async function publishRoomChange(roomCode, revision, change) {
+  const publisher = createClient(url, secretKey, options);
+  const channel = publisher.channel(`room:${roomCode}`, {
+    config: { private: true },
+  });
+  try {
+    await publisher.realtime.setAuth(secretKey);
+    await subscribe(channel, "server Realtime Broadcast publisher");
+    const result = await channel.send({
+      type: "broadcast",
+      event,
+      payload: { id: randomUUID(), roomCode, revision, change },
+    });
+    if (result !== "ok") {
+      throw new Error(`Realtime Broadcast ${result}`);
+    }
+  } finally {
+    await publisher.removeChannel(channel);
+    await publisher.realtime.disconnect();
+  }
+}
+
+async function tryPublishRoomChange(roomCode, revision, change) {
+  try {
+    await publishRoomChange(roomCode, revision, change);
+  } catch (error) {
+    console.warn(
+      "경기방은 저장했지만 실시간 변경 알림을 보내지 못했습니다.",
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+}
+
+function runPsql(sql, user = "postgres") {
   execFileSync(
     "docker",
     [
@@ -583,12 +729,37 @@ function runPsql(sql) {
       "-v",
       "ON_ERROR_STOP=1",
       "-U",
-      "postgres",
+      user,
       "-d",
       "postgres",
     ],
     { input: sql, stdio: ["pipe", "inherit", "inherit"] },
   );
+}
+
+function runPsqlQuery(sql) {
+  return execFileSync(
+    "docker",
+    [
+      "compose",
+      "-p",
+      composeProjectName,
+      "--env-file",
+      ".env.local",
+      "exec",
+      "-T",
+      "db",
+      "psql",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-tA",
+      "-U",
+      "postgres",
+      "-d",
+      "postgres",
+    ],
+    { input: sql, encoding: "utf8", stdio: ["pipe", "pipe", "inherit"] },
+  ).trim();
 }
 
 function verificationProjectName(args) {
