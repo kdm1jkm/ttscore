@@ -13,7 +13,11 @@ function source(...segments: string[]) {
 test("main room form enters the fixed create route without creating a room", () => {
   const form = source("new-room-form.tsx");
 
-  assert.match(form, /router\.push\(`\/create/);
+  assert.match(
+    form,
+    /<form action="\/create" className="grid gap-4" method="get">/,
+  );
+  assert.doesNotMatch(form, /useRouter|router\.push|useTransition/);
   assert.doesNotMatch(form, /createRoomAction/);
   assert.doesNotMatch(form, /useActionState/);
 });
