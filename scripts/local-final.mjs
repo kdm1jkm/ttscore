@@ -1,12 +1,14 @@
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
+import { runCommand } from "./local-up.mjs";
+
+export { runCommand } from "./local-up.mjs";
 
 const APP_PORT_BASE = 10_000;
 const MAX_TASK_NUMBER = 65_535 - APP_PORT_BASE;
 const TASK_NUMBER_PATTERN = /^[1-9]\d*$/;
 const LOCAL_TASK_BRANCH_PATTERN = /^local\/task([1-9]\d*)$/;
 const PUBLISH_TASK_BRANCH_PATTERN = /^publish\/task([1-9]\d*)$/;
-const COMPOSE_FILES = ["docker-compose.yml", "docker-compose.local-final.yml"];
 
 export function getCurrentBranchName(execFile = execFileSync) {
   try {
@@ -90,11 +92,10 @@ export function buildLocalFinalPlan(taskNumber) {
   const composePrefix = [
     "docker",
     "compose",
-    ...COMPOSE_FILES.flatMap((file) => ["-f", file]),
-    "--env-file",
-    ".env.local",
     "-p",
     config.projectName,
+    "--env-file",
+    ".env.local",
   ];
 
   return {
@@ -197,56 +198,6 @@ function isInterrupt(result) {
     result.signal === "SIGTERM" ||
     result.status === 130
   );
-}
-
-export function runCommand(
-  command,
-  args,
-  {
-    spawnProcess = spawn,
-    env = process.env,
-    processObject = process,
-    platform = process.platform,
-  } = {},
-) {
-  return new Promise((resolve, reject) => {
-    let child;
-    let interrupted = false;
-    const forwardSignal = (signal) => {
-      interrupted = true;
-      child?.kill?.(platform === "win32" ? "SIGTERM" : signal);
-    };
-    const removeSignalHandlers = () => {
-      processObject.removeListener("SIGINT", onInterrupt);
-      processObject.removeListener("SIGTERM", onTerminate);
-    };
-    const onInterrupt = () => forwardSignal("SIGINT");
-    const onTerminate = () => forwardSignal("SIGTERM");
-
-    processObject.once("SIGINT", onInterrupt);
-    processObject.once("SIGTERM", onTerminate);
-
-    try {
-      child = spawnProcess(command, args, { env, stdio: "inherit" });
-    } catch (error) {
-      removeSignalHandlers();
-      reject(error);
-      return;
-    }
-
-    child.once("error", (error) => {
-      removeSignalHandlers();
-      reject(error);
-    });
-    child.once("close", (status, signal) => {
-      removeSignalHandlers();
-      resolve({
-        status: status ?? (signal ? 130 : 1),
-        signal,
-        interrupted,
-      });
-    });
-  });
 }
 
 function isMainModule() {
