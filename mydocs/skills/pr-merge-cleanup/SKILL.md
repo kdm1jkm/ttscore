@@ -2,7 +2,7 @@
 name: pr-merge-cleanup
 description: |
   PR merge 확인 후 부산물을 정리하는 절차를 적용한다.
-  GitHub 이슈 close, publish/task{N} 원격 브랜치 삭제,
+  GitHub가 자동 종료한 Issue 상태 확인, publish/task{N} 원격 브랜치 삭제,
   로컬 local/task{N} 브랜치 정리와 main 복귀를 수행한다.
   기존 작업 폴더와 분리 worktree 디렉터리는 보존한다.
   PR이 실제로 squash merge된 직후에만 호출.
@@ -17,22 +17,20 @@ description: |
 
 ## 사전 조건
 
-- 대상 PR이 GitHub에서 실제 merged 상태 (`gh pr view {번호} --json state,mergeCommit`)
-- 작업지시자의 이슈 close 승인 (또는 PR 본문에 `closes #N` 명시되어 자동 close된 상태)
+- 대상 PR이 GitHub에서 실제 merged 상태이고 `mergeCommit`이 존재한다 (`gh pr view {번호} --json state,mergeCommit`)
+- PR 본문에 대상 Issue가 closing keyword로 연결되어 있고, merge 후 GitHub 자동 종료 결과를 확인할 수 있다
 
 ## 절차
 
-1. PR과 이슈 상태 확인
+1. PR과 자동 종료된 Issue 상태 확인
    ```bash
-   gh pr view {번호} --json state,mergedAt,mergeCommit,headRefName
+   gh pr view {번호} --json state,mergedAt,mergeCommit,headRefName,closingIssuesReferences
    gh issue view {N} --json state
    ```
-   - PR `state == MERGED` 아니면 즉시 중단하고 작업지시자 보고
-2. 이슈 close (자동 close 안 된 경우만)
-   ```bash
-   gh issue close {N}
-   ```
-3. main 최신화 또는 worktree fallback 준비
+   - PR `state == MERGED`가 아니거나 `mergeCommit`이 없으면 즉시 중단하고 작업지시자에게 보고한다.
+   - `closingIssuesReferences`에 대상 Issue #{N}이 없으면 PR-issue 연결 누락으로 간주하고 즉시 중단한다.
+   - 대상 Issue `state == CLOSED`가 아니면 GitHub 자동 종료가 완료되지 않은 것이므로 수동으로 상태를 변경하지 않고 즉시 중단·보고한다.
+2. main 최신화 또는 worktree fallback 준비
    ```bash
    git fetch origin --prune
    git checkout main
@@ -49,17 +47,17 @@ description: |
      git switch --detach HEAD
      git branch --show-current
      ```
-     `git branch --show-current`는 빈 출력이어야 한다. 이후 6단계에서 detached fallback 경로의 로컬 브랜치 삭제를 수행한다.
+     `git branch --show-current`는 빈 출력이어야 한다. 이후 5단계에서 detached fallback 경로의 로컬 브랜치 삭제를 수행한다.
    - 병합 확인이나 detached 전환이 실패하면 삭제를 진행하지 않고 실패 원인과 보존 대상을 보고한다.
-4. 원격 publish 브랜치 삭제 (이미 PR merge 시 `--delete-branch`로 삭제된 경우 skip)
+3. 원격 publish 브랜치 삭제 (이미 PR merge 시 `--delete-branch`로 삭제된 경우 skip)
    ```bash
    git push origin --delete publish/task{N} 2>&1 || echo "이미 삭제됨"
    ```
-5. 기존 작업 폴더와 분리 worktree 디렉터리 보존
+4. 기존 작업 폴더와 분리 worktree 디렉터리 보존
    - 기존 작업 폴더와 분리 worktree 디렉터리는 삭제하지 않는다.
    - `git worktree remove`, `git worktree prune` 또는 파일 시스템 삭제 명령을 실행하지 않는다.
    - `git worktree list`에 기존 분리 worktree가 남아 있어도 정상이다.
-6. 로컬 작업 브랜치 삭제
+5. 로컬 작업 브랜치 삭제
    ```bash
    git branch --show-current
    git rev-parse local/task{N}
@@ -78,11 +76,14 @@ description: |
      `git branch --show-current`는 빈 출력이어야 하고, `git rev-parse local/task{N}`은 merge 직전 승인된 `headRefOid`와 같아야 한다.
    - SHA가 다르거나, PR merge commit이 최신 `origin/main`에 포함되지 않았거나, 다른 worktree가 대상 branch를 체크아웃한 경우에는 삭제하지 않고 브랜치와 이유를 보고한다.
    - 보존된 worktree가 대상 브랜치를 체크아웃해 Git이 삭제를 거부하면, worktree를 제거하거나 강제로 checkout하지 않는다. 브랜치가 보존된 이유와 해당 worktree를 결과로 보고한다.
-7. 결과 보고: 정리된 항목 목록을 작업지시자에게 짧게 회신
+6. 오늘할일 최종 정리: `mydocs/orders/{yyyymmdd}.md`의 #{N} 행이 `완료` + 시각 기록되어 있는지 재확인
+7. 결과 보고: PR merge와 Issue 자동 종료 확인, 정리된 항목 목록을 작업지시자에게 짧게 회신
 
 ## 검증
 
 - `gh pr view {번호}` `state == MERGED` 확인
+- `gh pr view {번호}` `closingIssuesReferences`에 대상 Issue #{N} 포함 확인
+- `gh issue view {N}` `state == CLOSED` 확인
 - `git branch -vv | grep local/task{N}` 출력 없음 (조건부 `-D` 삭제 성공 시)
 - 대상 브랜치가 보존 worktree에 체크아웃되어 삭제되지 않은 경우, 해당 브랜치와 worktree를 결과에 기록
 - `git ls-remote origin publish/task{N}` 빈 출력 (원격 삭제 확인)
@@ -93,7 +94,7 @@ description: |
 
 ## 절대 하지 말 것
 
-- PR이 merged 상태가 아닌데 이슈 close
+- PR이 merged 상태가 아니거나 대상 Issue가 자동 종료되지 않았는데 cleanup 진행
 - `MERGED`·`mergeCommit`·승인 head SHA·`main` 복귀를 확인하지 않고 `git branch -D` 실행
 - 기존 작업 폴더, 분리 worktree, 작업지시자 다른 task 브랜치(`local/task{다른번호}`) 또는 메인 worktree 삭제
 - `git worktree remove`, `git worktree prune` 또는 파일 시스템 삭제 명령으로 기존 작업 폴더를 정리

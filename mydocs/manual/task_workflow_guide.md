@@ -43,7 +43,8 @@ Lifecycle 판단 결과가 승인되어 실제 파일 변경으로 넘어가면,
   - 단계 완료보고서 또는 최종 보고서와 함께 묶는 커밋: `Task #{issue번호} Stage {N} + 최종 보고서: 내용`
 - squash commit subject: task PR은 `type(#task): {task 제목의 압축 버전} (PR #{pr})`, release PR은 `chore(release): {version} 릴리즈 (PR #{pr})`
 - squash commit body: `요약 / 주요 변경 / 검증 / 추적`을 짧게 작성하며, 실행하지 않은 검증은 적지 않는다.
-- 타스크 완료 시: `gh issue close {번호}` 또는 커밋 메시지에 `closes #번호`
+- `mydocs/orders/`에서 `#1` 형식으로 이슈를 참조
+- 타스크 완료 시: PR 본문에 `Closes #번호`를 포함하고 PR merge 후 대상 Issue가 GitHub에 의해 자동 종료되었는지 확인한다. 자동 종료되지 않은 Issue는 수동으로 닫지 않고 원인과 후속 조치를 보고한다.
 
 ## 타스크 검증 서버 포트
 
@@ -82,7 +83,7 @@ HTTP 응답 확인 결과와 서버 종료 결과를 남긴다. 계산한 포트
 14. merge 승인 후 현재 PR head가 승인된 SHA와 같은지, PR이 merge 가능한지, 필수 검증이 통과했는지 다시 확인한다.
 15. 다른 PR이 먼저 merge되어 현재 PR이 충돌하거나 저장소 정책상 최신 기준 브랜치가 필요하면 최신 `origin/main`에 다시 rebase한다. 충돌 해결과 전체 검증 후 `--force-with-lease`로 기존 `publish/task{issue번호}`를 갱신하고, 새 head SHA와 검증 결과를 보고해 merge 승인을 다시 확인한다. 충돌이 재발하면 이 단계를 반복한다.
 16. 승인된 최신 head가 merge 가능하고 검증을 통과했을 때 `gh pr merge {PR번호} --squash --match-head-commit {승인된 head SHA} --subject "type(#task): 압축된 task 제목 (PR #{PR번호})" --body-file {squash body 파일}`로 squash 병합한다. 일반 `--force`, `--merge`, rebase merge는 사용하지 않는다.
-17. PR의 `MERGED` 상태와 squash 결과 `mergeCommit`을 확인한 뒤 `pr-merge-cleanup`으로 이슈 close, `main` 복귀와 브랜치 정리를 수행한다.
+17. PR의 `MERGED` 상태, squash 결과 `mergeCommit`, `closingIssuesReferences`, 대상 Issue의 `CLOSED` 상태를 확인한 뒤 `pr-merge-cleanup`으로 `main` 복귀, 오늘할일 상태 최종 정리와 브랜치 정리를 수행한다. 대상 Issue가 자동 종료되지 않았으면 수동으로 닫지 않고 정리와 원인을 보고한다.
 
 ## 작업 규칙
 
