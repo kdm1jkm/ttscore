@@ -66,6 +66,22 @@ docker compose ls
   Task #96 계획·Stage 보고서의 역사적 기록에만 남아 있으며, 실행 소스의 잔여 참조는
   없다. 과거 보고서는 변경하지 않았다.
 
+### Stage 4 후속 런타임 결함 수정
+
+Stage 4 커밋 직후 사용자 실행에서 `join is not defined` 오류가 보고됐다. formatter
+정리 과정에서 `scripts/local-up.mjs`의 `join` import가 제거됐지만 임시 실행
+디렉터리 생성 코드가 계속 `join`을 사용한 것이 원인이었다. 다음을 즉시 보완했다.
+
+- `scripts/local-up.mjs`에 `join` import를 복구했다.
+- `createTemporaryRun`을 실제 호출하는 임시 환경 디렉터리 생성·cleanup 회귀 테스트를
+  추가했다.
+- 수정 후 `pnpm devup`이 랜덤 project `ttscore-dev-dc06af270f000f2b`에서 HTTP 200을,
+  `pnpm produp`이 랜덤 project `ttscore-prod-3e9d0bf8f18db63a`에서 production
+  HTTP 200을 반환하는 것을 확인했다.
+- 두 실제 실행의 Compose project와 임시 env를 정리했고, 다른 worktree의
+  `ttscore-supabase-1`만 유지했다.
+- 수정 후 전체 테스트는 285개 통과했으며 `pnpm verify`도 통과했다.
+
 ## 잔여 위험
 
 - Windows interactive terminal에서 pnpm wrapper가 Ctrl-C를 child process에 전달하는

@@ -4,6 +4,7 @@ import {
   buildLocalUpPlan,
   createRunConfig,
   createRunId,
+  createTemporaryRun,
   parseEnvironmentFile,
   parseUserMode,
   runLocalUp,
@@ -115,6 +116,28 @@ test("parses generated env files without losing values containing equals", () =>
       QUOTED: "value",
     },
   );
+});
+
+test("creates and cleans the temporary environment directory", async () => {
+  let envFile: string | undefined;
+  const execution = await createTemporaryRun({
+    mode: "dev",
+    runId: "0123456789abcdef",
+    selectPorts: async () => ({
+      appPort: 3000,
+      apiPort: 8000,
+      dbPort: 54322,
+    }),
+    createEnv: async ({ targetPath }) => {
+      envFile = targetPath;
+    },
+    readEnv: async () => "API_URL=http://127.0.0.1:8000\n",
+  });
+
+  assert.ok(envFile);
+  assert.match(envFile, /ttscore-run-[^\\/]+[\\/]\.env\.local$/);
+  assert.equal(execution.config.envFile, envFile);
+  await execution.cleanup();
 });
 
 test("runs prod build, Compose up, host start, down, and env cleanup in order", async () => {
