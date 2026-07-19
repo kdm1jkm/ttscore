@@ -9,6 +9,7 @@
 - **`publish/taskN`**: `local/taskN`을 원격에 게시하기 위한 PR용 브랜치. PR merge 후 삭제한다.
 - **Open PR**: 검토 가능한 상태의 PR. 하이퍼-워터폴 최종 보고 후 `main` 대상으로 만든다.
 - **분리 worktree**: 메인 worktree가 다른 작업에 쓰이고 있을 때 별도 디렉터리에서 같은 저장소의 다른 브랜치를 작업하는 방식.
+- **detached 정리 fallback**: merge 후 현재 worktree에서 `main`이 다른 worktree에 체크아웃되어 전환할 수 없을 때, 최신 `origin/main` 병합 여부를 확인한 뒤 현재 worktree를 detached HEAD로 전환하고 로컬 task 브랜치를 안전 삭제하는 경로.
 - **GitHub Release/tag**: Hyper-Waterfall의 canonical 배포 단위. 상세는 [`release_update_protocol.md`](release_update_protocol.md)를 따른다.
 - **Hyper-Waterfall 버전 업데이트 PR**: 기존 적용 저장소를 새 Hyper-Waterfall release/tag로 올리기 위해 만드는 issue-backed PR. 상세는 [`release_update_protocol.md`](release_update_protocol.md)와 `docs/lifecycle/update_pr.md`를 따른다.
 
@@ -46,6 +47,7 @@ local/task{N} ── 커밋 · 커밋 · 커밋 ──→ origin/main rebase · 
 - **merge 전략**: `main` 대상 task PR은 승인된 head를 `--match-head-commit`으로 고정한 뒤 `gh pr merge --squash`로 squash commit 하나를 만든다. 단계 커밋과 세부 작업 흔적은 연결 PR·Issue·작업 문서에서 보존하고, `main` 이력은 task 단위로 간결하게 유지한다. rebase merge는 사용하지 않는다.
 - **squash subject/body**: task PR subject는 `type(#task): {task 제목의 압축 버전} (PR #{pr})` 형식을 사용한다. 예: `docs(#101): squash merge·커밋 규칙 정리 (PR #102)`. release PR subject는 `chore(release): {version} 릴리즈 (PR #{pr})` 형식을 사용한다. body에는 `요약 / 주요 변경 / 검증 / 추적`을 짧게 기록한다.
 - **`main` merge (PR 기반)**: 릴리즈 시점에 `main` → `main` PR 생성 → 리뷰(approve) → merge 후 태그 생성.
+- **merge 후 worktree 정리**: 현재 worktree에서 `main`으로 전환할 수 있으면 최신화 후 PR의 `mergeCommit`이 반영되었는지와 승인된 `headRefOid`가 `local/task{N}`의 tip과 같은지 확인한 뒤 조건부 `git branch -D local/task{N}`으로 정리한다. `main`이 다른 worktree에 연결되어 전환할 수 없으면 `git fetch origin --prune` 후 `git merge-base --is-ancestor {mergeCommit} origin/main`으로 squash merge 반영을 확인하고, 현재 worktree에서 `git switch --detach HEAD`를 실행한다. detached 상태·승인된 head SHA·merge commit 반영을 모두 확인한 뒤에만 동일한 조건부 `git branch -D`를 실행한다. 기존 worktree와 분리 worktree는 보존하며 조건 없는 `git branch -D`, `git worktree remove`, `git worktree prune`은 사용하지 않는다.
 
 ## PR 유형 구분
 
@@ -129,7 +131,7 @@ gh pr create --repo kdm1jkm/ttscore --base main --head {contributor}:feature/my-
 
 ### 다른 에이전트와 메인 worktree가 충돌할 때
 
-먼저 `git status --short --branch`로 현재 브랜치와 미커밋 변경을 확인한다. 다른 작업자의 변경이 있으면 되돌리지 말고, 새 작업은 분리 worktree에서 시작하는 쪽을 우선 검토한다. 이미 진행 중인 타스크와 같은 파일을 건드려야 한다면 작업지시자에게 충돌 범위를 공유하고 순서를 정한다.
+먼저 `git status --short --branch`로 현재 브랜치와 미커밋 변경을 확인한다. 다른 작업자의 변경이 있으면 되돌리지 말고, 새 작업은 분리 worktree에서 시작하는 쪽을 우선 검토한다. 이미 진행 중인 타스크와 같은 파일을 건드려야 한다면 작업지시자에게 충돌 범위를 공유하고 순서를 정한다. 정리 단계에서 `main`이 다른 worktree에 연결되어 있으면 그 worktree를 제거하거나 강제로 checkout하지 않고, [`pr-merge-cleanup`](../skills/pr-merge-cleanup/SKILL.md)의 detached fallback을 적용한다.
 
 ### `main`에 rebase가 필요해 보일 때
 
@@ -149,7 +151,7 @@ PR 생성 명령, `--body-file`, SHA 고정 GitHub blob URL, 작업 문서 링�
 
 ### merge 후에도 로컬 브랜치가 남아 있을 때
 
-PR이 `MERGED` 상태인지 먼저 확인한다. merge 확인 후 `main`로 돌아와 최신화하고, 원격 `publish/taskN`과 로컬 `local/taskN`을 정리한다. 이 절차는 [`pr-merge-cleanup`](../skills/pr-merge-cleanup/SKILL.md) SKILL이 문서화한 순서를 따른다.
+PR이 `MERGED` 상태인지 먼저 확인한다. 현재 worktree에서 `main`으로 돌아갈 수 있으면 `main`을 최신화한 뒤 PR의 `mergeCommit`과 승인된 `headRefOid`를 확인하고 원격 `publish/taskN`과 로컬 `local/taskN`을 정리한다. `main`이 다른 worktree에 체크아웃되어 전환할 수 없으면 `git fetch origin --prune` 후 `git merge-base --is-ancestor {mergeCommit} origin/main`으로 squash merge 반영을 확인하고, 현재 worktree를 `git switch --detach HEAD`로 전환한다. detached 상태와 `local/taskN` tip의 승인 head SHA 일치를 확인한 뒤에만 조건부 `git branch -D local/taskN`을 실행한다. 이 fallback에서도 기존 worktree와 분리 worktree는 보존하며, 조건 없는 강제 삭제나 worktree 제거 명령으로 우회하지 않는다. 상세 절차는 [`pr-merge-cleanup`](../skills/pr-merge-cleanup/SKILL.md) SKILL을 따른다.
 
 ## 관련 매뉴얼
 
