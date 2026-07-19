@@ -28,7 +28,10 @@ export function ChoiceGroup<Value extends string>({
   value: Value;
 }) {
   return (
-    <fieldset className="mx-auto my-0 grid w-full max-w-[30rem] min-w-0 gap-1.5 border-0 p-0">
+    <fieldset
+      className="mx-auto my-0 grid w-full max-w-[30rem] min-w-0 gap-1.5 border-0 p-0"
+      disabled={disabled}
+    >
       <legend className="text-[13px] font-extrabold text-muted-foreground">
         {label}
       </legend>
@@ -41,22 +44,22 @@ export function ChoiceGroup<Value extends string>({
         {options.map((option) => {
           const active = option.value === value;
           const content = (
-            <span className="grid gap-1">
+            <span className="grid min-w-0 gap-1">
               <span className="text-[13px] font-black leading-none">
                 {option.label}
               </span>
               {option.description ? (
-                <span className="font-mono text-[11px] font-extrabold leading-none opacity-75">
+                <span className="font-mono text-[11px] font-semibold leading-tight text-current/80">
                   {option.description}
                 </span>
               ) : null}
             </span>
           );
           const optionClassName = cn(
-            "grid min-h-13 min-w-0 place-items-center rounded-[6px] border px-2 py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 disabled:pointer-events-none disabled:opacity-45",
+            "grid min-h-13 min-w-0 place-items-center rounded-md border px-3 py-2 text-center transition-colors motion-reduce:transition-none focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 data-[disabled]:pointer-events-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
             active
-              ? "border-primary/35 bg-card text-primary"
-              : "border-transparent text-muted-foreground hover:bg-card hover:text-foreground",
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-border bg-card text-foreground hover:border-primary/40 hover:bg-accent hover:text-accent-foreground",
           );
 
           if (name) {
@@ -64,8 +67,9 @@ export function ChoiceGroup<Value extends string>({
               <label
                 className={cn(
                   optionClassName,
-                  "cursor-pointer focus-within:ring-2 focus-within:ring-ring/25",
+                  "cursor-pointer focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40 focus-within:ring-offset-2",
                 )}
+                data-disabled={disabled || undefined}
                 key={option.value}
               >
                 <input

@@ -69,6 +69,33 @@ describe("ui / room access ui", () => {
     assert.match(memberForm, /event\.currentTarget\.form\?\.requestSubmit\(\)/);
   });
 
+  test("schedule and choice controls expose shared selection states", () => {
+    const schedule = source("_controls", "room-schedule-picker.tsx");
+    const choiceGroup = readFileSync(
+      join(uiComponentDirectory, "choice-group.tsx"),
+      "utf8",
+    );
+
+    assert.match(schedule, /<fieldset className=/);
+    assert.match(schedule, /<legend className=/);
+    assert.match(schedule, /aria-label=\{`경기 순서 \$\{orderText\}`\}/);
+    assert.match(schedule, /aria-pressed=\{selected === option\.index\}/);
+    assert.match(schedule, /focus-visible:ring-offset-2/);
+    assert.match(schedule, /참가자 번호 기준/);
+    assert.match(choiceGroup, /disabled=\{disabled\}/);
+    assert.match(choiceGroup, /focus-within:border-ring/);
+    assert.match(choiceGroup, /data-\[disabled\]:opacity-50/);
+    assert.match(
+      choiceGroup,
+      /border-primary bg-primary text-primary-foreground/,
+    );
+    assert.match(choiceGroup, /aria-pressed=\{active\}/);
+    assert.doesNotMatch(
+      choiceGroup,
+      /border-transparent text-muted-foreground/,
+    );
+  });
+
   test("view room hides write controls while retaining match detail links", () => {
     const roomClient = source("_room", "room-client.tsx");
     const header = source("_room", "room-page-header.tsx");
