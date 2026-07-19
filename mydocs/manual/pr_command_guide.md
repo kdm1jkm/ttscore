@@ -2,20 +2,17 @@
 
 ## 목적
 
-이 문서는 내부 task PR을 생성할 때 사용하는 게시 전 rebase, `publish/task{번호}` push, `gh pr create`, 게시 후 재충돌 시 PR head 갱신, squash merge 명령과 PR 본문 문서 링크 규칙을 정의한다.
+이 문서는 내부 task PR을 생성할 때 사용하는 게시 전 상태·검증 확인, `publish/task{번호}` push, `gh pr create`, 실제 충돌 시 PR head 갱신, squash merge 명령과 PR 본문 문서 링크 규칙을 정의한다.
 
 내부 task PR 본문 구조는 [`internal_pr_guide.md`](internal_pr_guide.md)를 따른다.
 
 ## PR 생성 명령
 
-기본 PR 생성은 `local/task{번호}`을 최신 `origin/main`에 rebase하고 통합 검증을 다시 실행한 뒤, `publish/task{번호}`를 원격에 최초 push하고 실행한다.
+기본 PR 생성은 `local/task{번호}`의 clean working tree와 통합 검증을 확인한 뒤 rebase 없이 `publish/task{번호}`를 원격에 최초 push하고 실행한다.
 
 ```bash
 git checkout local/task24
 git status --short
-git fetch origin
-git rebase origin/main
-# 충돌 시 해결한 파일을 git add한 뒤 git rebase --continue 반복
 # 구현계획서의 통합 검증 명령 재실행
 git status --short
 git push origin local/task24:publish/task24
@@ -47,7 +44,7 @@ gh pr create \
 
 ## PR 생성 후 재충돌과 head 갱신
 
-다른 PR이 먼저 merge되어 현재 PR이 충돌하거나 저장소 정책상 최신 기준 브랜치가 필요하면 최신 `origin/main`에 다시 rebase한다. 단순히 `origin/main`이 전진했다는 사실만으로 게시된 PR 이력을 다시 쓰지 않는다.
+PR 상태가 실제 충돌을 나타내거나 `gh pr merge`가 실제 충돌로 거부된 경우에만 최신 `origin/main`에 다시 rebase한다. 단순히 `origin/main`이 전진했다는 사실만으로 게시된 PR 이력을 다시 쓰지 않는다.
 
 ```bash
 git fetch origin
@@ -104,7 +101,7 @@ gh pr view {PR번호} --json state,mergedAt,mergeCommit,url
   ```
 
 - `--merge`와 `--rebase` merge 옵션은 사용하지 않는다.
-- merge 명령이 새 충돌이나 최신화 요구로 거부되면 강행하지 않고 PR 상태 확인과 재-rebase 판단으로 돌아간다.
+- merge 명령이 실제 충돌로 거부되면 강행하지 않고 조건부 rebase 절차로 돌아간다. 충돌이 아닌 상태 변화라면 PR 상태를 다시 확인한다.
 - `MERGED` 상태와 squash 결과 `mergeCommit` 확인 뒤 이슈·브랜치 정리는 `pr-merge-cleanup`으로 넘긴다.
 
 ## PR 본문 문서 링크 규칙
