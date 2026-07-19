@@ -45,6 +45,12 @@ Lifecycle 판단 결과가 승인되어 실제 파일 변경으로 넘어가면,
 - squash commit body: `요약 / 주요 변경 / 검증 / 추적`을 짧게 작성하며, 실행하지 않은 검증은 적지 않는다.
 - 타스크 완료 시: PR 본문에 `Closes #번호`를 포함하고 PR merge 후 대상 Issue가 GitHub에 의해 자동 종료되었는지 확인한다. 자동 종료되지 않은 Issue는 수동으로 닫지 않고 원인과 후속 조치를 보고한다.
 
+### `origin/main` 동기화 정책
+
+- 새 작업 브랜치는 `git fetch origin` 직후 확인한 최신 `origin/main`에서 만든다.
+- 진행 중인 작업 브랜치 최신화와 최초 PR 게시 전 통합은 `git fetch origin` 후 `git merge origin/main`으로 수행한다.
+- `git rebase origin/main`과 `git pull --rebase`는 동기화 표준으로 사용하지 않는다. 작업 브랜치 merge와 최종 PR의 `--squash --match-head-commit` merge는 목적과 승인 경계가 다른 별도 절차다.
+
 ## 타스크 검증 서버 포트
 
 타스크의 Next.js 개발·운영 서버를 검증할 때는 GitHub Issue 번호를 `N`이라고 하여
