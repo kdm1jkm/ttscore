@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { resolve } from "node:path";
 import test from "node:test";
 import {
   buildLocalUpPlan,
@@ -9,6 +10,8 @@ import {
   parseUserMode,
   runLocalUp,
 } from "../scripts/local-up.mjs";
+
+const TEST_ENV_FILE = resolve("C:/temp/ttscore/.env.local");
 
 test("accepts only the internal dev and prod package modes", () => {
   assert.equal(parseUserMode(["dev"]), "dev");
@@ -33,7 +36,7 @@ test("creates Compose-safe random IDs and isolated run configuration", () => {
       appPort: 3000,
       apiPort: 8000,
       dbPort: 54322,
-      envFile: "C:/temp/ttscore/.env.local",
+      envFile: TEST_ENV_FILE,
     }),
     {
       mode: "dev",
@@ -41,7 +44,7 @@ test("creates Compose-safe random IDs and isolated run configuration", () => {
       appPort: 3000,
       apiPort: 8000,
       dbPort: 54322,
-      envFile: "C:\\temp\\ttscore\\.env.local",
+      envFile: TEST_ENV_FILE,
       projectName: "ttscore-dev-0123456789abcdef",
     },
   );
@@ -75,7 +78,7 @@ test("builds one-file Compose plans for dev and prod", () => {
       appPort: 3000,
       apiPort: 8000,
       dbPort: 54322,
-      envFile: "C:/temp/ttscore/.env.local",
+      envFile: TEST_ENV_FILE,
     }),
   );
   assert.equal(devPlan.build, undefined);
@@ -85,7 +88,7 @@ test("builds one-file Compose plans for dev and prod", () => {
     "-p",
     "ttscore-dev-0123456789abcdef",
     "--env-file",
-    "C:\\temp\\ttscore\\.env.local",
+    TEST_ENV_FILE,
     "up",
     "-d",
     "--wait",
@@ -98,7 +101,7 @@ test("builds one-file Compose plans for dev and prod", () => {
       appPort: 3001,
       apiPort: 8001,
       dbPort: 54323,
-      envFile: "C:/temp/ttscore/.env.local",
+      envFile: TEST_ENV_FILE,
     }),
   );
   assert.deepEqual(prodPlan.build, { command: "pnpm", args: ["build"] });
@@ -152,7 +155,7 @@ test("runs prod build, Compose up, host start, down, and env cleanup in order", 
         appPort: 10096,
         apiPort: 8000,
         dbPort: 54322,
-        envFile: "C:/temp/ttscore/.env.local",
+        envFile: TEST_ENV_FILE,
       }),
       environment: { GENERATED_VALUE: "yes" },
       cleanup: async () => {
@@ -215,7 +218,7 @@ test("runs dev Compose up, host dev, down, and env cleanup without a build", asy
         appPort: 3000,
         apiPort: 8000,
         dbPort: 54322,
-        envFile: "C:/temp/ttscore/.env.local",
+        envFile: TEST_ENV_FILE,
       }),
       environment: { GENERATED_VALUE: "yes" },
       cleanup: async () => {
@@ -255,7 +258,7 @@ test("cleans the dev Compose project when Compose up fails", async () => {
           appPort: 3000,
           apiPort: 8000,
           dbPort: 54322,
-          envFile: "C:/temp/ttscore/.env.local",
+          envFile: TEST_ENV_FILE,
         }),
         environment: {},
         cleanup: async () => {
@@ -290,7 +293,7 @@ test("cleans the dev Compose project when the host app fails", async () => {
           appPort: 3000,
           apiPort: 8000,
           dbPort: 54322,
-          envFile: "C:/temp/ttscore/.env.local",
+          envFile: TEST_ENV_FILE,
         }),
         environment: {},
         cleanup: async () => {
@@ -322,7 +325,7 @@ test("treats Ctrl-C from the dev host as an intentional stop and cleans up", asy
         appPort: 3000,
         apiPort: 8000,
         dbPort: 54322,
-        envFile: "C:/temp/ttscore/.env.local",
+        envFile: TEST_ENV_FILE,
       }),
       environment: {},
       cleanup: async () => {
