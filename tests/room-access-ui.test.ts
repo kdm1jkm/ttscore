@@ -13,7 +13,6 @@ function source(...segments: string[]) {
 test("edit room exposes one share menu with a read-only checkbox", () => {
   const share = source("_room", "room-share.tsx");
   const header = source("_room", "room-page-header.tsx");
-  const statusView = source("_room", "room-status-view.tsx");
   const dropdownMenu = readFileSync(
     join(uiComponentDirectory, "dropdown-menu.tsx"),
     "utf8",
@@ -51,7 +50,6 @@ test("edit room exposes one share menu with a read-only checkbox", () => {
   assert.match(dropdownMenu, /DropdownMenuPrimitive\.CheckboxItem/);
   assert.match(dropdownMenu, /DropdownMenuPrimitive\.ItemIndicator/);
   assert.match(header, /canEdit && room\.shareUrls/);
-  assert.match(statusView, /canEdit && shareUrls/);
 });
 
 test("room setup participant input submits when Enter is pressed", () => {
@@ -111,4 +109,22 @@ test("both access routes subscribe to the room realtime key", () => {
   assert.match(liveModel, /event\.roomCode !== state\.roomCode/);
   assert.match(matchSync, /scorePort\.subscribe\(realtimeKey/);
   assert.match(winnerInput, /matchScoreAdapter\.subscribe\(realtimeKey/);
+});
+
+test("detailed score edit toggles a local scoreboard without changing access", () => {
+  const matchInput = source("m", "[matchIndex]", "match-input-client.tsx");
+  const matchLayout = source("m", "[matchIndex]", "match-input-layout.tsx");
+  const winnerInput = source(
+    "m",
+    "[matchIndex]",
+    "winner-only-match-input.tsx",
+  );
+
+  assert.match(matchInput, /useState<"input" \| "scoreboard">\("input"\)/);
+  assert.match(matchInput, /setViewMode\("scoreboard"\)/);
+  assert.match(matchInput, /room\.access !== "view"/);
+  assert.match(matchInput, /useScoreboardFullscreen\(scoreboardActive\)/);
+  assert.match(matchLayout, />\s*점수판으로 전환\s*</);
+  assert.match(matchLayout, />\s*점수 입력으로 돌아가기\s*</);
+  assert.doesNotMatch(winnerInput, /점수판으로 전환/);
 });

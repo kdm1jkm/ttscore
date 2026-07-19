@@ -1,12 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import type { RoomAccessMode } from "@/domain/room-access";
 import type { ScoringRule } from "@/domain/tournament";
-import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
+import { useScoreboardFullscreen } from "@/lib/use-scoreboard-fullscreen";
 import {
-  draftSetScores,
   isFinalMatch,
   type MatchTableMatch,
 } from "../../_matches/room-match-utils";
@@ -15,6 +14,7 @@ import { matchInputDisplay } from "./match-input-draft";
 import { MatchInputActions, MatchSetStrip } from "./match-input-layout";
 import { nextMatchInputSetIndex } from "./match-input-sets-model";
 import { matchInputGuidance } from "./match-input-validation";
+import { scoreboardPointScore } from "./match-read-only-model";
 import { MatchReadOnlyScreen } from "./match-read-only-screen";
 import { matchScoreAdapter } from "./match-score-adapter";
 import { ScoreSide } from "./match-score-controls";
@@ -41,9 +41,8 @@ export function MatchInputClient({
 }) {
   const router = useRouter();
   const recover = useCallback(() => router.refresh(), [router]);
+  const [viewMode, setViewMode] = useState<"input" | "scoreboard">("input");
   const initialIsFinal = isFinalMatch(match.status);
-  const { fullscreenAvailable, isFullscreen, toggleFullscreen } =
-    useFullscreenWakeLock();
   const roomCode = room.code;
   const { setSwapped, swapped } = useMatchInputSwapPreference({
     matchId: match.id,
@@ -85,6 +84,14 @@ export function MatchInputClient({
       scorePort: matchScoreAdapter,
       swapped,
     });
+  const scoreboardActive =
+    viewMode === "scoreboard" && !isRoomCompleted && room.access !== "view";
+  const {
+    exitFullscreen,
+    fullscreenAvailable,
+    isFullscreen,
+    toggleFullscreen,
+  } = useScoreboardFullscreen(scoreboardActive);
 
   function goBackToPreviousView() {
     if (window.history.length > 1) {
@@ -95,6 +102,11 @@ export function MatchInputClient({
     router.push(roomHref(roomCode));
   }
 
+  async function returnToInput() {
+    await exitFullscreen();
+    setViewMode("input");
+  }
+
   const display = matchInputDisplay({
     currentSet,
     match,
@@ -102,19 +114,36 @@ export function MatchInputClient({
     sets,
     swapped,
   });
+  const scoreboardScore = scoreboardPointScore(sets[activeSetIndex], swapped);
   if (isRoomCompleted || room.access === "view") {
-    const readOnlySets = draftSetScores(sets);
+    return (
+      <MatchReadOnlyScreen
+        activeSetIndex={activeSetIndex}
+        leftName={display.leftName}
+        onBack={goBackToPreviousView}
+        rightName={display.rightName}
+        scoringRule={room.scoringRule}
+        setCards={display.setCards}
+        sets={sets}
+        swapped={swapped}
+      />
+    );
+  }
+
+  if (scoreboardActive) {
     return (
       <MatchReadOnlyScreen
         activeSetIndex={activeSetIndex}
         fullscreenAvailable={fullscreenAvailable}
         isFullscreen={isFullscreen}
         leftName={display.leftName}
-        onBack={goBackToPreviousView}
+        onReturnToInput={returnToInput}
         onToggleFullscreen={toggleFullscreen}
         rightName={display.rightName}
+        scoreboardScore={scoreboardScore}
+        scoringRule={room.scoringRule}
         setCards={display.setCards}
-        sets={readOnlySets}
+        sets={sets}
         swapped={swapped}
       />
     );
@@ -126,6 +155,7 @@ export function MatchInputClient({
         <MatchSetStrip
           activeSetIndex={activeSetIndex}
           onSelectSet={goToSet}
+          onShowScoreboard={() => setViewMode("scoreboard")}
           sets={display.setCards}
         />
 
@@ -160,13 +190,10 @@ export function MatchInputClient({
         </section>
 
         <MatchInputActions
-          fullscreenAvailable={fullscreenAvailable}
-          isFullscreen={isFullscreen}
           nextSetIndex={nextSetIndex}
           onBack={goBackToPreviousView}
           onSelectSet={goToSet}
           onSwap={() => setSwapped((current) => !current)}
-          onToggleFullscreen={toggleFullscreen}
         />
       </div>
     </main>

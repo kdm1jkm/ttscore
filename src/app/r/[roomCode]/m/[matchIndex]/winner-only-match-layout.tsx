@@ -5,20 +5,14 @@ import type {
 } from "./winner-only-match-view";
 
 export function WinnerOnlyMatchLayout({
-  fullscreenAvailable,
-  isFullscreen,
   onBack,
   onChooseWinner,
   onSelectSet,
-  onToggleFullscreen,
   view,
 }: {
-  fullscreenAvailable: boolean;
-  isFullscreen: boolean;
   onBack: () => void;
   onChooseWinner: (winner: "A" | "B") => void;
   onSelectSet: (index: number) => void;
-  onToggleFullscreen: () => void;
   view: WinnerOnlyMatchView;
 }) {
   return (
@@ -26,8 +20,6 @@ export function WinnerOnlyMatchLayout({
       <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_auto_minmax(0,1fr)]">
         <MatchSetStrip
           activeSetIndex={view.activeSetIndex}
-          fullscreenAvailable={fullscreenAvailable}
-          isFullscreen={isFullscreen}
           onBack={onBack}
           onSelectSet={view.locked ? undefined : onSelectSet}
           sets={view.setRail.map((set) => ({
@@ -35,7 +27,6 @@ export function WinnerOnlyMatchLayout({
             index: set.index,
             resultLabel: set.resultLabel,
           }))}
-          onToggleFullscreen={onToggleFullscreen}
         />
 
         <p

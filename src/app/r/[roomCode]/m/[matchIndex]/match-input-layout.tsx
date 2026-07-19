@@ -4,19 +4,23 @@ import { setScoreDisplay } from "../../_matches/set-score-label";
 
 export function MatchSetStrip({
   activeSetIndex,
-  fullscreenAvailable,
-  isFullscreen,
-  onToggleFullscreen,
+  fullscreenAvailable = false,
+  isFullscreen = false,
   onBack,
+  onReturnToInput,
   onSelectSet,
+  onShowScoreboard,
+  onToggleFullscreen,
   sets,
 }: {
   activeSetIndex: number;
   fullscreenAvailable?: boolean;
   isFullscreen?: boolean;
-  onToggleFullscreen?: () => void;
   onBack?: () => void;
+  onReturnToInput?: () => void | Promise<void>;
   onSelectSet?: (index: number) => void;
+  onShowScoreboard?: () => void;
+  onToggleFullscreen?: () => void;
   sets: Array<{
     hasResult?: boolean;
     index: number;
@@ -25,7 +29,9 @@ export function MatchSetStrip({
     resultLabel?: string;
   }>;
 }) {
-  const showUtilities = Boolean(onBack || onToggleFullscreen);
+  const showUtilities = Boolean(
+    onBack || onShowScoreboard || onReturnToInput || onToggleFullscreen,
+  );
 
   return (
     <div
@@ -81,6 +87,41 @@ export function MatchSetStrip({
       </div>
       {showUtilities ? (
         <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border bg-card p-0.5">
+          {onShowScoreboard ? (
+            <Button
+              className="h-8 px-2.5"
+              onClick={onShowScoreboard}
+              size="sm"
+              type="button"
+              variant="ghost"
+            >
+              점수판으로 전환
+            </Button>
+          ) : null}
+          {onReturnToInput ? (
+            <Button
+              className="h-8 px-2.5"
+              onClick={() => void onReturnToInput()}
+              size="sm"
+              type="button"
+              variant="ghost"
+            >
+              점수 입력으로 돌아가기
+            </Button>
+          ) : null}
+          {fullscreenAvailable && onToggleFullscreen ? (
+            <Button
+              aria-label={isFullscreen ? "전체화면 해제" : "전체화면"}
+              className="size-8"
+              onClick={onToggleFullscreen}
+              size="icon"
+              title={isFullscreen ? "전체화면 해제" : "전체화면"}
+              type="button"
+              variant="ghost"
+            >
+              {isFullscreen ? <Shrink /> : <Maximize2 />}
+            </Button>
+          ) : null}
           {onBack ? (
             <Button
               aria-label="돌아가기"
@@ -92,20 +133,6 @@ export function MatchSetStrip({
               variant="ghost"
             >
               <CornerUpLeft />
-            </Button>
-          ) : null}
-          {onToggleFullscreen ? (
-            <Button
-              aria-label={isFullscreen ? "전체화면 해제" : "전체화면"}
-              className="size-8"
-              disabled={!fullscreenAvailable}
-              onClick={onToggleFullscreen}
-              size="icon"
-              title={isFullscreen ? "전체화면 해제" : "전체화면"}
-              type="button"
-              variant="ghost"
-            >
-              {isFullscreen ? <Shrink /> : <Maximize2 />}
             </Button>
           ) : null}
         </div>
@@ -172,28 +199,22 @@ export function MatchScreenActions({
 }
 
 export function MatchInputActions({
-  fullscreenAvailable,
-  isFullscreen,
   nextSetIndex,
   onBack,
   onSelectSet,
   onSwap,
-  onToggleFullscreen,
 }: {
-  fullscreenAvailable: boolean;
-  isFullscreen: boolean;
   nextSetIndex: number | null;
   onBack: () => void;
   onSelectSet: (index: number) => void;
   onSwap: () => void;
-  onToggleFullscreen: () => void;
 }) {
   const utilityButtonClassName =
     "h-11 min-w-0 flex-col gap-0.5 px-1 text-[11px] leading-none lg:flex-row lg:gap-1.5 lg:px-2 lg:text-sm";
 
   return (
     <div className="grid gap-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,1fr)]">
-      <div className="grid grid-cols-3 gap-1.5">
+      <div className="grid grid-cols-2 gap-1.5">
         <Button
           className={utilityButtonClassName}
           onClick={onSwap}
@@ -211,16 +232,6 @@ export function MatchInputActions({
         >
           <CornerUpLeft />
           <span>돌아가기</span>
-        </Button>
-        <Button
-          className={utilityButtonClassName}
-          disabled={!fullscreenAvailable}
-          onClick={onToggleFullscreen}
-          type="button"
-          variant="outline"
-        >
-          {isFullscreen ? <Shrink /> : <Maximize2 />}
-          <span>{isFullscreen ? "전체화면 해제" : "전체화면"}</span>
         </Button>
       </div>
       <Button

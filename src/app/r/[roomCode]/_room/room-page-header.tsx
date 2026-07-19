@@ -1,12 +1,10 @@
-import { Maximize2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { RoomHeader } from "@/components/ttscore/app-chrome";
-import { Button } from "@/components/ui/button";
 import type { RoomSnapshot } from "@/domain/room-types";
 import type { AggregateSortMode, MatchSortMode } from "@/lib/room-sort-modes";
 import { RunControls } from "../_controls/room-run-controls";
 import { RoomShare } from "./room-share";
-import { type RoomTab, roomTabLabel } from "./room-tabs";
+import type { RoomTab } from "./room-tabs";
 import { RoomSortSwitcher, RoomTabSwitcher } from "./room-view-switchers";
 
 type HeaderRoom = Pick<RoomSnapshot["room"], "phase" | "shareUrls">;
@@ -14,13 +12,11 @@ type HeaderRoom = Pick<RoomSnapshot["room"], "phase" | "shareUrls">;
 export function RoomPageHeader({
   activeTab,
   canEdit,
-  fullscreenAvailable,
   hasMatches,
   identity,
   isSetupPhase,
   matchSortMode,
   memberCount,
-  onFullscreenOpen,
   onMatchSortModeChange,
   onStatusSortModeChange,
   room,
@@ -29,13 +25,11 @@ export function RoomPageHeader({
 }: {
   activeTab: RoomTab;
   canEdit: boolean;
-  fullscreenAvailable: boolean;
   hasMatches: boolean;
   identity: ReactNode;
   isSetupPhase: boolean;
   matchSortMode: MatchSortMode;
   memberCount: number;
-  onFullscreenOpen: (tab: RoomTab) => void;
   onMatchSortModeChange: (mode: MatchSortMode) => void;
   onStatusSortModeChange: (mode: AggregateSortMode) => void;
   room: HeaderRoom;
@@ -80,18 +74,6 @@ export function RoomPageHeader({
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 max-[759px]:justify-start">
             {canEdit && room.shareUrls ? (
               <RoomShare shareUrls={room.shareUrls} />
-            ) : null}
-            {!isSetupPhase ? (
-              <Button
-                aria-label={`${roomTabLabel(activeTab)} 전체화면`}
-                disabled={!fullscreenAvailable}
-                onClick={() => onFullscreenOpen(activeTab)}
-                size="icon-sm"
-                type="button"
-                variant="outline"
-              >
-                <Maximize2 />
-              </Button>
             ) : null}
           </div>
         </div>
