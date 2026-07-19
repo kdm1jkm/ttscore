@@ -179,7 +179,7 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
               />
             ) : (
               <p className="m-0 text-sm font-bold text-muted-foreground">
-                참가자를 3명 이상 추가하면 경기 순서를 선택할 수 있습니다.
+                참가자를 5명 이상 추가하면 여러 경기 순서를 비교할 수 있습니다.
               </p>
             )}
             <ChoiceGroup

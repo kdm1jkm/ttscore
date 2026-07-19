@@ -191,6 +191,18 @@ describe("domain / tournament / tournament", () => {
     assert.equal(variants.length, 2);
   });
 
+  test("round-robin variants expose additional schedules starting at five members", () => {
+    const variantCounts = Array.from(
+      { length: 7 },
+      (_, memberCount) =>
+        generateRoundRobinVariants(
+          Array.from({ length: memberCount }, (_, index) => String(index)),
+        ).length,
+    );
+
+    assert.deepEqual(variantCounts, [1, 1, 1, 1, 1, 2, 2]);
+  });
+
   test("round-robin variants collapse reverse-equivalent steps", () => {
     const variants = generateRoundRobinVariants([
       "a",
