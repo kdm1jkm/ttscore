@@ -49,8 +49,8 @@ GitHub Issue: [#120](https://github.com/kdm1jkm/ttscore/issues/120)
 | 기본 레이아웃 | 화면 영역별 폭·계층 기준이 일관되지 않음 | 모바일 1열, 960px 이상 경기 설정·참가자 관리 2열 |
 | 대진·최종 동작 계층 | 상위 설정 영역과 결정·실행 영역의 구분이 약함 | 경기 설정 → 참가자 관리 → 대진 설정 → 안내·실행 순서로 고정 |
 | 320px 문서 가로 넘침 | 긴 참가자 콘텐츠가 레이아웃을 압박할 수 있음 | 페이지 전체 넘침 없음, 참가자 표 래퍼만 내부 스크롤 |
-| 자동 테스트 | 작업 전 기준 측정 없음 | 326개 통과, 0개 실패, 68개 suite |
-| 정적 검사 | 작업 전 기준 측정 없음 | Biome 223개 파일 검사 통과, 수정 없음 |
+| 자동 테스트 | 작업 전 기준 측정 없음 | 329개 통과, 0개 실패, 69개 suite |
+| 정적 검사 | 작업 전 기준 측정 없음 | Biome 225개 파일 검사 통과, 수정 없음 |
 | 빌드 | 작업 전 기준 측정 없음 | Next.js 16.2.10 빌드·TypeScript 통과, 정적 페이지 6/6 생성 |
 
 ## 검증 결과
@@ -59,8 +59,8 @@ GitHub Issue: [#120](https://github.com/kdm1jkm/ttscore/issues/120)
 
 | 명령 | 결과 |
 |---|---|
-| `node --env-file-if-exists=.env --test tests/**/*.test.ts` | OK — 326 pass, 0 fail, 68 suites |
-| `biome check src tests scripts next.config.ts postcss.config.mjs` | OK — 223 files, no fixes |
+| `node --env-file-if-exists=.env --test tests/**/*.test.ts` | OK — 329 pass, 0 fail, 69 suites |
+| `biome check src tests scripts next.config.ts postcss.config.mjs` | OK — 225 files, no fixes |
 | `next build` | OK — 컴파일·TypeScript·정적 페이지 6/6 완료 |
 | `git diff --check` | OK |
 | `git status --short` | 최종 보고서 작성 전 clean |
