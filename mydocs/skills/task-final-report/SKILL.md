@@ -58,6 +58,7 @@ description: |
    - merge 충돌이 발생하면 충돌 파일을 확인하고 해결한 파일만 `git add`한 뒤 `git merge --continue`를 반복한다.
    - 의미상 선택이 필요하거나 해결할 수 없는 충돌이면 `git merge --abort` 후 작업지시자에게 보고한다.
    - merge가 완료되기 전에는 6번 검증, push, PR 생성으로 진행하지 않는다.
+   - `origin/main` 동기화는 `git fetch origin` 후 `git merge origin/main`만 사용한다. `git rebase origin/main` 또는 `git pull --rebase`로 작업 브랜치 이력을 재작성하지 않는다.
 6. 최초 게시 전 통합 검증
    - 구현 계획서의 전체 수용 기준과 통합 검증 명령을 실행한다.
    - 다음 상태를 확인한다.
@@ -171,6 +172,7 @@ description: |
 - `local/task{N}` 브랜치를 원격에 직접 push (반드시 `publish/task{N}`로 명명)
 - PR 생성 후 origin/main merge가 끝나지 않은 head를 push
 - `--merge` 또는 `--rebase` merge 방식 사용
+- `git rebase origin/main` 또는 `git pull --rebase`를 origin/main 동기화에 사용
 - 작업지시자가 승인한 SHA와 현재 PR head가 다른 상태에서 merge
 - 작업지시자 명시 지시 없이 Draft PR로 생성하거나 self-merge
 - merge 완료 확인 전에 `pr-merge-cleanup` 실행
