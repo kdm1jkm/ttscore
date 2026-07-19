@@ -41,7 +41,7 @@ GitHub Issue: [#69](https://github.com/kdm1jkm/ttscore/issues/69)
 | 파생 서버 상태 영속 필드 | 없음 | `currentServer`·교대 횟수·듀스 상태 0개 유지 |
 | 듀스 전 서버 교대 | 표시·계산 없음 | 합산 2점마다 |
 | 듀스 이후 서버 교대 | 표시·계산 없음 | 매 점수마다 |
-| 전체 자동 테스트 | 기존 서버 기능 없음 | 320개 통과, 실패 0개 |
+| 전체 자동 테스트 | 기존 서버 기능 없음 | 323개 통과, 실패 0개 |
 | Biome 검사 | 기존 기준 | 227개 파일, 오류 0개 |
 
 ## 검증 결과
@@ -55,7 +55,7 @@ GitHub Issue: [#69](https://github.com/kdm1jkm/ttscore/issues/69)
 | 서버 교환은 저장된 최초 서버만 반전하고 실시간으로 공유된다. | OK — 최소 입력 Server Action, 권한 검증, `match.updated` payload와 실시간 snapshot 회귀가 통과했다. |
 | 점수 입력·읽기 전용 화면의 UI가 상세점수에만 표시되고 좌우 교체와 구분된다. | OK — 현재 서버 강조, 크기를 차지하지 않는 `현재 서브` overlay, 하단 `서브 바꾸기`, 읽기 전용 미노출, winner-only 미노출을 소스 회귀 테스트로 확인했다. |
 | 기존 문서·점수·순위·핸디캡·실시간 흐름이 회귀하지 않는다. | OK — 기존 v1·v2·v3 codec, 점수 draft, 순위, 핸디캡, 실시간과 권한 테스트가 통과했다. |
-| 최종 게시 전 기준 상태가 clean이고 build가 통과한다. | OK — `origin/main` rebase 완료, 전체 테스트 320개, TypeScript, Biome, Next.js 16.2.10 production build, `git diff --check` 통과. |
+| 최종 게시 전 기준 상태가 clean이고 build가 통과한다. | OK — `origin/main` 최신 반영, 전체 테스트 323개, TypeScript, Biome, Next.js 16.2.10 production build, `git diff --check` 통과. |
 
 ### 단계별 검증 결과
 
