@@ -3,7 +3,7 @@ name: task-final-report
 description: |
   하이퍼-워터폴 타스크의 최종 보고, PR 게시, 승인 후 merge 절차를 적용한다.
   최종 결과 보고서(`_report.md`) 작성, 최종 커밋,
-  origin/main rebase와 검증, publish/task{N} 원격 push, main 대상 Open PR 생성,
+  최초 게시 clean·검증과 실제 충돌 시 조건부 rebase, publish/task{N} 원격 push, main 대상 Open PR 생성,
   merge 승인 후 squash commit 병합과 완료 확인을 수행한다.
   모든 단계 완료 후 PR 직전 또는 이 Skill이 생성한 PR의 merge 승인을 받은 뒤 호출.
 ---
@@ -48,19 +48,15 @@ description: |
    # 또는
    git commit -m "Task #{N}: 최종 보고서 작성"
    ```
-5. 최초 게시 전 최신 `origin/main` rebase
+5. 최초 게시 전 상태 점검
    ```bash
    git status --short
    git fetch origin
-   git rebase origin/main
    ```
-   - rebase 전 `git status --short` 결과가 비어 있어야 한다.
-   - 충돌이 발생하면 `git status --short`로 충돌 파일을 확인하고, 승인된 task 결과와 최신 `origin/main`을 함께 보존해 해결한다.
-   - 해결한 파일만 `git add`한 뒤 `git rebase --continue`를 실행하며 rebase가 끝날 때까지 반복한다.
-   - 의미상 선택이 필요하거나 승인된 결과를 보존할 수 없는 충돌은 임의로 해결하지 않고 작업지시자에게 보고한다.
-   - 미해결 충돌, rebase 중단 상태, 검증 실패 상태에서는 push와 PR 생성을 수행하지 않는다.
-6. rebase 후 통합 검증 재실행
-   - 구현 계획서의 전체 수용 기준과 통합 검증 명령을 다시 실행한다.
+   - `git status --short` 결과가 비어 있어야 한다.
+   - 최초 게시 전에는 rebase하지 않고 6번 통합 검증으로 진행한다.
+6. 최초 게시 전 통합 검증
+   - 구현 계획서의 전체 수용 기준과 통합 검증 명령을 실행한다.
    - 다음 상태를 확인한다.
    ```bash
    git status --short
@@ -106,12 +102,16 @@ description: |
     ```
     - PR이 `OPEN`, base가 `main`, head가 `publish/task{N}`이고 `headRefOid`가 작업지시자가 승인한 SHA와 같은지 확인한다.
     - 필수 검증이 실패 또는 대기 중이거나 merge 가능 상태를 확정할 수 없으면 merge하지 않는다.
-    - 단순히 `origin/main`이 전진했다는 이유만으로 게시된 PR 이력을 다시 쓰지 않는다. PR이 충돌하거나 저장소 정책상 최신 기준 브랜치가 필요할 때만 다음 재-rebase 절차로 들어간다.
-11. PR 생성 후 재충돌 시 최신 `origin/main` 재-rebase
+    - 단순히 `origin/main`이 전진했다는 이유만으로 게시된 PR 이력을 다시 쓰지 않는다. PR 상태가 충돌을 나타낼 때만 다음 재-rebase 절차로 들어간다.
+11. PR merge 상태 또는 merge 시도에서 실제 충돌 시 최신 `origin/main` 재-rebase
     ```bash
+    git fetch origin
     git rebase origin/main
     ```
-    - 충돌 해결은 5번과 같은 기준으로 수행하고 `git rebase --continue`를 완료할 때까지 반복한다.
+    - 이 단계는 10번의 PR 상태 확인에서 충돌이 확인되었거나, 12번의 `gh pr merge` 직접 시도에서 충돌로 거부된 경우에만 진입한다.
+    - 충돌 해결은 `git status --short`로 충돌 파일을 확인하고, 승인된 task 결과와 최신 `origin/main`을 함께 보존해 수행한다.
+    - 해결한 파일만 `git add`한 뒤 `git rebase --continue`를 실행하며 rebase가 끝날 때까지 반복한다.
+    - 의미상 선택이 필요하거나 승인된 결과를 보존할 수 없는 충돌은 임의로 해결하지 않고 작업지시자에게 보고한다.
     - rebase 완료 후 구현 계획서의 전체 수용 기준과 통합 검증 명령을 다시 실행한다.
     - 검증 통과와 clean working tree를 확인한 뒤에만 기존 PR head를 갱신한다.
     ```bash
@@ -133,7 +133,7 @@ description: |
     - 작업지시자가 승인한 `headRefOid`가 현재 PR head와 같고, PR이 merge 가능하며 필수 검증이 통과한 경우에만 실행한다.
     - task PR subject는 `type(#{task번호}): {task 제목의 압축 버전} (PR #{PR번호})`, release PR subject는 `chore(release): {version} 릴리즈 (PR #{PR번호})` 형식을 사용한다.
     - squash body에는 `요약 / 주요 변경 / 검증 / 추적`을 짧게 기록하고, 실행하지 않은 검증은 적지 않는다.
-    - merge 명령이 새 충돌, 기준 브랜치 최신화 요구, 검증 상태 변경으로 거부되면 강행하지 않고 10번부터 다시 확인한다.
+    - merge 명령이 새 충돌로 거부되면 강행하지 않고 11번으로 돌아간다. 기준 브랜치 최신화 요구나 검증 상태 변경 등 충돌 이외의 상태 변화면 10번부터 다시 확인한다.
 13. merge 완료 확인과 cleanup 인계
     ```bash
     gh pr view {PR번호} --json state,mergedAt,mergeCommit,url
@@ -147,7 +147,7 @@ description: |
 - 모든 단계 보고서 + 최종 보고서 존재
 - 최종 보고서가 `mydocs/_templates/final_report.md`의 필수 섹션을 채움
 - `git status --short` 결과 빈 출력
-- 최초 push 전에 최신 `origin/main` rebase와 rebase 후 통합 검증을 완료
+- 최초 push 전에 clean working tree와 통합 검증을 완료하고, 실제 PR merge 충돌이 없는 한 rebase하지 않음
 - `gh pr view` 결과에 draft가 아닌 PR이 정확한 base/head로 등록
 - `gh pr view` 결과의 `closingIssuesReferences`에 대상 Issue #{N}이 포함
 - merge 승인 요청에 현재 PR `headRefOid`와 검증 결과 포함

@@ -31,7 +31,7 @@
 | 주제 | 문서 | 사용 시점 |
 |---|---|---|
 | 내부 task PR 본문 작성 | [`internal_pr_guide.md`](internal_pr_guide.md) | `task-final-report`에서 `main` 대상 Open PR 본문을 작성할 때 |
-| PR 게시·갱신·squash merge 명령과 문서 링크 | [`pr_command_guide.md`](pr_command_guide.md) | 게시 전 rebase, `publish/task{번호}` push, `gh pr create`, 재충돌 head 갱신, squash subject/body, PR 본문 링크를 처리할 때 |
+| PR 게시·갱신·squash merge 명령과 문서 링크 | [`pr_command_guide.md`](pr_command_guide.md) | 게시 전 상태·검증, `publish/task{번호}` push, `gh pr create`, PR 상태 또는 `gh pr merge` 실제 충돌 시 head 갱신, squash subject/body, PR 본문 링크를 처리할 때 |
 | 외부 기여자 PR 검토 | [`external_pr_review_guide.md`](external_pr_review_guide.md) | 외부 contributor fork PR을 검토하고 `mydocs/pr/` 문서를 남길 때 |
 
 ## 내부 task와 외부 PR 경계
