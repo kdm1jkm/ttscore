@@ -79,9 +79,12 @@ description: |
    gh pr create --base main --head publish/task{N} \
      --title "Task #{N}: {제목}" \
      --body-file "$PR_BODY"
+   gh pr view {PR번호} --json number,url,headRefOid,closingIssuesReferences
    ```
    - PR 본문은 `.github/pull_request_template.md`를 기준으로 작성한다.
    - 최대 4개 요약 bullet (대상 타스크/왜/무엇/리뷰 포인트), Stage당 1줄 요약, 검증 결과 요약, 남은 리스크를 포함
+   - `추적` 섹션에 대상 task Issue를 `Closes #{N}`으로 한 건만 적는다. 이 키워드는 PR이 `main`에 merge될 때 대상 Issue를 자동 종료한다.
+   - PR 생성 직후 `closingIssuesReferences`에 대상 Issue #{N}이 포함되는지 확인한다. 누락되면 merge 승인 요청이나 merge로 진행하지 않는다.
    - Stage 제목은 단계 보고서 URL로, 옆의 짧은 commit SHA는 commit URL로 링크
    - 작업 문서는 `HEAD_SHA` 기준 `https://github.com/kdm1jkm/ttscore/blob/{HEAD_SHA}/mydocs/...` URL로 연결
    - 링크 표시는 raw URL이 아니라 `[파일명](URL)` 형식으로 작성
@@ -93,7 +96,7 @@ description: |
    - 실행하지 않은 검증은 표에 남기지 말고 `검증 한계` 또는 `남은 리스크`에 사유를 적는다.
    - 긴 로그는 PR 본문에 붙이지 말고 최종 보고서나 단계 보고서 링크로 넘긴다.
    - 시각적 변경사항이 있을 때만 `스크린샷` Before/After 표를 유지
-   - `관련 이슈`에는 대상 타스크가 아니라 선행, 후속, Epic, upstream, 참고 PR/issue만 작성
+   - `관련 이슈`에는 대상 타스크가 아닌 선행, 후속, Epic, upstream, 참고 PR/issue만 자동 종료 키워드 없이 작성한다. 대상 타스크는 `추적`의 `Closes #{N}`으로 연결한다.
 9. 작업지시자에게 PR URL, `HEAD_SHA`, 검증 결과를 전달하고 리뷰·merge 승인 요청
     - 여기서 절차를 멈춘다. 같은 스레드에서 현재 `HEAD_SHA`의 merge를 명시 승인받기 전에는 self-merge하지 않는다.
 10. merge 승인 후 PR 상태 재확인
@@ -146,6 +149,7 @@ description: |
 - `git status --short` 결과 빈 출력
 - 최초 push 전에 최신 `origin/main` rebase와 rebase 후 통합 검증을 완료
 - `gh pr view` 결과에 draft가 아닌 PR이 정확한 base/head로 등록
+- `gh pr view` 결과의 `closingIssuesReferences`에 대상 Issue #{N}이 포함
 - merge 승인 요청에 현재 PR `headRefOid`와 검증 결과 포함
 - PR 생성 후 재충돌했다면 재-rebase, 전체 재검증, `--force-with-lease` 갱신과 새 head merge 승인 재확인 완료
 - merge 직전 승인된 SHA와 현재 `headRefOid`가 일치하고 필수 검증 통과
