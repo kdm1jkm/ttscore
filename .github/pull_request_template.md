@@ -18,6 +18,15 @@
 - 무엇:
 - 리뷰 포인트:
 
+## 추적
+
+<!--
+대상 task Issue는 PR이 main에 merge될 때 자동 종료되도록 GitHub closing keyword를 본문에 남깁니다.
+대상 Issue는 하나만 `Closes #N`으로 연결하고, 선행·후속·참고 Issue는 `관련 이슈`에 close keyword 없이 적습니다.
+-->
+
+- 대상 Issue 자동 종료: Closes #
+
 ## 변경 내역
 
 <!--
@@ -97,7 +106,7 @@ raw URL 대신 `[파일명](https://github.com/kdm1jkm/ttscore/blob/{head_sha}/m
 
 ## 관련 이슈
 
-<!-- 현재 PR의 대상 타스크가 아니라, PR 이해에 필요한 선행/후속/Epic/upstream/참고 이슈를 적습니다. 해당 없으면 "없음"으로 적습니다. -->
+<!-- 대상 task Issue는 위 `추적`에 적습니다. 이곳에는 PR 이해에 필요한 선행/후속/Epic/upstream/참고 이슈만 close keyword 없이 적습니다. 해당 없으면 "없음"으로 적습니다. -->
 
 -
 

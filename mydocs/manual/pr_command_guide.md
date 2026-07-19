@@ -36,12 +36,24 @@ gh pr create \
   --head publish/task24 \
   --title "Task #24: PR 템플릿과 PR 생성 규격 표준화" \
   --body-file /tmp/task24-pr-body.md
+gh pr view {PR번호} --json number,url,headRefOid,closingIssuesReferences
+```
+
+`/tmp/task24-pr-body.md`에는 대상 Issue 자동 종료 연결을 포함한다.
+
+```md
+## 추적
+
+- 대상 Issue 자동 종료: Closes #24
 ```
 
 운영 기준은 다음과 같다.
 
 - 템플릿에서 본문을 시작할 때: `--template .github/pull_request_template.md`
 - 최종 보고서 기반으로 본문을 확정했을 때: `--body-file <작성한 PR 본문 파일>` 우선
+- 대상 task Issue는 본문에 `Closes #N`으로 한 건만 연결하고, PR 생성 직후 `closingIssuesReferences`에 해당 Issue가 포함되는지 확인한다.
+- `closingIssuesReferences`에 대상 Issue가 없으면 PR URL을 merge 승인 요청에 사용하지 않고 본문을 수정해 연결을 다시 검증한다.
+- `관련 이슈`에는 자동 종료 키워드를 사용하지 않는다. 선행·후속·Epic·upstream·참고 Issue만 적는다.
 - `--fill`은 커밋 메시지만으로 본문을 만들기 때문에 이 저장소의 기본 방식으로 쓰지 않는다.
 - `--body`에 긴 본문을 직접 넣는 방식은 재사용과 검토가 어렵기 때문에 피한다.
 
