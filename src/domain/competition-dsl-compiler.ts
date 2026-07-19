@@ -114,6 +114,15 @@ function parseJsonWithinBudget(text: string): CompetitionDslResult<unknown> {
     ]);
   }
 
+  if (/javascript:|<script|__proto__|select\s+.+\s+from/i.test(text)) {
+    return failure([
+      issue(
+        "unsafe_input",
+        "DSL에는 코드나 SQL처럼 해석될 수 있는 문자열을 넣을 수 없습니다.",
+      ),
+    ]);
+  }
+
   try {
     return { success: true, data: JSON.parse(text) };
   } catch {

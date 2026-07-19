@@ -238,6 +238,10 @@ TTScore는 선택한 템플릿, DSL v1 구조 규칙과 사용자의 자연어 �
 - LLM 출력은 신뢰하지 않는다.
 - 붙여 넣은 결과는 같은 strict schema와 의미 검증을 서버에서 다시 통과해야 한다.
 
+대회 화면은 네 가지 빈 구조 템플릿을 제공한다. 사용자는 템플릿을 고른 뒤 자연어 요구를 입력하고 프롬프트를 복사해 외부 LLM에서 결과 JSON을 만든다. 결과는 JSON textarea에 붙여 넣고 먼저 브라우저 편의 검사를 할 수 있지만, 저장·적용 Server Action이 64KiB, schema, graph, source cardinality와 의미 compiler를 다시 실행한다. 오류는 `path`, code와 안전한 설명으로만 표시한다.
+
+`초안 저장`은 Draft document만 갱신한다. `실행 구조 적용`은 Executable document, canonical JSON, IR과 hash를 저장한다. 실행된 runtime이 만들어진 뒤에는 DSL과 참가자 목록을 다시 바꿀 수 없고, 준비된 node만 경기방으로 생성된다. 경기방 결과가 완료되면 대회 운영자가 결과 취합을 호출해 다음 준비 node를 생성한다.
+
 ## Compiler와 재현성
 
 검증 순서:
@@ -278,6 +282,8 @@ DSL에는 다음 값을 넣을 수 없다.
 - repeat_index 외의 임의 표현식과 계산식
 
 parser와 compiler는 eval이나 Function을 사용하지 않는다. runtime ID와 링크는 검증이 끝난 뒤 서버가 생성한다.
+
+서버와 브라우저의 편의 거부 목록에는 `javascript:`, script 태그, `__proto__`, SQL select/from 형태도 포함한다. 이는 schema 검증을 대체하지 않으며, 입력을 구조 JSON으로 제한한 뒤에도 방어적으로 적용하는 추가 경계다.
 
 ## 버전 호환
 

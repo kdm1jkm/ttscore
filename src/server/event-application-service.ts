@@ -40,6 +40,7 @@ export class EventApplicationService {
     dependencies: {
       createEventId?: () => string;
       createEventAccessCode?: () => string;
+      snapshotProjector?: Pick<EventSnapshotProjector, "projectByCode">;
     } = {},
   ) {
     this.store = store;

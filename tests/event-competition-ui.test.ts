@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { describe, test } from "node:test";
+
+describe("event and competition UI", () => {
+  test("keeps event and competition pages server-composed", () => {
+    const eventPage = readFileSync("src/app/e/[eventCode]/page.tsx", "utf8");
+    const competitionPage = readFileSync(
+      "src/app/c/[competitionCode]/page.tsx",
+      "utf8",
+    );
+    const eventConsole = readFileSync("src/app/event-console.tsx", "utf8");
+    const competitionConsole = readFileSync(
+      "src/app/competition-console.tsx",
+      "utf8",
+    );
+
+    assert.match(eventPage, /loadEventPageModel\(eventCode\)/);
+    assert.match(
+      competitionPage,
+      /loadCompetitionPageModel\(competitionCode\)/,
+    );
+    assert.match(eventConsole, /createEventCompetitionAction/);
+    assert.match(competitionConsole, /createCompetitionDslPrompt/);
+    assert.match(competitionConsole, /navigator\.clipboard\.writeText/);
+  });
+
+  test("offers keyboard-labelled editors and status announcements", () => {
+    const source = readFileSync("src/app/competition-console.tsx", "utf8");
+    assert.match(source, /aria-label="대회 DSL JSON"/);
+    assert.match(source, /aria-label="LLM 프롬프트 미리 보기"/);
+    assert.match(source, /aria-live="polite"/);
+    assert.match(source, /disabled=\{locked\}/);
+  });
+});
