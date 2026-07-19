@@ -64,3 +64,7 @@ Stage: 1
 
 - Stage 1 조사 결과와 mydocs/plans/task_121_impl.md의 Stage 2 경로 보정을 승인해 주십시오.
 - 저장소 범위를 ui-ux-pro-max Skill 단일 디렉터리로 제한하고 보조 Skill·.codex·skills-lock.json을 제외하는 Stage 2 진입을 승인해 주십시오.
+
+## 후속 작업지시자 지시 반영
+
+Stage 1 보고 이후 작업지시자는 userspace Skill 설치만 제외하고 UUPM CLI가 생성하는 보조 Skill을 저장소 범위에 포함하도록 승인했다. 저장소 루트의 .codex가 심볼릭 링크라는 가정은 현재 worktree에서 확인되지 않았으므로, .codex를 생성하거나 변경하지 않고 임시 staging 결과의 승인된 7개 Skill 디렉터리를 mydocs/skills/로 복사하는 방식으로 구현계획서를 보정한다.

@@ -47,6 +47,7 @@ Issue #121은 UI/UX Pro Max(UUPM)을 TTScore 저장소 범위에 한정해 도�
 
 - TTScore에는 .codex 디렉터리가 없다.
 - .agents/skills와 .claude/skills는 모두 ../mydocs/skills를 가리키는 심볼릭 링크다.
+- 저장소 루트에는 .codex 심볼릭 링크나 추적 경로가 없다.
 - mydocs/skills/README.md는 mydocs/skills/{skill-name}/SKILL.md를 Agent Skill 진실 원천으로 규정한다.
 - 현재 mydocs/skills와 skills-lock.json에는 UUPM 항목이 없다. skills-lock.json은 외부 source와 원래 skillPath를 기록하지만, upstream Codex 생성 경로 .codex/skills와 TTScore local path를 동시에 표현하는 기존 항목은 없다.
 - 기존 frontend-design Skill과 src/app/globals.css의 TTScore 디자인 토큰은 유지 대상이다.
@@ -55,9 +56,9 @@ Issue #121은 UI/UX Pro Max(UUPM)을 TTScore 저장소 범위에 한정해 도�
 
 - Stage 2에서 registry package ui-ux-pro-max-cli@2.11.0을 pnpx로 실행한다.
 - pnpx 실행은 저장소 밖의 명시적인 임시 staging directory에서만 수행한다. 저장소 루트에서 CLI를 직접 실행하지 않는다.
-- 임시 staging 결과 중 .codex/skills/ui-ux-pro-max/**만 mydocs/skills/ui-ux-pro-max/**로 복사한다.
-- CLI가 함께 생성하는 banner-design, brand, design, design-system, slides, ui-styling은 이번 UUPM repo scope에서 제외한다.
-- .agents/skills와 .claude/skills의 기존 심볼릭 링크를 수정하지 않고, 선택된 mydocs/skills/ui-ux-pro-max/**를 두 경로가 함께 인식하게 한다.
+- 임시 staging 결과 중 .codex/skills 아래의 banner-design, brand, design, design-system, slides, ui-styling, ui-ux-pro-max 7개 디렉터리를 mydocs/skills/로 복사한다.
+- 저장소 루트에는 .codex 심볼릭 링크가 없으므로 upstream 경로가 자동으로 연결된다고 가정하지 않는다. pnpx는 임시 staging directory에서만 실행하고, 생성 결과를 저장소의 기존 mydocs/skills 진실 원천으로 반영한다.
+- .agents/skills와 .claude/skills의 기존 심볼릭 링크를 수정하지 않고, mydocs/skills 아래의 승인된 7개 Skill을 두 경로가 함께 인식하게 한다.
 - skills-lock.json은 이번 task에서 수정하지 않는다. 기존 lock의 source/path 규칙으로 local path를 임의 등록하면 upstream source와 재현 계약이 왜곡되므로, release·package·local 파일 hash를 이 기술 조사와 단계 보고서에 기록한다.
 - UUPM은 검색 가능한 UI/UX 지침과 anti-pattern 검토에 사용하고, frontend-design은 TTScore의 미감·타이포그래피·시각적 개성 검토에 사용한다. 충돌 시 사용자 요구, 기존 TTScore 토큰과 접근성 계약, 승인된 task 범위를 우선한다.
 
@@ -69,9 +70,9 @@ Issue #121은 UI/UX Pro Max(UUPM)을 TTScore 저장소 범위에 한정해 도�
 
 ## 적용 영향
 
-- Stage 2는 ui-ux-pro-max 디렉터리만 추가하며 다른 UUPM 관련 Skill이나 .codex 디렉터리는 추가하지 않는다.
+- Stage 2는 upstream이 생성한 7개 UUPM Skill 디렉터리를 추가하며 .codex 디렉터리는 추가하지 않는다.
 - Stage 3은 TTScore의 홈 화면, 공통 Shell, Button, 전역 토큰을 UUPM 기준으로 평가하고 결과를 이 문서에 추가한다.
-- Stage 4 허용 경로는 mydocs/plans, mydocs/skills/ui-ux-pro-max, mydocs/tech, mydocs/working으로 제한하며 skills-lock.json은 변경하지 않는다.
+- Stage 4 허용 경로는 mydocs/plans, mydocs/skills 아래의 승인된 7개 UUPM Skill, mydocs/tech, mydocs/working으로 제한하며 skills-lock.json은 변경하지 않는다.
 - UUPM을 실제 제품 화면 구현에 사용할 때도 저장소 로컬 Skill과 기존 frontend-design·TTScore 토큰 우선순위를 유지한다.
 
 ## 참고 링크

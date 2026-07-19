@@ -17,7 +17,7 @@ GitHub Issue: #121 (https://github.com/kdm1jkm/ttscore/issues/121)
 | Stage | 제목 | 주요 산출 | 검증 |
 |---|---|---|---|
 | 1 | UUPM upstream 검토와 저장소 도입 계약 확정 | mydocs/tech/task_121_uupm_adoption.md, mydocs/working/task_121_stage1.md | upstream release·license·Codex 경로·생성 파일과 기존 Skill 구조 대조 |
-| 2 | 저장소 로컬 UUPM Skill 도입 | mydocs/skills/ui-ux-pro-max/**, mydocs/working/task_121_stage2.md | frontmatter·파일 목록·심볼릭 링크·전역 변경 부재·실행 smoke check |
+| 2 | 저장소 로컬 UUPM Skill 도입 | mydocs/skills/{banner-design,brand,design,design-system,slides,ui-styling,ui-ux-pro-max}/**, mydocs/working/task_121_stage2.md | frontmatter·파일 목록·심볼릭 링크·전역 변경 부재·실행 smoke check |
 | 3 | TTScore 대표 UI UUPM 파일럿 평가 | mydocs/tech/task_121_uupm_adoption.md, mydocs/working/task_121_stage3.md | UUPM 검색 결과·Next.js/Tailwind 가이드·반응형·접근성·기존 토큰 대조 |
 | 4 | 통합 검증과 최종 적용 경계 확인 | mydocs/working/task_121_stage4.md | lint·test·build·diff·허용 경로·clean 상태·후속 task 분리 |
 
@@ -27,7 +27,7 @@ GitHub Issue: #121 (https://github.com/kdm1jkm/ttscore/issues/121)
 
 | 파일 | 수행계획서상 선택 위치 | Stage 산출물 경로 | 일치 여부 | 비고 |
 |---|---|---|---|---|
-| UUPM Skill 산출물 | mydocs/skills/ | mydocs/skills/ui-ux-pro-max/** | OK | 기존 .agents/skills·.claude/skills 심볼릭 링크의 공통 진실 원천 |
+| UUPM Skill 산출물 | mydocs/skills/ | mydocs/skills/{banner-design,brand,design,design-system,slides,ui-styling,ui-ux-pro-max}/** | OK | 기존 .agents/skills·.claude/skills 심볼릭 링크의 공통 진실 원천 |
 | UUPM 도입 조사 | mydocs/tech/ | mydocs/tech/task_121_uupm_adoption.md | OK | upstream 비교·결정·보류·파일럿 근거를 기록 |
 | 단계 보고서 | mydocs/working/ | mydocs/working/task_121_stage{N}.md | OK | Stage별 검증 결과와 승인 요청을 기록 |
 
@@ -78,7 +78,7 @@ GitHub Issue: #121 (https://github.com/kdm1jkm/ttscore/issues/121)
 
 신규:
 
-- mydocs/skills/ui-ux-pro-max/**
+- mydocs/skills/{banner-design,brand,design,design-system,slides,ui-styling,ui-ux-pro-max}/**
 - mydocs/working/task_121_stage2.md
 
 수정:
@@ -87,8 +87,8 @@ GitHub Issue: #121 (https://github.com/kdm1jkm/ttscore/issues/121)
 
 ### 변경 내용
 
-- Stage 1에서 승인한 release와 CLI 명령으로 저장소 밖의 정확한 임시 staging directory에 Codex용 UUPM Skill을 생성한 뒤, .codex/skills/ui-ux-pro-max/**만 mydocs/skills/ui-ux-pro-max/**로 복사한다. 전역 pnpm add -g, 전역 uipro init, 사용자 홈 경로, 저장소 루트에서의 직접 CLI 실행은 사용하지 않는다.
-- upstream CLI가 함께 생성하는 banner-design, brand, design, design-system, slides, ui-styling은 이번 UUPM repo scope에서 제외하고, .agents/skills·.claude/skills 심볼릭 링크가 선택된 mydocs/skills/ui-ux-pro-max/**를 공유하는지만 확인한다.
+- Stage 1에서 승인한 release와 CLI 명령으로 저장소 밖의 정확한 임시 staging directory에 Codex용 UUPM Skill 묶음을 생성한 뒤, .codex/skills 아래의 banner-design, brand, design, design-system, slides, ui-styling, ui-ux-pro-max 디렉터리만 mydocs/skills/로 복사한다. 전역 pnpm add -g, 전역 uipro init, 사용자 홈 경로, 저장소 루트에서의 직접 CLI 실행은 사용하지 않는다.
+- 저장소 루트에는 현재 .codex 심볼릭 링크가 없으므로 이를 전제로 하지 않는다. .agents/skills·.claude/skills 심볼릭 링크가 mydocs/skills 아래의 전체 UUPM Skill 묶음을 공유하게 한다.
 - upstream에서 제공한 SKILL.md, scripts, data, templates, license 중 실제 Codex 실행에 필요한 파일을 보존하고, 생성 결과를 수동으로 재작성하지 않는다. 불필요한 플랫폼별 산출물은 도입하지 않는다.
 - 기존 frontend-design 파일과 mydocs/skills/README.md의 규칙을 보존한다. 기존 Skill을 수정하거나 UUPM 내용을 덮어쓰지 않는다.
 - skills-lock.json은 기존 외부 Skill 설치 기록의 source/path 형식과 upstream 생성 경로가 일치하지 않으므로 이번 Stage에서는 수정하지 않는다. 이 결정과 local Skill의 upstream release·hash는 기술 조사 문서에 기록한다.
@@ -96,15 +96,14 @@ GitHub Issue: #121 (https://github.com/kdm1jkm/ttscore/issues/121)
 ### 검증
 
     git status --short --branch
-    Get-ChildItem -Recurse mydocs/skills/ui-ux-pro-max
+    Get-ChildItem -Recurse mydocs/skills
     Get-Item -Force .agents/skills,.claude/skills | Format-List FullName,LinkType,Target
-    rg -n -i "^name:|^description:|codex|next\.js|tailwind|accessib|responsive|anti-pattern" mydocs/skills/ui-ux-pro-max
-    if (Test-Path skills-lock.json) { Get-Content -Raw skills-lock.json }
-    git diff --name-only -- mydocs/skills skills-lock.json
+    rg -n -i "^name:|^description:|codex|next\.js|tailwind|accessib|responsive|anti-pattern" mydocs/skills
+    git diff --name-only -- mydocs/skills
     git diff --check
 
-- SKILL.md frontmatter와 저장소 Skill 규칙의 필수 항목을 확인한다.
-- .agents/skills/ui-ux-pro-max와 .claude/skills/ui-ux-pro-max가 같은 mydocs/skills/ui-ux-pro-max를 가리키는지 확인한다. upstream probe의 .codex/skills 경로는 저장소에 남지 않는지 확인한다.
+- 승인된 7개 디렉터리의 SKILL.md frontmatter와 저장소 Skill 규칙의 필수 항목을 확인한다.
+- .agents/skills와 .claude/skills가 같은 mydocs/skills를 가리키고, 그 아래의 전체 UUPM Skill 묶음이 두 경로에서 보이는지 확인한다. upstream probe의 .codex/skills 경로는 저장소에 남지 않는지 확인한다.
 - UUPM search script의 --help 또는 표준 샘플 검색을 실행해 로컬 Skill이 Python 표준 라이브러리 범위에서 동작하는지 확인한다. Python이 없으면 설치하지 않고 작업지시자에게 보고한다.
 - 변경 파일이 Stage 1에서 확정한 허용 목록 밖으로 나가지 않았는지 확인한다.
 
@@ -112,7 +111,7 @@ GitHub Issue: #121 (https://github.com/kdm1jkm/ttscore/issues/121)
 
     Task #121 Stage 2: 저장소 로컬 UUPM Skill 도입
 
-커밋 대상은 UUPM 생성 파일, 필요한 skills-lock.json 변경, mydocs/working/task_121_stage2.md로 한정한다.
+커밋 대상은 승인된 7개 UUPM Skill 디렉터리와 mydocs/working/task_121_stage2.md로 한정한다.
 
 ## Stage 3 — TTScore 대표 UI UUPM 파일럿 평가
 
@@ -149,7 +148,7 @@ GitHub Issue: #121 (https://github.com/kdm1jkm/ttscore/issues/121)
 - 320px·375px·768px·1280px viewport에서 홈 화면의 가로 overflow, 텍스트 줄바꿈, 버튼 크기, 포커스 표시를 수동 확인한다.
 - 대표 UI에 대해 키보드만으로 주요 조작에 접근할 수 있는지, disabled·hover·focus·error 상태가 읽히는지 확인한다.
 - 실행 후 개발 서버와 관련 프로세스가 종료되었는지, 10121 포트가 점유된 채 남지 않았는지 확인한다.
-- 파일럿 결과와 후속 후보를 기술 조사 문서에 기록하고 Stage 2에서 도입한 Skill 외 제품 소스가 변경되지 않았는지 확인한다.
+- 파일럿 결과와 후속 후보를 기술 조사 문서에 기록하고 Stage 2에서 도입한 Skill 묶음 외 제품 소스가 변경되지 않았는지 확인한다.
 
 ### 커밋
 
@@ -187,7 +186,7 @@ GitHub Issue: #121 (https://github.com/kdm1jkm/ttscore/issues/121)
     git status --short --branch
 
 - pnpm lint, pnpm test, pnpm build는 실제 실행 결과를 기록하며 실행하지 못한 항목을 성공으로 적지 않는다.
-- git diff --name-only origin/main...HEAD 결과가 계획서의 허용 경로(mydocs/plans/, mydocs/skills/ui-ux-pro-max/, mydocs/tech/, mydocs/working/, 필요 시 skills-lock.json)와 일치하는지 확인한다.
+- git diff --name-only origin/main...HEAD 결과가 계획서의 허용 경로(mydocs/plans/, mydocs/skills/{승인된 7개 UUPM Skill}/, mydocs/tech/, mydocs/working/, skills-lock.json 제외)와 일치하는지 확인한다.
 - PR 준비 전 git status --short가 빈 출력인지 확인한다.
 
 ### 커밋
@@ -218,8 +217,8 @@ GitHub Issue: #121 (https://github.com/kdm1jkm/ttscore/issues/121)
 
 - **CLI 패키지명·release 불일치**: Stage 1에서 공식 README·release·package metadata를 대조하고, 최신 명칭과 버전을 승인된 값으로 고정한다.
 - **CLI 또는 Skill 라이선스 범위 혼동**: 저장소에 보존하는 생성 산출물과 임시 실행 도구의 LICENSE를 각각 확인하고, 불명확하면 도입을 멈춘다.
-- **upstream Codex 경로와 저장소 Skill 경로 불일치**: 임시 디렉터리에서 .codex/skills 생성 결과를 확인한 뒤 ui-ux-pro-max 디렉터리만 mydocs/skills/로 복사하고, .codex·다른 생성 Skill은 저장소에 남기지 않는다.
-- **UUPM 데이터·스크립트 규모 과다**: Stage 1의 파일 목록과 해시를 기준으로 필요한 Codex 산출물만 도입할지 결정하며, 불필요한 플랫폼 산출물은 제외한다.
+- **upstream Codex 경로와 저장소 Skill 경로 불일치**: 임시 디렉터리에서 .codex/skills 생성 결과를 확인한 뒤 승인된 7개 Skill 디렉터리만 mydocs/skills/로 복사하고, .codex는 저장소에 남기지 않는다.
+- **UUPM 데이터·스크립트 규모 과다**: Stage 1의 파일 목록과 해시를 기준으로 승인된 7개 UUPM Skill만 도입하고, 플랫폼별 미승인 산출물은 제외한다.
 - **기존 Skill·토큰과 충돌**: 제품 요구와 기존 TTScore 토큰·접근성 계약을 우선하고, 충돌 결과를 기술 조사 문서에 기록한다.
 - **파일럿의 제품 UI 개편 확장**: 코드 수정은 허용하지 않고 후속 Issue 후보로만 기록한다.
 - **Python 또는 로컬 실행 환경 부족**: 새 의존성을 자동 설치하지 않고 작업지시자에게 환경 부족과 영향을 보고한다.
@@ -229,7 +228,7 @@ GitHub Issue: #121 (https://github.com/kdm1jkm/ttscore/issues/121)
 
 - Stage 1~4의 분할과 각 Stage의 산출물·검증·커밋 메시지
 - 공식 upstream 확인 후에만 release·CLI·license·파일 목록을 확정하는 순서
-- UUPM을 mydocs/skills/ui-ux-pro-max/에만 도입하고 전역 설치·다른 Skill 복사·제품 코드 수정을 제외하는 범위
+- UUPM이 생성하는 7개 Skill을 mydocs/skills/ 아래에 도입하고 전역 설치·userspace Skill 경로·제품 코드 수정을 제외하는 범위
 - 홈 화면·공통 UI·전역 토큰을 파일럿 평가하되 실제 UI 변경은 후속 task로 분리하는 범위
 - 각 Stage 완료 후 보고서 커밋과 승인을 거쳐 다음 Stage로 이동하는 절차
 
