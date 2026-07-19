@@ -77,7 +77,7 @@ Task #118 Stage 1: 운영 Realtime 파티션 원인 조사
 - Stage 1에서 확정한 관리 주체에 맞는 최소 해결책만 구현한다.
 - 호스팅 관리 영역이면 저장소 migration으로 realtime.messages를 임의 변경하지 않고, 지원되는 운영 조치와 파티션 범위 검증을 보고서에 고정한다.
 - 저장소 관리 구성이라면 forward-only migration과 schema snapshot 계약을 보존하면서 필요한 생성 또는 검증을 추가한다.
-- replace_room_document의 원자성, security definer, private topic, Broadcast payload 계약을 유지하고, Broadcast 오류를 삼키는 fallback은 추가하지 않는다.
+- replace_room_document의 security definer·CAS 계약을 유지하되, `realtime.messages` 파티션 상태가 경기방 저장을 실패시키지 않도록 저장과 private Broadcast 발행을 분리한다.
 
 ### 검증
 
@@ -163,6 +163,41 @@ git status --short
 Task #118 Stage 4: 통합 검증 결과 정리
 ~~~~
 
+## Stage 5 — 파티션 독립 저장과 CI Realtime 검증
+
+### 산출물
+
+- `supabase/migrations/20260719153000_decouple_room_broadcast.sql`
+- `supabase/schema.sql` 최신 snapshot
+- `src/server/data/realtime-broadcast.ts`
+- `scripts/verify-local-supabase.mjs` 파티션 누락 회귀 시나리오
+- `.github/workflows/verify.yml` 로컬 Supabase 검증 단계
+- `tests/integration/supabase/supabase-verify-workflow.test.ts`
+- `mydocs/working/task_118_stage5.md`
+
+### 변경 내용
+
+- `replace_room_document`는 경기방 CAS 저장만 수행하고 `realtime.messages`에 직접 insert하지 않는다.
+- 저장 성공 후 서버측 Supabase Realtime private WebSocket Broadcast를 시도하며, Broadcast 장애는 저장 성공을 실패로 되돌리지 않는다.
+- 실제 로컬 검증에서 구독 후 당일 파티션 생성, 파티션 제거, 파티션 없는 저장 성공, 정상 Broadcast를 확인한다.
+- CI에서 새 로컬 Supabase Compose 스택을 기동해 위 검증을 실행하고, 성공·실패와 관계없이 스택을 정리한다.
+
+### 검증
+
+~~~~bash
+pnpm lint
+pnpm test
+pnpm build
+pnpm supabase:verify -- -p ttscore-supabase-118
+git diff --check
+~~~~
+
+### 커밋
+
+~~~~text
+Task #118 Stage 5: 파티션 독립 저장과 CI Realtime 검증
+~~~~
+
 ## 검증
 
 - 각 Stage 검증은 보고서 작성 전에 실행한다.
@@ -183,12 +218,13 @@ Task #118 Stage 4: 통합 검증 결과 정리
 - Stage 2는 자동 검증 통과와 보고서 승인 뒤 Stage 3으로 진입한다.
 - Stage 3은 운영 적용·스모크 검증과 보고서 승인 뒤 Stage 4로 진입한다.
 - Stage 4는 통합 검증과 보고서 승인 뒤 최종 보고서·PR로 인계한다.
+- Stage 5는 사용자 승인으로 추가되었으며, 저장/발행 분리와 CI 파티션 검증을 완료한 뒤 최종 보고서·PR을 갱신한다.
 
 ## 위험과 대응
 
 - **관리 영역 오판**: relation 관리 경계를 확인하고 불명확하면 migration·SQL 적용을 중단한다.
 - **파티션 경계 재발**: 현재와 다음 경계 및 생성·보존 책임을 함께 확인한다.
-- **원자성 훼손**: Broadcast 오류를 숨기는 fallback을 금지하고 기존 트랜잭션 계약을 회귀 테스트로 보호한다.
+- **Broadcast 지연**: 저장과 발행이 분리되므로 발행 장애 시 저장 결과는 보존되고, 다른 구독자는 재연결·복구 경로에 의존한다.
 - **운영 데이터 위험**: backup/PITR, 대상 프로젝트, dry-run, migration 이력 확인 전 변경하지 않는다.
 - **검증 자원 잔류**: 10118과 local Supabase project를 검증 후 확인·정리한다.
 
