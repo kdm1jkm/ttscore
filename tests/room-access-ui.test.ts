@@ -137,7 +137,10 @@ test("setup room keeps post-creation UI and realtime boundaries closed", () => {
 
   assert.match(client, /const initialIsSetupPhase/);
   assert.match(client, /enabled: !initialIsSetupPhase/);
-  assert.match(client, /useRoomSortPreferences\(roomCode, !initialIsSetupPhase\)/);
+  assert.match(
+    client,
+    /useRoomSortPreferences\(roomCode, !initialIsSetupPhase\)/,
+  );
   assert.match(header, /canEdit && !isSetupPhase && room\.shareUrls/);
   assert.match(liveState, /if \(enabled === false\) return/);
   assert.match(sortPreferences, /if \(!enabled\) return/);
