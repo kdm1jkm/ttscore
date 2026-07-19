@@ -1,6 +1,7 @@
 import { getRoomDocumentStore } from "./data/supabase.ts";
 import {
   type ChangeMatchDraftScoreInput,
+  type MatchSetServerInput,
   RoomApplicationService,
   type SaveMatchDraftInput,
   type SelectMatchSetWinnerInput,
@@ -83,6 +84,14 @@ export const selectMatchSetWinner = (
   roomCode: string,
   input: SelectMatchSetWinnerInput,
 ) => getRoomApplicationService().selectMatchSetWinner(roomCode, input);
+export const ensureMatchSetInitialServer = (
+  roomCode: string,
+  input: MatchSetServerInput,
+) => getRoomApplicationService().ensureMatchSetInitialServer(roomCode, input);
+export const swapMatchSetServer = (
+  roomCode: string,
+  input: MatchSetServerInput,
+) => getRoomApplicationService().swapMatchSetServer(roomCode, input);
 
 export type {
   RoomRealtimeChange,
@@ -97,6 +106,7 @@ export type {
 export type {
   ChangeMatchDraftScoreInput,
   MatchDraftSaveResult,
+  MatchSetServerInput,
   RoomMutationResult,
   RoomWriteTarget,
   SaveMatchDraftInput,

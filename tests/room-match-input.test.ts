@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   readChangeMatchDraftScoreInput,
+  readMatchSetServerInput,
   readSaveMatchDraftInput,
 } from "../src/app/actions/room-match-input.ts";
 import { roomMessages } from "../src/domain/room-messages.ts";
@@ -83,4 +84,19 @@ test("match score input preserves an explicit clear request", () => {
   });
 
   assert.equal(input.score, null);
+});
+
+test("server input accepts only the room, match, and bounded set index", () => {
+  const input = readMatchSetServerInput({
+    matchId: createUuidV7String(),
+    roomCode: "AZ8vV1mMfjmL9aISA9rCOQ",
+    setIndex: 99,
+  });
+
+  assert.deepEqual(input, {
+    matchId: input.matchId,
+    roomCode: input.roomCode,
+    setIndex: 6,
+  });
+  assert.equal("initialServer" in input, false);
 });

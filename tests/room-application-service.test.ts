@@ -310,6 +310,137 @@ test("new rooms and every match state write only semantic v3 keys", async () => 
   );
 });
 
+test("detailed matches persist one initial server and swap it without changing scores", async () => {
+  const store = new MockRoomDocumentStore();
+  let randomCalls = 0;
+  const service = serviceWith(store, {
+    randomInt: () => {
+      randomCalls += 1;
+      return 0;
+    },
+  });
+  const roomCode = await service.createRoom({ name: "League" });
+  await service.addMember(roomCode, "Alpha");
+  await service.addMember(roomCode, "Beta");
+  await service.generateSchedule(roomCode);
+  const match = storedDocument(store).matches[0];
+  assert.ok(match);
+
+  const seeded = await service.ensureMatchSetInitialServer(roomCode, {
+    matchId: match.id,
+    setIndex: 0,
+  });
+  assert.equal(seeded.kind, "draft");
+  assert.deepEqual(storedDocument(store).matches[0], {
+    ...match,
+    status: "in_progress",
+    draft: {
+      activeSetIndex: 0,
+      sets: [{ initialServer: "A", playerAScore: 0, playerBScore: 0 }],
+      updatedAt: now.toISOString(),
+    },
+  });
+  assert.equal(randomCalls, 1);
+
+  const revisionBeforeUnchanged = store.record?.revision;
+  const changesBeforeUnchanged = store.changes.length;
+  const unchanged = await service.ensureMatchSetInitialServer(roomCode, {
+    matchId: match.id,
+    setIndex: 0,
+  });
+  assert.equal(unchanged.revision, revisionBeforeUnchanged);
+  assert.equal(store.changes.length, changesBeforeUnchanged);
+  assert.equal(randomCalls, 1);
+
+  await service.changeMatchDraftScore(roomCode, {
+    delta: 1,
+    matchId: match.id,
+    player: "A",
+    setIndex: 0,
+  });
+  assert.deepEqual(storedDocument(store).matches[0]?.draft?.sets[0], {
+    initialServer: "A",
+    playerAScore: 1,
+    playerBScore: 0,
+  });
+  assert.equal(randomCalls, 1);
+
+  await service.swapMatchSetServer(roomCode, {
+    matchId: match.id,
+    setIndex: 0,
+  });
+  assert.deepEqual(storedDocument(store).matches[0]?.draft?.sets[0], {
+    initialServer: "B",
+    playerAScore: 1,
+    playerBScore: 0,
+  });
+});
+
+test("server initialization reuses the random choice after a CAS conflict", async () => {
+  const store = new MockRoomDocumentStore();
+  let randomCalls = 0;
+  const service = serviceWith(store, {
+    randomInt: () => {
+      randomCalls += 1;
+      return 1;
+    },
+  });
+  const roomCode = await service.createRoom({ name: "League" });
+  await service.addMember(roomCode, "Alpha");
+  await service.addMember(roomCode, "Beta");
+  await service.generateSchedule(roomCode);
+  const match = storedDocument(store).matches[0];
+  assert.ok(match);
+  store.conflictsRemaining = 1;
+  store.onConflict = (record) => ({
+    ...record,
+    revision: record.revision + 1,
+  });
+
+  await service.ensureMatchSetInitialServer(roomCode, {
+    matchId: match.id,
+    setIndex: 0,
+  });
+
+  assert.equal(randomCalls, 1);
+  assert.equal(storedDocument(store).matches[0]?.status, "in_progress");
+  assert.deepEqual(storedDocument(store).matches[0]?.draft?.sets[0], {
+    initialServer: "B",
+    playerAScore: 0,
+    playerBScore: 0,
+  });
+});
+
+test("winner-only matches never persist server information", async () => {
+  const store = new MockRoomDocumentStore();
+  const service = serviceWith(store);
+  const roomCode = await service.createRoom({
+    name: "Winner only",
+    detailedScoreEnabled: false,
+  });
+  await service.addMember(roomCode, "Alpha");
+  await service.addMember(roomCode, "Beta");
+  await service.generateSchedule(roomCode);
+  const match = storedDocument(store).matches[0];
+  assert.ok(match);
+
+  await assert.rejects(
+    service.ensureMatchSetInitialServer(roomCode, {
+      matchId: match.id,
+      setIndex: 0,
+    }),
+    /세부 점수 방에서만 서브를 기록할 수 있습니다/,
+  );
+  await service.selectMatchSetWinner(roomCode, {
+    matchId: match.id,
+    setIndex: 0,
+    winner: "A",
+  });
+  const set = storedDocument(store).matches[0]?.draft?.sets[0];
+  assert.deepEqual(set, { winner: "A" });
+  assert.equal(set && "initialServer" in set, false);
+});
+
 test("v1 reads stay read-only and the first mutation rewrites the whole document as v3", async () => {
   const store = new MockRoomDocumentStore();
   const service = serviceWith(store);
@@ -444,7 +575,7 @@ test("CAS conflicts re-read the document and reapply score increments", async ()
   });
 });
 
-test("explicitly clearing the last entered score removes the persisted draft", async () => {
+test("clearing the last entered score preserves the 0:0 server baseline", async () => {
   const store = new MockRoomDocumentStore();
   const service = serviceWith(store);
   const roomCode = await service.createRoom({ name: "League" });
@@ -461,7 +592,9 @@ test("explicitly clearing the last entered score removes the persisted draft", a
     setIndex: 0,
   });
   assert.equal(saved.kind, "draft");
-  assert.deepEqual(saved.draft.sets, [{ playerAScore: 0 }]);
+  assert.deepEqual(saved.draft.sets, [
+    { initialServer: "A", playerAScore: 0, playerBScore: 0 },
+  ]);
 
   const cleared = await service.changeMatchDraftScore(roomCode, {
     matchId,
@@ -469,12 +602,14 @@ test("explicitly clearing the last entered score removes the persisted draft", a
     score: null,
     setIndex: 0,
   });
-  assert.equal(cleared.kind, "clear");
+  assert.equal(cleared.kind, "draft");
 
   const snapshot = await service.loadRoomSnapshot(roomCode);
-  assert.equal(snapshot?.matches[0]?.draft, null);
+  assert.deepEqual(snapshot?.matches[0]?.draft?.sets, [
+    { initialServer: "A", playerAScore: 0, playerBScore: 0 },
+  ]);
   assert.deepEqual(snapshot?.matches[0]?.sets, []);
-  assert.equal(snapshot?.matches[0]?.status, "scheduled");
+  assert.equal(snapshot?.matches[0]?.status, "in_progress");
 });
 
 test("CAS stops after eight conflicts with a stable user-facing error", async () => {

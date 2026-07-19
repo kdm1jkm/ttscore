@@ -3,6 +3,7 @@ import { finiteNumberOrUndefined, integerOrZero } from "../../lib/numbers.ts";
 import { isUuidV7String } from "../../server/ids.ts";
 import type {
   ChangeMatchDraftScoreInput as ServerChangeMatchDraftScoreInput,
+  MatchSetServerInput as ServerMatchSetServerInput,
   SaveMatchDraftInput as ServerSaveMatchDraftInput,
   SelectMatchSetWinnerInput as ServerSelectMatchSetWinnerInput,
 } from "../../server/rooms.ts";
@@ -18,6 +19,10 @@ export type ChangeMatchDraftScoreInput = ServerChangeMatchDraftScoreInput & {
 };
 
 export type SelectMatchSetWinnerInput = ServerSelectMatchSetWinnerInput & {
+  roomCode: string;
+};
+
+export type MatchSetServerInput = ServerMatchSetServerInput & {
   roomCode: string;
 };
 
@@ -57,6 +62,15 @@ export function readSelectMatchSetWinnerInput(
     ...base,
     setIndex: Math.max(0, Math.min(6, integerOrZero(input.setIndex))),
     winner: input.winner,
+  };
+}
+
+export function readMatchSetServerInput(input: MatchSetServerInput) {
+  const base = readMatchWriteTarget(input);
+
+  return {
+    ...base,
+    setIndex: Math.max(0, Math.min(6, integerOrZero(input.setIndex))),
   };
 }
 
