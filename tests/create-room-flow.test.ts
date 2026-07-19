@@ -10,14 +10,12 @@ function source(...segments: string[]) {
   return readFileSync(join(sourceRoot, ...segments), "utf8");
 }
 
-test("main room form enters the fixed create route without creating a room", () => {
+test("main room button enters the fixed create route without creating a room", () => {
   const form = source("new-room-form.tsx");
 
-  assert.match(
-    form,
-    /<form action="\/create" className="grid gap-4" method="get">/,
-  );
-  assert.doesNotMatch(form, /useRouter|router\.push|useTransition/);
+  assert.match(form, /<Link href="\/create">만들기<\/Link>/);
+  assert.doesNotMatch(form, /Input|Label|name="name"|설정 시작/);
+  assert.doesNotMatch(form, /useRouter|router\.push|useTransition|<form/);
   assert.doesNotMatch(form, /createRoomAction/);
   assert.doesNotMatch(form, /useActionState/);
 });
