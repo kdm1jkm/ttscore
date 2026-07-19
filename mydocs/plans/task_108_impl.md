@@ -7,7 +7,7 @@ GitHub Issue: [#108](https://github.com/kdm1jkm/ttscore/issues/108)
 
 | Stage | 제목 | 주요 산출 | 검증 |
 |---|---|---|---|
-| 1 | 최종 보고 Skill의 최초 게시 규칙 전환 | `mydocs/skills/task-final-report/SKILL.md`, `mydocs/working/task_108_stage1.md` | 최초 게시 전 무조건적 rebase 제거, 충돌 시 조건부 rebase 유지, diff 검사 |
+| 1 | 최종 보고 Skill의 최초 게시 규칙 전환 | `mydocs/skills/task-final-report/SKILL.md`, `mydocs/working/task_108_stage1.md` | Stage 1 착수 전 1회 rebase, 최초 게시 전 무조건적 rebase 제거, 충돌 시 조건부 rebase 유지 |
 | 2 | PR·Git 운영 매뉴얼 동기화 | `mydocs/manual/task_workflow_guide.md`, `mydocs/manual/git_workflow_guide.md`, `mydocs/manual/pr_command_guide.md`, `mydocs/manual/pr_process_guide.md`, `mydocs/working/task_108_stage2.md` | 네 매뉴얼의 기본·예외 경로와 squash merge 계약 교차 검토 |
 | 3 | 전체 활성 규칙 통합 검증 | `mydocs/working/task_108_stage3.md` | 필수 rebase 잔여 참조, 조건부 rebase, squash cleanup 안전 조건, 링크와 diff 검사 |
 
@@ -20,6 +20,37 @@ GitHub Issue: [#108](https://github.com/kdm1jkm/ttscore/issues/108)
 | `mydocs/skills/task-final-report/SKILL.md` | `mydocs/skills/` | `mydocs/skills/task-final-report/SKILL.md` | OK | 최종 보고·PR 게시 Skill의 진실 원천 |
 | `mydocs/manual/{관련 매뉴얼}` | `mydocs/manual/` | `mydocs/manual/` 내 기존 매뉴얼 | OK | 반복 적용되는 운영 기준 |
 | `mydocs/working/task_108_stage{N}.md` | `mydocs/working/` | 각 Stage 완료 보고서 | OK | 내부 task 단계 산출물 |
+
+Stage 1 착수 직전에만 최신 `origin/main`으로 1회 rebase한다. 이 rebase는 이번 task의 작업 기준점 고정 절차이며, Stage 1 이후 최초 PR 게시 전 rebase를 무조건 요구하는 정책으로 해석하지 않는다.
+
+## Stage 1 착수 전 준비 — 최신 기준점 1회 고정
+
+### 산출물
+
+- `mydocs/working/task_108_stage1.md`의 실행 전제 및 rebase 결과 기록
+
+### 변경 내용
+
+- clean working tree를 확인한다.
+- `git fetch origin` 후 `git rebase origin/main`을 한 번 수행한다.
+- 충돌이 발생하면 해결·재검증하고, 의미상 선택이 필요한 경우 Stage 1 구현을 멈추고 승인을 요청한다.
+- rebase 완료 후 Stage 1 작업을 시작한다. Stage 2·3 또는 최초 PR 게시 시점의 rebase는 충돌·저장소 정책상 필요할 때만 수행한다.
+
+### 검증
+
+```bash
+git status --short
+git fetch origin
+git rebase origin/main
+git status --short
+git log --oneline -3 --decorate
+```
+
+작업 트리가 clean이고 rebase가 완료되었으며, `local/task108`이 최신 `origin/main` 위에 있는지 확인한다.
+
+### 커밋
+
+이 준비 절차 자체에는 별도 Stage 커밋을 만들지 않는다. rebase 결과는 Stage 1 보고서와 Stage 1 커밋의 검증 근거로 기록한다.
 
 ## Stage 1 — 최종 보고 Skill의 최초 게시 규칙 전환
 
@@ -35,6 +66,7 @@ GitHub Issue: [#108](https://github.com/kdm1jkm/ttscore/issues/108)
 
 ### 변경 내용
 
+- Stage 1 착수 전 준비에서 고정한 최신 기준점을 전제로 최종 보고 Skill을 수정한다.
 - 최종 커밋 이후 최초 PR 게시 전에 `origin/main` rebase를 반드시 수행하도록 한 기본 절차를 제거한다.
 - 최초 게시 기본 경로를 clean working tree와 통합 검증 확인 후 `publish/task{N}` push 및 Open PR 생성으로 정리한다.
 - PR 충돌 또는 저장소 정책상 최신 기준이 필요한 경우의 rebase·충돌 해결·재검증·`--force-with-lease`·새 head 승인 재확인 절차는 유지한다.
@@ -48,7 +80,7 @@ rg -n -i "최초 게시|rebase|origin/main|publish/task|force-with-lease|--squas
 git diff --check
 ```
 
-최초 게시 기본 경로에는 필수 rebase가 남지 않고, 실제 충돌 또는 정책 요구를 처리하는 예외 경로에는 rebase가 남아 있는지 수동 확인한다.
+Stage 1 착수 전 1회 rebase 결과를 확인하고, 최초 게시 기본 경로에는 별도 필수 rebase가 남지 않으며 실제 충돌 또는 정책 요구를 처리하는 예외 경로에는 rebase가 남아 있는지 수동 확인한다.
 
 ### 커밋
 
@@ -128,6 +160,7 @@ Task #108 Stage 3: 최초 게시 정책과 squash cleanup 통합 검증
 
 - 각 Stage 검증 명령은 단계 보고서 작성 전에 실행한다.
 - 실패한 검증은 단계 완료로 처리하지 않는다.
+- Stage 1 착수 직전에만 최신 `origin/main`으로 1회 rebase한다. 이후에는 충돌 또는 저장소 정책상 필요할 때만 rebase한다.
 - 최초 게시 기본 경로와 PR 충돌 시 예외 경로를 구분할 수 있어야 한다.
 - `task-register`와 `pr-merge-cleanup`의 제외 범위를 임의로 변경하지 않는다.
 - 계획 변경이 필요하면 구현계획서를 먼저 갱신하고 작업지시자 승인을 받는다.
@@ -148,6 +181,7 @@ Task #108 Stage 3: 최초 게시 정책과 squash cleanup 통합 검증
 ## 위험과 대응
 
 - **필수 조건과 예외 조건의 혼동**: 최초 게시 기본 경로에서는 rebase를 요구하지 않되, PR 충돌이나 정책 요구 시의 조건부 절차는 명시적으로 남긴다.
+- **Stage 기준점과 PR 게시 시점 혼동**: Stage 1 착수 전 1회 rebase는 작업 기준점 고정 절차로 기록하고, 최초 PR 게시 전 무조건적 rebase와 구분한다.
 - **Skill·매뉴얼 불일치**: 각 Stage에서 동일 키워드와 절차를 교차 검색하고, Stage 3에서 활성 경로 전체를 재검토한다.
 - **squash cleanup 안전성 약화**: merge 후 정리 Skill은 범위에서 제외하고 `MERGED`, `mergeCommit`, 승인 head SHA, main/detached 검증을 유지한다.
 
@@ -155,6 +189,7 @@ Task #108 Stage 3: 최초 게시 정책과 squash cleanup 통합 검증
 
 - Stage 1~3 분할과 각 Stage의 산출물·검증 범위
 - 최초 게시 전 무조건적 rebase만 제거하고 조건부 rebase는 유지하는 설계
+- Stage 1 착수 직전 최신 `origin/main`으로 1회 rebase하는 실행 전제
 - `mydocs/skills/task-final-report` 및 네 개 운영 매뉴얼을 수정 대상으로 확정하는 것
 - `task-register`와 `pr-merge-cleanup`을 변경 대상에서 제외하는 것
 
