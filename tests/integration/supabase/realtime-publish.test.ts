@@ -18,6 +18,10 @@ const realtimePublisherCore = readFileSync(
   "src/server/data/realtime-publisher.ts",
   "utf8",
 );
+const roomApplicationService = readFileSync(
+  "src/server/room-application-service.ts",
+  "utf8",
+);
 const kongConfig = readFileSync("supabase/docker/kong.yml", "utf8");
 
 describe("integration / supabase / realtime publish", () => {
@@ -69,15 +73,11 @@ describe("integration / supabase / realtime publish", () => {
     );
   });
 
-  test("database and adapter reject mismatched topics and validate typed changes", () => {
+  test("database storage and direct Broadcast responsibilities stay separate", () => {
     assert.match(schema, /p_room_code is distinct from expected_room_code/);
-    assert.match(
+    assert.doesNotMatch(
       adapter,
-      /const parsedChange = parseRoomRealtimeChange\(change\)/,
-    );
-    assert.match(
-      adapter,
-      /tryPublishRoomChange\(roomCode, saved\.revision, parsedChange\)/,
+      /parseRoomRealtimeChange|tryPublishRoomChange/,
     );
     assert.match(adapter, /p_room_code: roomCode/);
     for (const parameter of [
@@ -91,6 +91,10 @@ describe("integration / supabase / realtime publish", () => {
       assert.match(adapter, new RegExp(`${parameter}:`));
     }
     assert.doesNotMatch(adapter, /\.channel\(|\.send\(/);
+    assert.match(roomApplicationService, /status: "provisional"/);
+    assert.match(roomApplicationService, /status: "authoritative"/);
+    assert.match(realtimePublisher, /supabaseRoomRealtimePublisher/);
+    assert.match(realtimePublisherCore, /parseRoomRealtimeLiveEvent/);
     assert.match(broadcast, /createClient\(supabaseUrl, secretKey/);
     assert.match(broadcast, /channel\(`room:\$\{roomCode\}`/);
     assert.match(broadcast, /config: \{ private: true \}/);
