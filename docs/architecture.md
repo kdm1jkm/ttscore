@@ -139,6 +139,8 @@ rollback 대상도 최신 column과 저장 형식을 읽을 수 있어야 한다
 
 - `page.tsx`, `layout.tsx`는 기본적으로 Server Component로 유지한다.
 - 브라우저 상태나 이벤트 처리가 필요한 가장 작은 하위 컴포넌트에만 `use client`를 둔다.
+- `/r/[roomCode]/layout.tsx`는 방 진입 시 DB의 초기 `RoomSnapshot`을 한 번 읽고, 모든 하위 route를 `RoomRealtimeProvider`로 감싼다. layout 내부의 탭·경기 route는 DB를 다시 읽지 않고 provider가 소유한 Zustand room snapshot을 사용한다.
+- `RoomRealtimeProvider`는 roomCode별 Zustand store와 Realtime 구독 하나를 소유한다. `/r/[roomCode]` 밖으로 나가거나 다른 roomCode로 이동하면 provider가 교체·unmount되어 구독 cleanup이 실행된다.
 - Server Action은 외부 POST 진입점으로 보고 입력을 검증한 뒤 `src/server`의 애플리케이션 처리를 호출한다.
 - Server Action에서 Supabase 구현 세부를 직접 다루지 않는다.
 
@@ -185,6 +187,7 @@ DB 저장 실패·CAS 충돌
 - rejected event는 해당 provisional 변경을 제거하고 authoritative baseline 위에서 남은 pending 변경만 다시 적용한다.
 - authoritative 적용 시 현재 client의 `access`, `shareUrl`, `shareUrls`는 보존한다. 초기 Server Component snapshot과 전체 새로고침만 DB snapshot을 다시 읽는 경계다.
 - `broadcast.replay` 설정과 Replay recovery는 사용하지 않는다. 연결 종료·재연결에서는 구독 상태만 갱신하며 DB 자동 fetch, `router.refresh()` 또는 recovery query를 실행하지 않는다. 누락된 변경은 사용자가 전체 새로고침할 때 DB SOT로 수렴한다.
+- `/r/[roomCode]` 아래의 setup·현황·경기 입력 화면은 같은 room snapshot을 Zustand에서 읽는다. 경기 입력 화면은 별도 Realtime 채널을 만들지 않고 store의 match projection을 사용한다.
 
 ## 새 파일 배치 순서
 
@@ -216,6 +219,7 @@ DB 저장 실패·CAS 충돌
 - 방 저장 포트: `src/server/room-document-store.ts`
 - Supabase 저장 구현: `src/server/data/supabase.ts`
 - 폼 입력 해석과 Server Action: `src/app/actions/rooms.ts`, `src/app/actions/room-form.ts`
+- 방 route 경계·공유 live 상태: `src/app/r/[roomCode]/layout.tsx`, `src/app/r/[roomCode]/_live/room-live-provider.tsx`, `src/app/r/[roomCode]/_live/room-live-store.ts`
 - 방 화면 전용 Realtime 브라우저 어댑터: `src/app/r/[roomCode]/_live/supabase-room-realtime.ts`
 - 공유 버튼: `src/components/ui/button.tsx`
 

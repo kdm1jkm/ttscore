@@ -11,6 +11,7 @@ GitHub Issue: [#128](https://github.com/kdm1jkm/ttscore/issues/128)
 | 2 | DB 저장과 Realtime 전파 분리 | 서버 mutation·Supabase RPC·migration·publisher 연결, Stage 2 보고서 | delta 선행 전파, 저장 후 authoritative snapshot, 저장 실패·CAS 충돌 |
 | 3 | 클라이언트 delta·snapshot 상태 적용 | 브라우저 adapter/model, Stage 3 보고서 | delta 즉시 적용, 전체 snapshot 확정, 중복·순서 역전, 재연결 시 DB 자동 조회 부재 |
 | 4 | 통합 검증·문서 인계 | 아키텍처 문서, Stage 4 보고서 | 두 세션, 지연·실패·새로고침 시나리오, 전체 검증 |
+| 5 | `/r/[roomCode]` 공통 live 경계 통합 | 동적 layout provider, Zustand room snapshot, route·경기 화면 통합, Stage 5 보고서 | setup·탭·경기 route의 단일 구독, room 이탈 cleanup, 내부 route의 DB 재조회 제거 |
 
 ## 문서 위치 확인
 
@@ -195,6 +196,53 @@ Task #128 Stage 4: delta·snapshot Realtime 통합 검증과 아키텍처 문서
 
 아키텍처 문서와 `mydocs/working/task_128_stage4.md`를 같은 커밋에 포함한다.
 
+## Stage 5 — `/r/[roomCode]` 공통 live 경계 통합
+
+### 산출물
+
+수정:
+
+- `src/app/r/[roomCode]/layout.tsx`
+- `src/app/r/[roomCode]/_live/room-live-provider.tsx`
+- `src/app/r/[roomCode]/_live/room-live-state.ts`
+- `src/app/r/[roomCode]/_room/*`
+- `src/app/r/[roomCode]/m/[matchIndex]/*`
+- `src/app/r/[roomCode]/[tab]/page.tsx`
+- `src/app/r/[roomCode]/[...roomRest]/page.tsx`
+- `docs/architecture.md`
+- 관련 client boundary·room access 회귀 테스트
+
+보고:
+
+- `mydocs/working/task_128_stage5.md`
+
+### 변경 내용
+
+- `/r/[roomCode]/layout.tsx`가 방의 초기 DB snapshot을 읽고 모든 하위 route를 `RoomRealtimeProvider`로 감싼다. setup phase를 포함해 `/r/[roomCode]` 내부에서는 항상 Realtime이 활성화된다.
+- provider가 roomCode별 Zustand store와 단일 Realtime 구독을 소유하며, 다른 roomCode 또는 `/r` 바깥으로 이동할 때 provider unmount·cleanup으로 구독을 취소한다.
+- 현황·탭·경기 입력 route는 layout의 provider snapshot을 사용하고 내부 route 진입마다 `loadRoomSnapshot`을 호출하지 않는다. 경기 입력 화면의 별도 Realtime 구독과 match-local live state를 제거한다.
+- 공식 아키텍처 문서에 공통 layout/provider 경계와 전체 snapshot의 Zustand 보관 정책을 기록한다.
+
+### 검증
+
+```powershell
+corepack pnpm lint
+node_modules/.bin/tsc.CMD --noEmit
+corepack pnpm test
+corepack pnpm build
+git diff --check
+```
+
+정적 client boundary·room access 테스트로 하나의 provider 구독과 경기 route의 DB/구독 제거를 검증한다. Next.js production build로 layout/provider의 server/client module 경계를 확인한다.
+
+### 커밋
+
+```text
+Task #128 Stage 5: /r room 공통 Realtime 경계와 Zustand snapshot 통합
+```
+
+소스·아키텍처 문서와 `mydocs/working/task_128_stage5.md`를 같은 커밋에 포함한다.
+
 ## 공통 검증·커밋 규칙
 
 - 각 Stage 검증이 실패하면 단계 보고서와 커밋을 만들지 않고 실패 원인과 회복 방향을 확인한다.
@@ -216,6 +264,7 @@ Task #128 Stage 4: delta·snapshot Realtime 통합 검증과 아키텍처 문서
 - Stage 2: `Task #128 Stage 2: DB 저장과 delta·snapshot 전파 경로 분리`
 - Stage 3: `Task #128 Stage 3: 클라이언트 delta·snapshot 상태와 새로고침 복구 적용`
 - Stage 4: `Task #128 Stage 4: delta·snapshot Realtime 통합 검증과 아키텍처 문서 정리`
+- Stage 5: `Task #128 Stage 5: /r room 공통 Realtime 경계와 Zustand snapshot 통합`
 
 ## 단계 의존성
 
@@ -223,14 +272,15 @@ Task #128 Stage 4: delta·snapshot Realtime 통합 검증과 아키텍처 문서
 - Stage 2는 Stage 1의 계약·publisher 커밋과 보고서 승인 후에만 DB RPC·migration을 변경한다.
 - Stage 3은 Stage 2의 저장·전송 경계가 확정되고 승인된 후에만 브라우저 상태 모델과 재연결 정책을 변경한다.
 - Stage 4는 Stage 3의 클라이언트 처리와 회귀 테스트가 승인된 후에만 공식 아키텍처 문서와 통합 검증을 수행한다.
-- Stage 4 보고서 승인 후 `task-final-report` 절차로 최종 보고·PR을 준비한다.
+- Stage 5는 Stage 4의 최종 보고 이후 추가 승인된 `/r` 공통 경계 변경을 구현한다.
+- Stage 5 보고서 승인 후 `task-final-report` 절차로 최종 보고·PR을 갱신한다.
 
 ## 승인 요청 사항
 
-- 4개 Stage를 위 순서로 진행하고, 각 Stage의 소스 변경과 완료보고서를 하나의 커밋으로 묶는 절차를 승인해 주십시오.
+- 5개 Stage를 위 순서로 진행하고, 각 Stage의 소스 변경과 완료보고서를 하나의 커밋으로 묶는 절차를 승인해 주십시오.
 - provisional delta·authoritative full snapshot·rejected 이벤트 envelope과 mutation 식별자·base revision을 도입하는 구체화 방향을 승인해 주십시오.
 - DB RPC에서 `realtime.messages` insert를 제거하고 direct Broadcast publisher를 서버 전용 경계로 두는 범위를 승인해 주십시오.
 - Realtime Replay와 재연결 자동 DB recovery를 제거하고 전체 새로고침만 DB snapshot 복구 경계로 두는 클라이언트 변경을 승인해 주십시오.
-- Stage 4의 통합 검증에서 Issue #128의 계산 포트 `10128`을 사용하고, 실행한 서버를 종료하는 검증 절차를 승인해 주십시오.
+- Stage 4·5의 통합 검증에서 Issue #128의 계산 포트 `10128`을 사용하고, 실행한 서버를 종료하는 검증 절차를 승인해 주십시오.
 
 승인되면 Stage 1 구현과 검증부터 시작한다.

@@ -1,11 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  initialRoomRealtimeState,
-  type RoomRealtimeProjection,
-  type RoomRealtimeState,
-  receiveRoomRealtimeLiveEvent,
-  replaceRoomRealtimeStateSnapshot,
-} from "../../_live/room-live-model";
+import { useCallback, useEffect, useState } from "react";
 import type { MatchTableMatch } from "../../_matches/room-match-utils";
 import {
   type DisplaySide,
@@ -13,8 +6,6 @@ import {
 } from "./match-display-side";
 import type { MatchScorePort } from "./match-score-port";
 import {
-  applyMatchRealtimeChange,
-  applyMatchRealtimeSnapshot,
   initialMatchRealtimeSnapshot,
   type MatchRealtimeSnapshot,
   type SavedMatchStateTarget,
@@ -24,9 +15,7 @@ export function useMatchScoreSync({
   activeSetIndex,
   clearRemoteDraft,
   match,
-  realtimeKey,
   replaceWithRemote,
-  revision,
   roomCode,
   roomCompleted,
   scorePort,
@@ -35,39 +24,15 @@ export function useMatchScoreSync({
   activeSetIndex: number;
   clearRemoteDraft: () => void;
   match: MatchTableMatch;
-  realtimeKey: string;
   replaceWithRemote: SavedMatchStateTarget["replaceWithRemote"];
-  revision: number;
   roomCode: string;
   roomCompleted: boolean;
   scorePort: MatchScorePort;
   swapped: boolean;
 }) {
-  const initialSurface = initialMatchRealtimeSnapshot(
-    match,
-    roomCode,
-    roomCompleted,
-  );
   const [liveRoomCompleted, setLiveRoomCompleted] = useState(roomCompleted);
   const [saveError, setSaveError] = useState("");
   const [serverPending, setServerPending] = useState(false);
-  const projection = useMemo<RoomRealtimeProjection<MatchRealtimeSnapshot>>(
-    () => ({
-      applyChange: (surface, change) =>
-        applyMatchRealtimeChange(surface, change, match.id, roomCode),
-      applySnapshot: (surface, incoming) =>
-        applyMatchRealtimeSnapshot(surface, incoming, match.id, roomCode),
-    }),
-    [match.id, roomCode],
-  );
-  const stateRef = useRef<RoomRealtimeState<MatchRealtimeSnapshot> | null>(
-    null,
-  );
-  stateRef.current ??= initialRoomRealtimeState(
-    realtimeKey,
-    revision,
-    initialSurface,
-  );
 
   const applySurface = useCallback(
     (surface: MatchRealtimeSnapshot) => {
@@ -151,35 +116,8 @@ export function useMatchScoreSync({
   );
 
   useEffect(() => {
-    const state = stateRef.current;
-    if (!state) return;
-    const refreshedSurface = initialMatchRealtimeSnapshot(
-      match,
-      roomCode,
-      roomCompleted,
-    );
-    const next = replaceRoomRealtimeStateSnapshot(
-      state,
-      revision,
-      refreshedSurface,
-    );
-    stateRef.current = next;
-    applySurface(next.snapshot);
-  }, [applySurface, match, revision, roomCode, roomCompleted]);
-
-  useEffect(() => {
-    return scorePort.subscribe(realtimeKey, {
-      onEvent: (event) => {
-        const previous = stateRef.current;
-        if (!previous) return;
-        const next = receiveRoomRealtimeLiveEvent(previous, event, projection);
-        stateRef.current = next;
-        if (next.snapshot !== previous.snapshot) {
-          applySurface(next.snapshot);
-        }
-      },
-    });
-  }, [applySurface, projection, realtimeKey, scorePort]);
+    applySurface(initialMatchRealtimeSnapshot(match, roomCode, roomCompleted));
+  }, [applySurface, match, roomCode, roomCompleted]);
 
   return {
     ensureServer,

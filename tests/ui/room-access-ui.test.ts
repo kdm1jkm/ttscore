@@ -149,8 +149,9 @@ describe("ui / room access ui", () => {
     assert.match(matrixCell, /\{canEdit \? "결과 입력" : "결과 보기"\}/);
   });
 
-  test("both access routes subscribe to the room realtime key", () => {
-    const liveState = source("_live", "room-live-state.ts");
+  test("room routes share one provider subscription", () => {
+    const layout = source("layout.tsx");
+    const provider = source("_live", "room-live-provider.tsx");
     const liveModel = source("_live", "room-live-model.ts");
     const matchSync = source("m", "[matchIndex]", "use-match-score-sync.ts");
     const winnerInput = source(
@@ -159,14 +160,22 @@ describe("ui / room access ui", () => {
       "winner-only-match-input.tsx",
     );
 
-    assert.match(liveState, /realtime\.subscribe\(realtimeKey/);
+    assert.match(
+      layout,
+      /<RoomRealtimeProvider key={roomCode} initialSnapshot/,
+    );
+    assert.match(
+      provider,
+      /realtime\.subscribe\(initialSnapshot\.room\.realtimeKey/,
+    );
+    assert.match(provider, /return realtime\.subscribe\(/);
     assert.match(
       liveModel,
       /initialRoomRealtimeState\(\s*snapshot\.room\.realtimeKey/,
     );
     assert.match(liveModel, /event\.roomCode !== state\.roomCode/);
-    assert.match(matchSync, /scorePort\.subscribe\(realtimeKey/);
-    assert.match(winnerInput, /matchScoreAdapter\.subscribe\(realtimeKey/);
+    assert.doesNotMatch(matchSync, /subscribe\(/);
+    assert.doesNotMatch(winnerInput, /subscribe\(/);
   });
 
   test("live reconnect never triggers database recovery or replay", () => {
@@ -199,20 +208,16 @@ describe("ui / room access ui", () => {
     assert.doesNotMatch(winnerInput, /점수판으로 전환/);
   });
 
-  test("setup room keeps post-creation UI and realtime boundaries closed", () => {
+  test("setup room keeps post-creation UI separate from the realtime boundary", () => {
     const client = source("_room", "room-client.tsx");
     const header = source("_room", "room-page-header.tsx");
-    const liveState = source("_live", "room-live-state.ts");
+    const provider = source("_live", "room-live-provider.tsx");
     const sortPreferences = source("_room", "use-room-sort-preferences.ts");
 
-    assert.match(client, /const initialIsSetupPhase/);
-    assert.match(client, /enabled: !initialIsSetupPhase/);
-    assert.match(
-      client,
-      /useRoomSortPreferences\(roomCode, !initialIsSetupPhase\)/,
-    );
+    assert.match(client, /useRoomSortPreferences\(roomCode, !isSetupPhase\)/);
     assert.match(header, /canEdit && !isSetupPhase && room\.shareUrls/);
-    assert.match(liveState, /if \(enabled === false\) return/);
+    assert.match(provider, /realtime\.subscribe\(/);
+    assert.doesNotMatch(provider, /enabled/);
     assert.match(sortPreferences, /if \(!enabled\) return/);
   });
 });

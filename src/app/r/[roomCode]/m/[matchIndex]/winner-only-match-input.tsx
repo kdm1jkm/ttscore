@@ -1,14 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { selectMatchSetWinnerAction } from "@/app/actions/rooms";
 import type { RoomAccessMode } from "@/domain/room-access";
 import type { DraftSetScore } from "@/domain/room-scoring";
@@ -17,19 +10,9 @@ import type {
   SetScore,
   WinnerOnlySetResult,
 } from "@/domain/tournament";
-import {
-  initialRoomRealtimeState,
-  type RoomRealtimeProjection,
-  type RoomRealtimeState,
-  receiveRoomRealtimeLiveEvent,
-  replaceRoomRealtimeStateSnapshot,
-} from "../../_live/room-live-model";
 import type { MatchTableMatch } from "../../_matches/room-match-utils";
 import { roomHref } from "../../_room/room-tabs";
-import { matchScoreAdapter } from "./match-score-adapter";
 import {
-  applyMatchRealtimeChange,
-  applyMatchRealtimeSnapshot,
   initialMatchRealtimeSnapshot,
   type MatchRealtimeSnapshot,
 } from "./match-score-sync-model";
@@ -44,17 +27,13 @@ export function WinnerOnlyMatchInput({
   initialRoomCompleted,
   match,
   roomCode,
-  realtimeKey,
   bestOfSets,
-  revision,
 }: {
   access: RoomAccessMode;
   initialRoomCompleted: boolean;
   match: MatchTableMatch;
   roomCode: string;
-  realtimeKey: string;
   bestOfSets: number;
-  revision: number;
 }) {
   const router = useRouter();
   const initialSets = winnerOnlySets(
@@ -72,23 +51,6 @@ export function WinnerOnlyMatchInput({
   const [pending, startTransition] = useTransition();
   const [saveError, setSaveError] = useState("");
   const [roomCompleted, setRoomCompleted] = useState(initialRoomCompleted);
-  const projection = useMemo<RoomRealtimeProjection<MatchRealtimeSnapshot>>(
-    () => ({
-      applyChange: (surface, change) =>
-        applyMatchRealtimeChange(surface, change, match.id, roomCode),
-      applySnapshot: (surface, incoming) =>
-        applyMatchRealtimeSnapshot(surface, incoming, match.id, roomCode),
-    }),
-    [match.id, roomCode],
-  );
-  const stateRef = useRef<RoomRealtimeState<MatchRealtimeSnapshot> | null>(
-    null,
-  );
-  stateRef.current ??= initialRoomRealtimeState(
-    realtimeKey,
-    revision,
-    initialMatchRealtimeSnapshot(match, roomCode, initialRoomCompleted),
-  );
 
   const applySurface = useCallback(
     (surface: MatchRealtimeSnapshot) => {
@@ -109,35 +71,10 @@ export function WinnerOnlyMatchInput({
   );
 
   useEffect(() => {
-    const state = stateRef.current;
-    if (!state) return;
-    const refreshedSurface = initialMatchRealtimeSnapshot(
-      match,
-      roomCode,
-      initialRoomCompleted,
+    applySurface(
+      initialMatchRealtimeSnapshot(match, roomCode, initialRoomCompleted),
     );
-    const next = replaceRoomRealtimeStateSnapshot(
-      state,
-      revision,
-      refreshedSurface,
-    );
-    stateRef.current = next;
-    applySurface(next.snapshot);
-  }, [applySurface, initialRoomCompleted, match, revision, roomCode]);
-
-  useEffect(() => {
-    return matchScoreAdapter.subscribe(realtimeKey, {
-      onEvent: (event) => {
-        const previous = stateRef.current;
-        if (!previous) return;
-        const next = receiveRoomRealtimeLiveEvent(previous, event, projection);
-        stateRef.current = next;
-        if (next.snapshot !== previous.snapshot) {
-          applySurface(next.snapshot);
-        }
-      },
-    });
-  }, [applySurface, projection, realtimeKey]);
+  }, [applySurface, initialRoomCompleted, match, roomCode]);
 
   function goBack() {
     if (window.history.length > 1) {

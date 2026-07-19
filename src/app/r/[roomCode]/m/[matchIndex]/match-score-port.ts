@@ -1,4 +1,3 @@
-import type { RoomRealtimeLiveEvent } from "@/domain/room-events";
 import type { MatchDraftSaveResult, MatchSetServerInput } from "@/server/rooms";
 import type { displaySideScoreChangeInput } from "./match-display-side";
 
@@ -12,10 +11,4 @@ export type MatchScorePort = {
   swapServer: (
     input: MatchSetServerInput & { roomCode: string },
   ) => Promise<MatchDraftSaveResult>;
-  subscribe: (
-    roomCode: string,
-    handlers: {
-      onEvent: (event: RoomRealtimeLiveEvent) => void;
-    },
-  ) => () => void;
 };

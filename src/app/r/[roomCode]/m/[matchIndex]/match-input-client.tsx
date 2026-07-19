@@ -2,8 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import type { RoomAccessMode } from "@/domain/room-access";
-import type { ScoringRule } from "@/domain/tournament";
+import type { RoomSnapshot } from "@/domain/room-types";
 import { useScoreboardFullscreen } from "@/lib/use-scoreboard-fullscreen";
 import {
   isFinalMatch,
@@ -23,21 +22,16 @@ import { useMatchInputSets } from "./use-match-input-sets";
 import { useMatchInputSwapPreference } from "./use-match-input-swap-preference";
 import { useMatchScoreSync } from "./use-match-score-sync";
 
-type MatchInputRoom = {
-  access: RoomAccessMode;
-  code: string;
-  phase: "setup" | "league" | "completed";
-  realtimeKey: string;
-  scoringRule: ScoringRule;
-};
+type MatchInputRoom = Pick<
+  RoomSnapshot["room"],
+  "access" | "code" | "phase" | "scoringRule"
+>;
 
 export function MatchInputClient({
   match,
-  revision,
   room,
 }: {
   match: MatchTableMatch;
-  revision: number;
   room: MatchInputRoom;
 }) {
   const router = useRouter();
@@ -73,9 +67,7 @@ export function MatchInputClient({
     activeSetIndex,
     clearRemoteDraft,
     match,
-    realtimeKey: room.realtimeKey,
     replaceWithRemote,
-    revision,
     roomCode,
     roomCompleted: room.phase === "completed",
     scorePort: matchScoreAdapter,
