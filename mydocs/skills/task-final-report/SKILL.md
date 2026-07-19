@@ -139,13 +139,15 @@ description: |
     - task PR subject는 `type(#{task번호}): {task 제목의 압축 버전} (PR #{PR번호})`, release PR subject는 `chore(release): {version} 릴리즈 (PR #{PR번호})` 형식을 사용한다.
     - squash body에는 `요약 / 주요 변경 / 검증 / 추적`을 짧게 기록하고, 실행하지 않은 검증은 적지 않는다.
     - merge 명령이 새 충돌로 거부되면 강행하지 않고 11번으로 돌아간다. 기준 브랜치 최신화 요구나 검증 상태 변경 등 충돌 이외의 상태 변화면 10번부터 다시 확인한다.
-13. merge 완료 확인과 cleanup 인계
+13. merge 완료와 Issue 자동 종료 확인
     ```bash
-    gh pr view {PR번호} --json state,mergedAt,mergeCommit,url
+    gh pr view {PR번호} --json state,mergedAt,mergeCommit,closingIssuesReferences,url
+    gh issue view {N} --json state
     ```
-    - `state`가 `MERGED`이고 squash 결과 `mergeCommit`이 존재하는지 확인한다.
-    - merge 완료 결과를 보고하고 `pr-merge-cleanup` 진입 승인을 요청한다.
-    - 이 Skill에서는 Issue 상태 변경, `main` 복귀, 원격·로컬 브랜치 삭제를 수행하지 않는다.
+    - PR `state`가 `MERGED`이고 squash 결과 `mergeCommit`이 존재하는지 확인한다.
+    - `closingIssuesReferences`에 대상 Issue #{N}이 포함되고 대상 Issue `state`가 `CLOSED`인지 확인한다.
+    - 대상 Issue가 자동 종료되지 않았으면 수동으로 상태를 변경하지 않고 원인과 후속 조치를 보고한다.
+    - merge 완료와 대상 Issue 자동 종료 확인 결과를 보고하고 이 절차를 종료한다.
 
 ## 검증
 
@@ -159,6 +161,7 @@ description: |
 - PR 생성 후 실제 충돌이 발생했다면 `origin/main` merge, 전체 재검증, 정상 push와 새 head merge 승인 재확인 완료
 - merge 직전 승인된 SHA와 현재 `headRefOid`가 일치하고 필수 검증 통과
 - `gh pr view` 결과가 `MERGED`이며 squash 결과 `mergeCommit` 존재
+- `gh issue view` 결과에서 대상 Issue #{N}이 `CLOSED`이며 PR `closingIssuesReferences`에 연결됨
 - PR 본문 `변경 내역`의 Stage별 요약이 단계 보고서 링크와 짧은 commit SHA 링크를 함께 사용
 - PR 본문 `변경 내역`의 작업 문서 항목이 commit SHA 고정 URL과 `[파일명](URL)` 표시 형식을 사용
 - PR 본문 작업 문서 항목에 raw GitHub blob URL, 상대 링크, `blob/publish/task{N}` 링크 없음
@@ -175,7 +178,6 @@ description: |
 - `git rebase origin/main` 또는 `git pull --rebase`를 origin/main 동기화에 사용
 - 작업지시자가 승인한 SHA와 현재 PR head가 다른 상태에서 merge
 - 작업지시자 명시 지시 없이 Draft PR로 생성하거나 self-merge
-- merge 완료 확인 전에 `pr-merge-cleanup` 실행
 
 ## 호출 방법
 
