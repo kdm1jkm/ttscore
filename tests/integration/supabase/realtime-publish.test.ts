@@ -17,6 +17,7 @@ const realtimePublisherCore = readFileSync(
   "src/server/data/realtime-publisher.ts",
   "utf8",
 );
+const kongConfig = readFileSync("supabase/docker/kong.yml", "utf8");
 
 describe("integration / supabase / realtime publish", () => {
   test("room replacement only persists the DB row inside the database function", () => {
@@ -114,5 +115,22 @@ describe("integration / supabase / realtime publish", () => {
     assert.match(realtimePublisher, /import "server-only"/);
     assert.match(realtimePublisherCore, /SUPABASE_SECRET_KEY/);
     assert.match(realtimePublisherCore, /realtime\/v1\/api\/broadcast/);
+  });
+
+  test("local Kong exposes the Realtime HTTP Broadcast route separately from WebSocket", () => {
+    assert.match(kongConfig, /name: realtime-v1-http/);
+    assert.match(
+      kongConfig,
+      /url: http:\/\/realtime-dev\.supabase-realtime:4000\/api\/broadcast\n/,
+    );
+    assert.match(
+      kongConfig,
+      /paths:\n\s+- \/realtime\/v1\/api\/broadcast\n\s+protocols:\n\s+- http\n\s+- https/,
+    );
+    assert.match(kongConfig, /name: realtime-v1-ws/);
+    assert.match(
+      kongConfig,
+      /url: http:\/\/realtime-dev\.supabase-realtime:4000\/socket/,
+    );
   });
 });

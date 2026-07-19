@@ -57,6 +57,10 @@ describe("integration / supabase / supabase schema", () => {
       );
       assert.match(
         schema,
+        /grant execute on function public\.replace_room_document\(\s*uuid, text, bigint, smallint, text, text, text, boolean, jsonb\s*\)\s*to service_role;/,
+      );
+      assert.match(
+        schema,
         /create_room_with_access_codes\(\s*uuid, smallint, text, text, text, boolean, jsonb, text, text\s*\)/,
       );
     });

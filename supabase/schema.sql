@@ -258,7 +258,7 @@ $$;
 revoke all on function public.consume_rate_limit(text, integer, integer)
 from public, anon, authenticated;
 grant execute on function public.replace_room_document(
-  uuid, text, bigint, smallint, text, text, text, boolean, jsonb, jsonb
+  uuid, text, bigint, smallint, text, text, text, boolean, jsonb
 )
 to service_role;
 grant execute on function public.create_room_with_access_codes(
