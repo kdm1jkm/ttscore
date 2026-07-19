@@ -128,7 +128,7 @@ Task #105 Stage 3: PR-issue 자동 종료 규칙 전체 일관성 검증
 
 - 각 Stage 커밋은 해당 문서 변경과 `mydocs/working/task_105_stage{N}.md`를 함께 묶는다.
 - 커밋 메시지는 `Task #105 Stage {N}: {핵심 내용 요약}` 형식을 따른다.
-- 최종 보고서와 오늘할일 완료 갱신은 `task-final-report` 절차에서 별도 커밋한다.
+- 최종 보고서는 `task-final-report` 절차에서 별도 커밋한다. 현재 저장소 기준에서는 오늘할일 파일을 생성·갱신하지 않는다.
 
 ## 단계 의존성
 

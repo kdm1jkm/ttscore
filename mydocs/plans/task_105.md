@@ -68,7 +68,6 @@ Issue #105의 수용 기준에 따라 PR 본문에 `Closes #N` 등 대상 Issue 
 
 이번 task 산출물:
 
-- `mydocs/orders/20260719.md`
 - `mydocs/plans/task_105.md`
 - `mydocs/plans/task_105_impl.md`
 - `mydocs/working/task_105_stage{N}.md`
@@ -84,7 +83,7 @@ Issue #105의 수용 기준에 따라 PR 본문에 `Closes #N` 등 대상 Issue 
   - `AGENTS.md`, 하이퍼-워터폴 매뉴얼, 타스크 진행 절차의 상충 문구를 정리한다.
 - **Stage 3 — 통합 검증과 최종 산출물 정리**
   - 직접 close 명령과 수동 close 허용 문구를 검색하고, PR 연결·cleanup 흐름의 문서 일관성을 검증한다.
-  - 단계 보고서, 최종 보고서, 오늘할일을 갱신하고 PR 준비 상태를 확인한다.
+  - 단계 보고서와 최종 보고서를 갱신하고 PR 준비 상태를 확인한다.
 
 ## 검증 계획
 
