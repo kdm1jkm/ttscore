@@ -47,7 +47,7 @@ local/task{N} ── 커밋 · 커밋 · 커밋 ──→ origin/main rebase · 
 - **merge 전략**: `main` 대상 task PR은 승인된 head를 `--match-head-commit`으로 고정한 뒤 `gh pr merge --squash`로 squash commit 하나를 만든다. 단계 커밋과 세부 작업 흔적은 연결 PR·Issue·작업 문서에서 보존하고, `main` 이력은 task 단위로 간결하게 유지한다. rebase merge는 사용하지 않는다.
 - **squash subject/body**: task PR subject는 `type(#task): {task 제목의 압축 버전} (PR #{pr})` 형식을 사용한다. 예: `docs(#101): squash merge·커밋 규칙 정리 (PR #102)`. release PR subject는 `chore(release): {version} 릴리즈 (PR #{pr})` 형식을 사용한다. body에는 `요약 / 주요 변경 / 검증 / 추적`을 짧게 기록한다.
 - **`main` merge (PR 기반)**: 릴리즈 시점에 `main` → `main` PR 생성 → 리뷰(approve) → merge 후 태그 생성.
-- **merge 후 worktree 정리**: 현재 worktree에서 `main`으로 전환할 수 있으면 최신화 후 로컬 task 브랜치를 삭제한다. `main`이 다른 worktree에 연결되어 전환할 수 없으면 `git fetch origin --prune` 후 `git merge-base --is-ancestor local/task{N} origin/main`으로 병합을 확인하고, 현재 worktree에서 `git switch --detach HEAD`를 실행한 뒤 `git branch -d local/task{N}`으로 정리한다. 기존 worktree와 분리 worktree는 보존하며 `git branch -D`, `git worktree remove`, `git worktree prune`은 사용하지 않는다.
+- **merge 후 worktree 정리**: 현재 worktree에서 `main`으로 전환할 수 있으면 최신화 후 PR의 `mergeCommit`이 반영되었는지와 승인된 `headRefOid`가 `local/task{N}`의 tip과 같은지 확인한 뒤 조건부 `git branch -D local/task{N}`으로 정리한다. `main`이 다른 worktree에 연결되어 전환할 수 없으면 `git fetch origin --prune` 후 `git merge-base --is-ancestor {mergeCommit} origin/main`으로 squash merge 반영을 확인하고, 현재 worktree에서 `git switch --detach HEAD`를 실행한다. detached 상태·승인된 head SHA·merge commit 반영을 모두 확인한 뒤에만 동일한 조건부 `git branch -D`를 실행한다. 기존 worktree와 분리 worktree는 보존하며 조건 없는 `git branch -D`, `git worktree remove`, `git worktree prune`은 사용하지 않는다.
 
 ## PR 유형 구분
 
@@ -151,7 +151,7 @@ PR 생성 명령, `--body-file`, SHA 고정 GitHub blob URL, 작업 문서 링�
 
 ### merge 후에도 로컬 브랜치가 남아 있을 때
 
-PR이 `MERGED` 상태인지 먼저 확인한다. 현재 worktree에서 `main`으로 돌아갈 수 있으면 `main`을 최신화한 뒤 원격 `publish/taskN`과 로컬 `local/taskN`을 정리한다. `main`이 다른 worktree에 체크아웃되어 전환할 수 없으면 `git fetch origin --prune` 후 `git merge-base --is-ancestor local/taskN origin/main`으로 병합을 확인하고, 현재 worktree를 `git switch --detach HEAD`로 전환한 뒤 `git branch -d local/taskN`을 실행한다. 이 fallback에서도 기존 worktree와 분리 worktree는 보존하며, `git branch -D`나 worktree 제거 명령으로 우회하지 않는다. 상세 절차는 [`pr-merge-cleanup`](../skills/pr-merge-cleanup/SKILL.md) SKILL을 따른다.
+PR이 `MERGED` 상태인지 먼저 확인한다. 현재 worktree에서 `main`으로 돌아갈 수 있으면 `main`을 최신화한 뒤 PR의 `mergeCommit`과 승인된 `headRefOid`를 확인하고 원격 `publish/taskN`과 로컬 `local/taskN`을 정리한다. `main`이 다른 worktree에 체크아웃되어 전환할 수 없으면 `git fetch origin --prune` 후 `git merge-base --is-ancestor {mergeCommit} origin/main`으로 squash merge 반영을 확인하고, 현재 worktree를 `git switch --detach HEAD`로 전환한다. detached 상태와 `local/taskN` tip의 승인 head SHA 일치를 확인한 뒤에만 조건부 `git branch -D local/taskN`을 실행한다. 이 fallback에서도 기존 worktree와 분리 worktree는 보존하며, 조건 없는 강제 삭제나 worktree 제거 명령으로 우회하지 않는다. 상세 절차는 [`pr-merge-cleanup`](../skills/pr-merge-cleanup/SKILL.md) SKILL을 따른다.
 
 ## 관련 매뉴얼
 

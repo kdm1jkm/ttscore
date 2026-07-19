@@ -40,9 +40,9 @@ description: |
    ```
    - `git checkout main`이 성공하면 기존처럼 `git pull --ff-only`로 최신화하고 정상 경로를 계속한다.
    - 현재 worktree에서 `main`이 다른 worktree에 이미 체크아웃되어 전환할 수 없으면, 다른 worktree를 제거하거나 강제로 checkout하지 않는다.
-   - fallback에서는 `git fetch origin --prune` 결과를 기준으로 대상 브랜치가 최신 `origin/main`에 포함되는지 먼저 확인한다.
+   - fallback에서는 `git fetch origin --prune` 결과와 1단계에서 확인한 `mergeCommit`을 기준으로 해당 squash merge가 최신 `origin/main`에 포함되는지 먼저 확인한다.
      ```bash
-     git merge-base --is-ancestor local/task{N} origin/main
+     git merge-base --is-ancestor {mergeCommit} origin/main
      ```
    - 위 병합 확인이 성공한 경우에만 현재 worktree에서 현재 커밋을 detached 상태로 전환한다.
      ```bash
@@ -90,7 +90,7 @@ description: |
 - `git worktree list` 출력으로 기존 작업 폴더와 분리 worktree가 보존됐음을 확인
 - 정상 경로에서는 `git branch --show-current`가 `main`
 - detached fallback 경로에서는 `git branch --show-current`가 빈 출력이고 `git status --short --branch`가 detached 상태를 표시
-- fallback 경로에서 `git merge-base --is-ancestor local/task{N} origin/main` 성공
+- fallback 경로에서 `git merge-base --is-ancestor {mergeCommit} origin/main` 성공
 
 ## 절대 하지 말 것
 

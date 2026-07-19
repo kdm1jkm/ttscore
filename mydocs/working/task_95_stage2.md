@@ -6,7 +6,7 @@ Stage: 2
 
 ## 단계 목적
 
-Stage 1에서 확정한 `pr-merge-cleanup`의 worktree detached fallback을 브랜치 운용 매뉴얼에 반영해 Skill과 운영 기준의 정합성을 확보한다.
+Stage 1에서 확정한 `pr-merge-cleanup`의 worktree detached fallback을 브랜치 운용 매뉴얼에 반영해 Skill과 운영 기준의 정합성을 확보한다. 최신 main의 squash merge·조건부 로컬 브랜치 삭제 정책도 함께 보존한다.
 
 ## 산출물
 
@@ -23,13 +23,13 @@ Stage 1에서 확정한 `pr-merge-cleanup`의 worktree detached fallback을 브�
 실행 명령:
 
 ```bash
-rg -n "worktree|detached|git switch --detach HEAD|git branch -d|git branch -D|git worktree (remove|prune)|merge-base|origin/main" mydocs/skills/pr-merge-cleanup/SKILL.md mydocs/manual/git_workflow_guide.md
+rg -n "worktree|detached|git switch --detach HEAD|git branch -D|git worktree (remove|prune)|merge-base|mergeCommit|origin/main" mydocs/skills/pr-merge-cleanup/SKILL.md mydocs/manual/git_workflow_guide.md
 git diff --check
 ```
 
 결과:
 
-- OK: 두 문서에서 `origin/main` 병합 확인, detached 전환, `git branch -d`, worktree 보존과 강제 삭제 금지 규칙이 서로 일치함을 확인했다.
+- OK: 두 문서에서 squash `mergeCommit`의 `origin/main` 반영, detached 전환, 승인 head SHA 확인, 조건부 `git branch -D`, worktree 보존 규칙이 서로 일치함을 확인했다.
 - OK: `git diff --check`가 경고 없이 통과했다.
 - 보류: 실제 Git 명령의 worktree 동작 재현은 Stage 3에서 수행한다.
 
@@ -39,7 +39,7 @@ git diff --check
 
 ## 다음 단계 영향
 
-- Stage 3은 두 문서를 기준으로 임시 Git 저장소에서 `main` 점유, task 브랜치 merge, detached 전환, 안전 삭제, worktree 보존을 재현한다.
+- Stage 3은 두 문서를 기준으로 임시 Git 저장소에서 `main` 점유, squash merge 반영, detached 전환, 조건부 안전 삭제, worktree 보존을 재현한다.
 
 ## 승인 요청
 

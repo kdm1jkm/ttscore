@@ -17,7 +17,7 @@ Worktree 기반 작업 환경에서 PR merge 후 `main`이 다른 worktree에 �
 ### 포함
 
 - `mydocs/skills/pr-merge-cleanup/SKILL.md`에 `main` 전환 실패 시 현재 worktree를 detached HEAD로 전환하는 fallback 추가
-- detached 상태에서 병합된 `local/taskN`을 `git branch -d`로 삭제하는 조건·순서·검증 기준 명시
+- detached 상태에서 승인된 PR head SHA와 squash `mergeCommit` 반영을 확인한 뒤 `local/taskN`을 조건부 `git branch -D`로 삭제하는 조건·순서·검증 기준 명시
 - `mydocs/manual/git_workflow_guide.md`의 worktree 기반 정리 규칙과 Skill 절차 정합성 보완
 - 기존 worktree 보존, 비강제 삭제, 실패 시 보고 원칙 유지
 - 임시 Git 저장소와 worktree를 이용한 절차 재현 검증
@@ -26,16 +26,16 @@ Worktree 기반 작업 환경에서 PR merge 후 `main`이 다른 worktree에 �
 
 - 제품 코드, 사용자 기능, API, 데이터 모델 변경
 - 기존 worktree 디렉터리 제거, `git worktree remove`, `git worktree prune` 실행
-- `git branch -D`를 통한 강제 삭제
+- 조건 확인 없이 실행하는 `git branch -D`를 통한 강제 삭제
 - 다른 task 브랜치, 원격 `publish/taskN` 정책, PR merge 전략 변경
 - 공식 제품 문서 루트 신규 선택 또는 제품 문서 작성
 
 ## 설계 방향
 
-- 정상 경로에서는 기존처럼 최신 `main` 복귀 후 `local/taskN`을 안전 삭제한다.
-- `main` 전환이 worktree 점유로 실패하는 경우에만 현재 worktree에서 `git switch --detach HEAD`를 실행하고, 병합 여부를 확인한 뒤 `git branch -d local/taskN`을 수행한다.
+- 정상 경로에서는 최신 `main` 복귀 후 PR의 `mergeCommit`과 승인된 `headRefOid`를 확인하고 조건부 `git branch -D local/taskN`을 실행한다.
+- `main` 전환이 worktree 점유로 실패하는 경우에는 `git switch --detach HEAD`를 실행하고, 최신 `origin/main`에 squash `mergeCommit`이 포함되며 승인된 `headRefOid`가 `local/taskN`의 tip과 같은지 확인한 뒤 동일한 조건부 삭제를 수행한다.
 - detached fallback은 현재 worktree의 브랜치 연결만 해제하며, 기존 `main` worktree와 다른 분리 worktree는 보존한다.
-- `git branch -d`가 병합되지 않은 이력이나 다른 worktree 점유로 실패하면 `-D`로 우회하지 않고 원인과 보존 대상을 보고한다.
+- `MERGED`·`mergeCommit`·승인 head SHA·detached 상태·worktree 비점유 조건 중 하나라도 충족하지 않으면 삭제하지 않고 원인과 보존 대상을 보고한다.
 - 검증 결과는 정상 경로에서 `main`, fallback 경로에서 detached HEAD임을 각각 명시할 수 있도록 구분한다.
 
 ## 문서 위치 판단
@@ -73,9 +73,9 @@ Worktree 기반 작업 환경에서 PR merge 후 `main`이 다른 worktree에 �
   - `git_workflow_guide`와의 중복·모순 여부를 확인한다.
 - **Stage 2 — Skill 및 운영 매뉴얼 반영**
   - 승인된 설계에 따라 두 문서를 수정한다.
-  - 금지 사항, 검증 명령, detached 상태의 결과 표현을 정합화한다.
+  - 조건부 `git branch -D`, 검증 명령, detached 상태의 결과 표현을 정합화한다.
 - **Stage 3 — 재현 검증 및 문서 품질 확인**
-  - 임시 Git 저장소에서 `main` 점유 worktree, detached 전환, `git branch -d`, worktree 보존을 재현한다.
+  - 임시 Git 저장소에서 `main` 점유 worktree, squash merge 반영, detached 전환, 조건부 `git branch -D`, worktree 보존을 재현한다.
   - 문서 diff와 `git diff --check`를 검증하고 단계 보고서를 작성한다.
 
 ## 검증 계획
@@ -86,10 +86,10 @@ Worktree 기반 작업 환경에서 PR merge 후 `main`이 다른 worktree에 �
   - 현재 `pr-merge-cleanup` 및 `git_workflow_guide`의 브랜치·worktree 규칙을 대조한다.
   - 정상 경로와 fallback 경로의 전제·종료 상태가 구분되는지 확인한다.
 - Stage 2
-  - 문서 내 `git checkout main`, `git switch --detach HEAD`, `git branch -d`, `git branch -D`, worktree 보존 규칙을 상호 검토한다.
+  - 문서 내 `git checkout main`, `git switch --detach HEAD`, 조건부 `git branch -D`, squash `mergeCommit`, worktree 보존 규칙을 상호 검토한다.
   - `git diff --check`를 실행한다.
 - Stage 3
-  - 임시 Git 저장소에서 `main`이 다른 worktree에 체크아웃된 상태를 만들고 현재 task worktree의 detached 전환과 로컬 브랜치 삭제를 확인한다.
+  - 임시 Git 저장소에서 `main`이 다른 worktree에 체크아웃된 상태와 squash merge 결과를 만들고 현재 task worktree의 detached 전환과 조건부 로컬 브랜치 삭제를 확인한다.
   - `git worktree list`로 기존 worktree가 보존되는지 확인한다.
   - 본 task는 Next.js 서버·제품 코드 변경이 없으므로 Issue #95 기준 포트 `10095`를 사용하는 `pnpm dev`/`pnpm start` 검증은 해당 없음이다.
 
@@ -104,7 +104,7 @@ Worktree 기반 작업 환경에서 PR merge 후 `main`이 다른 worktree에 �
 
 ## 리스크
 
-- **브랜치 삭제 조건 오판**: 병합되지 않은 브랜치를 삭제할 위험이 있으므로 `git branch -d`만 허용하고 실패 시 보존한다.
+- **브랜치 삭제 조건 오판**: squash merge에서는 source branch가 `main`의 조상이 아닐 수 있으므로 `MERGED`·`mergeCommit`·승인 head SHA·detached 상태·worktree 비점유를 모두 확인한 경우에만 `git branch -D`를 허용하고, 그 외에는 보존한다.
 - **worktree 보존 규칙 모호성**: detached 전환 대상과 보존 대상이 혼동될 수 있으므로 절차에 현재 worktree와 기존 worktree의 역할을 구분해 적는다.
 - **문서 간 불일치**: Skill과 매뉴얼의 명령·검증 결과가 달라질 수 있으므로 같은 Stage에서 함께 대조하고 검증한다.
 
@@ -112,6 +112,6 @@ Worktree 기반 작업 환경에서 PR merge 후 `main`이 다른 worktree에 �
 
 - `mydocs/skills/pr-merge-cleanup/SKILL.md`와 `mydocs/manual/git_workflow_guide.md`를 수정 대상으로 승인해 주십시오.
 - `main` 전환 실패 시 현재 worktree를 `git switch --detach HEAD`로 전환한 뒤 안전 삭제를 시도하는 설계를 승인해 주십시오.
-- 기존 worktree 제거와 `git branch -D`를 계속 금지하는 범위를 승인해 주십시오.
+- 기존 worktree 제거와 조건 없는 `git branch -D`를 계속 금지하고, 최신 squash 정책의 제한된 삭제 조건을 적용하는 범위를 승인해 주십시오.
 
 승인되면 `task_95_impl.md`에서 단계별 산출물, 검증 명령, 커밋 메시지를 구체화한다.
