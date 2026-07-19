@@ -201,12 +201,12 @@ test("same display names keep distinct UUIDs and member-scoped affiliations", as
   );
 });
 
-test("new rooms and every match state write only semantic v3 keys", async () => {
+test("new rooms and every match state write only semantic v4 keys", async () => {
   const store = new MockRoomDocumentStore();
   const service = serviceWith(store);
   const roomCode = await service.createRoom({ name: "League" });
 
-  assert.equal(store.record?.metadata.schemaVersion, 3);
+  assert.equal(store.record?.metadata.schemaVersion, 4);
   await service.addMember(roomCode, "Alpha", 8);
   await service.addMember(roomCode, "Beta", 5);
   await service.generateSchedule(roomCode);
@@ -263,7 +263,7 @@ test("new rooms and every match state write only semantic v3 keys", async () => 
   );
 });
 
-test("v1 reads stay read-only and the first mutation rewrites the whole document as v3", async () => {
+test("v1 reads stay read-only and the first mutation rewrites the whole document as v4", async () => {
   const store = new MockRoomDocumentStore();
   const service = serviceWith(store);
   const roomCode = await service.createRoom({ name: "League" });
@@ -275,7 +275,13 @@ test("v1 reads stay read-only and the first mutation rewrites the whole document
   assert.ok(match);
   const revision = store.record?.revision;
   if (store.record) {
-    store.record.metadata = { ...store.record.metadata, schemaVersion: 1 };
+    store.record.metadata = {
+      schemaVersion: 1,
+      name: "League",
+      phase: "league",
+      scoreMode: "detailed",
+      handicapEnabled: false,
+    };
     store.record.data = legacyDocument(latest);
   }
   store.replaceCalls = 0;
@@ -295,7 +301,7 @@ test("v1 reads stay read-only and the first mutation rewrites the whole document
   });
 
   const migrated = storedDocument(store);
-  assert.equal(store.record?.metadata.schemaVersion, 3);
+  assert.equal(store.record?.metadata.schemaVersion, 4);
   assert.equal(store.replaceCalls, 1);
   assert.equal(migrated.matches[0]?.id, match.id);
   assert.equal(migrated.matches[0]?.playerA.memberId, match.playerA.memberId);
@@ -521,6 +527,81 @@ test("shuffled schedule reuses its first random order after a CAS retry", async 
   assert.deepEqual(
     matchPairs(await service.loadRoomSnapshot(roomCode)),
     matchPairsFrom(generateRoundRobin([ids[1], ids[2], ids[0]])),
+  );
+});
+
+test("single-elimination rooms expose byes and advance winners into stable matches", async () => {
+  const store = new MockRoomDocumentStore();
+  const service = serviceWith(store);
+  const roomCode = await service.createRoom({
+    name: "Bracket",
+    scheduleKind: "single_elimination",
+  });
+  await service.addMember(roomCode, "Alpha");
+  await service.addMember(roomCode, "Beta");
+  await service.addMember(roomCode, "Gamma");
+
+  await service.generateSchedule(roomCode);
+  const firstSnapshot = await service.loadRoomSnapshot(roomCode);
+  assert.equal(firstSnapshot?.room.scheduleKind, "single_elimination");
+  assert.equal(firstSnapshot?.matches.length, 1);
+  const first = firstSnapshot?.matches[0];
+  assert.ok(first);
+
+  await service.saveMatchDraft(roomCode, {
+    activeSetIndex: 1,
+    matchId: first.id,
+    sets: [
+      { playerAScore: 11, playerBScore: 7 },
+      { playerAScore: 11, playerBScore: 8 },
+    ],
+  });
+  const secondSnapshot = await service.loadRoomSnapshot(roomCode);
+  assert.equal(secondSnapshot?.matches.length, 2);
+  assert.equal(secondSnapshot?.matches[1]?.round_index, 2);
+  const final = secondSnapshot?.matches[1];
+  assert.ok(final);
+
+  await service.saveMatchDraft(roomCode, {
+    activeSetIndex: 1,
+    matchId: final.id,
+    sets: [
+      { playerAScore: 8, playerBScore: 11 },
+      { playerAScore: 9, playerBScore: 11 },
+    ],
+  });
+  const completed = await service.loadRoomSnapshot(roomCode);
+  assert.equal(completed?.room.phase, "completed");
+  assert.equal(
+    completed?.matches.every((match) => match.status === "completed"),
+    true,
+  );
+});
+
+test("competition-owned room snapshots expose only immutable parent metadata", async () => {
+  const store = new MockRoomDocumentStore();
+  const service = serviceWith(store);
+  const roomCode = await service.createRoom({
+    name: "Owned room",
+    ownership: {
+      ownershipMode: "competition_owned",
+      ownerCompetitionId: "0190f000-0000-7000-8000-000000000099",
+      ownerCompetitionViewCode: "B".repeat(22),
+      ownerCompetitionNameSnapshot: "Summer Cup",
+    },
+  });
+
+  const snapshot = await service.loadRoomSnapshot(
+    roomCode,
+    "https://example.com/",
+  );
+  assert.deepEqual(snapshot?.room.competition, {
+    name: "Summer Cup",
+    viewUrl: "https://example.com/competition/BBBBBBBBBBBBBBBBBBBBBB",
+  });
+  assert.equal(
+    JSON.stringify(snapshot).includes("ownerCompetitionEditCode"),
+    false,
   );
 });
 

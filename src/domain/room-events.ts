@@ -4,6 +4,7 @@ import {
   roomDocumentHandicapSchema,
   roomDocumentMatchSchema,
   roomDocumentMemberSchema,
+  roomScheduleKindSchema,
   scoreModeSchema,
   uuidV7Schema,
 } from "./room-document.ts";
@@ -63,12 +64,21 @@ export const roomRealtimeChangeSchema = z.discriminatedUnion("kind", [
       kind: z.literal("schedule.generated"),
       matches: z.array(roomDocumentMatchSchema),
       phase: z.literal("league"),
+      scheduleKind: roomScheduleKindSchema.optional(),
     })
     .strict(),
   z
     .object({
       kind: z.literal("match.updated"),
       match: roomDocumentMatchSchema,
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("bracket.advanced"),
+      match: roomDocumentMatchSchema,
+      nextMatches: z.array(roomDocumentMatchSchema),
+      phase: z.enum(["league", "completed"]),
     })
     .strict(),
   z

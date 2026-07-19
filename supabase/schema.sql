@@ -11,7 +11,12 @@ alter table public.rooms
   add column if not exists name text,
   add column if not exists phase text,
   add column if not exists score_mode text,
-  add column if not exists handicap_enabled boolean;
+  add column if not exists handicap_enabled boolean,
+  add column if not exists schedule_kind text,
+  add column if not exists ownership_mode text,
+  add column if not exists owner_competition_id uuid,
+  add column if not exists owner_competition_view_code text,
+  add column if not exists owner_competition_name_snapshot text;
 
 update public.rooms
 set schema_version = coalesce(
@@ -33,12 +38,28 @@ set schema_version = coalesce(
         when 'true' then true
         when 'false' then false
       end
+    ),
+    schedule_kind = coalesce(data ->> 'scheduleKind', 'round_robin'),
+    ownership_mode = coalesce(data #>> '{ownership,ownershipMode}', 'standalone'),
+    owner_competition_id = coalesce(
+      owner_competition_id,
+      nullif(data #>> '{ownership,ownerCompetitionId}', '')::uuid
+    ),
+    owner_competition_view_code = coalesce(
+      owner_competition_view_code,
+      nullif(data #>> '{ownership,ownerCompetitionViewCode}', '')
+    ),
+    owner_competition_name_snapshot = coalesce(
+      owner_competition_name_snapshot,
+      nullif(data #>> '{ownership,ownerCompetitionNameSnapshot}', '')
     )
 where schema_version is null
    or name is null
    or phase is null
    or score_mode is null
-   or handicap_enabled is null;
+   or handicap_enabled is null
+   or schedule_kind is null
+   or ownership_mode is null;
 
 do $$
 begin
@@ -50,6 +71,8 @@ begin
        or phase is null
        or score_mode is null
        or handicap_enabled is null
+       or schedule_kind is null
+       or ownership_mode is null
   ) then
     raise exception 'rooms metadata backfill failed for a legacy document'
       using errcode = '23502';
@@ -62,23 +85,53 @@ alter table public.rooms
   alter column name set not null,
   alter column phase set not null,
   alter column score_mode set not null,
-  alter column handicap_enabled set not null;
+  alter column handicap_enabled set not null,
+  alter column schedule_kind set not null,
+  alter column ownership_mode set not null;
 
 alter table public.rooms
   drop constraint if exists rooms_schema_version_check,
   drop constraint if exists rooms_name_check,
   drop constraint if exists rooms_phase_check,
-  drop constraint if exists rooms_score_mode_check;
+  drop constraint if exists rooms_score_mode_check,
+  drop constraint if exists rooms_schedule_kind_check,
+  drop constraint if exists rooms_ownership_check,
+  drop constraint if exists rooms_owner_competition_view_code_check,
+  drop constraint if exists rooms_owner_competition_name_snapshot_check;
 
 alter table public.rooms
   add constraint rooms_schema_version_check
-    check (schema_version in (1, 2, 3)),
+    check (schema_version in (1, 2, 3, 4)),
   add constraint rooms_name_check
     check (char_length(name) between 1 and 120),
   add constraint rooms_phase_check
     check (phase in ('setup', 'league', 'completed')),
   add constraint rooms_score_mode_check
-    check (score_mode in ('detailed', 'winner_only'));
+    check (score_mode in ('detailed', 'winner_only')),
+  add constraint rooms_schedule_kind_check
+    check (schedule_kind in ('round_robin', 'single_elimination')),
+  add constraint rooms_ownership_check
+    check (
+      (ownership_mode = 'standalone'
+        and owner_competition_id is null
+        and owner_competition_view_code is null
+        and owner_competition_name_snapshot is null)
+      or
+      (ownership_mode = 'competition_owned'
+        and owner_competition_id is not null
+        and owner_competition_view_code is not null
+        and owner_competition_name_snapshot is not null)
+    ),
+  add constraint rooms_owner_competition_view_code_check
+    check (
+      owner_competition_view_code is null
+      or owner_competition_view_code ~ '^[A-Za-z0-9_-]{22}$'
+    ),
+  add constraint rooms_owner_competition_name_snapshot_check
+    check (
+      owner_competition_name_snapshot is null
+      or char_length(owner_competition_name_snapshot) between 1 and 80
+    );
 
 create table if not exists public.room_access_codes (
   access_code text primary key check (access_code ~ '^[A-Za-z0-9_-]{22}$'),
@@ -146,6 +199,13 @@ create table if not exists public.competition_access_codes (
   unique (competition_id, access_mode)
 );
 
+alter table public.rooms
+  drop constraint if exists rooms_owner_competition_id_fkey,
+  add constraint rooms_owner_competition_id_fkey
+    foreign key (owner_competition_id)
+    references public.competitions(competition_id)
+    on delete restrict;
+
 alter table public.rooms enable row level security;
 alter table public.room_access_codes enable row level security;
 alter table public.rate_limit_buckets enable row level security;
@@ -173,6 +233,27 @@ begin
 end;
 $$;
 
+create or replace function public.prevent_room_owner_change()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, pg_temp
+as $$
+begin
+  if old.ownership_mode is distinct from new.ownership_mode
+    or old.owner_competition_id is distinct from new.owner_competition_id
+    or old.owner_competition_view_code is distinct from new.owner_competition_view_code
+    or old.owner_competition_name_snapshot is distinct from new.owner_competition_name_snapshot then
+    raise exception 'room ownership is immutable' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists rooms_owner_immutable on public.rooms;
+create trigger rooms_owner_immutable
+before update on public.rooms
+for each row execute function public.prevent_room_owner_change();
+
 drop trigger if exists competitions_owner_immutable on public.competitions;
 create trigger competitions_owner_immutable
 before update on public.competitions
@@ -198,6 +279,9 @@ drop function if exists public.replace_room_document(
 drop function if exists public.replace_room_document(
   uuid, text, bigint, smallint, text, text, text, boolean, jsonb, jsonb
 );
+drop function if exists public.replace_room_document(
+  uuid, text, bigint, smallint, text, text, text, boolean, text, text, uuid, text, text, jsonb, jsonb
+);
 
 create or replace function public.replace_room_document(
   p_room_id uuid,
@@ -208,6 +292,11 @@ create or replace function public.replace_room_document(
   p_phase text,
   p_score_mode text,
   p_handicap_enabled boolean,
+  p_schedule_kind text,
+  p_ownership_mode text,
+  p_owner_competition_id uuid,
+  p_owner_competition_view_code text,
+  p_owner_competition_name_snapshot text,
   p_data jsonb,
   p_change jsonb
 )
@@ -236,6 +325,11 @@ begin
       phase = p_phase,
       score_mode = p_score_mode,
       handicap_enabled = p_handicap_enabled,
+      schedule_kind = p_schedule_kind,
+      ownership_mode = p_ownership_mode,
+      owner_competition_id = p_owner_competition_id,
+      owner_competition_view_code = p_owner_competition_view_code,
+      owner_competition_name_snapshot = p_owner_competition_name_snapshot,
       data = p_data,
       revision = revision + 1,
       updated_at = now()
@@ -276,7 +370,7 @@ end;
 $$;
 
 revoke all on function public.replace_room_document(
-  uuid, text, bigint, smallint, text, text, text, boolean, jsonb, jsonb
+  uuid, text, bigint, smallint, text, text, text, boolean, text, text, uuid, text, text, jsonb, jsonb
 )
 from public, anon, authenticated;
 
@@ -286,6 +380,9 @@ drop function if exists public.create_room_with_access_codes(
 drop function if exists public.create_room_with_access_codes(
   uuid, smallint, text, text, text, boolean, jsonb, text, text
 );
+drop function if exists public.create_room_with_access_codes(
+  uuid, smallint, text, text, text, boolean, text, text, uuid, text, text, jsonb, text, text
+);
 
 create or replace function public.create_room_with_access_codes(
   p_room_id uuid,
@@ -294,12 +391,18 @@ create or replace function public.create_room_with_access_codes(
   p_phase text,
   p_score_mode text,
   p_handicap_enabled boolean,
+  p_schedule_kind text,
+  p_ownership_mode text,
+  p_owner_competition_id uuid,
+  p_owner_competition_view_code text,
+  p_owner_competition_name_snapshot text,
   p_data jsonb,
   p_edit_code text,
   p_view_code text
 )
 returns setof public.rooms
 language plpgsql
+security definer
 set search_path = pg_catalog, pg_temp
 as $$
 begin
@@ -314,6 +417,11 @@ begin
     phase,
     score_mode,
     handicap_enabled,
+    schedule_kind,
+    ownership_mode,
+    owner_competition_id,
+    owner_competition_view_code,
+    owner_competition_name_snapshot,
     data
   ) values (
     p_room_id,
@@ -322,6 +430,11 @@ begin
     p_phase,
     p_score_mode,
     p_handicap_enabled,
+    p_schedule_kind,
+    p_ownership_mode,
+    p_owner_competition_id,
+    p_owner_competition_view_code,
+    p_owner_competition_name_snapshot,
     p_data
   );
 
@@ -336,7 +449,7 @@ end;
 $$;
 
 revoke all on function public.create_room_with_access_codes(
-  uuid, smallint, text, text, text, boolean, jsonb, text, text
+  uuid, smallint, text, text, text, boolean, text, text, uuid, text, text, jsonb, text, text
 )
 from public, anon, authenticated;
 
@@ -373,11 +486,11 @@ $$;
 revoke all on function public.consume_rate_limit(text, integer, integer)
 from public, anon, authenticated;
 grant execute on function public.replace_room_document(
-  uuid, text, bigint, smallint, text, text, text, boolean, jsonb, jsonb
+  uuid, text, bigint, smallint, text, text, text, boolean, text, text, uuid, text, text, jsonb, jsonb
 )
 to service_role;
 grant execute on function public.create_room_with_access_codes(
-  uuid, smallint, text, text, text, boolean, jsonb, text, text
+  uuid, smallint, text, text, text, boolean, text, text, uuid, text, text, jsonb, text, text
 )
 to service_role;
 grant execute on function public.consume_rate_limit(text, integer, integer)

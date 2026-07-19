@@ -33,11 +33,16 @@ import {
 
 type StoredRoomRecord = {
   room_id: string;
-  schema_version: 1 | 2 | 3;
+  schema_version: 1 | 2 | 3 | 4;
   name: string;
   phase: "setup" | "league" | "completed";
   score_mode: "detailed" | "winner_only";
   handicap_enabled: boolean;
+  schedule_kind: "round_robin" | "single_elimination";
+  ownership_mode: "standalone" | "competition_owned";
+  owner_competition_id: string | null;
+  owner_competition_view_code: string | null;
+  owner_competition_name_snapshot: string | null;
   data: unknown;
   revision: number;
   created_at: string;
@@ -109,7 +114,7 @@ export class SupabaseRoomDocumentStore implements RoomDocumentStore {
     const result = await this.client
       .from("rooms")
       .select(
-        "room_id,schema_version,name,phase,score_mode,handicap_enabled,data,revision,created_at,updated_at",
+        "room_id,schema_version,name,phase,score_mode,handicap_enabled,schedule_kind,ownership_mode,owner_competition_id,owner_competition_view_code,owner_competition_name_snapshot,data,revision,created_at,updated_at",
       )
       .eq("room_id", roomId)
       .maybeSingle<StoredRoomRecord>();
@@ -151,6 +156,26 @@ export class SupabaseRoomDocumentStore implements RoomDocumentStore {
         p_room_id: input.roomId,
         p_schema_version: input.metadata.schemaVersion,
         p_score_mode: input.metadata.scoreMode,
+        p_schedule_kind:
+          input.metadata.schemaVersion === 4
+            ? input.metadata.scheduleKind
+            : "round_robin",
+        p_ownership_mode:
+          input.metadata.schemaVersion === 4
+            ? input.metadata.ownershipMode
+            : "standalone",
+        p_owner_competition_id:
+          input.metadata.schemaVersion === 4
+            ? input.metadata.ownerCompetitionId
+            : null,
+        p_owner_competition_view_code:
+          input.metadata.schemaVersion === 4
+            ? input.metadata.ownerCompetitionViewCode
+            : null,
+        p_owner_competition_name_snapshot:
+          input.metadata.schemaVersion === 4
+            ? input.metadata.ownerCompetitionNameSnapshot
+            : null,
         p_view_code: accessCodeFor(input.accessCodes, "view"),
       })
       .single<StoredRoomRecord>();
@@ -180,6 +205,26 @@ export class SupabaseRoomDocumentStore implements RoomDocumentStore {
         p_room_id: roomId,
         p_schema_version: document.metadata.schemaVersion,
         p_score_mode: document.metadata.scoreMode,
+        p_schedule_kind:
+          document.metadata.schemaVersion === 4
+            ? document.metadata.scheduleKind
+            : "round_robin",
+        p_ownership_mode:
+          document.metadata.schemaVersion === 4
+            ? document.metadata.ownershipMode
+            : "standalone",
+        p_owner_competition_id:
+          document.metadata.schemaVersion === 4
+            ? document.metadata.ownerCompetitionId
+            : null,
+        p_owner_competition_view_code:
+          document.metadata.schemaVersion === 4
+            ? document.metadata.ownerCompetitionViewCode
+            : null,
+        p_owner_competition_name_snapshot:
+          document.metadata.schemaVersion === 4
+            ? document.metadata.ownerCompetitionNameSnapshot
+            : null,
       })
       .maybeSingle<StoredRoomRecord>();
     assertDatabaseSuccess(result.error, "경기방을 저장하지 못했습니다.");
@@ -425,15 +470,30 @@ export function requireSuccess(result: { error: { message: string } | null }) {
 }
 
 function roomRecord(row: StoredRoomRecord): RoomRecord {
+  const metadata =
+    row.schema_version === 4
+      ? {
+          schemaVersion: 4 as const,
+          name: row.name,
+          phase: row.phase,
+          scoreMode: row.score_mode,
+          handicapEnabled: row.handicap_enabled,
+          scheduleKind: row.schedule_kind,
+          ownershipMode: row.ownership_mode,
+          ownerCompetitionId: row.owner_competition_id,
+          ownerCompetitionViewCode: row.owner_competition_view_code,
+          ownerCompetitionNameSnapshot: row.owner_competition_name_snapshot,
+        }
+      : {
+          schemaVersion: row.schema_version,
+          name: row.name,
+          phase: row.phase,
+          scoreMode: row.score_mode,
+          handicapEnabled: row.handicap_enabled,
+        };
   return {
     roomId: row.room_id,
-    metadata: {
-      schemaVersion: row.schema_version,
-      name: row.name,
-      phase: row.phase,
-      scoreMode: row.score_mode,
-      handicapEnabled: row.handicap_enabled,
-    },
+    metadata,
     data: row.data,
     revision: Number(row.revision),
     createdAt: new Date(row.created_at),

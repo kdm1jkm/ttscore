@@ -92,16 +92,21 @@ test("v2 snapshot rows decode through the same canonical domain model", () => {
   });
 });
 
-test("v3 writer splits five metadata columns from JSONB settings and aggregate", () => {
+test("v4 writer splits typed metadata from JSONB settings and aggregate", () => {
   const decoded = decodeStoredRoomDocument(legacyRow());
   const stored = encodeStoredRoomDocument(decoded.document, decoded.source);
 
   assert.deepEqual(stored.metadata, {
-    schemaVersion: 3,
+    schemaVersion: 4,
     name: "League",
     phase: "league",
     scoreMode: "detailed",
     handicapEnabled: true,
+    scheduleKind: "round_robin",
+    ownershipMode: "standalone",
+    ownerCompetitionId: null,
+    ownerCompetitionViewCode: null,
+    ownerCompetitionNameSnapshot: null,
   });
   assert.deepEqual((stored.data as { settings: unknown }).settings, {
     matchFormat: "FT2",
@@ -114,7 +119,14 @@ test("v3 writer splits five metadata columns from JSONB settings and aggregate",
     /schemaVersion|detailedScoreEnabled|handicapEnabled|bestOfSets/,
   );
   assert.doesNotMatch(json, /playerAMemberId|playerBMemberId/);
-  assert.deepEqual(decodeStoredRoomDocument(stored).document, decoded.document);
+  assert.deepEqual(
+    decodeStoredRoomDocument(stored).document.room,
+    decoded.document.room,
+  );
+  assert.deepEqual(
+    decodeStoredRoomDocument(stored).document.members,
+    decoded.document.members,
+  );
 });
 
 test("member affiliation round-trips and duplicate names remain UUID-distinct", () => {

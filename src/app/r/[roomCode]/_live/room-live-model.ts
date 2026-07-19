@@ -335,6 +335,44 @@ function applyRoomRealtimeChange(
       matches[matchIndex] = match;
       return { ...snapshot, matches };
     }
+    case "bracket.advanced": {
+      const updated = roomDocumentMatchToSnapshot(
+        change.match,
+        snapshot.members,
+        snapshot.room.code,
+      );
+      const nextMatches = change.nextMatches.map((nextMatch) =>
+        roomDocumentMatchToSnapshot(
+          nextMatch,
+          snapshot.members,
+          snapshot.room.code,
+        ),
+      );
+      const matchIndex = snapshot.matches.findIndex(
+        (candidate) => candidate.id === change.match.id,
+      );
+      if (
+        !updated ||
+        matchIndex < 0 ||
+        nextMatches.some((match) => !match) ||
+        new Set(change.nextMatches.map((match) => match.id)).size !==
+          change.nextMatches.length
+      ) {
+        return null;
+      }
+      const matches = [...snapshot.matches];
+      matches[matchIndex] = updated;
+      for (const nextMatch of nextMatches) {
+        if (nextMatch && !matches.some((match) => match.id === nextMatch.id)) {
+          matches.push(nextMatch);
+        }
+      }
+      return {
+        ...snapshot,
+        matches,
+        room: { ...snapshot.room, phase: change.phase },
+      };
+    }
     case "room.completed":
       return {
         ...snapshot,

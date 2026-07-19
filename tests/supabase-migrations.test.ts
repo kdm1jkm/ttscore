@@ -15,13 +15,14 @@ const migrationSql = new Map(
 );
 const snapshot = read("supabase/schema.sql");
 
-test("migration history preserves the five reviewed schema boundaries", () => {
+test("migration history preserves the six reviewed schema boundaries", () => {
   assert.deepEqual(migrationFiles, [
     "20260714102125_create_room_storage.sql",
     "20260717120233_add_room_access_codes.sql",
     "20260717144142_add_atomic_room_broadcast.sql",
     "20260718094426_add_room_typed_metadata.sql",
     "20260719090000_add_event_competition_storage.sql",
+    "20260719120000_add_room_tournament_ownership.sql",
   ]);
 
   const packageJson = JSON.parse(read("package.json"));
@@ -44,7 +45,6 @@ test("historical migrations are forward-only and preserve room data", () => {
   const initial = migration("20260714102125_create_room_storage.sql");
   const access = migration("20260717120233_add_room_access_codes.sql");
   const broadcast = migration("20260717144142_add_atomic_room_broadcast.sql");
-  const metadata = migration("20260718094426_add_room_typed_metadata.sql");
 
   assert.match(initial, /create table public\.rooms/);
   assert.doesNotMatch(initial, /create table if not exists/);
@@ -69,9 +69,11 @@ test("historical migrations are forward-only and preserve room data", () => {
 test("migration result and Compose snapshot share the latest SQL contracts", () => {
   const initial = migration("20260714102125_create_room_storage.sql");
   const access = migration("20260717120233_add_room_access_codes.sql");
-  const metadata = migration("20260718094426_add_room_typed_metadata.sql");
   const aggregates = migration(
     "20260719090000_add_event_competition_storage.sql",
+  );
+  const roomTournament = migration(
+    "20260719120000_add_room_tournament_ownership.sql",
   );
 
   for (const [name, source] of [
@@ -84,8 +86,8 @@ test("migration result and Compose snapshot share the latest SQL contracts", () 
 
   for (const [name, source] of [
     ["consume_rate_limit", initial],
-    ["create_room_with_access_codes", metadata],
-    ["replace_room_document", metadata],
+    ["create_room_with_access_codes", roomTournament],
+    ["replace_room_document", roomTournament],
   ] as const) {
     assert.equal(
       extractFunction(snapshot, name),
@@ -97,6 +99,7 @@ test("migration result and Compose snapshot share the latest SQL contracts", () 
     extractPolicy(snapshot, "authenticated users receive room broadcasts"),
     extractPolicy(aggregates, "authenticated users receive room broadcasts"),
   );
+  assert.match(roomTournament, /room ownership is immutable/);
 });
 
 test("latest aggregate migration adds Event·Competition storage boundaries", () => {

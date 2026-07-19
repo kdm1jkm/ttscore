@@ -50,7 +50,7 @@ test("room replacement updates and inserts Broadcast inside one database functio
   );
   assert.match(
     schema.slice(functionStart, functionEnd),
-    /set schema_version = p_schema_version,\s+name = p_name,\s+phase = p_phase,\s+score_mode = p_score_mode,\s+handicap_enabled = p_handicap_enabled,\s+data = p_data,\s+revision = revision \+ 1/,
+    /set schema_version = p_schema_version,\s+name = p_name,\s+phase = p_phase,\s+score_mode = p_score_mode,\s+handicap_enabled = p_handicap_enabled,\s+schedule_kind = p_schedule_kind,\s+ownership_mode = p_ownership_mode,\s+owner_competition_id = p_owner_competition_id,\s+owner_competition_view_code = p_owner_competition_view_code,\s+owner_competition_name_snapshot = p_owner_competition_name_snapshot,\s+data = p_data,\s+revision = revision \+ 1/,
   );
   assert.match(
     schema.slice(functionStart, functionEnd),
@@ -94,7 +94,7 @@ test("database and adapter reject mismatched topics and validate typed changes",
 
 test("local verification covers v3 metadata and Broadcast rollback", () => {
   assert.match(localVerification, /prepareAndBackfillLegacyRoom/);
-  assert.match(localVerification, /schemaVersion: 3/);
+  assert.match(localVerification, /schemaVersion: 4/);
   assert.match(localVerification, /verification\.broadcast-rollback/);
   assert.match(localVerification, /verificationProjectName/);
   assert.match(localVerification, /ttscore-supabase-/);

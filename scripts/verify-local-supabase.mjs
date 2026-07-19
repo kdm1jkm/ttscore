@@ -27,7 +27,7 @@ const topic = `room:${roomCode}`;
 const event = "room:changed";
 const composeProjectName = verificationProjectName(process.argv.slice(2));
 const roomColumns =
-  "room_id,schema_version,name,phase,score_mode,handicap_enabled,data,revision,created_at,updated_at";
+  "room_id,schema_version,name,phase,score_mode,handicap_enabled,schedule_kind,ownership_mode,owner_competition_id,owner_competition_view_code,owner_competition_name_snapshot,data,revision,created_at,updated_at";
 const change = {
   kind: "room.score-mode-updated",
   scoreMode: "winner_only",
@@ -73,11 +73,13 @@ try {
     .from("rooms")
     .insert({
       room_id: roomId,
-      schema_version: 3,
+      schema_version: 4,
       name: "Realtime verification",
       phase: "setup",
       score_mode: "detailed",
       handicap_enabled: false,
+      schedule_kind: "round_robin",
+      ownership_mode: "standalone",
       data: {
         settings: {
           matchFormat: "FT2",
@@ -109,7 +111,7 @@ try {
     name: "Latest JSONB verification",
   });
   const latestRoom = await service.findRoom(latestRoomCode);
-  if (!latestRoom || latestRoom.record.metadata.schemaVersion !== 3) {
+  if (!latestRoom || latestRoom.record.metadata.schemaVersion !== 4) {
     throw new Error(
       "new room insert did not store the latest document version",
     );
@@ -129,11 +131,16 @@ try {
     throw new Error("application CAS retry did not observe one real conflict");
   }
   assertMetadata(migratedRow, {
-    schemaVersion: 3,
+    schemaVersion: 4,
     name: "Legacy CAS",
     phase: "league",
     scoreMode: "detailed",
     handicapEnabled: false,
+    scheduleKind: "round_robin",
+    ownershipMode: "standalone",
+    ownerCompetitionId: null,
+    ownerCompetitionViewCode: null,
+    ownerCompetitionNameSnapshot: null,
   });
   const latestDocument = decodeRow(migratedRow).document;
   assertLatestDocument(latestDocument, migratedRow.data, legacyDocument);
@@ -143,13 +150,13 @@ try {
   const growth = (((latestBytes - legacyBytes) / legacyBytes) * 100).toFixed(1);
   const sign = Number(growth) >= 0 ? "+" : "";
   console.log(
-    `JSONB v1 -> v3: ${legacyBytes} B -> ${latestBytes} B (${sign}${growth}%).`,
+    `JSONB v1 -> v4: ${legacyBytes} B -> ${latestBytes} B (${sign}${growth}%).`,
   );
   console.log(
     `Latest JSONB match sample: ${JSON.stringify(latestDocument.matches[0])}`,
   );
   console.log(
-    "v1 read-only compatibility, v3 single-write, stable UUIDs, unknown preservation, and CAS retry passed.",
+    "v1 read-only compatibility, v4 single-write, stable UUIDs, unknown preservation, and CAS retry passed.",
   );
 
   await verifyAggregateDocuments(admin);
@@ -201,11 +208,16 @@ try {
       p_room_id: roomId,
       p_room_code: roomCode,
       p_expected_revision: 1,
-      p_schema_version: 3,
+      p_schema_version: 4,
       p_name: "Realtime verification",
       p_phase: "setup",
       p_score_mode: "winner_only",
       p_handicap_enabled: false,
+      p_schedule_kind: "round_robin",
+      p_ownership_mode: "standalone",
+      p_owner_competition_id: null,
+      p_owner_competition_view_code: null,
+      p_owner_competition_name_snapshot: null,
       p_data: {
         settings: {
           matchFormat: "FT2",
@@ -229,11 +241,16 @@ try {
       p_room_id: roomId,
       p_room_code: roomCode,
       p_expected_revision: 1,
-      p_schema_version: 3,
+      p_schema_version: 4,
       p_name: "CAS miss",
       p_phase: "completed",
       p_score_mode: "winner_only",
       p_handicap_enabled: false,
+      p_schedule_kind: "round_robin",
+      p_ownership_mode: "standalone",
+      p_owner_competition_id: null,
+      p_owner_competition_view_code: null,
+      p_owner_competition_name_snapshot: null,
       p_data: { settings: {}, members: [], matches: [] },
       p_change: { kind: "room.completed", phase: "completed" },
     })
@@ -251,11 +268,16 @@ try {
     p_room_id: roomId,
     p_room_code: "A".repeat(22),
     p_expected_revision: 2,
-    p_schema_version: 3,
+    p_schema_version: 4,
     p_name: "Topic mismatch",
     p_phase: "completed",
     p_score_mode: "winner_only",
     p_handicap_enabled: false,
+    p_schedule_kind: "round_robin",
+    p_ownership_mode: "standalone",
+    p_owner_competition_id: null,
+    p_owner_competition_view_code: null,
+    p_owner_competition_name_snapshot: null,
     p_data: { settings: {}, members: [], matches: [] },
     p_change: { kind: "room.completed", phase: "completed" },
   });
@@ -284,11 +306,16 @@ try {
       p_room_id: roomId,
       p_room_code: roomCode,
       p_expected_revision: 2,
-      p_schema_version: 3,
+      p_schema_version: 4,
       p_name: "Must roll back",
       p_phase: "completed",
       p_score_mode: "winner_only",
       p_handicap_enabled: false,
+      p_schedule_kind: "round_robin",
+      p_ownership_mode: "standalone",
+      p_owner_competition_id: null,
+      p_owner_competition_view_code: null,
+      p_owner_competition_name_snapshot: null,
       p_data: { settings: {}, members: [], matches: [] },
       p_change: { kind: "verification.broadcast-rollback" },
     });
@@ -398,6 +425,26 @@ function createRoomStore(client, conflictRoomId) {
             p_room_id: input.roomId,
             p_schema_version: input.metadata.schemaVersion,
             p_score_mode: input.metadata.scoreMode,
+            p_schedule_kind:
+              input.metadata.schemaVersion === 4
+                ? input.metadata.scheduleKind
+                : "round_robin",
+            p_ownership_mode:
+              input.metadata.schemaVersion === 4
+                ? input.metadata.ownershipMode
+                : "standalone",
+            p_owner_competition_id:
+              input.metadata.schemaVersion === 4
+                ? input.metadata.ownerCompetitionId
+                : null,
+            p_owner_competition_view_code:
+              input.metadata.schemaVersion === 4
+                ? input.metadata.ownerCompetitionViewCode
+                : null,
+            p_owner_competition_name_snapshot:
+              input.metadata.schemaVersion === 4
+                ? input.metadata.ownerCompetitionNameSnapshot
+                : null,
             p_view_code: viewCode,
           })
           .select(roomColumns)
@@ -423,6 +470,26 @@ function createRoomStore(client, conflictRoomId) {
             p_room_id: roomId,
             p_schema_version: document.metadata.schemaVersion,
             p_score_mode: document.metadata.scoreMode,
+            p_schedule_kind:
+              document.metadata.schemaVersion === 4
+                ? document.metadata.scheduleKind
+                : "round_robin",
+            p_ownership_mode:
+              document.metadata.schemaVersion === 4
+                ? document.metadata.ownershipMode
+                : "standalone",
+            p_owner_competition_id:
+              document.metadata.schemaVersion === 4
+                ? document.metadata.ownerCompetitionId
+                : null,
+            p_owner_competition_view_code:
+              document.metadata.schemaVersion === 4
+                ? document.metadata.ownerCompetitionViewCode
+                : null,
+            p_owner_competition_name_snapshot:
+              document.metadata.schemaVersion === 4
+                ? document.metadata.ownerCompetitionNameSnapshot
+                : null,
           })
           .maybeSingle();
         assertSuccess(result, "room store replace");
@@ -640,6 +707,11 @@ async function injectConcurrentRoomChange(client, roomId, expectedRevision) {
       p_room_id: roomId,
       p_schema_version: current.metadata.schemaVersion,
       p_score_mode: current.metadata.scoreMode,
+      p_schedule_kind: "round_robin",
+      p_ownership_mode: "standalone",
+      p_owner_competition_id: null,
+      p_owner_competition_view_code: null,
+      p_owner_competition_name_snapshot: null,
     })
     .single();
   assertSuccess(result, "concurrent room replace");
@@ -657,16 +729,31 @@ async function readRoom(client, roomId) {
 }
 
 function roomRecord(row) {
+  const metadata =
+    Number(row.schema_version) === 4
+      ? {
+          schemaVersion: 4,
+          name: row.name,
+          phase: row.phase,
+          scoreMode: row.score_mode,
+          handicapEnabled: row.handicap_enabled,
+          scheduleKind: row.schedule_kind,
+          ownershipMode: row.ownership_mode,
+          ownerCompetitionId: row.owner_competition_id,
+          ownerCompetitionViewCode: row.owner_competition_view_code,
+          ownerCompetitionNameSnapshot: row.owner_competition_name_snapshot,
+        }
+      : {
+          schemaVersion: Number(row.schema_version),
+          name: row.name,
+          phase: row.phase,
+          scoreMode: row.score_mode,
+          handicapEnabled: row.handicap_enabled,
+        };
   return {
     roomId: row.room_id,
     data: row.data,
-    metadata: {
-      schemaVersion: Number(row.schema_version),
-      name: row.name,
-      phase: row.phase,
-      scoreMode: row.score_mode,
-      handicapEnabled: row.handicap_enabled,
-    },
+    metadata,
     revision: Number(row.revision),
     createdAt: new Date(row.created_at),
     updatedAt: new Date(row.updated_at),
@@ -761,12 +848,15 @@ function prepareAndBackfillLegacyRoom(roomId, document) {
   const json = JSON.stringify(document).replaceAll("'", "''");
   runPsql(`
     delete from public.rooms where room_id = '${roomId}'::uuid;
+    drop trigger if exists rooms_owner_immutable on public.rooms;
     alter table public.rooms
       alter column schema_version drop not null,
       alter column name drop not null,
       alter column phase drop not null,
       alter column score_mode drop not null,
-      alter column handicap_enabled drop not null;
+      alter column handicap_enabled drop not null,
+      alter column schedule_kind drop not null,
+      alter column ownership_mode drop not null;
     insert into public.rooms (room_id, data)
     values ('${roomId}'::uuid, '${json}'::jsonb);
   `);

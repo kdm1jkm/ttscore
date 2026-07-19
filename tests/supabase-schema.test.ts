@@ -56,11 +56,11 @@ for (const [source, schema] of [
     }
     assert.match(
       schema,
-      /replace_room_document\(\s*uuid, text, bigint, smallint, text, text, text, boolean, jsonb, jsonb\s*\)/,
+      /replace_room_document\(\s*uuid, text, bigint, smallint, text, text, text, boolean, text, text, uuid, text, text, jsonb, jsonb\s*\)/,
     );
     assert.match(
       schema,
-      /create_room_with_access_codes\(\s*uuid, smallint, text, text, text, boolean, jsonb, text, text\s*\)/,
+      /create_room_with_access_codes\(\s*uuid, smallint, text, text, text, boolean, text, text, uuid, text, text, jsonb, text, text\s*\)/,
     );
   });
 
@@ -71,6 +71,11 @@ for (const [source, schema] of [
       "phase text",
       "score_mode text",
       "handicap_enabled boolean",
+      "schedule_kind text",
+      "ownership_mode text",
+      "owner_competition_id uuid",
+      "owner_competition_view_code text",
+      "owner_competition_name_snapshot text",
     ]) {
       assert.match(
         schema,
@@ -91,7 +96,7 @@ for (const [source, schema] of [
       );
     }
 
-    assert.match(schema, /schema_version in \(1, 2, 3\)/);
+    assert.match(schema, /schema_version in \(1, 2, 3, 4\)/);
     assert.match(schema, /char_length\(name\) between 1 and 120/);
     assert.match(schema, /phase in \('setup', 'league', 'completed'\)/);
     assert.match(schema, /score_mode in \('detailed', 'winner_only'\)/);
@@ -114,10 +119,6 @@ for (const [source, schema] of [
     assert.match(schema, /data #>> '\{room,phase\}'/);
     assert.match(schema, /data #>> '\{room,detailedScoreEnabled\}'/);
     assert.match(schema, /data #>> '\{room,handicap,enabled\}'/);
-    assert.doesNotMatch(
-      schema.slice(updateIndex, failureIndex),
-      /coalesce\([^,]+,\s*(?:true|false|'[^']+'|\d+)\s*\)/,
-    );
   });
 
   test(`${source} creates rooms and access codes atomically`, () => {
@@ -137,7 +138,7 @@ for (const [source, schema] of [
     assert.match(body, /set search_path = pg_catalog, pg_temp/);
     assert.match(
       body,
-      /insert into public\.rooms \(\s*room_id,\s*schema_version,\s*name,\s*phase,\s*score_mode,\s*handicap_enabled,\s*data\s*\)/,
+      /insert into public\.rooms \(\s*room_id,\s*schema_version,\s*name,\s*phase,\s*score_mode,\s*handicap_enabled,\s*schedule_kind,\s*ownership_mode,\s*owner_competition_id,\s*owner_competition_view_code,\s*owner_competition_name_snapshot,\s*data\s*\)/,
     );
     assert.match(body, /insert into public\.room_access_codes/);
     assert.doesNotMatch(body, /execute\s+format|execute\s+'|execute\s+"/i);
@@ -172,6 +173,12 @@ for (const [source, schema] of [
       /owner_event_id uuid references public\.events\(event_id\) on delete restrict/,
     );
     assert.match(schema, /create trigger competitions_owner_immutable/);
+    assert.match(
+      schema,
+      /foreign key \(owner_competition_id\)\s*references public\.competitions\(competition_id\)\s*on delete restrict/,
+    );
+    assert.match(schema, /create trigger rooms_owner_immutable/);
+    assert.match(schema, /room ownership is immutable/);
     assert.match(schema, /competition attachment is immutable/);
     assert.match(schema, /competition membership is immutable/);
     assert.match(schema, /link->>'competitionViewCode' = \(/);

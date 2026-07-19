@@ -1,4 +1,5 @@
 import type { RoomAccessMode } from "./room-access.ts";
+import type { RoomScheduleKind } from "./room-document.ts";
 import type { DraftSetScore } from "./room-scoring.ts";
 import type {
   MatchFormat,
@@ -35,6 +36,11 @@ export type RoomRow = {
   handicap_formula: HandicapFormula;
   max_handicap: number;
   detailed_score_enabled: 0 | 1;
+  schedule_kind?: RoomScheduleKind;
+  ownership_mode?: "standalone" | "competition_owned";
+  owner_competition_id?: string | null;
+  owner_competition_view_code?: string | null;
+  owner_competition_name_snapshot?: string | null;
 };
 
 export type MemberRow = {
@@ -101,6 +107,11 @@ export type RoomSnapshot = {
     scoringRule: ScoringRule;
     handicap: HandicapSettings;
     scoreMode: ScoreMode;
+    scheduleKind?: RoomScheduleKind;
+    competition?: {
+      name: string;
+      viewUrl: string;
+    };
   };
   members: MemberSnapshot[];
   matches: MatchSnapshot[];
