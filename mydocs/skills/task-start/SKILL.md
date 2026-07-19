@@ -2,7 +2,7 @@
 name: task-start
 description: |
   하이퍼-워터폴 타스크 시작 절차를 적용한다.
-  GitHub 이슈 등록 확인, main 최신화, local/task{N} 브랜치 생성,
+  GitHub 이슈 등록 확인, origin/main 기준 local/task{N} 브랜치 생성,
   수행계획서 템플릿 생성을 수행한다.
 ---
 
@@ -25,20 +25,20 @@ description: |
    ```bash
    gh issue view {N} --json number,title,state,body
    ```
-2. 기준 커밋 확인
+2. 기준 커밋과 작업 트리 확인
    ```bash
    git fetch origin
-   git rev-parse HEAD
+   git status --short
    git rev-parse origin/main
    ```
-   - clean 상태면 `main`을 `git pull --ff-only`로 최신화한다.
-   - detached HEAD에 해당 이슈의 승인된 변경이 이미 있고 HEAD가 `origin/main`과 같으면 변경을 보존한 채 현재 위치에서 작업 브랜치를 만든다.
-   - 다른 작업의 미커밋 변경이 있거나 HEAD 기준이 다르면 임의로 이동하지 않고 작업지시자에게 확인한다.
+   - `git fetch origin` 직후 `origin/main`을 새 작업 브랜치의 유일한 기준점으로 사용한다.
+   - `git status --short`가 비어 있지 않으면 현재 변경을 임의로 이동하거나 덮어쓰지 않고 작업지시자에게 확인한다.
 3. 작업 브랜치 생성
    ```bash
-   git checkout -b local/task{N}
+   git switch --create local/task{N} origin/main
    ```
-   다른 작업자가 현재 worktree를 점유하면 `origin/main` 기준 분리 worktree를 사용한다.
+   - 위 명령으로 `local/task{N}`의 시작 commit이 fetch 직후의 `origin/main`과 같은지 확인한다.
+   - 다른 작업자가 현재 worktree를 점유하면 동일하게 `origin/main`을 기준으로 분리 worktree를 사용한다.
 4. 수행계획서 생성: `mydocs/plans/task_{N}.md`
    - `mydocs/_templates/task_plan.md`을 기준으로 필수 섹션을 채운다.
    - 타스크의 Next.js 서버를 검증할 때는 Issue 번호 `N`의 포트를 `10000 + N`으로 계산하고,
@@ -61,6 +61,7 @@ description: |
 
 - 최신 커밋이 `Task #{N}: 수행 계획서 작성`이다.
 - `mydocs/plans/task_{N}.md`가 수행계획서 필수 섹션을 채운다.
+- `local/task{N}`이 fetch 직후의 `origin/main`에서 생성되었다.
 - 타스크 검증을 시작할 때 사용할 Next.js 포트가 `10000 + N`으로 계산된다.
 - `pnpm dev -p {포트}`와 `pnpm start -p {포트}`가 같은 계산 포트를 사용한다.
 

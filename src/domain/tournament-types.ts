@@ -1,3 +1,5 @@
+import type { ServeSide } from "./table-tennis-serve.ts";
+
 export type { MatchFormat } from "../lib/match-format-values.ts";
 export type MatchStatus =
   | "scheduled"
@@ -24,6 +26,7 @@ export type ScoringRule = {
 export type PointRule = Pick<ScoringRule, "targetPoints" | "winBy">;
 
 export type DetailedSetResult = {
+  initialServer?: ServeSide;
   playerAScore: number;
   playerBScore: number;
 };
