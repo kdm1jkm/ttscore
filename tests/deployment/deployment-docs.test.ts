@@ -40,10 +40,13 @@ describe("deployment / deployment docs", () => {
       "20260714102125",
       "20260717120233",
       "20260717144142",
+      "20260718094426",
+      "20260719153000",
     ]) {
       assert.match(deployment, new RegExp(version));
     }
 
+    assert.doesNotMatch(deployment, /20260719120000/);
     assert.match(deployment, /repair.*이력만 변경/s);
     assert.match(deployment, /부분 drift는 repair로 숨기지 않는다/);
     assert.match(deployment, /migration repair --linked --status applied/);
