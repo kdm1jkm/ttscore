@@ -78,7 +78,7 @@ git log --oneline -3 --decorate
 ```bash
 rg -n -i "최초 게시|rebase|origin/main|publish/task|force-with-lease|--squash|match-head-commit|pr-merge-cleanup" mydocs/skills/task-final-report/SKILL.md
 git fetch origin
-git merge-tree --write-tree origin/main HEAD
+git merge-tree --trivial-merge "$(git merge-base origin/main HEAD)" origin/main HEAD
 git diff --check
 ```
 
@@ -118,7 +118,7 @@ Task #108 Stage 1: 최종 보고 Skill의 최초 게시 rebase 조건 조정
 
 ```bash
 rg -n -i "최초 게시|게시 전|rebase|충돌|저장소 정책|조건부|--squash|--match-head-commit|force-with-lease|pr-merge-cleanup" mydocs/manual/task_workflow_guide.md mydocs/manual/git_workflow_guide.md mydocs/manual/pr_command_guide.md mydocs/manual/pr_process_guide.md
-git merge-tree --write-tree origin/main HEAD
+git merge-tree --trivial-merge "$(git merge-base origin/main HEAD)" origin/main HEAD
 git diff --check
 ```
 

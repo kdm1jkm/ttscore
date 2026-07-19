@@ -39,7 +39,7 @@ GitHub Issue: [#108](https://github.com/kdm1jkm/ttscore/issues/108)
 
 - 최초 PR 게시의 기본 경로는 `clean working tree → 통합 검증 → publish/task 브랜치 push → Open PR`로 정리한다.
 - Stage 1 착수 직전에는 `git fetch origin`과 `git rebase origin/main`을 한 번 수행해 작업 기준점을 고정한다. 이 1회 rebase는 이번 task의 Stage 진입 준비이며, 최초 PR 게시 전 무조건적 rebase 정책을 되살리는 것이 아니다.
-- PR 게시 직전 `git fetch origin` 후 `git merge-tree --write-tree origin/main HEAD`로 실제 merge 없이 tree 충돌을 확인한다. 충돌이 없으면 rebase하지 않고 게시하며, 충돌이 감지되거나 PR merge 시도 중 충돌이 발생할 때만 `origin/main` rebase와 충돌 해결·전체 재검증·`--force-with-lease`·새 head 승인 재확인을 함께 적용한다.
+- PR 게시 직전 `git fetch origin` 후 `git merge-tree --trivial-merge "$(git merge-base origin/main HEAD)" origin/main HEAD`로 실제 merge 없이 tree 충돌을 확인한다. 충돌이 없으면 rebase하지 않고 게시하며, 충돌이 감지되거나 PR merge 시도 중 충돌이 발생할 때만 `origin/main` rebase와 충돌 해결·전체 재검증·`--force-with-lease`·새 head 승인 재확인을 함께 적용한다.
 - 단순히 `origin/main`이 전진했거나 dry-run이 깨끗하다는 이유만으로 rebase하지 않는다. dry-run은 충돌 여부만 확인하므로 GitHub mergeability와 필수 검증 상태도 별도로 확인한다.
 - squash merge 직전의 승인 head 고정과 merge 후 cleanup의 squash 결과 검증은 변경하지 않는다.
 - 현재 저장소의 `mydocs/`는 Hyper-Waterfall 운영 절차와 내부 task 산출물 위치이므로, 이번 정책 변경은 제품 공식 문서 루트가 아닌 `mydocs/skills/`와 `mydocs/manual/`에 둔다.
@@ -98,7 +98,7 @@ GitHub Issue: [#108](https://github.com/kdm1jkm/ttscore/issues/108)
 - Stage 1
   - `rg -n -i "rebase|squash|cleanup|최초 게시|최신 origin/main" mydocs/skills/task-final-report/SKILL.md mydocs/skills/pr-merge-cleanup/SKILL.md mydocs/manual/task_workflow_guide.md mydocs/manual/git_workflow_guide.md mydocs/manual/pr_command_guide.md mydocs/manual/pr_process_guide.md`
   - Stage 1 착수 직전 `git fetch origin` → `git rebase origin/main` 1회 실행 결과와 재검증 상태를 기록한다.
-  - PR 게시 preflight의 `git fetch origin` → `git merge-tree --write-tree origin/main HEAD`와 충돌 시 rebase 조건을 확인한다.
+  - PR 게시 preflight의 `git fetch origin` → `git merge-tree --trivial-merge "$(git merge-base origin/main HEAD)" origin/main HEAD`와 충돌 시 rebase 조건을 확인한다.
   - 최초 게시 기본 경로와 충돌 시 예외 경로의 문서 책임을 수동 비교한다.
 
 - Stage 2
@@ -125,7 +125,7 @@ GitHub Issue: [#108](https://github.com/kdm1jkm/ttscore/issues/108)
 
 - **최신 main과의 차이로 인한 PR 충돌**: 최초 게시 전 rebase를 강제하지 않으므로 PR 생성 후 충돌 가능성이 남는다. 게시 직전 tree dry-run 또는 PR merge 시도에서 실제 충돌을 확인한 경우에만 조건부 rebase와 전체 재검증을 수행하도록 절차에 명시한다.
 - **Stage 기준점과 PR 게시 시점 혼동**: Stage 1 착수 전 1회 rebase는 작업 기준점을 고정하기 위한 실행 전제이며, 최초 PR 게시 전 무조건적 rebase와 다르다. 두 절차를 계획서와 단계 보고서에서 분리해 기록한다.
-- **dry-run과 GitHub mergeability의 차이**: `git merge-tree --write-tree`는 tree 충돌을 사전 확인할 뿐 CI, branch protection, GitHub mergeability 전체를 판정하지 않는다. PR 상태와 필수 검증을 별도로 확인한다.
+- **dry-run과 GitHub mergeability의 차이**: `git merge-tree --trivial-merge`는 tree 충돌을 사전 확인할 뿐 CI, branch protection, GitHub mergeability 전체를 판정하지 않는다. PR 상태와 필수 검증을 별도로 확인한다.
 - **문서 간 규칙 불일치**: Skill과 매뉴얼 중 일부에 필수 rebase가 남으면 에이전트가 서로 다른 절차를 적용할 수 있다. Stage 3에서 활성 경로 전체 검색과 교차 검토를 수행한다.
 - **squash cleanup 조건 약화**: 최초 게시 rebase 제거가 merge 후 cleanup 검증 완화로 오해될 수 있다. `pr-merge-cleanup`의 `MERGED`, `mergeCommit`, 승인 head SHA, main/detached 상태 검증을 제외 범위로 고정한다.
 
