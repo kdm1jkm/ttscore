@@ -12,7 +12,7 @@
 
 ## 문서 출력 형식
 
-계획서, 단계 보고서, 최종 보고서, 오늘할일, 외부 PR 검토 문서는 `mydocs/_templates/`의 중앙 템플릿을 기준으로 작성한다. Skill은 절차와 검증을 정의하고, 중앙 템플릿은 출력 형식을 정의한다. 둘이 어긋나면 같은 PR에서 함께 수정한다.
+계획서, 단계 보고서, 최종 보고서, 외부 PR 검토 문서는 `mydocs/_templates/`의 중앙 템플릿을 기준으로 작성한다. Skill은 절차와 검증을 정의하고, 중앙 템플릿은 출력 형식을 정의한다. 둘이 어긋나면 같은 PR에서 함께 수정한다.
 
 GitHub Issue와 Pull Request는 GitHub 플랫폼 산출물이다. 새 task 이슈는 `.github/ISSUE_TEMPLATE/task.yml`을 입력 프롬프트 형식으로 사용하고, PR 본문은 `.github/pull_request_template.md`를 출력 형식으로 사용한다.
 
@@ -33,7 +33,7 @@ Lifecycle 판단 결과가 승인되어 실제 파일 변경으로 넘어가면,
 
 - **GitHub Issues**를 타스크 번호로 사용한다. 자동 채번으로 중복 방지.
 - 새 타스크 등록: 이슈가 없는 작업은 [`task-register`](../skills/task-register/SKILL.md) Skill로 중복 이슈와 label을 확인하고 생성 전 승인을 받은 뒤 GitHub Issue를 만든다.
-- 타스크 시작: 이미 생성된 이슈 번호가 있으면 [`task-start`](../skills/task-start/SKILL.md) Skill로 브랜치, 오늘할일, 수행계획서를 만든다.
+- 타스크 시작: 이미 생성된 이슈 번호가 있으면 [`task-start`](../skills/task-start/SKILL.md) Skill로 브랜치와 수행계획서를 만든다.
 - 브랜치명: `local/task{issue번호}` (예: `local/task1`)
 - PR 생성용 원격 브랜치명: `publish/task{issue번호}` (예: `publish/task1`)
 - 커밋 메시지 규칙:
@@ -43,7 +43,6 @@ Lifecycle 판단 결과가 승인되어 실제 파일 변경으로 넘어가면,
   - 단계 완료보고서 또는 최종 보고서와 함께 묶는 커밋: `Task #{issue번호} Stage {N} + 최종 보고서: 내용`
 - squash commit subject: task PR은 `type(#task): {task 제목의 압축 버전} (PR #{pr})`, release PR은 `chore(release): {version} 릴리즈 (PR #{pr})`
 - squash commit body: `요약 / 주요 변경 / 검증 / 추적`을 짧게 작성하며, 실행하지 않은 검증은 적지 않는다.
-- `mydocs/orders/`에서 `#1` 형식으로 이슈를 참조
 - 타스크 완료 시: `gh issue close {번호}` 또는 커밋 메시지에 `closes #번호`
 
 ## 타스크 검증 서버 포트
@@ -76,14 +75,14 @@ HTTP 응답 확인 결과와 서버 종료 결과를 남긴다. 계산한 포트
 7. **단계별 완료보고서(`_stage{N}.md`)는 해당 단계 소스 커밋과 함께 타스크 브랜치에서 커밋한다.**
 8. 승인 후 다음 단계 진행
 9. 모든 단계 완료 시 최종 결과 보고서 작성 → 승인 요청
-10. **최종 결과보고서(`_report.md`)와 오늘할일(`orders/`) 갱신도 타스크 브랜치에서 커밋한다. 최초 게시 전 반드시 `git status`로 미커밋 파일이 없는지 확인한다.**
+10. **최종 결과보고서(`_report.md`)를 타스크 브랜치에서 커밋한다. 최초 게시 전 반드시 `git status`로 미커밋 파일이 없는지 확인한다.**
 11. `git fetch origin` 후 `local/task{issue번호}`를 최신 `origin/main`에 rebase한다. 충돌을 모두 해결하고 통합 검증을 다시 실행하며, rebase 미완료·검증 실패·dirty working tree 상태에서는 push하지 않는다.
 12. `publish/task{issue번호}`로 최초 원격 push 후 `main` 대상 Open PR 생성
 13. PR URL, 현재 head SHA, 검증 결과를 보고하고 작업지시자의 리뷰·merge 승인을 기다린다. 피드백이 있으면 `mydocs/feedback/`에 등록하고, 모든 테스트 통과와 피드백 없음도 명시한다.
 14. merge 승인 후 현재 PR head가 승인된 SHA와 같은지, PR이 merge 가능한지, 필수 검증이 통과했는지 다시 확인한다.
 15. 다른 PR이 먼저 merge되어 현재 PR이 충돌하거나 저장소 정책상 최신 기준 브랜치가 필요하면 최신 `origin/main`에 다시 rebase한다. 충돌 해결과 전체 검증 후 `--force-with-lease`로 기존 `publish/task{issue번호}`를 갱신하고, 새 head SHA와 검증 결과를 보고해 merge 승인을 다시 확인한다. 충돌이 재발하면 이 단계를 반복한다.
 16. 승인된 최신 head가 merge 가능하고 검증을 통과했을 때 `gh pr merge {PR번호} --squash --match-head-commit {승인된 head SHA} --subject "type(#task): 압축된 task 제목 (PR #{PR번호})" --body-file {squash body 파일}`로 squash 병합한다. 일반 `--force`, `--merge`, rebase merge는 사용하지 않는다.
-17. PR의 `MERGED` 상태와 squash 결과 `mergeCommit`을 확인한 뒤 `pr-merge-cleanup`으로 이슈 close, `main` 복귀, 오늘할일 상태 최종 정리와 브랜치 정리를 수행한다.
+17. PR의 `MERGED` 상태와 squash 결과 `mergeCommit`을 확인한 뒤 `pr-merge-cleanup`으로 이슈 close, `main` 복귀와 브랜치 정리를 수행한다.
 
 ## 작업 규칙
 
@@ -119,7 +118,6 @@ HTTP 응답 확인 결과와 서버 종료 결과를 남긴다. 계산한 포트
 - `task-final-report 스킬로 진행합니다.`
 - `pr-merge-cleanup 스킬을 호출합니다.`
 - `external-pr-review 스킬을 호출합니다.`
-- `todo 스킬을 호출합니다.`
 
 이 표시는 해당 하이퍼-워터폴 절차를 적용할 때 사용한다.
 

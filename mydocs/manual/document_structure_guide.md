@@ -12,7 +12,7 @@
 - **공식 문서 루트**: 대상 프로젝트가 사용자, 기여자, 외부 통합자, 배포 채널을 위해 공식적으로 채택한 제품 문서 위치. 예: `docs/`, `specs/`, `site/`, `website/`, `adr/`, `book/`, GitHub Wiki. Hyper-Waterfall은 이 이름을 고정하지 않는다.
 - **배포 manifest**: Hyper-Waterfall release에 포함되는 파일, 적용 대상 경로, 업데이트 정책, checksum 상태를 정의하는 `templates/manifest.json`.
 - **적용 version/locale 기록**: Hyper-Waterfall이 적용된 대상 저장소가 현재 사용하는 프레임워크 버전과 선택 locale을 기록하는 `.hyper-waterfall/version.json`.
-- **실제 산출물 문서**: 특정 날짜, 이슈, PR, 조사 주제에 대해 작성된 문서. 예: `orders/20260506.md`, `plans/task_3.md`.
+- **실제 산출물 문서**: 특정 이슈, PR, 조사 주제에 대해 작성된 문서. 예: `plans/task_3.md`, `working/task_3_stage1.md`.
 - **내부 타스크**: GitHub Issue를 기준으로 수행계획서, 구현계획서, 단계 보고서, 최종 보고서를 남기는 저장소 내부 작업.
 - **외부 기여 PR**: 외부 기여자가 제출한 Pull Request를 검토하는 작업. 내부 타스크와 다른 폴더와 절차를 사용한다.
 - **이슈 기반 문서명**: `task_49.md`처럼 GitHub Issue 번호를 넣은 내부 타스크 문서명.
@@ -29,7 +29,6 @@
 
 지원 문서는 주제와 날짜를 함께 알 수 있게 작성한다.
 
-- 오늘할일: `{yyyymmdd}.md` (예: `20260506.md`)
 - 피드백: `{yyyymmdd}_{topic}.md` 또는 `task_{이슈번호}_feedback.md`
 - 기술 조사: `{yyyymmdd}_{topic}.md` 또는 `task_{이슈번호}_{topic}.md`
 - 트러블슈팅: `{yyyymmdd}_{topic}.md` 또는 `task_{이슈번호}_{topic}.md`
@@ -47,7 +46,6 @@
 | 폴더 | 용도 | 비고 |
 |------|------|------|
 | `_templates/` | 문서 출력 형식 템플릿 | 실제 task 산출물이 아니라 산출물별 작성 형식의 진실 원천 |
-| `orders/` | 오늘 할일 | `yyyymmdd.md`만 허용. 상세 조사/분석은 `tech/` 또는 `troubleshootings/`에 기록. 완료 항목은 비고에 `완료: HH:mm` 형식으로 완료 시각 기록 |
 | `plans/` | 수행/구현 계획서 | `_stage{N}`, `_report` 파일은 두지 않는다 |
 | `plans/archives/` | 완료된 계획서 보관 | merge 후 정리 시 사용 |
 | `working/` | 단계별 완료 보고서 (`_stage{N}.md`) | 최종 보고서는 두지 않는다 |
@@ -137,7 +135,7 @@ manual에서 특정 사건 문서를 참조해야 할 때는 사건 내용을 �
 강제 규칙:
 
 - 산출물 폴더 내부에는 템플릿 파일을 두지 않는다.
-- `orders/`, `plans/`, `working/`, `report/`, `feedback/`, `tech/`, `troubleshootings/`, `pr/`에는 실제 산출물만 둔다.
+- `plans/`, `working/`, `report/`, `feedback/`, `tech/`, `troubleshootings/`, `pr/`에는 실제 산출물만 둔다.
 - 템플릿 파일은 실제 산출물로 오해되지 않도록 첫 제목에 `템플릿`을 포함한다.
 - 템플릿이 바뀌면 관련 Skill의 템플릿 참조와 README의 문서 구조 설명을 함께 확인한다.
 
@@ -217,7 +215,6 @@ Lifecycle 판단 결과는 적용 전 보고 형식이지 `mydocs/`에 장기 �
 | 폴더 | 상세 규칙 |
 |---|---|
 | `_templates/` | [`../_templates/README.md`](../_templates/README.md) |
-| `orders/` | [`../orders/README.md`](../orders/README.md) |
 | `plans/` | [`../plans/README.md`](../plans/README.md) |
 | `working/` | [`../working/README.md`](../working/README.md) |
 | `report/` | [`../report/README.md`](../report/README.md) |
@@ -261,7 +258,8 @@ Lifecycle 판단 결과는 적용 전 보고 형식이지 `mydocs/`에 장기 �
 
 ### 산출물 폴더에 템플릿을 두고 싶을 때
 
-두지 않는다. 산출물 폴더 내부에는 템플릿 파일을 두지 않는다. 예를 들어 `orders/`는 `yyyymmdd.md`만 허용하고, 오늘할일 템플릿은 `mydocs/_templates/orders.md`에 둔다. 이렇게 해야 실제 산출물과 출력 형식 정의가 섞이지 않는다.
+두지 않는다. 산출물 폴더 내부에는 템플릿 파일을 두지 않는다. 작업 산출물 템플릿은
+`mydocs/_templates/`에 두고 실제 산출물과 출력 형식 정의를 섞지 않는다.
 
 GitHub Issue Form이나 PR 본문 템플릿도 `mydocs/_templates/`에 넣지 않는다. 이들은 문서 산출물 템플릿이 아니라 GitHub 플랫폼 템플릿이므로 `.github/ISSUE_TEMPLATE/` 또는 `.github/pull_request_template.md`에서 관리한다.
 

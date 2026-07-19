@@ -3,7 +3,7 @@ name: task-start
 description: |
   하이퍼-워터폴 타스크 시작 절차를 적용한다.
   GitHub 이슈 등록 확인, main 최신화, local/task{N} 브랜치 생성,
-  오늘할일 항목 추가, 수행계획서 템플릿 생성을 수행한다.
+  수행계획서 템플릿 생성을 수행한다.
 ---
 
 # 하이퍼-워터폴 타스크 시작
@@ -39,31 +39,27 @@ description: |
    git checkout -b local/task{N}
    ```
    다른 작업자가 현재 worktree를 점유하면 `origin/main` 기준 분리 worktree를 사용한다.
-4. 오늘할일 갱신: `mydocs/orders/{yyyymmdd}.md`
-   - `mydocs/_templates/orders.md`를 따른다.
-   - `| #{N} | {타스크 제목} | 진행중 | 수행계획서 작성 후 승인 대기 |` 행을 작업 표에 추가한다.
-5. 수행계획서 생성: `mydocs/plans/task_{N}.md`
+4. 수행계획서 생성: `mydocs/plans/task_{N}.md`
    - `mydocs/_templates/task_plan.md`을 기준으로 필수 섹션을 채운다.
    - 타스크의 Next.js 서버를 검증할 때는 Issue 번호 `N`의 포트를 `10000 + N`으로 계산하고,
      `pnpm dev -p {포트}` 또는 `pnpm start -p {포트}`에 명시적으로 전달한다.
    - 검증 기록에는 계산한 포트와 서버 종료 결과를 남기며, 포트가 점유 중이면 임의의
      다른 포트로 전환하지 않는다.
-6. 변경 검증
+5. 변경 검증
    ```bash
    git status --short
    git diff --check
    ```
-7. 계획 산출물 단일 커밋
+6. 계획 산출물 단일 커밋
    ```bash
-   git add mydocs/plans/task_{N}.md mydocs/orders/{yyyymmdd}.md
-   git commit -m "Task #{N}: 수행 계획서 작성과 오늘할일 갱신"
+   git add mydocs/plans/task_{N}.md
+   git commit -m "Task #{N}: 수행 계획서 작성"
    ```
-8. 작업지시자에게 수행계획서 승인을 요청한다.
+7. 작업지시자에게 수행계획서 승인을 요청한다.
 
 ## 검증
 
-- 최신 커밋이 `Task #{N}: 수행 계획서 작성과 오늘할일 갱신`이다.
-- `mydocs/orders/{yyyymmdd}.md`에 #{N} 행이 존재한다.
+- 최신 커밋이 `Task #{N}: 수행 계획서 작성`이다.
 - `mydocs/plans/task_{N}.md`가 수행계획서 필수 섹션을 채운다.
 - 타스크 검증을 시작할 때 사용할 Next.js 포트가 `10000 + N`으로 계산된다.
 - `pnpm dev -p {포트}`와 `pnpm start -p {포트}`가 같은 계산 포트를 사용한다.

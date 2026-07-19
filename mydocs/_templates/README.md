@@ -14,7 +14,6 @@
 
 ## 허용 파일명
 
-- `orders.md`
 - `task_plan.md`
 - `task_impl_plan.md`
 - `stage_report.md`

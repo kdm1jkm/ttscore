@@ -49,7 +49,6 @@ Hyper-Waterfall은 공식 문서 루트 이름을 고정하지 않는다. 대상
 
 이번 task 산출물:
 
-- `mydocs/orders/{yyyymmdd}.md`
 - `mydocs/plans/task_{issue}.md`
 - `mydocs/plans/task_{issue}_impl.md`
 - `mydocs/working/task_{issue}_stage{N}.md`

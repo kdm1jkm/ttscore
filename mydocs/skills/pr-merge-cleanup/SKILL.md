@@ -78,8 +78,7 @@ description: |
      `git branch --show-current`는 빈 출력이어야 하고, `git rev-parse local/task{N}`은 merge 직전 승인된 `headRefOid`와 같아야 한다.
    - SHA가 다르거나, PR merge commit이 최신 `origin/main`에 포함되지 않았거나, 다른 worktree가 대상 branch를 체크아웃한 경우에는 삭제하지 않고 브랜치와 이유를 보고한다.
    - 보존된 worktree가 대상 브랜치를 체크아웃해 Git이 삭제를 거부하면, worktree를 제거하거나 강제로 checkout하지 않는다. 브랜치가 보존된 이유와 해당 worktree를 결과로 보고한다.
-7. 오늘할일 최종 정리: `mydocs/orders/{yyyymmdd}.md`의 #{N} 행이 `완료` + 시각 기록되어 있는지 재확인
-8. 결과 보고: 정리된 항목 목록을 작업지시자에게 짧게 회신
+7. 결과 보고: 정리된 항목 목록을 작업지시자에게 짧게 회신
 
 ## 검증
 
