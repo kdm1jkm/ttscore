@@ -143,6 +143,48 @@ test("creates and cleans the temporary environment directory", async () => {
   await execution.cleanup();
 });
 
+test("passes selected app, API, and DB ports through the user run plan", async () => {
+  const selectedPorts = {
+    appPort: 30123,
+    apiPort: 41234,
+    dbPort: 56789,
+  };
+  let envPorts: { apiPort: number; dbPort: number } | undefined;
+  const execution = await createTemporaryRun({
+    mode: "dev",
+    runId: "0123456789abcdef",
+    selectPorts: async () => selectedPorts,
+    createEnv: async ({ selectPorts }) => {
+      envPorts = await selectPorts();
+    },
+    readEnv: async () =>
+      `SUPABASE_API_PORT=${selectedPorts.apiPort}\nSUPABASE_DB_PORT=${selectedPorts.dbPort}\n`,
+  });
+
+  try {
+    assert.deepEqual(envPorts, {
+      apiPort: selectedPorts.apiPort,
+      dbPort: selectedPorts.dbPort,
+    });
+    assert.equal(
+      execution.environment.SUPABASE_API_PORT,
+      String(selectedPorts.apiPort),
+    );
+    assert.equal(
+      execution.environment.SUPABASE_DB_PORT,
+      String(selectedPorts.dbPort),
+    );
+
+    const plan = buildLocalUpPlan(execution.config);
+    assert.deepEqual(plan.hostStart.args, ["dev", "-p", "30123"]);
+    assert.equal(plan.hostStart.environment.PORT, "30123");
+    assert.equal(plan.composeUp.environment.APP_PORT, "30123");
+    assert.equal(plan.composeDown.environment.APP_PORT, "30123");
+  } finally {
+    await execution.cleanup();
+  }
+});
+
 test("runs prod build, Compose up, host start, down, and env cleanup in order", async () => {
   const calls = [];
   let cleaned = false;

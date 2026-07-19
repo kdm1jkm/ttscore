@@ -3,6 +3,7 @@ import { createServer } from "node:net";
 import test from "node:test";
 import {
   findAvailablePort,
+  findRandomAvailablePort,
   getWindowsExcludedTcpPortRanges,
   isTcpPortAvailable,
   parseWindowsExcludedPortRanges,
@@ -158,11 +159,19 @@ test("selects API and DB ports independently without reusing a port", async () =
 
 test("selects app, API, and DB ports independently for a user run", async () => {
   const attempts = [];
+  const randomStarts = [3002, 8002, 54324];
   const selected = await selectLocalRunPorts({
     appStartPort: 3000,
     apiStartPort: 8000,
     dbStartPort: 54322,
     getExcludedRanges: async () => [],
+    randomIntImpl: (startPort, maxPort) => {
+      const randomStart = randomStarts.shift();
+      assert.notEqual(randomStart, undefined);
+      assert.equal(startPort, [3000, 8000, 54322][attempts.length]);
+      assert.equal(maxPort, 65_536);
+      return randomStart;
+    },
     isPortAvailable: async (port) => {
       attempts.push(port);
       return true;
@@ -170,9 +179,39 @@ test("selects app, API, and DB ports independently for a user run", async () => 
   });
 
   assert.deepEqual(selected, {
-    appPort: 3000,
-    apiPort: 8000,
-    dbPort: 54322,
+    appPort: 3002,
+    apiPort: 8002,
+    dbPort: 54324,
   });
-  assert.deepEqual(attempts, [3000, 8000, 54322]);
+  assert.deepEqual(attempts, [3002, 8002, 54324]);
+});
+
+test("wraps random candidates while skipping reserved, occupied, and excluded ports", async () => {
+  const attempts = [];
+  const selected = await findRandomAvailablePort({
+    startPort: 8000,
+    maxPort: 8005,
+    excludedRanges: [{ start: 8000, end: 8001 }],
+    excludedPorts: [8003],
+    randomIntImpl: () => 8004,
+    isPortAvailable: async (port) => {
+      attempts.push(port);
+      return port === 8002;
+    },
+  });
+
+  assert.equal(selected, 8002);
+  assert.deepEqual(attempts, [8004, 8005, 8002]);
+});
+
+test("reports random candidate exhaustion without retrying forever", async () => {
+  await assert.rejects(
+    findRandomAvailablePort({
+      startPort: 8000,
+      maxPort: 8002,
+      randomIntImpl: () => 8001,
+      isPortAvailable: async () => false,
+    }),
+    /No available TCP port found from 8000 through 8002/,
+  );
 });
