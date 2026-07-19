@@ -27,13 +27,4 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Create local Supabase environment
-        run: pnpm env:local
-      - name: Start local Supabase
-        run: pnpm supabase:up -- -p ttscore-supabase-118
-      - name: Verify Realtime partition creation and partition-independent save
-        run: pnpm supabase:verify -- -p ttscore-supabase-118
-      - name: Stop local Supabase
-        if: ${{ always() }}
-        run: pnpm supabase:down -- -p ttscore-supabase-118
       - run: pnpm verify

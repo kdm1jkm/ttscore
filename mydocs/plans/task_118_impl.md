@@ -11,6 +11,8 @@ GitHub Issue: [#118](https://github.com/kdm1jkm/ttscore/issues/118)
 | 2 | 최소 수정과 재발 방지 검증 | 필요한 supabase/scripts/tests 파일과 Stage 2 보고서 | local 저장·Broadcast rollback·자동 테스트 |
 | 3 | 운영 적용과 저장 흐름 검증 | 운영 적용 기록과 Stage 3 보고서 | migration/dry-run·저장·Broadcast·port 10118 |
 | 4 | 통합 검증과 최종 보고 인계 | Stage 4 보고서 | 전체 검증·clean 상태·수용 기준 대조 |
+| 5 | 파티션 독립 저장과 CI Realtime 검증 | 저장/발행 분리·local Supabase 시나리오·Stage 5 보고서 | 파티션 없는 저장·Broadcast·계약 검증 |
+| 6 | CI 실행 비용 축소 | Verify workflow 경량화·Stage 6 보고서 | CI가 local Supabase를 기동하지 않음 |
 
 ## 문서 위치 확인
 
@@ -198,6 +200,34 @@ git diff --check
 Task #118 Stage 5: 파티션 독립 저장과 CI Realtime 검증
 ~~~~
 
+## Stage 6 — CI 실행 비용 축소
+
+### 산출물
+
+- `.github/workflows/verify.yml`에서 local Supabase 기동·검증·정리 단계 제거
+- `tests/integration/supabase/supabase-verify-workflow.test.ts`에서 CI의 local Supabase 비의존 계약 검증
+- `mydocs/working/task_118_stage6.md`
+
+### 변경 내용
+
+- GitHub Actions의 표준 Verify workflow는 `pnpm verify`만 실행하도록 단순화한다.
+- 실제 DB·Realtime 파티션 검증은 로컬 또는 별도 수동 환경에서 `pnpm env:local`, `pnpm supabase:up`, `pnpm supabase:verify`, `pnpm supabase:down` 순서로 실행한다.
+- 애플리케이션 저장 RPC와 Broadcast 분리 계약 테스트는 기존 CI 테스트 묶음에 남긴다.
+
+### 검증
+
+~~~~bash
+pnpm test -- --test-name-pattern="integration / supabase / verify workflow"
+pnpm lint
+git diff --check
+~~~~
+
+### 커밋
+
+~~~~text
+Task #118 Stage 6: CI Supabase 기동 제거
+~~~~
+
 ## 검증
 
 - 각 Stage 검증은 보고서 작성 전에 실행한다.
@@ -218,7 +248,8 @@ Task #118 Stage 5: 파티션 독립 저장과 CI Realtime 검증
 - Stage 2는 자동 검증 통과와 보고서 승인 뒤 Stage 3으로 진입한다.
 - Stage 3은 운영 적용·스모크 검증과 보고서 승인 뒤 Stage 4로 진입한다.
 - Stage 4는 통합 검증과 보고서 승인 뒤 최종 보고서·PR로 인계한다.
-- Stage 5는 사용자 승인으로 추가되었으며, 저장/발행 분리와 CI 파티션 검증을 완료한 뒤 최종 보고서·PR을 갱신한다.
+- Stage 5는 사용자 승인으로 추가되었으며, 저장/발행 분리와 local 파티션 검증을 완료한 뒤 Stage 6으로 이어진다.
+- Stage 6은 GitHub Actions의 실행 시간을 줄이기 위해 CI에서 local Supabase 기동을 제거하고, 실제 DB 검증을 로컬·별도 환경으로 분리한다.
 
 ## 위험과 대응
 
@@ -226,7 +257,7 @@ Task #118 Stage 5: 파티션 독립 저장과 CI Realtime 검증
 - **파티션 경계 재발**: 현재와 다음 경계 및 생성·보존 책임을 함께 확인한다.
 - **Broadcast 지연**: 저장과 발행이 분리되므로 발행 장애 시 저장 결과는 보존되고, 다른 구독자는 재연결·복구 경로에 의존한다.
 - **운영 데이터 위험**: backup/PITR, 대상 프로젝트, dry-run, migration 이력 확인 전 변경하지 않는다.
-- **검증 자원 잔류**: 10118과 local Supabase project를 검증 후 확인·정리한다.
+- **검증 자원 잔류**: 10118과 local Supabase project를 로컬 검증 후 확인·정리한다. GitHub Actions는 local Supabase를 기동하지 않는다.
 
 ## 승인 요청 사항
 
