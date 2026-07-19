@@ -54,6 +54,16 @@ test("edit room exposes one share menu with a read-only checkbox", () => {
   assert.match(statusView, /canEdit && shareUrls/);
 });
 
+test("room setup participant input submits when Enter is pressed", () => {
+  const memberForm = source("_controls", "room-add-member-form.tsx");
+
+  assert.match(memberForm, /name="displayName"/);
+  assert.match(memberForm, /placeholder="이름 입력 후 Enter"/);
+  assert.match(memberForm, /if \(event\.key !== "Enter"\)/);
+  assert.match(memberForm, /event\.preventDefault\(\)/);
+  assert.match(memberForm, /event\.currentTarget\.form\?\.requestSubmit\(\)/);
+});
+
 test("view room hides write controls while retaining match detail links", () => {
   const roomClient = source("_room", "room-client.tsx");
   const header = source("_room", "room-page-header.tsx");
@@ -72,12 +82,15 @@ test("view room hides write controls while retaining match detail links", () => 
     header,
     /canEdit && !isSetupPhase && room\.phase !== "completed"/,
   );
-  assert.match(matches, /canEdit && editor\.editTarget/);
+  assert.match(
+    matches,
+    /scoreMode === "detailed" && canEdit && editor\.editTarget/,
+  );
   assert.match(matchInput, /isRoomCompleted \|\| room\.access === "view"/);
-  assert.match(winnerInput, /if \(access === "view"\)/);
+  assert.match(winnerInput, /readOnly: access === "view"/);
   assert.doesNotMatch(winnerInput, /playerAScore: 1|playerBScore: 1/);
-  assert.match(matchRow, /\{canEdit \? "진행" : "보기"\}/);
-  assert.match(matrixCell, /\{canEdit \? "입력" : "보기"\}/);
+  assert.match(matchRow, /\{canEdit \? "결과 입력" : "결과 보기"\}/);
+  assert.match(matrixCell, /\{canEdit \? "결과 입력" : "결과 보기"\}/);
 });
 
 test("both access routes subscribe to the room realtime key", () => {

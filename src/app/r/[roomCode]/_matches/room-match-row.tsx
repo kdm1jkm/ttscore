@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import type { DraftSetScore } from "@/domain/room-scoring";
+import type { ScoreMode } from "@/domain/room-types";
 import type { ScoringRule } from "@/domain/tournament";
 import type { MemberIndexById } from "../_matrix/room-aggregate-ranking";
 import { RoomMemberLabel } from "../_room/room-member-label";
@@ -22,6 +23,7 @@ export function MatchRow({
   onEditSet,
   roomCode,
   scoringRule,
+  scoreMode,
   showMatchDetail,
 }: {
   canEdit: boolean;
@@ -32,6 +34,7 @@ export function MatchRow({
   onEditSet: (match: MatchTableMatch, setIndex: number) => void;
   roomCode: string;
   scoringRule: ScoringRule;
+  scoreMode: ScoreMode;
   showMatchDetail: boolean;
 }) {
   const display = matchDisplay(match, matchDrafts, scoringRule);
@@ -56,25 +59,25 @@ export function MatchRow({
           >
             {display.setDisplay.setScore}
           </strong>
-          <MatchSetMiniCards
-            canEdit={
-              canEdit && !display.setDisplay.sets.some((set) => "winner" in set)
-            }
-            onEdit={(setIndex) => onEditSet(match, setIndex)}
-            sets={display.setDisplay.sets}
-          />
+          {scoreMode === "detailed" ? (
+            <MatchSetMiniCards
+              canEdit={canEdit}
+              onEdit={(setIndex) => onEditSet(match, setIndex)}
+              sets={display.setDisplay.sets}
+            />
+          ) : null}
         </div>
       </td>
       {showMatchDetail ? (
         <td className="sticky right-0 z-[60] border-l border-border bg-card px-1.5 py-2 text-center align-middle group-hover:bg-card">
           <Button
             asChild
-            className="h-6 shrink-0 px-1.5 text-[13px]"
+            className="h-7 shrink-0 px-2 text-[12px]"
             size="sm"
             variant={display.isDone ? "outline" : "default"}
           >
             <Link href={roomMatchHref({ matchIndex, roomCode })}>
-              {canEdit ? "진행" : "보기"}
+              {canEdit ? "결과 입력" : "결과 보기"}
             </Link>
           </Button>
         </td>

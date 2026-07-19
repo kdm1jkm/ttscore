@@ -251,19 +251,27 @@ function RoomDetailedScoreControl({
       <ChoiceGroup
         className="grid-cols-2"
         disabled={!canChangeMatchSetup}
-        label="세트 점수 기록"
+        label="경기 결과 기록"
         onValueChange={(value) => onChange(value === "detailed")}
         options={[
-          { label: "세부 점수", value: "detailed" },
-          { label: "세트 점수만", value: "sets-only" },
+          {
+            description: "11:7처럼 세트별 점수까지 기록",
+            label: "세트별 점수",
+            value: "detailed",
+          },
+          {
+            description: "각 세트에서 이긴 선수만 선택",
+            label: "세트 승자만",
+            value: "winner_only",
+          },
         ]}
-        value={enabled ? "detailed" : "sets-only"}
+        value={enabled ? "detailed" : "winner_only"}
       />
-      <span className="text-[13px] font-bold text-muted-foreground">
-        {canChangeMatchSetup
-          ? "세트 점수만 기록하면 세트별 상세 점수는 기록하지 않습니다."
-          : "대진 생성 후에는 점수 기록 방식을 변경할 수 없습니다."}
-      </span>
+      {!canChangeMatchSetup ? (
+        <span className="text-[13px] font-bold text-muted-foreground">
+          대진 생성 후에는 결과 기록 방식을 변경할 수 없습니다.
+        </span>
+      ) : null}
     </div>
   );
 }

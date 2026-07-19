@@ -18,9 +18,11 @@ export function MatchSetStrip({
   onBack?: () => void;
   onSelectSet?: (index: number) => void;
   sets: Array<{
+    hasResult?: boolean;
     index: number;
     leftScore?: number;
     rightScore?: number;
+    resultLabel?: string;
   }>;
 }) {
   const showUtilities = Boolean(onBack || onToggleFullscreen);
@@ -41,6 +43,8 @@ export function MatchSetStrip({
             rightScore: set.rightScore,
             separator: ":",
           });
+          const resultLabel = set.resultLabel ?? score.label;
+          const hasResult = set.hasResult ?? score.hasScore;
 
           return (
             <button
@@ -49,7 +53,7 @@ export function MatchSetStrip({
               className={`min-h-12 w-[4.5rem] rounded-md border px-1.5 py-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 [@media(max-height:520px)]:min-h-10 ${
                 active
                   ? "border-primary bg-accent text-foreground"
-                  : score.hasScore
+                  : hasResult
                     ? "border-border bg-card text-foreground enabled:hover:border-primary/35 enabled:hover:bg-accent"
                     : "border-border bg-background text-muted-foreground enabled:hover:border-primary/30 enabled:hover:bg-accent"
               }`}
@@ -69,7 +73,7 @@ export function MatchSetStrip({
                 ) : null}
               </div>
               <strong className="mt-0.5 block font-mono text-sm font-extrabold leading-none [@media(max-height:520px)]:text-[13px]">
-                {score.label}
+                {resultLabel}
               </strong>
             </button>
           );
@@ -106,6 +110,63 @@ export function MatchSetStrip({
           ) : null}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+export function MatchScreenActions({
+  fullscreenAvailable,
+  isFullscreen,
+  onBack,
+  onSwap,
+  onToggleFullscreen,
+}: {
+  fullscreenAvailable: boolean;
+  isFullscreen: boolean;
+  onBack?: () => void;
+  onSwap?: () => void;
+  onToggleFullscreen: () => void;
+}) {
+  return (
+    <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border bg-card p-0.5">
+      {onSwap ? (
+        <Button
+          aria-label="좌우 교체"
+          className="size-8"
+          onClick={onSwap}
+          size="icon"
+          title="좌우 교체"
+          type="button"
+          variant="ghost"
+        >
+          <ArrowLeftRight />
+        </Button>
+      ) : null}
+      {onBack ? (
+        <Button
+          aria-label="돌아가기"
+          className="size-8"
+          onClick={onBack}
+          size="icon"
+          title="돌아가기"
+          type="button"
+          variant="ghost"
+        >
+          <CornerUpLeft />
+        </Button>
+      ) : null}
+      <Button
+        aria-label={isFullscreen ? "전체화면 해제" : "전체화면"}
+        className="size-8"
+        disabled={!fullscreenAvailable}
+        onClick={onToggleFullscreen}
+        size="icon"
+        title={isFullscreen ? "전체화면 해제" : "전체화면"}
+        type="button"
+        variant="ghost"
+      >
+        {isFullscreen ? <Shrink /> : <Maximize2 />}
+      </Button>
     </div>
   );
 }

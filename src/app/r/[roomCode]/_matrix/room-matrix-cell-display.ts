@@ -27,6 +27,7 @@ export type MatrixCellState =
   | "completed-loss";
 
 type MatrixCellDisplay = {
+  accessibilityLabel: string;
   state: MatrixCellState;
   draft?: MatchDraft;
   displaySets: SetScore[];
@@ -75,8 +76,15 @@ export function matrixCellDisplay({
     rowSets,
     winnerId,
   });
+  const scoreText = matrixCellScoreText({
+    columnSets,
+    draft,
+    displaySets,
+    rowSets,
+  });
 
   return {
+    accessibilityLabel: matrixCellAccessibilityLabel(state, scoreText),
     state,
     draft,
     displaySets,
@@ -84,10 +92,24 @@ export function matrixCellDisplay({
     activeSetText: activeSet
       ? matrixCellActiveSetText(match, rowMemberId, activeSet)
       : undefined,
-    scoreText: matrixCellScoreText({ columnSets, draft, displaySets, rowSets }),
+    scoreText,
     rowSets,
     columnSets,
   };
+}
+
+function matrixCellAccessibilityLabel(
+  state: MatrixCellState,
+  scoreText: string,
+) {
+  const stateLabel = {
+    "completed-loss": "패배",
+    "completed-win": "승리",
+    "in-progress": "진행 중",
+    "not-played": "미실시",
+  }[state];
+
+  return scoreText === "-" ? stateLabel : `${stateLabel}, 세트 ${scoreText}`;
 }
 
 function matrixCellState({

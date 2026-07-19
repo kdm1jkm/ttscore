@@ -52,6 +52,7 @@ export function RoomTabContent({
         matches={snapshot.matches}
         roomCode={roomCode}
         scoringRule={snapshot.room.scoringRule}
+        scoreMode={snapshot.room.scoreMode}
         sortMode={matchSortMode}
       />
     );
