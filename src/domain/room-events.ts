@@ -232,3 +232,7 @@ export function parseRoomRealtimeEvent(value: unknown) {
 export function parseRoomRealtimeLiveEvent(value: unknown) {
   return roomRealtimeLiveEventSchema.parse(value);
 }
+
+export function parseRoomRealtimeSnapshot(value: unknown) {
+  return roomRealtimeSnapshotSchema.parse(value);
+}

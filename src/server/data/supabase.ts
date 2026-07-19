@@ -3,10 +3,6 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { RoomAccessMode } from "../../domain/room-access.ts";
 import {
-  parseRoomRealtimeChange,
-  type RoomRealtimeChange,
-} from "../../domain/room-events.ts";
-import {
   type NewRoomRecord,
   type RoomAccessCode,
   RoomAccessCodeConflictError,
@@ -111,11 +107,9 @@ export class SupabaseRoomDocumentStore implements RoomDocumentStore {
     roomCode: string,
     expectedRevision: number,
     document: Pick<RoomRecord, "data" | "metadata">,
-    change: RoomRealtimeChange,
   ) {
     const result = await this.client
       .rpc("replace_room_document", {
-        p_change: parseRoomRealtimeChange(change),
         p_data: document.data,
         p_expected_revision: expectedRevision,
         p_handicap_enabled: document.metadata.handicapEnabled,

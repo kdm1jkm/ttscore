@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import { decodeStoredRoomDocument } from "../src/domain/room-document-codec.ts";
 import {
   createUuidV7Bytes,
+  createUuidV7String,
   uuidBytesToBase64Url,
   uuidBytesToString,
 } from "../src/server/ids.ts";
@@ -16,7 +17,7 @@ const publishableKey = requiredEnvironment(
 );
 const secretKey = requiredEnvironment("SUPABASE_SECRET_KEY");
 const verificationId = randomUUID();
-const roomId = randomUUID();
+const roomId = createUuidV7String();
 const roomCode = roomId;
 const legacyRoomBytes = createUuidV7Bytes();
 const legacyRoomId = uuidBytesToString(legacyRoomBytes);
@@ -24,14 +25,10 @@ const legacyRoomCode = uuidBytesToBase64Url(legacyRoomBytes);
 const legacyViewCode = uuidBytesToBase64Url(createUuidV7Bytes());
 const bucketKey = `compose:${verificationId}`;
 const topic = `room:${roomCode}`;
-const event = "room:changed";
+const event = "room:authoritative";
 const composeProjectName = verificationProjectName(process.argv.slice(2));
 const roomColumns =
   "room_id,schema_version,name,phase,score_mode,handicap_enabled,data,revision,created_at,updated_at";
-const change = {
-  kind: "room.score-mode-updated",
-  scoreMode: "winner_only",
-};
 const options = { auth: { autoRefreshToken: false, persistSession: false } };
 const admin = createClient(url, secretKey, options);
 const subscriberClient = createClient(url, publishableKey, options);
@@ -39,7 +36,17 @@ const now = new Date("2026-07-17T00:00:00.000Z");
 const cleanupRoomIds = new Set([legacyRoomId, roomId]);
 const legacyDocument = createLegacyDocument();
 const { stats, store } = createRoomStore(admin, legacyRoomId);
-const service = new RoomApplicationService(store, { now: () => now });
+const service = new RoomApplicationService(store, {
+  now: () => now,
+  publisher: {
+    publish: (payload) =>
+      sendDirectBroadcast(
+        payload.roomCode,
+        eventNameForStatus(payload.status),
+        payload,
+      ),
+  },
+});
 let subscriber;
 let anonymousUserId;
 
@@ -177,7 +184,7 @@ try {
       receiveExpected = resolve;
     }),
     10_000,
-    "database-origin private Realtime broadcast",
+    "direct private Realtime Broadcast",
   );
   subscriber = subscriberClient
     .channel(topic, {
@@ -209,15 +216,37 @@ try {
         members: [],
         matches: [],
       },
-      p_change: change,
     })
     .single();
   assertSuccess(replaced, "room replace and broadcast RPC");
   if (Number(replaced.data.revision) !== 2) {
     throw new Error("room replace RPC returned an unexpected revision");
   }
+  const authoritativePayload = {
+    status: "authoritative",
+    mutationId: createUuidV7String(),
+    roomCode,
+    revision: 2,
+    snapshot: {
+      revision: 2,
+      room: {
+        code: roomCode,
+        realtimeKey: roomCode,
+        name: "Realtime verification",
+        matchFormat: "FT2",
+        phase: "setup",
+        scoringRule: { targetPoints: 11, winBy: 2, bestOfSets: 3 },
+        handicap: { enabled: false },
+        scoreMode: "winner_only",
+      },
+      members: [],
+      matches: [],
+      standings: [],
+    },
+  };
+  await sendDirectBroadcast(roomCode, event, authoritativePayload);
   await received;
-  assertRoomEvent(payloads[0], { change, revision: 2, roomCode });
+  assertDirectRoomEvent(payloads[0], { revision: 2, roomCode });
 
   const casMiss = await admin
     .rpc("replace_room_document", {
@@ -230,7 +259,6 @@ try {
       p_score_mode: "winner_only",
       p_handicap_enabled: false,
       p_data: { settings: {}, members: [], matches: [] },
-      p_change: { kind: "room.completed", phase: "completed" },
     })
     .maybeSingle();
   assertSuccess(casMiss, "room replace CAS miss");
@@ -239,7 +267,7 @@ try {
   }
   await delay(300);
   if (payloads.length !== 1) {
-    throw new Error("room replace CAS miss unexpectedly broadcast an event");
+    throw new Error("room replace CAS miss unexpectedly sent a direct event");
   }
 
   const mismatchedTopic = await admin.rpc("replace_room_document", {
@@ -252,7 +280,6 @@ try {
     p_score_mode: "winner_only",
     p_handicap_enabled: false,
     p_data: { settings: {}, members: [], matches: [] },
-    p_change: { kind: "room.completed", phase: "completed" },
   });
   if (!mismatchedTopic.error) {
     throw new Error("room replace accepted a room code for another topic");
@@ -273,35 +300,6 @@ try {
     );
   }
 
-  installBroadcastFailureTrigger();
-  try {
-    const broadcastFailure = await admin.rpc("replace_room_document", {
-      p_room_id: roomId,
-      p_room_code: roomCode,
-      p_expected_revision: 2,
-      p_schema_version: 3,
-      p_name: "Must roll back",
-      p_phase: "completed",
-      p_score_mode: "winner_only",
-      p_handicap_enabled: false,
-      p_data: { settings: {}, members: [], matches: [] },
-      p_change: { kind: "verification.broadcast-rollback" },
-    });
-    if (!broadcastFailure.error) {
-      throw new Error("forced Broadcast failure unexpectedly committed");
-    }
-  } finally {
-    removeBroadcastFailureTrigger();
-  }
-  const afterBroadcastFailure = await readRoom(admin, roomId);
-  if (
-    afterBroadcastFailure.revision !== 2 ||
-    afterBroadcastFailure.metadata.name !== "Realtime verification" ||
-    afterBroadcastFailure.metadata.phase !== "setup"
-  ) {
-    throw new Error("Broadcast insert failure did not roll back the room row");
-  }
-
   const clientSendResult = await subscriber.send({
     type: "broadcast",
     event: "client:forbidden",
@@ -312,14 +310,9 @@ try {
   }
 
   console.log(
-    "Local Supabase JSONB, atomic Broadcast RPC, anonymous auth, and receive-only Realtime passed.",
+    "Local Supabase JSONB, direct Broadcast, anonymous auth, and receive-only Realtime passed.",
   );
 } finally {
-  try {
-    removeBroadcastFailureTrigger();
-  } catch {
-    // The stack may already be unavailable; normal cleanup continues below.
-  }
   if (subscriber) await subscriberClient.removeChannel(subscriber);
   await admin.from("rate_limit_buckets").delete().eq("bucket_key", bucketKey);
   await admin
@@ -400,7 +393,7 @@ function createRoomStore(client, conflictRoomId) {
         assertSuccess(result, "room store insert");
         return roomRecord(result.data);
       },
-      async replace(roomId, roomCode, expectedRevision, document, change) {
+      async replace(roomId, roomCode, expectedRevision, document) {
         stats.replaceAttempts += 1;
         if (roomId === conflictRoomId && stats.conflictsInjected === 0) {
           await injectConcurrentRoomChange(client, roomId, expectedRevision);
@@ -408,7 +401,6 @@ function createRoomStore(client, conflictRoomId) {
         }
         const result = await client
           .rpc("replace_room_document", {
-            p_change: change,
             p_data: document.data,
             p_expected_revision: expectedRevision,
             p_handicap_enabled: document.metadata.handicapEnabled,
@@ -433,11 +425,6 @@ async function injectConcurrentRoomChange(client, roomId, expectedRevision) {
   concurrentData.room.name = "Legacy CAS";
   const result = await client
     .rpc("replace_room_document", {
-      p_change: {
-        kind: "member.skill-updated",
-        memberId: legacyDocument.members[0].id,
-        skillLevel: legacyDocument.members[0].skillLevel,
-      },
       p_data: concurrentData,
       p_expected_revision: expectedRevision,
       p_handicap_enabled: current.metadata.handicapEnabled,
@@ -580,31 +567,6 @@ function prepareAndBackfillLegacyRoom(roomId, document) {
   runPsql(readFileSync("supabase/schema.sql", "utf8"));
 }
 
-function installBroadcastFailureTrigger() {
-  runPsql(`
-    create or replace function public.fail_verification_broadcast()
-    returns trigger language plpgsql as $$
-    begin
-      if new.payload #>> '{change,kind}' = 'verification.broadcast-rollback' then
-        raise exception 'forced verification Broadcast failure';
-      end if;
-      return new;
-    end;
-    $$;
-    drop trigger if exists fail_verification_broadcast on realtime.messages;
-    create trigger fail_verification_broadcast
-      before insert on realtime.messages
-      for each row execute function public.fail_verification_broadcast();
-  `);
-}
-
-function removeBroadcastFailureTrigger() {
-  runPsql(`
-    drop trigger if exists fail_verification_broadcast on realtime.messages;
-    drop function if exists public.fail_verification_broadcast();
-  `);
-}
-
 function runPsql(sql) {
   execFileSync(
     "docker",
@@ -661,6 +623,34 @@ function jsonBytes(value) {
   return Buffer.byteLength(JSON.stringify(value), "utf8");
 }
 
+function eventNameForStatus(status) {
+  return {
+    provisional: "room:provisional",
+    authoritative: "room:authoritative",
+    rejected: "room:rejected",
+  }[status];
+}
+
+async function sendDirectBroadcast(roomCodeForEvent, eventName, payload) {
+  const endpoint = new URL(
+    `/realtime/v1/api/broadcast/${encodeURIComponent(`room:${roomCodeForEvent}`)}/events/${encodeURIComponent(eventName)}`,
+    url,
+  );
+  endpoint.searchParams.set("private", "true");
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${secretKey}`,
+      "Content-Type": "application/json",
+      apikey: secretKey,
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw new Error("direct Realtime Broadcast failed");
+  }
+}
+
 function assertRevision(row, expected, operation) {
   if (Number(row.revision) !== expected) {
     throw new Error(`${operation} returned an unexpected revision`);
@@ -679,16 +669,15 @@ function assertSuccess(result, operation) {
   }
 }
 
-function assertRoomEvent(payload, expected) {
+function assertDirectRoomEvent(payload, expected) {
   if (
+    payload?.status !== "authoritative" ||
     payload?.roomCode !== expected.roomCode ||
     payload?.revision !== expected.revision ||
-    payload?.change?.kind !== expected.change.kind ||
-    payload?.change?.scoreMode !== expected.change.scoreMode ||
-    typeof payload?.id !== "string"
+    payload?.snapshot?.revision !== expected.revision
   ) {
     throw new Error(
-      `database-origin Realtime returned an unexpected payload: ${JSON.stringify(payload)}`,
+      `direct Realtime returned an unexpected payload: ${JSON.stringify(payload)}`,
     );
   }
 }

@@ -16,12 +16,13 @@ describe("integration / supabase / supabase migrations", () => {
   );
   const snapshot = read("supabase/schema.sql");
 
-  test("migration history preserves the four reviewed schema boundaries", () => {
+  test("migration history preserves the five reviewed schema boundaries", () => {
     assert.deepEqual(migrationFiles, [
       "20260714102125_create_room_storage.sql",
       "20260717120233_add_room_access_codes.sql",
       "20260717144142_add_atomic_room_broadcast.sql",
       "20260718094426_add_room_typed_metadata.sql",
+      "20260719120000_separate_room_realtime_event.sql",
     ]);
 
     const packageJson = JSON.parse(read("package.json"));
@@ -45,6 +46,9 @@ describe("integration / supabase / supabase migrations", () => {
     const access = migration("20260717120233_add_room_access_codes.sql");
     const broadcast = migration("20260717144142_add_atomic_room_broadcast.sql");
     const metadata = migration("20260718094426_add_room_typed_metadata.sql");
+    const separate = migration(
+      "20260719120000_separate_room_realtime_event.sql",
+    );
 
     assert.match(initial, /create table public\.rooms/);
     assert.doesNotMatch(initial, /create table if not exists/);
@@ -61,6 +65,8 @@ describe("integration / supabase / supabase migrations", () => {
       /alter table public\.rooms|delete from public\.rooms/,
     );
     assert.doesNotMatch(metadata, /delete from public\.rooms/);
+    assert.doesNotMatch(separate, /delete from public\.rooms/);
+    assert.doesNotMatch(separate, /insert into realtime\.messages/);
     assert.match(metadata, /update public\.rooms/);
     assert.match(
       broadcast,
@@ -70,6 +76,10 @@ describe("integration / supabase / supabase migrations", () => {
       metadata,
       /drop function if exists public\.create_room_with_access_codes\(\s*uuid, jsonb, text, text\s*\)/,
     );
+    assert.match(
+      separate,
+      /drop function if exists public\.replace_room_document\(\s*uuid, text, bigint, smallint, text, text, text, boolean, jsonb, jsonb\s*\)/,
+    );
   });
 
   test("migration result and Compose snapshot share the latest SQL contracts", () => {
@@ -77,6 +87,9 @@ describe("integration / supabase / supabase migrations", () => {
     const access = migration("20260717120233_add_room_access_codes.sql");
     const broadcast = migration("20260717144142_add_atomic_room_broadcast.sql");
     const metadata = migration("20260718094426_add_room_typed_metadata.sql");
+    const separate = migration(
+      "20260719120000_separate_room_realtime_event.sql",
+    );
 
     for (const [name, source] of [
       ["rooms", initial],
@@ -89,7 +102,7 @@ describe("integration / supabase / supabase migrations", () => {
     for (const [name, source] of [
       ["consume_rate_limit", initial],
       ["create_room_with_access_codes", metadata],
-      ["replace_room_document", metadata],
+      ["replace_room_document", separate],
     ] as const) {
       assert.equal(
         extractFunction(snapshot, name),

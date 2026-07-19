@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { decodeStoredRoomDocument } from "../../../src/domain/room-document-codec.ts";
-import type { RoomRealtimeChange } from "../../../src/domain/room-events.ts";
+import type { RoomRealtimeLiveEvent } from "../../../src/domain/room-events.ts";
+import type { RoomRealtimePublisher } from "../../../src/server/data/realtime.ts";
 import { RoomApplicationService } from "../../../src/server/room-application-service.ts";
 import type {
   NewRoomRecord,
@@ -17,11 +18,23 @@ describe("domain / room / room realtime mutations", () => {
     accessCodes = new Map<string, RoomAccessRecord>();
     record: RoomRecord | null = null;
     conflictsRemaining = 0;
+    replaceError: Error | null = null;
+    failPublishStatuses = new Set<RoomRealtimeLiveEvent["status"]>();
+    timeline: string[] = [];
+    events: RoomRealtimeLiveEvent[] = [];
     commits: Array<{
-      change: RoomRealtimeChange;
       revision: number;
       roomCode: string;
     }> = [];
+    publisher: RoomRealtimePublisher = {
+      publish: async (event) => {
+        this.timeline.push(`broadcast:${event.status}`);
+        this.events.push(structuredClone(event));
+        if (this.failPublishStatuses.has(event.status)) {
+          throw new Error("forced broadcast failure");
+        }
+      },
+    };
 
     async find(roomId: string) {
       return this.record?.roomId === roomId
@@ -63,8 +76,11 @@ describe("domain / room / room realtime mutations", () => {
       roomCode: string,
       expectedRevision: number,
       document: Pick<RoomRecord, "data" | "metadata">,
-      change: RoomRealtimeChange,
     ) {
+      this.timeline.push("database:replace");
+      if (this.replaceError) {
+        throw this.replaceError;
+      }
       if (!this.record || this.record.roomId !== roomId) return null;
       if (this.conflictsRemaining > 0) {
         this.conflictsRemaining -= 1;
@@ -80,7 +96,6 @@ describe("domain / room / room realtime mutations", () => {
         updatedAt: now,
       };
       this.commits.push({
-        change: structuredClone(change),
         revision: this.record.revision,
         roomCode,
       });
@@ -94,6 +109,7 @@ describe("domain / room / room realtime mutations", () => {
       createUuid: () =>
         `0190f000-0000-7000-8000-${String(id++).padStart(12, "0")}`,
       now: () => now,
+      publisher: store.publisher,
       randomInt: () => 0,
     });
   }
@@ -106,7 +122,7 @@ describe("domain / room / room realtime mutations", () => {
     await service.addMember(roomCode, "Alpha", 99, " \u0000 North\u007f ");
     const alpha = storedDocument(store).members[0];
     assert.equal(alpha?.affiliation, "North");
-    assert.deepEqual(store.commits.at(-1)?.change, {
+    assert.deepEqual(lastProvisionalChange(store), {
       kind: "member.added",
       member: alpha,
     });
@@ -116,20 +132,20 @@ describe("domain / room / room realtime mutations", () => {
     assert.ok(beta);
 
     await service.moveMember(roomCode, beta.id, "up");
-    assert.deepEqual(store.commits.at(-1)?.change, {
+    assert.deepEqual(lastProvisionalChange(store), {
       kind: "members.reordered",
       memberIds: [beta.id, alpha?.id],
     });
 
     await service.shuffleMembers(roomCode);
-    assert.deepEqual(store.commits.at(-1)?.change, {
+    assert.deepEqual(lastProvisionalChange(store), {
       kind: "members.reordered",
       memberIds: storedDocument(store).members.map((member) => member.id),
     });
 
     assert.ok(alpha);
     await service.updateMemberSkillLevel(roomCode, alpha.id, -10);
-    assert.deepEqual(store.commits.at(-1)?.change, {
+    assert.deepEqual(lastProvisionalChange(store), {
       kind: "member.skill-updated",
       memberId: alpha.id,
       skillLevel: 1,
@@ -139,7 +155,7 @@ describe("domain / room / room realtime mutations", () => {
       matchFormat: "FT3",
       scoringRule: { targetPoints: 11, winBy: 2, bestOfSets: 5 },
     });
-    assert.deepEqual(store.commits.at(-1)?.change, {
+    assert.deepEqual(lastProvisionalChange(store), {
       kind: "room.match-format-updated",
       matchFormat: "FT3",
       pointRule: { targetPoints: 11, winBy: 2 },
@@ -150,19 +166,19 @@ describe("domain / room / room realtime mutations", () => {
       formula: "2+1",
       maxHandicap: 99,
     });
-    assert.deepEqual(store.commits.at(-1)?.change, {
+    assert.deepEqual(lastProvisionalChange(store), {
       kind: "room.handicap-updated",
       handicap: { enabled: true, formula: "2+1", maxHandicap: 10 },
     });
 
     await service.updateRoomDetailedScoreSetting(roomCode, false);
-    assert.deepEqual(store.commits.at(-1)?.change, {
+    assert.deepEqual(lastProvisionalChange(store), {
       kind: "room.score-mode-updated",
       scoreMode: "winner_only",
     });
 
     await service.deleteMember(roomCode, beta.id);
-    assert.deepEqual(store.commits.at(-1)?.change, {
+    assert.deepEqual(lastProvisionalChange(store), {
       kind: "member.removed",
       memberId: beta.id,
     });
@@ -186,7 +202,7 @@ describe("domain / room / room realtime mutations", () => {
     const detailedDocument = storedDocument(detailedStore);
     const match = detailedDocument.matches[0];
     assert.ok(match);
-    assert.deepEqual(detailedStore.commits.at(-1)?.change, {
+    assert.deepEqual(lastProvisionalChange(detailedStore), {
       kind: "schedule.generated",
       matches: detailedDocument.matches,
       phase: "league",
@@ -204,7 +220,7 @@ describe("domain / room / room realtime mutations", () => {
         : undefined,
       [{ initialServer: "A", playerAScore: 0, playerBScore: 0 }],
     );
-    assert.deepEqual(detailedStore.commits.at(-1)?.change, {
+    assert.deepEqual(lastProvisionalChange(detailedStore), {
       kind: "match.updated",
       match: seededMatch,
     });
@@ -225,7 +241,7 @@ describe("domain / room / room realtime mutations", () => {
       matchId: match.id,
       sets: [{ playerAScore: 1 }],
     });
-    assert.deepEqual(detailedStore.commits.at(-1)?.change, {
+    assert.deepEqual(lastProvisionalChange(detailedStore), {
       kind: "match.updated",
       match: storedDocument(detailedStore).matches[0],
     });
@@ -236,7 +252,7 @@ describe("domain / room / room realtime mutations", () => {
       player: "A",
       setIndex: 0,
     });
-    assert.deepEqual(detailedStore.commits.at(-1)?.change, {
+    assert.deepEqual(lastProvisionalChange(detailedStore), {
       kind: "match.updated",
       match: storedDocument(detailedStore).matches[0],
     });
@@ -249,7 +265,7 @@ describe("domain / room / room realtime mutations", () => {
     });
     const clearedMatch = storedDocument(detailedStore).matches[0];
     assert.equal(clearedMatch?.status, "in_progress");
-    assert.deepEqual(detailedStore.commits.at(-1)?.change, {
+    assert.deepEqual(lastProvisionalChange(detailedStore), {
       kind: "match.updated",
       match: clearedMatch,
     });
@@ -264,13 +280,13 @@ describe("domain / room / room realtime mutations", () => {
     });
     const finalMatch = storedDocument(detailedStore).matches[0];
     assert.equal(finalMatch?.status, "completed");
-    assert.deepEqual(detailedStore.commits.at(-1)?.change, {
+    assert.deepEqual(lastProvisionalChange(detailedStore), {
       kind: "match.updated",
       match: finalMatch,
     });
 
     await detailedService.completeRoom(detailedRoom);
-    assert.deepEqual(detailedStore.commits.at(-1)?.change, {
+    assert.deepEqual(lastProvisionalChange(detailedStore), {
       kind: "room.completed",
       phase: "completed",
     });
@@ -292,7 +308,7 @@ describe("domain / room / room realtime mutations", () => {
       setIndex: 0,
       winner: "A",
     });
-    assert.deepEqual(winnerStore.commits.at(-1)?.change, {
+    assert.deepEqual(lastProvisionalChange(winnerStore), {
       kind: "match.updated",
       match: storedDocument(winnerStore).matches[0],
     });
@@ -367,10 +383,103 @@ describe("domain / room / room realtime mutations", () => {
     );
     assert.equal(store.commits.length, beforeUnchanged);
 
+    const eventsBeforeConflict = store.events.length;
     store.conflictsRemaining = 1;
     await service.addMember(roomCode, "Beta");
     assert.equal(store.commits.length, beforeUnchanged + 1);
-    assert.equal(store.commits.at(-1)?.change.kind, "member.added");
+    assert.equal(lastProvisionalChange(store)?.kind, "member.added");
+    const conflictEvents = store.events.slice(eventsBeforeConflict);
+    assert.deepEqual(
+      conflictEvents.map((event) => event.status),
+      ["provisional", "rejected", "provisional", "authoritative"],
+    );
+    assert.notEqual(
+      conflictEvents[0]?.mutationId,
+      conflictEvents[2]?.mutationId,
+    );
+  });
+
+  test("sends provisional before persistence and authoritative after persistence", async () => {
+    const store = new CapturingRoomDocumentStore();
+    const service = serviceWith(store);
+    const roomCode = await service.createRoom({ name: "League" });
+
+    const result = await service.addMember(roomCode, "Alpha");
+    assert.equal(result.realtime.provisional, "sent");
+    assert.equal(result.realtime.authoritative, "sent");
+    assert.deepEqual(store.timeline, [
+      "broadcast:provisional",
+      "database:replace",
+      "broadcast:authoritative",
+    ]);
+    assert.equal(store.events[0]?.status, "provisional");
+    const authoritative = store.events[1];
+    assert.equal(authoritative?.status, "authoritative");
+    if (authoritative?.status !== "authoritative") {
+      return;
+    }
+    assert.equal(authoritative.revision, 2);
+    assert.equal(authoritative.snapshot.revision, 2);
+    assert.equal(authoritative.snapshot.room.code, store.record?.roomId);
+    assert.equal("access" in authoritative.snapshot.room, false);
+    assert.equal("shareUrl" in authoritative.snapshot.room, false);
+    assert.equal(authoritative.snapshot.members[0]?.displayName, "Alpha");
+  });
+
+  test("storage failure rejects the provisional mutation without changing the SOT", async () => {
+    const store = new CapturingRoomDocumentStore();
+    const service = serviceWith(store);
+    const roomCode = await service.createRoom({ name: "League" });
+    store.replaceError = new Error("storage failed");
+
+    await assert.rejects(
+      service.addMember(roomCode, "Alpha"),
+      /storage failed/,
+    );
+    assert.equal(store.record?.revision, 1);
+    assert.deepEqual(
+      store.events.map((event) => event.status),
+      ["provisional", "rejected"],
+    );
+    const rejected = store.events[1];
+    assert.equal(rejected?.status, "rejected");
+    if (rejected?.status === "rejected") {
+      assert.equal(rejected.reason, "storage-failed");
+    }
+  });
+
+  test("Broadcast failure is reported separately after the DB row is saved", async () => {
+    const store = new CapturingRoomDocumentStore();
+    const service = serviceWith(store);
+    const roomCode = await service.createRoom({ name: "League" });
+    store.failPublishStatuses.add("authoritative");
+
+    const result = await service.addMember(roomCode, "Alpha");
+    assert.equal(result.changed, true);
+    assert.equal(result.realtime.provisional, "sent");
+    assert.equal(result.realtime.authoritative, "failed");
+    assert.equal(store.record?.revision, 2);
+  });
+
+  test("provisional Broadcast failure emits a rejection but does not block persistence", async () => {
+    const store = new CapturingRoomDocumentStore();
+    const service = serviceWith(store);
+    const roomCode = await service.createRoom({ name: "League" });
+    store.failPublishStatuses.add("provisional");
+
+    const result = await service.addMember(roomCode, "Alpha");
+    assert.equal(result.realtime.provisional, "failed");
+    assert.equal(result.realtime.authoritative, "sent");
+    assert.deepEqual(
+      store.events.map((event) => event.status),
+      ["provisional", "rejected", "authoritative"],
+    );
+    const rejected = store.events[1];
+    assert.equal(rejected?.status, "rejected");
+    if (rejected?.status === "rejected") {
+      assert.equal(rejected.reason, "broadcast-failed");
+    }
+    assert.equal(store.record?.revision, 2);
   });
 
   function storedDocument(store: CapturingRoomDocumentStore) {
@@ -379,5 +488,11 @@ describe("domain / room / room realtime mutations", () => {
       data: store.record.data,
       metadata: store.record.metadata,
     }).document;
+  }
+
+  function lastProvisionalChange(store: CapturingRoomDocumentStore) {
+    return [...store.events]
+      .reverse()
+      .find((event) => event.status === "provisional")?.change;
   }
 });
