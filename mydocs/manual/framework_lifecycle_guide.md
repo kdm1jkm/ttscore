@@ -11,7 +11,7 @@
 
 ## Core Skill 경계
 
-여기서 core Skill은 이슈, 브랜치, 계획서, 단계 보고, 최종 보고, PR 게시, merge 후 정리처럼 하이퍼-워터폴 타스크 진행 시점에 직접 쓰이는 Skill을 뜻한다.
+여기서 core Skill은 이슈, 브랜치, 계획서, 단계 보고, 최종 보고, PR 게시처럼 하이퍼-워터폴 타스크 진행 시점에 직접 쓰이는 Skill을 뜻한다.
 
 설치·업데이트 lifecycle은 core Skill 목록을 늘리지 않는다. 먼저 `docs/agent-entrypoint.md`, release manifest, version 기록, migration guide를 기준으로 판단한 뒤, 실제 변경은 일반 타스크 흐름으로 수행한다.
 
