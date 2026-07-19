@@ -188,6 +188,7 @@ try {
       receiveExpected?.();
     });
   await subscribe(subscriber, "Realtime subscriber");
+  assertCurrentRealtimeMessagesPartition();
   // A fresh self-hosted tenant starts its Broadcast replication slot lazily.
   await delay(500);
 
@@ -605,6 +606,27 @@ function removeBroadcastFailureTrigger() {
   `);
 }
 
+function assertCurrentRealtimeMessagesPartition() {
+  const currentPartition = runPsqlQuery(
+    "select exists (" +
+      "select 1 " +
+      "from pg_inherits i " +
+      "join pg_class child on child.oid = i.inhrelid " +
+      "where i.inhparent = 'realtime.messages'::regclass " +
+      "and pg_get_expr(child.relpartbound, child.oid) = format(" +
+      "'FOR VALUES FROM (%L) TO (%L)', " +
+      "current_date::timestamp, " +
+      "(current_date + 1)::timestamp" +
+      "))",
+  );
+  if (currentPartition !== "t") {
+    throw new Error(
+      "Realtime current-day messages partition is missing after subscription",
+    );
+  }
+  console.log("Realtime current-day messages partition exists.");
+}
+
 function runPsql(sql) {
   execFileSync(
     "docker",
@@ -627,6 +649,31 @@ function runPsql(sql) {
     ],
     { input: sql, stdio: ["pipe", "inherit", "inherit"] },
   );
+}
+
+function runPsqlQuery(sql) {
+  return execFileSync(
+    "docker",
+    [
+      "compose",
+      "-p",
+      composeProjectName,
+      "--env-file",
+      ".env.local",
+      "exec",
+      "-T",
+      "db",
+      "psql",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-tA",
+      "-U",
+      "postgres",
+      "-d",
+      "postgres",
+    ],
+    { input: sql, encoding: "utf8", stdio: ["pipe", "pipe", "inherit"] },
+  ).trim();
 }
 
 function verificationProjectName(args) {

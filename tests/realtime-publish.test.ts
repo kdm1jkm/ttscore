@@ -105,6 +105,19 @@ test("local verification covers v3 metadata and Broadcast rollback", () => {
   );
 });
 
+test("local verification detects a missing current Realtime messages partition", () => {
+  assert.match(localVerification, /assertCurrentRealtimeMessagesPartition/);
+  assert.match(
+    localVerification,
+    /pg_get_expr\(child\.relpartbound, child\.oid\)/,
+  );
+  assert.match(localVerification, /current_date::timestamp/);
+  assert.match(
+    localVerification,
+    /Realtime current-day messages partition is missing/,
+  );
+});
+
 test("server actions no longer publish or revalidate after persistence", () => {
   assert.doesNotMatch(
     actionMutators,
