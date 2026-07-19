@@ -88,11 +88,11 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
   }
 
   return (
-    <Panel className="border-t border-primary/70">
-      <PanelBody className="grid gap-5 pt-5">
+    <Panel className="min-w-0 border-t border-primary/70">
+      <PanelBody className="grid min-w-0 gap-6 pt-5 max-[620px]:gap-5 max-[620px]:pt-4">
         <SectionHeading title="경기 준비" meta="미생성" />
-        <div className="grid gap-6 min-[960px]:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
-          <section className="grid min-w-0 gap-4 border-t border-primary/70 pt-4">
+        <div className="grid min-w-0 items-start gap-8 min-[960px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <section className="grid min-w-0 gap-4 border-t border-border pt-4">
             <h2 className="m-0 text-base font-extrabold text-foreground">
               경기 설정
             </h2>
@@ -166,11 +166,11 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
             }
           />
         </div>
-        <section className="grid gap-4 border-t border-border pt-4">
+        <section className="grid min-w-0 gap-4 border-t border-border pt-4">
           <h2 className="m-0 text-base font-extrabold text-foreground">
             대진 설정
           </h2>
-          <div className="grid items-start gap-4 min-[960px]:grid-cols-2">
+          <div className="grid min-w-0 items-start gap-8 min-[960px]:grid-cols-2">
             {scheduleOptions.length > 1 ? (
               <RoundRobinSchedulePicker
                 onSelect={updateScheduleVariant}
@@ -178,7 +178,7 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
                 selected={scheduleVariant}
               />
             ) : (
-              <p className="m-0 text-sm font-bold text-muted-foreground">
+              <p className="m-0 grid min-h-13 place-items-center rounded-lg border border-dashed border-border bg-muted/30 px-3 py-3 text-center text-sm font-bold text-muted-foreground">
                 참가자를 5명 이상 추가하면 여러 경기 순서를 비교할 수 있습니다.
               </p>
             )}
@@ -207,25 +207,33 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
             />
           </div>
         </section>
-        <Notice>
-          방 번호와 공유 링크는 경기 시작 후 생성됩니다. 지금 입력한 설정은 이
-          화면에서만 유지됩니다.
-        </Notice>
-        {state.message ? (
-          <p
-            aria-live="polite"
-            className="m-0 text-sm font-bold text-destructive"
+        <div className="grid min-w-0 gap-2">
+          <Notice>
+            방 번호와 공유 링크는 경기 시작 후 생성됩니다. 지금 입력한 설정은 이
+            화면에서만 유지됩니다.
+          </Notice>
+          {state.message ? (
+            <p
+              aria-live="polite"
+              className="m-0 text-sm font-bold text-destructive"
+            >
+              {state.message}
+            </p>
+          ) : null}
+        </div>
+        <div className="grid grid-cols-2 gap-2 border-t border-border pt-4 min-[620px]:flex min-[620px]:items-center min-[620px]:justify-between">
+          <Button
+            asChild
+            className="h-11 w-full min-[620px]:w-auto"
+            type="button"
+            variant="outline"
           >
-            {state.message}
-          </p>
-        ) : null}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
-          <Button asChild type="button" variant="outline">
             <Link href="/">메인으로</Link>
           </Button>
-          <form action={action}>
+          <form action={action} className="min-w-0">
             <input name="draft" type="hidden" value={JSON.stringify(draft)} />
             <Button
+              className="h-11 w-full min-[620px]:w-auto"
               disabled={pending || draft.members.length < 2}
               title={
                 draft.members.length < 2
@@ -298,7 +306,7 @@ function CreateParticipantsControl({
   }
 
   return (
-    <section className="grid min-w-0 gap-3 border-t border-border pt-4">
+    <section className="grid min-w-0 gap-4 border-t border-border pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="m-0 text-base font-extrabold text-foreground">
           참가자 관리
@@ -310,12 +318,12 @@ function CreateParticipantsControl({
       <form
         className={
           handicapEnabled
-            ? "grid w-full gap-2 pt-2.5 min-[620px]:grid-cols-[minmax(0,1fr)_4.5rem_auto]"
-            : "grid w-full gap-2 pt-2.5 min-[620px]:grid-cols-[minmax(0,1fr)_auto]"
+            ? "grid min-w-0 w-full items-end gap-2 min-[620px]:grid-cols-[minmax(0,1fr)_4.5rem_auto]"
+            : "grid min-w-0 w-full items-end gap-2 min-[620px]:grid-cols-[minmax(0,1fr)_auto]"
         }
         onSubmit={addMember}
       >
-        <Label className="text-[13px] font-extrabold">
+        <Label className="min-w-0 text-[13px] font-extrabold">
           참가자 추가
           <Input
             autoComplete="off"
@@ -338,7 +346,10 @@ function CreateParticipantsControl({
             />
           </div>
         ) : null}
-        <Button className="h-10 self-end px-3 font-extrabold" type="submit">
+        <Button
+          className="h-11 w-full px-3 font-extrabold min-[620px]:w-auto"
+          type="submit"
+        >
           추가
         </Button>
         {message ? (
@@ -364,17 +375,20 @@ function CreateParticipantsControl({
                 {handicapEnabled ? (
                   <th className="w-20 px-3 py-2 text-left">부수</th>
                 ) : null}
-                <th className="w-36 px-3 py-2 text-right">관리</th>
+                <th className="w-40 px-3 py-2 text-right">관리</th>
               </tr>
             </thead>
             <tbody>
               {members.map((member, index) => (
-                <tr className="h-10 border-t border-border" key={member.id}>
+                <tr className="h-11 border-t border-border" key={member.id}>
                   <td className="px-3 py-1 align-middle font-mono text-[12px] font-extrabold text-primary">
                     {index + 1}
                   </td>
                   <td className="min-w-0 px-3 py-1 align-middle">
-                    <strong className="block truncate text-sm font-extrabold text-foreground">
+                    <strong
+                      className="block truncate text-sm font-extrabold text-foreground"
+                      title={member.displayName}
+                    >
                       {member.displayName}
                     </strong>
                   </td>
@@ -404,6 +418,7 @@ function CreateParticipantsControl({
                     <div className="flex justify-end gap-1.5">
                       <Button
                         aria-label={`${member.displayName} 위로 이동`}
+                        className="size-11"
                         disabled={index === 0}
                         onClick={() => moveMember(index, "up")}
                         size="icon-sm"
@@ -414,6 +429,7 @@ function CreateParticipantsControl({
                       </Button>
                       <Button
                         aria-label={`${member.displayName} 아래로 이동`}
+                        className="size-11"
                         disabled={index === members.length - 1}
                         onClick={() => moveMember(index, "down")}
                         size="icon-sm"
@@ -424,6 +440,7 @@ function CreateParticipantsControl({
                       </Button>
                       <Button
                         aria-label={`${member.displayName} 삭제`}
+                        className="size-11"
                         onClick={() =>
                           onChange(
                             members.filter(

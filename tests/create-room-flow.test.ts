@@ -46,3 +46,18 @@ test("create route keeps the draft flow independent from room codes", () => {
   assert.deepEqual(draft.members, []);
   assert.equal(draft.matchFormat, "FT2");
 });
+
+test("create screen keeps a bounded mobile-first layout contract", () => {
+  const page = source("create", "page.tsx");
+  const setup = source("create", "create-room-setup.tsx");
+
+  assert.match(page, /max-\[620px\]:w-\[calc\(100%_-_20px\)\]/);
+  assert.match(page, /max-\[620px\]:py-6/);
+  assert.match(
+    setup,
+    /min-\[960px\]:grid-cols-\[minmax\(0,1fr\)_minmax\(0,1fr\)\]/,
+  );
+  assert.match(setup, /overflow-x-auto/);
+  assert.match(setup, /title=\{member\.displayName\}/);
+  assert.match(setup, /className="size-11"/);
+});
