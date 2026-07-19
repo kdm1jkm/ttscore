@@ -10,6 +10,8 @@
 
 기본 PR 생성은 `git fetch origin` 후 최신 `origin/main`을 `local/task{번호}`에 merge하고, clean working tree와 통합 검증을 확인한 뒤 `publish/task{번호}`를 원격에 최초 push하고 실행한다.
 
+여기서 `origin/main` merge는 작업 브랜치에 최신 기준을 통합하는 절차다. 이후 승인된 PR head를 `gh pr merge --squash --match-head-commit`으로 `main`에 반영하는 최종 squash merge와 구분하며, `git rebase origin/main` 또는 `git pull --rebase`로 대체하지 않는다.
+
 ```bash
 git checkout local/task24
 git fetch origin

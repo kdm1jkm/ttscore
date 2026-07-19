@@ -12,6 +12,7 @@
 - **worktrunk 정리**: PR merge와 Issue 자동 종료를 확인한 뒤 `wt remove local/task{N} --foreground`로 대상 작업 worktree와 로컬 task 브랜치를 함께 정리하고 기본 worktree로 복귀하는 경로.
 - **GitHub Release/tag**: Hyper-Waterfall의 canonical 배포 단위. 상세는 [`release_update_protocol.md`](release_update_protocol.md)를 따른다.
 - **Hyper-Waterfall 버전 업데이트 PR**: 기존 적용 저장소를 새 Hyper-Waterfall release/tag로 올리기 위해 만드는 issue-backed PR. 상세는 [`release_update_protocol.md`](release_update_protocol.md)와 `docs/lifecycle/update_pr.md`를 따른다.
+- **`origin/main` 동기화 표준**: 기존 작업 브랜치에 최신 기준을 반영하거나 최초 게시 전에 통합할 때는 `git fetch origin` 후 `git merge origin/main`을 사용한다. `git rebase origin/main`과 `git pull --rebase`는 사용하지 않는다.
 
 ## 브랜치 관리
 
@@ -41,6 +42,7 @@ fetch origin → origin/main 기준 local/task{N} ── 커밋 · 커밋 · 커
 - **원격 게시 브랜치**: clean 상태와 검증을 마친 `local/task{N}`을 `publish/task{N}` 이름으로 원격에 push하고 `main` 대상 PR을 생성한다.
 - **원격 push**: `local/task` 브랜치는 **로컬 유지 (원격 push 금지)**를 원칙으로 한다. 원격에는 `publish/task{N}`와 merge 결과 브랜치만 유지한다.
 - **`main` 대상 PR**: 작업 단위 PR은 기본적으로 Open PR로 생성하고, 최종 보고와 검증 결과를 PR 본문에 반영한 상태에서 review/merge 한다.
+- **작업 브랜치 merge와 PR squash 구분**: `origin/main` merge는 작업 브랜치의 최신 기준을 통합하는 절차이고, 승인된 PR head의 `gh pr merge --squash --match-head-commit`은 `main`에 최종 반영하는 절차다. 두 절차를 rebase merge나 하나의 동기화 단계로 합치지 않는다.
 - **PR 생성 후 실제 충돌**: PR 상태가 충돌을 나타내거나 `gh pr merge`가 실제 충돌로 거부되면 `git fetch origin` 후 최신 `origin/main`을 merge하고 전체 검증 후 일반 push로 기존 PR head를 갱신한다. 새 head 기준 merge 승인을 다시 확인하며 충돌이 재발하면 반복한다. 단순히 `origin/main`이 전진했다는 이유만으로 게시된 PR head를 갱신하지 않는다.
 - **merge 전략**: `main` 대상 task PR은 승인된 head를 `--match-head-commit`으로 고정한 뒤 `gh pr merge --squash`로 squash commit 하나를 만든다. 단계 커밋과 세부 작업 흔적은 연결 PR·Issue·작업 문서에서 보존하고, `main` 이력은 task 단위로 간결하게 유지한다. rebase merge는 사용하지 않는다.
 - **squash subject/body**: task PR subject는 `type(#task): {task 제목의 압축 버전} (PR #{pr})` 형식을 사용한다. 예: `docs(#101): squash merge·커밋 규칙 정리 (PR #102)`. release PR subject는 `chore(release): {version} 릴리즈 (PR #{pr})` 형식을 사용한다. body에는 `요약 / 주요 변경 / 검증 / 추적`을 짧게 기록한다.
@@ -135,6 +137,8 @@ gh pr create --repo kdm1jkm/ttscore --base main --head {contributor}:feature/my-
 ### `origin/main`의 최신 변경을 작업 브랜치에 반영할 때
 
 새 작업은 `git fetch origin` 직후 최신 `origin/main`을 기준으로 `local/taskN`을 만든다. 진행 중인 작업을 최신화해야 하면 `git fetch origin` 후 `git merge origin/main`을 수행하고, 충돌 해결과 통합 재검증을 완료한다. 최초 PR 게시 직전에도 같은 merge 절차를 거친 뒤 게시하며, 단순히 `origin/main`이 전진했다는 이유만으로 게시된 PR head를 갱신하지 않는다.
+
+이 절차에서 작업 브랜치 이력을 재작성하지 않는다. `git rebase origin/main` 또는 `git pull --rebase`를 사용하지 않고, 실제 충돌이 있으면 merge 충돌 해결과 통합 검증을 수행한다.
 
 ### PR 생성 후 다른 PR이 먼저 merge되어 충돌할 때
 

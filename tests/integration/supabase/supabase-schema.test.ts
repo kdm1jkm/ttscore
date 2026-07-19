@@ -65,7 +65,7 @@ describe("integration / supabase / supabase schema", () => {
       }
       assert.match(
         schema,
-        /replace_room_document\(\s*uuid, text, bigint, smallint, text, text, text, boolean, text, text, uuid, text, text, jsonb, jsonb\s*\)/,
+        /replace_room_document\(\s*uuid, text, bigint, smallint, text, text, text, boolean, text, text, uuid, text, text, jsonb\s*\)/,
       );
       assert.match(
         schema,

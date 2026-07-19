@@ -4,6 +4,7 @@ import { describe, test } from "node:test";
 
 const schema = readFileSync("supabase/schema.sql", "utf8");
 const adapter = readFileSync("src/server/data/supabase.ts", "utf8");
+const broadcast = readFileSync("src/server/data/realtime-broadcast.ts", "utf8");
 const actionMutators = readFileSync(
   "src/app/actions/room-action-mutators.ts",
   "utf8",
@@ -14,16 +15,12 @@ const localVerification = readFileSync(
 );
 
 describe("integration / supabase / realtime publish", () => {
-  test("room replacement updates and inserts Broadcast inside one database function", () => {
+  test("room replacement persists independently from Realtime messages", () => {
     const functionStart = schema.indexOf(
       "create or replace function public.replace_room_document(",
     );
     const updateIndex = schema.indexOf("update public.rooms", functionStart);
-    const broadcastIndex = schema.indexOf(
-      "insert into realtime.messages",
-      functionStart,
-    );
-    const functionEnd = schema.indexOf("$$;", broadcastIndex);
+    const functionEnd = schema.indexOf("$$;", updateIndex);
     const revokeIndex = schema.indexOf(
       "revoke all on function public.replace_room_document(",
       functionEnd,
@@ -35,8 +32,7 @@ describe("integration / supabase / realtime publish", () => {
 
     assert.ok(functionStart >= 0);
     assert.ok(updateIndex > functionStart);
-    assert.ok(broadcastIndex > updateIndex);
-    assert.ok(functionEnd > broadcastIndex);
+    assert.ok(functionEnd > updateIndex);
     assert.ok(revokeIndex > functionEnd);
     assert.ok(nextFunctionIndex > revokeIndex);
     assert.match(schema.slice(functionStart, functionEnd), /language plpgsql/);
@@ -53,17 +49,9 @@ describe("integration / supabase / realtime publish", () => {
       schema.slice(functionStart, functionEnd),
       /set schema_version = p_schema_version,\s+name = p_name,\s+phase = p_phase,\s+score_mode = p_score_mode,\s+handicap_enabled = p_handicap_enabled,\s+schedule_kind = p_schedule_kind,\s+ownership_mode = p_ownership_mode,\s+owner_competition_id = p_owner_competition_id,\s+owner_competition_view_code = p_owner_competition_view_code,\s+owner_competition_name_snapshot = p_owner_competition_name_snapshot,\s+data = p_data,\s+revision = revision \+ 1/,
     );
-    assert.match(
+    assert.doesNotMatch(
       schema.slice(functionStart, functionEnd),
-      /jsonb_typeof\(p_change\) is distinct from 'object'/,
-    );
-    assert.match(
-      schema.slice(functionStart, functionEnd),
-      /'id', message_id,\s+'roomCode', p_room_code,\s+'revision', updated_room\.revision,\s+'change', p_change/,
-    );
-    assert.match(
-      schema.slice(functionStart, functionEnd),
-      /'room:changed',\s+room_topic,\s+true,\s+'broadcast'/,
+      /realtime\.messages|p_change|room_topic|message_id/,
     );
     assert.doesNotMatch(
       schema.slice(functionStart, functionEnd),
@@ -78,10 +66,13 @@ describe("integration / supabase / realtime publish", () => {
   test("database and adapter reject mismatched topics and validate typed changes", () => {
     assert.match(schema, /p_room_code is distinct from expected_room_code/);
     assert.match(
-      schema,
-      /drop function if exists public\.replace_room_document\(uuid, bigint, jsonb\)/,
+      adapter,
+      /const parsedChange = parseRoomRealtimeChange\(change\)/,
     );
-    assert.match(adapter, /p_change: parseRoomRealtimeChange\(change\)/);
+    assert.match(
+      adapter,
+      /tryPublishRoomChange\(roomCode, saved\.revision, parsedChange\)/,
+    );
     assert.match(adapter, /p_room_code: roomCode/);
     for (const parameter of [
       "p_schema_version",
@@ -99,21 +90,35 @@ describe("integration / supabase / realtime publish", () => {
       assert.match(adapter, new RegExp(`${parameter}:`));
     }
     assert.doesNotMatch(adapter, /\.channel\(|\.send\(/);
+    assert.match(broadcast, /createClient\(supabaseUrl, secretKey/);
+    assert.match(broadcast, /channel\(`room:\$\{roomCode\}`/);
+    assert.match(broadcast, /config: \{ private: true \}/);
+    assert.match(broadcast, /channel\.send\(/);
+    assert.match(broadcast, /SUPABASE_SECRET_KEY/);
+    assert.match(broadcast, /client\.realtime\.disconnect\(\)/);
   });
 
-  test("local verification covers v4 metadata and Broadcast rollback", () => {
+  test("local verification covers v4 metadata and partition-independent save", () => {
     assert.match(localVerification, /prepareAndBackfillLegacyRoom/);
     assert.match(localVerification, /schemaVersion: 4/);
-    assert.match(localVerification, /verification\.broadcast-rollback/);
     assert.match(localVerification, /verificationProjectName/);
     assert.match(localVerification, /ttscore-supabase-/);
+    assert.match(localVerification, /dropCurrentRealtimeMessagesPartition/);
+    assert.match(localVerification, /publishRoomChange/);
+    assert.match(localVerification, /partition-independent room saves/);
+    assert.doesNotMatch(localVerification, /atomic Broadcast RPC/);
+  });
+
+  test("local verification detects a missing current Realtime messages partition", () => {
+    assert.match(localVerification, /assertCurrentRealtimeMessagesPartition/);
     assert.match(
       localVerification,
-      /Broadcast insert failure did not roll back/,
+      /pg_get_expr\(child\.relpartbound, child\.oid\)/,
     );
-    assert.doesNotMatch(
+    assert.match(localVerification, /current_date::timestamp/);
+    assert.match(
       localVerification,
-      /room\.detailed-score-updated|detailedScoreEnabled: false/,
+      /Realtime current-day messages partition is missing/,
     );
   });
 
