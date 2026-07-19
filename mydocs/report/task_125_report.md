@@ -75,23 +75,24 @@ GitHub Issue: [#125](https://github.com/kdm1jkm/ttscore/issues/125)
 ```bash
 node scripts/verify-git-sync-policy.mjs
 pnpm verify:git-policy
+pnpm i --frozen-lockfile
+pnpm lint
 git diff --check
 git status --short
 ```
 
-정책 검증 결과는 `79 active documents checked; merge anchors present; no active origin/main rebase synchronization found.`이다. 최초 게시 전 `git fetch origin`과 `git merge origin/main`을 수행했고, `package.json` 충돌에서 Task #125의 `verify:git-policy` 명령과 최신 main의 제한된 lint 대상 경로를 함께 보존했다. merge 커밋은 `463d89d2`다. 첫 샌드박스 pnpm 실행은 로컬 pnpm 데이터베이스 접근 오류가 있었으나, 권한 확장 재실행에서 정책 검증이 통과했다.
+정책 검증 결과는 `79 active documents checked; merge anchors present; no active origin/main rebase synchronization found.`이다. 최초 게시 전 `git fetch origin`과 `git merge origin/main`을 수행했고, `package.json` 충돌에서 Task #125의 `verify:git-policy` 명령과 최신 main의 제한된 lint 대상 경로를 함께 보존했다. merge 커밋은 `463d89d2`다. `pnpm i --frozen-lockfile`로 의존성을 복원한 뒤 `pnpm lint`를 실행했고 `Checked 224 files in 81ms. No fixes applied.` 결과로 통과했다.
 
 ## 잔여 위험과 후속 작업
 
 ### 잔여 위험
 
 - 정책 스크립트는 한국어 금지 문맥과 제한된 heading을 기준으로 rebase 문구를 분류하므로, 새로운 문서 표현이 추가되면 수동 `rg` 문맥 검토가 필요하다.
-- 원격 `publish/task125` push, PR 생성과 원격 CI 검증은 아직 실행하지 않았다.
-- `pnpm lint`는 현재 worktree에 `node_modules`가 없어 Biome 실행 파일을 찾지 못해 실행하지 못했다. 의존성 설치는 수행하지 않았으며, CI 또는 원격 검증에서 확인이 필요하다.
+- PR #129의 GitHub `verify` 결과와 현재 head SHA에 대한 merge 승인이 남아 있다.
 
 ### 후속 작업 후보
 
-- `task-final-report` 절차에 따라 통합 검증 결과를 반영한 `publish/task125` 최초 push와 main 대상 Open PR 생성을 진행한다.
+- PR #129의 원격 검증 결과를 확인하고 현재 head SHA에 대한 merge 승인을 받는다.
 - PR merge 승인 후 `pr-merge-cleanup` 절차에서 Issue 자동 종료와 worktrunk cleanup을 확인한다.
 
 ## 작업지시자 승인 요청
