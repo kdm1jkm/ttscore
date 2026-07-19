@@ -92,7 +92,8 @@ gh pr merge {PR번호} \
   --match-head-commit {승인된 head SHA} \
   --subject "type(#{task번호}): {task 제목의 압축 버전} (PR #{PR번호})" \
   --body-file /tmp/task{task번호}-squash-body.md
-gh pr view {PR번호} --json state,mergedAt,mergeCommit,url
+gh pr view {PR번호} --json state,mergedAt,mergeCommit,closingIssuesReferences,url
+gh issue view {N} --json state
 ```
 
 - task PR subject는 `type(#{task번호}): {task 제목의 압축 버전} (PR #{PR번호})` 형식을 사용한다. 예: `docs(#101): squash merge·커밋 규칙 정리 (PR #102)`.
@@ -118,7 +119,7 @@ gh pr view {PR번호} --json state,mergedAt,mergeCommit,url
 
 - `--merge`와 `--rebase` merge 옵션은 사용하지 않는다.
 - merge 명령이 실제 충돌로 거부되면 강행하지 않고 `origin/main` merge 절차로 돌아간다. 충돌이 아닌 상태 변화라면 PR 상태를 다시 확인한다.
-- `MERGED` 상태와 squash 결과 `mergeCommit` 확인 뒤 이슈·브랜치 정리는 `pr-merge-cleanup`으로 넘긴다.
+- `MERGED` 상태, squash 결과 `mergeCommit`, `closingIssuesReferences`, 대상 Issue `CLOSED` 상태를 확인한 뒤 task 완료 결과를 보고한다. 대상 Issue가 자동 종료되지 않으면 수동으로 닫지 않고 원인과 후속 조치를 보고한다.
 
 ## PR 본문 문서 링크 규칙
 

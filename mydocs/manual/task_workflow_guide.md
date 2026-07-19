@@ -1,6 +1,6 @@
 # 타스크 진행 절차 매뉴얼
 
-본 매뉴얼은 하이퍼-워터폴 방법론에서 타스크를 진행하는 절차, 타스크 번호와 커밋 메시지 명명 규칙, 작업 시간 결정 규칙, 승인 간주 조건을 정의한다. GitHub Issue를 받아 작업을 시작하거나 단계 종료, 최종 보고, PR 게시, merge 후 정리를 수행하기 전에 읽는다. 문서 폴더 위치는 `document_structure_guide.md`, 브랜치 세부 운용은 `git_workflow_guide.md`에서 다룬다.
+본 매뉴얼은 하이퍼-워터폴 방법론에서 타스크를 진행하는 절차, 타스크 번호와 커밋 메시지 명명 규칙, 작업 시간 결정 규칙, 승인 간주 조건을 정의한다. GitHub Issue를 받아 작업을 시작하거나 단계 종료, 최종 보고, PR 게시를 수행하기 전에 읽는다. 문서 폴더 위치는 `document_structure_guide.md`, 브랜치 세부 운용은 `git_workflow_guide.md`에서 다룬다.
 
 ## 핵심 용어
 
@@ -99,7 +99,7 @@ HTTP 응답 확인 결과와 서버 종료 결과를 남긴다. 계산한 포트
 14. merge 승인 후 현재 PR head가 승인된 SHA와 같은지, PR이 merge 가능한지, 필수 검증이 통과했는지 다시 확인한다.
 15. PR 상태 확인에서 충돌이 확인되거나 `gh pr merge`가 실제 충돌로 거부되면 `git fetch origin` 후 최신 `origin/main`을 `local/task{issue번호}`에 merge한다. 충돌 해결과 전체 검증 후 일반 push로 기존 `publish/task{issue번호}`를 갱신하고, 새 head SHA와 검증 결과를 보고해 merge 승인을 다시 확인한다. 충돌이 재발하면 이 단계를 반복한다. 단순히 `origin/main`이 전진했다는 이유만으로 게시된 PR head를 갱신하지 않는다.
 16. 승인된 최신 head가 merge 가능하고 검증을 통과했을 때 `gh pr merge {PR번호} --squash --match-head-commit {승인된 head SHA} --subject "type(#task): 압축된 task 제목 (PR #{PR번호})" --body-file {squash body 파일}`로 squash 병합한다. 일반 `--force`, `--merge`, rebase merge는 사용하지 않는다.
-17. PR의 `MERGED` 상태, squash 결과 `mergeCommit`, `closingIssuesReferences`, 대상 Issue의 `CLOSED` 상태를 확인한 뒤 `pr-merge-cleanup`으로 `main` 복귀와 브랜치 정리를 수행한다. 대상 Issue가 자동 종료되지 않았으면 수동으로 닫지 않고 정리와 원인을 보고한다.
+17. PR의 `MERGED` 상태, squash 결과 `mergeCommit`, `closingIssuesReferences`, 대상 Issue의 `CLOSED` 상태를 확인하고 결과를 보고한 뒤 타스크 절차를 종료한다. 대상 Issue가 자동 종료되지 않았으면 수동으로 닫지 않고 원인과 후속 조치를 보고한다.
 
 ## 작업 규칙
 
@@ -133,7 +133,6 @@ HTTP 응답 확인 결과와 서버 종료 결과를 남긴다. 계산한 포트
 - `task-start 스킬을 호출합니다.`
 - `task-stage-report 스킬을 호출합니다.`
 - `task-final-report 스킬로 진행합니다.`
-- `pr-merge-cleanup 스킬을 호출합니다.`
 - `external-pr-review 스킬을 호출합니다.`
 
 이 표시는 해당 하이퍼-워터폴 절차를 적용할 때 사용한다.
