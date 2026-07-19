@@ -42,8 +42,8 @@ GitHub Issue: [#128](https://github.com/kdm1jkm/ttscore/issues/128)
 | 저장 성공 전파 | DB Broadcast의 `room:changed` 단일 흐름 | DB CAS 결과 row에서 authoritative 전체 mutable snapshot을 별도 Broadcast |
 | 저장 실패·CAS 충돌 | 기존 transaction 오류 경로에 결합 | mutation 식별자 기반 rejected 이벤트 및 클라이언트 rollback |
 | 재연결 복구 | Replay와 revision 공백 시 자동 DB recovery | 정상 구독·재연결은 이벤트 수신만 수행; 전체 새로고침에서만 DB snapshot 조회 |
-| 자동 테스트 | Stage 1 기준 325개 | 최종 334개, 334 pass / 0 fail |
-| 정적 품질 검증 | 변경 대상 중심 검증 | Biome 225개 파일, TypeScript noEmit, production build 통과 |
+| 자동 테스트 | Stage 1 기준 325개 | 최종 340개, 340 pass / 0 fail |
+| 정적 품질 검증 | 변경 대상 중심 검증 | Biome 227개 파일, TypeScript noEmit, production build 통과 |
 
 ## 검증 결과
 
@@ -55,7 +55,7 @@ GitHub Issue: [#128](https://github.com/kdm1jkm/ttscore/issues/128)
 | 정상 재연결에서 자동 DB recovery를 제거하고 전체 새로고침에서만 DB snapshot 사용 | OK — Replay·recovery 정적/단위 테스트와 읽기 전용 세션 새로고침 수렴을 확인했다. |
 | private channel 및 서버 전용 Secret Key 경계 유지 | OK — direct publisher는 서버 전용 모듈로 제한되고 private topic·receive-only 구독 계약을 유지한다. |
 | 로컬 Supabase·Next.js·두 세션 통합 검증 | OK — local Supabase direct Broadcast·anonymous auth·receive-only Realtime, 포트 `10128`의 dev/start, 두 브라우저 세션을 검증했다. |
-| 전체 품질 검증 및 부산물 정리 | OK — 테스트 334개, lint 225개 파일, TypeScript, build, `git diff --check` 통과; Next.js·Compose·브라우저 세션을 종료했다. |
+| 전체 품질 검증 및 부산물 정리 | OK — 최신 `origin/main` 통합 커밋 `23772f3c` 기준 테스트 340개, lint 227개 파일, TypeScript, build, `git diff --check` 통과; Next.js·Compose·브라우저 세션을 종료했다. |
 
 ### 단계별 검증 결과
 
@@ -63,6 +63,14 @@ GitHub Issue: [#128](https://github.com/kdm1jkm/ttscore/issues/128)
 - Stage 2: [단계 보고서](../working/task_128_stage2.md) — provisional → DB CAS → authoritative/rejected 흐름, RPC·migration 분리 검증.
 - Stage 3: [단계 보고서](../working/task_128_stage3.md) — 클라이언트 pending/revision/rollback, Replay·재연결 자동 recovery 제거 검증.
 - Stage 4: [단계 보고서](../working/task_128_stage4.md) — local Supabase, 두 세션, 저장 실패, 새로고침 수렴, 포트 `10128`, 전체 품질 검증.
+
+### origin/main 통합 후 최종 검증
+
+- `git fetch origin` 후 최신 `origin/main`을 `23772f3c`로 통합했다.
+- `corepack pnpm test`: 340 pass / 0 fail.
+- `corepack pnpm lint`: 227개 파일 검사 통과.
+- `tsc --noEmit`, `git diff --check`, `corepack pnpm build`: 모두 통과.
+- 통합 전후 local Supabase 검증에서 JSONB v1→v3, direct Broadcast, 파티션 독립 저장, 익명 인증, receive-only Realtime을 확인했고 Compose project를 종료했다.
 
 ## 잔여 위험과 후속 작업
 
