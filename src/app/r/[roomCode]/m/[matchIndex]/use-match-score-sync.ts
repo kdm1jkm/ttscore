@@ -52,6 +52,7 @@ export function useMatchScoreSync({
   );
   const [liveRoomCompleted, setLiveRoomCompleted] = useState(roomCompleted);
   const [saveError, setSaveError] = useState("");
+  const [serverPending, setServerPending] = useState(false);
   const sequenceRef = useRef<RoomEventSequenceState<MatchRealtimeSnapshot>>(
     initialRoomEventSequence(realtimeKey, revision, initialSurface),
   );
@@ -104,6 +105,40 @@ export function useMatchScoreSync({
     },
     [startRecovery],
   );
+
+  const runServerMutation = useCallback(
+    (
+      mutation: () => Promise<Awaited<ReturnType<MatchScorePort["saveScore"]>>>,
+    ) => {
+      setSaveError("");
+      setServerPending(true);
+      void mutation()
+        .then(applySavedState)
+        .catch(handleSaveError)
+        .finally(() => setServerPending(false));
+    },
+    [applySavedState, handleSaveError],
+  );
+
+  const ensureServer = useCallback(() => {
+    runServerMutation(() =>
+      scorePort.ensureServer({
+        matchId: match.id,
+        roomCode,
+        setIndex: activeSetIndex,
+      }),
+    );
+  }, [activeSetIndex, match.id, roomCode, runServerMutation, scorePort]);
+
+  const swapServer = useCallback(() => {
+    runServerMutation(() =>
+      scorePort.swapServer({
+        matchId: match.id,
+        roomCode,
+        setIndex: activeSetIndex,
+      }),
+    );
+  }, [activeSetIndex, match.id, roomCode, runServerMutation, scorePort]);
 
   const saveDisplaySide = useCallback(
     (side: DisplaySide, input: { delta?: number; score?: number | null }) => {
@@ -181,9 +216,12 @@ export function useMatchScoreSync({
   }, [applySurface, match.id, realtimeKey, roomCode, scorePort, startRecovery]);
 
   return {
+    ensureServer,
     isRoomCompleted: liveRoomCompleted,
     saveError,
     setDisplaySide,
+    serverPending,
     stepDisplaySide,
+    swapServer,
   };
 }

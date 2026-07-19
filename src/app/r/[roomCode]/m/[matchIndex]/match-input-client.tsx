@@ -1,12 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { RoomAccessMode } from "@/domain/room-access";
 import type { ScoringRule } from "@/domain/tournament";
-import { useFullscreenWakeLock } from "@/lib/use-fullscreen-wake-lock";
+import { useScoreboardFullscreen } from "@/lib/use-scoreboard-fullscreen";
 import {
-  draftSetScores,
   isFinalMatch,
   type MatchTableMatch,
 } from "../../_matches/room-match-utils";
@@ -15,9 +14,11 @@ import { matchInputDisplay } from "./match-input-draft";
 import { MatchInputActions, MatchSetStrip } from "./match-input-layout";
 import { nextMatchInputSetIndex } from "./match-input-sets-model";
 import { matchInputGuidance } from "./match-input-validation";
+import { scoreboardPointScore } from "./match-read-only-model";
 import { MatchReadOnlyScreen } from "./match-read-only-screen";
 import { matchScoreAdapter } from "./match-score-adapter";
 import { ScoreSide } from "./match-score-controls";
+import { matchServeDisplay } from "./match-serve-display";
 import { useMatchInputSets } from "./use-match-input-sets";
 import { useMatchInputSwapPreference } from "./use-match-input-swap-preference";
 import { useMatchScoreSync } from "./use-match-score-sync";
@@ -41,9 +42,8 @@ export function MatchInputClient({
 }) {
   const router = useRouter();
   const recover = useCallback(() => router.refresh(), [router]);
+  const [viewMode, setViewMode] = useState<"input" | "scoreboard">("input");
   const initialIsFinal = isFinalMatch(match.status);
-  const { fullscreenAvailable, isFullscreen, toggleFullscreen } =
-    useFullscreenWakeLock();
   const roomCode = room.code;
   const { setSwapped, swapped } = useMatchInputSwapPreference({
     matchId: match.id,
@@ -61,6 +61,55 @@ export function MatchInputClient({
     match,
     scoringRule: room.scoringRule,
   });
+  const serverInitializationRef = useRef("");
+  const {
+    ensureServer,
+    isRoomCompleted,
+    saveError,
+    serverPending,
+    setDisplaySide,
+    stepDisplaySide,
+    swapServer,
+  } = useMatchScoreSync({
+    activeSetIndex,
+    clearRemoteDraft,
+    match,
+    recover,
+    realtimeKey: room.realtimeKey,
+    replaceWithRemote,
+    revision,
+    roomCode,
+    roomCompleted: room.phase === "completed",
+    scorePort: matchScoreAdapter,
+    swapped,
+  });
+
+  useEffect(() => {
+    const initializationKey = `${match.id}:${activeSetIndex}`;
+    if (
+      room.access !== "edit" ||
+      isRoomCompleted ||
+      initialIsFinal ||
+      currentSet.initialServer ||
+      serverPending ||
+      serverInitializationRef.current === initializationKey
+    ) {
+      return;
+    }
+
+    serverInitializationRef.current = initializationKey;
+    ensureServer();
+  }, [
+    activeSetIndex,
+    currentSet.initialServer,
+    ensureServer,
+    initialIsFinal,
+    isRoomCompleted,
+    match.id,
+    room.access,
+    serverPending,
+  ]);
+
   const guidance = matchInputGuidance({
     currentSet,
     rule: room.scoringRule,
@@ -71,20 +120,14 @@ export function MatchInputClient({
     scoringRule: room.scoringRule,
     sets,
   });
-  const { isRoomCompleted, saveError, setDisplaySide, stepDisplaySide } =
-    useMatchScoreSync({
-      activeSetIndex,
-      clearRemoteDraft,
-      match,
-      recover,
-      realtimeKey: room.realtimeKey,
-      replaceWithRemote,
-      revision,
-      roomCode,
-      roomCompleted: room.phase === "completed",
-      scorePort: matchScoreAdapter,
-      swapped,
-    });
+  const scoreboardActive =
+    viewMode === "scoreboard" && !isRoomCompleted && room.access !== "view";
+  const {
+    exitFullscreen,
+    fullscreenAvailable,
+    isFullscreen,
+    toggleFullscreen,
+  } = useScoreboardFullscreen(scoreboardActive);
 
   function goBackToPreviousView() {
     if (window.history.length > 1) {
@@ -95,6 +138,11 @@ export function MatchInputClient({
     router.push(roomHref(roomCode));
   }
 
+  async function returnToInput() {
+    await exitFullscreen();
+    setViewMode("input");
+  }
+
   const display = matchInputDisplay({
     currentSet,
     match,
@@ -102,8 +150,21 @@ export function MatchInputClient({
     sets,
     swapped,
   });
+  const scoreboardScore = scoreboardPointScore(sets[activeSetIndex], swapped);
+  const serveDisplay =
+    !initialIsFinal && !isRoomCompleted
+      ? matchServeDisplay({
+          currentSet,
+          match,
+          scoringRule: room.scoringRule,
+          swapped,
+        })
+      : null;
+  const statusMessage =
+    saveError ||
+    guidance ||
+    (serverPending ? "서브 정보를 준비하고 있습니다." : "");
   if (isRoomCompleted || room.access === "view") {
-    const readOnlySets = draftSetScores(sets);
     return (
       <MatchReadOnlyScreen
         activeSetIndex={activeSetIndex}
@@ -113,8 +174,30 @@ export function MatchInputClient({
         onBack={goBackToPreviousView}
         onToggleFullscreen={toggleFullscreen}
         rightName={display.rightName}
+        scoringRule={room.scoringRule}
         setCards={display.setCards}
-        sets={readOnlySets}
+        sets={sets}
+        servingSide={serveDisplay?.side}
+        swapped={swapped}
+      />
+    );
+  }
+
+  if (scoreboardActive) {
+    return (
+      <MatchReadOnlyScreen
+        activeSetIndex={activeSetIndex}
+        fullscreenAvailable={fullscreenAvailable}
+        isFullscreen={isFullscreen}
+        leftName={display.leftName}
+        onReturnToInput={returnToInput}
+        onToggleFullscreen={toggleFullscreen}
+        rightName={display.rightName}
+        scoreboardScore={scoreboardScore}
+        scoringRule={room.scoringRule}
+        setCards={display.setCards}
+        sets={sets}
+        servingSide={serveDisplay?.side}
         swapped={swapped}
       />
     );
@@ -126,15 +209,16 @@ export function MatchInputClient({
         <MatchSetStrip
           activeSetIndex={activeSetIndex}
           onSelectSet={goToSet}
+          onShowScoreboard={() => setViewMode("scoreboard")}
           sets={display.setCards}
         />
 
         <p
           className={`m-0 min-h-5 overflow-hidden text-ellipsis whitespace-nowrap px-1 text-[13px] font-extrabold text-foreground [@media(max-height:520px)]:min-h-4 [@media(max-height:520px)]:text-xs ${
-            saveError || guidance ? "" : "invisible"
+            statusMessage ? "" : "invisible"
           }`}
         >
-          {saveError || guidance || "안내"}
+          {statusMessage || "안내"}
         </p>
 
         <section className="grid min-h-0 items-center gap-2 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)]">
@@ -144,8 +228,9 @@ export function MatchInputClient({
             onScoreChange={(score) => setDisplaySide("left", score)}
             onMinus={() => stepDisplaySide("left", -1)}
             onPlus={() => stepDisplaySide("left", 1)}
+            serving={serveDisplay?.side === "left"}
           />
-          <div className="grid min-w-3 place-items-center">
+          <div className="grid place-items-center">
             <span className="font-mono text-[clamp(22px,5vmin,44px)] font-black text-muted-foreground/45">
               :
             </span>
@@ -156,17 +241,17 @@ export function MatchInputClient({
             onScoreChange={(score) => setDisplaySide("right", score)}
             onMinus={() => stepDisplaySide("right", -1)}
             onPlus={() => stepDisplaySide("right", 1)}
+            serving={serveDisplay?.side === "right"}
           />
         </section>
 
         <MatchInputActions
-          fullscreenAvailable={fullscreenAvailable}
-          isFullscreen={isFullscreen}
           nextSetIndex={nextSetIndex}
           onBack={goBackToPreviousView}
           onSelectSet={goToSet}
+          onServerSwap={serveDisplay ? swapServer : undefined}
           onSwap={() => setSwapped((current) => !current)}
-          onToggleFullscreen={toggleFullscreen}
+          serverSwapDisabled={serverPending}
         />
       </div>
     </main>

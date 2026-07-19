@@ -54,9 +54,15 @@ import {
 import type {
   HandicapSettings,
   MatchDraftSnapshot,
+  RoomPhase,
   RoomShareUrls,
   RoomSnapshot,
 } from "../domain/room-types.ts";
+import {
+  isServeSide,
+  oppositeServeSide,
+  type ServeSide,
+} from "../domain/table-tennis-serve.ts";
 import {
   generateRoundRobin,
   type MatchFormat,
@@ -88,6 +94,24 @@ import {
 const maximumCasAttempts = 8;
 const maximumRoomCreateAttempts = 8;
 type RoomDocumentMatch = RoomDocument["matches"][number];
+
+export type RoomCreationMemberInput = {
+  displayName: string;
+  skillLevel: number;
+};
+
+export type RoomCreationInput = {
+  name: string;
+  matchFormat?: MatchFormat;
+  scoringRule?: ScoringRule;
+  detailedScoreEnabled?: boolean;
+  handicap?: HandicapSettings;
+  scheduleKind?: "round_robin" | "single_elimination";
+  ownership?: RoomOwnership;
+  members?: RoomCreationMemberInput[];
+  scheduleVariant?: number;
+  shuffleEnabled?: boolean;
+};
 
 export type CompetitionRoomRecordInput = {
   nodeKey: string;
@@ -160,6 +184,11 @@ export function createCompetitionRoomRecord(
   };
 }
 
+/*
+ * RoomCreationInput intentionally supports both the public standalone flow
+ * and the competition-owned setup path. The latter still uses the dedicated
+ * record factory above so its parent metadata remains immutable.
+ */
 export type SaveMatchDraftInput = {
   activeSetIndex: number;
   matchId: string;
@@ -174,6 +203,11 @@ export type SelectMatchSetWinnerInput = {
   matchId: string;
   setIndex: number;
   winner: "A" | "B";
+};
+
+export type MatchSetServerInput = {
+  matchId: string;
+  setIndex: number;
 };
 
 export type RoomMutationResult = {
@@ -200,6 +234,10 @@ export type MatchDraftSaveResult =
       refreshRoom: boolean;
       revision: number;
     };
+
+type MatchDraftSaveValue =
+  | Omit<Extract<MatchDraftSaveResult, { kind: "draft" | "final" }>, "revision">
+  | Omit<Extract<MatchDraftSaveResult, { kind: "clear" }>, "revision">;
 
 type MutationOutcome<Value> =
   | {
@@ -236,16 +274,54 @@ export class RoomApplicationService {
     this.dependencies = dependencies;
   }
 
-  async createRoom(input: {
-    name: string;
-    matchFormat?: MatchFormat;
-    scoringRule?: ScoringRule;
-    detailedScoreEnabled?: boolean;
-    handicap?: HandicapSettings;
-    scheduleKind?: "round_robin" | "single_elimination";
-    ownership?: RoomOwnership;
-  }) {
+  async createRoom(input: RoomCreationInput) {
     const matchFormat = input.matchFormat ?? "FT2";
+    const memberNames = new Set<string>();
+    const members =
+      input.members === undefined
+        ? []
+        : input.members.map((member) => {
+            const inputName = displayNameInput(member.displayName);
+            if (!inputName.ok) {
+              throw new Error(inputName.message);
+            }
+            if (memberNames.has(inputName.displayName)) {
+              throw new Error(roomMessages.duplicateMemberName);
+            }
+            memberNames.add(inputName.displayName);
+            return {
+              id: this.createUuid(),
+              displayName: inputName.displayName,
+              skillLevel: clampSkillLevel(member.skillLevel),
+            };
+          });
+    if (input.members !== undefined && members.length < 2) {
+      throw new Error(scheduleMemberCountMessage());
+    }
+    const memberIds = members.map((member) => member.id);
+    const scheduledMemberIds =
+      input.shuffleEnabled === true
+        ? shuffledIds(memberIds, this.dependencies.randomInt ?? randomInt)
+        : memberIds;
+    const membersById = new Map(members.map((member) => [member.id, member]));
+    const matches =
+      input.members === undefined
+        ? []
+        : generateRoundRobin(scheduledMemberIds, input.scheduleVariant).map(
+            (match) => ({
+              id: this.createUuid(),
+              roundIndex: match.roundIndex,
+              sequenceIndex: match.sequenceIndex,
+              playerA: persistedPlayerSnapshot(
+                membersById.get(match.playerAId),
+              ),
+              playerB: persistedPlayerSnapshot(
+                membersById.get(match.playerBId),
+              ),
+              status: "scheduled" as const,
+            }),
+          );
+    const phase: RoomPhase = matches.length > 0 ? "league" : "setup";
     const values = roomCreateValues({
       ...input,
       date: this.now(),
@@ -261,7 +337,7 @@ export class RoomApplicationService {
       room: {
         name: values.name,
         matchFormat: values.matchFormat,
-        phase: "setup",
+        phase,
         pointRule: pointRuleFromScoringRule(
           JSON.parse(values.scoringRuleJson) as ScoringRule,
         ),
@@ -273,8 +349,8 @@ export class RoomApplicationService {
         scoreMode:
           values.detailedScoreEnabled === 1 ? "detailed" : "winner_only",
       },
-      members: [],
-      matches: [],
+      members,
+      matches,
       scheduleKind,
       ownership,
     });
@@ -657,10 +733,14 @@ export class RoomApplicationService {
     const updatedAt = this.now().toISOString();
     return this.mutateMatch(roomCode, input.matchId, (document, match) => {
       assertDraftMode(document, input.sets);
-      const sets = sanitizeDraftSets(
+      const sanitizedSets = sanitizeDraftSets(
         input.sets,
         effectiveScoringRule(document),
       );
+      const sets =
+        document.room.scoreMode === "detailed"
+          ? preserveInitialServers(sanitizedSets, effectiveDraftSets(match))
+          : sanitizedSets;
       return persistMatchDraftDecision({
         activeSetIndex: input.activeSetIndex,
         document,
@@ -677,16 +757,41 @@ export class RoomApplicationService {
     input: ChangeMatchDraftScoreInput,
   ) {
     const updatedAt = this.now().toISOString();
+    let selectedServer: ServeSide | undefined;
     return this.mutateMatch(roomCode, input.matchId, (document, match) => {
       if (document.room.scoreMode !== "detailed") {
         throw new Error("세트 점수만 기록하는 방입니다.");
       }
       const currentSets = effectiveMatchSets(match);
-      const { activeSetIndex, sets } = applyDraftScoreChangeResult(
-        seedHandicapStartingSet(document, match, currentSets),
-        input,
-        effectiveScoringRule(document),
+      const scoringRule = effectiveScoringRule(document);
+      const startingSets = seedHandicapStartingSet(
+        document,
+        match,
+        currentSets,
       );
+      const setIndex = clampDraftIndex(input.setIndex, scoringRule.bestOfSets);
+      const startingSet = startingSets[setIndex];
+      let initialServer: ServeSide;
+      if (isServeSide(startingSet?.initialServer)) {
+        initialServer = startingSet.initialServer;
+      } else {
+        selectedServer ??= randomServeSide(
+          this.dependencies.randomInt ?? randomInt,
+        );
+        initialServer = selectedServer;
+      }
+      const setsWithServer = ensureSetInitialServer(
+        startingSets,
+        setIndex,
+        scoringRule,
+        initialServer,
+      );
+      const { activeSetIndex, sets } = applyDraftScoreChangeResult(
+        setsWithServer,
+        input,
+        scoringRule,
+      );
+      restoreDetailedZeroBaseline(sets, input.setIndex, scoringRule);
       return persistMatchDraftDecision({
         activeSetIndex,
         document,
@@ -733,13 +838,88 @@ export class RoomApplicationService {
     });
   }
 
+  async ensureMatchSetInitialServer(
+    roomCode: string,
+    input: MatchSetServerInput,
+  ) {
+    const updatedAt = this.now().toISOString();
+    let selectedServer: ServeSide | undefined;
+    return this.mutateMatch(roomCode, input.matchId, (document, match) => {
+      assertDetailedScoreMode(document);
+      const scoringRule = effectiveScoringRule(document);
+      const sets = effectiveDraftSets(match);
+      const setIndex = clampDraftIndex(input.setIndex, scoringRule.bestOfSets);
+      const currentSet = sets[setIndex] ?? {};
+      if (isServeSide(currentSet.initialServer)) {
+        return unchanged(
+          currentMatchDraftSaveResult({ match, roomCode, updatedAt }),
+        );
+      }
+
+      selectedServer ??= randomServeSide(
+        this.dependencies.randomInt ?? randomInt,
+      );
+      ensureSetSlot(sets, setIndex);
+      sets[setIndex] = {
+        ...currentSet,
+        initialServer: selectedServer,
+        playerAScore: currentSet.playerAScore ?? 0,
+        playerBScore: currentSet.playerBScore ?? 0,
+      };
+      return persistMatchDraftDecision({
+        activeSetIndex: setIndex,
+        document,
+        match,
+        roomCode,
+        sets,
+        updatedAt,
+      });
+    });
+  }
+
+  async swapMatchSetServer(roomCode: string, input: MatchSetServerInput) {
+    const updatedAt = this.now().toISOString();
+    let selectedServer: ServeSide | undefined;
+    return this.mutateMatch(roomCode, input.matchId, (document, match) => {
+      assertDetailedScoreMode(document);
+      const scoringRule = effectiveScoringRule(document);
+      const sets = effectiveDraftSets(match);
+      const setIndex = clampDraftIndex(input.setIndex, scoringRule.bestOfSets);
+      const currentSet = sets[setIndex] ?? {};
+      let currentServer: ServeSide;
+      if (isServeSide(currentSet.initialServer)) {
+        currentServer = currentSet.initialServer;
+      } else {
+        selectedServer ??= randomServeSide(
+          this.dependencies.randomInt ?? randomInt,
+        );
+        currentServer = selectedServer;
+      }
+      ensureSetSlot(sets, setIndex);
+      sets[setIndex] = {
+        ...currentSet,
+        initialServer: oppositeServeSide(currentServer),
+        playerAScore: currentSet.playerAScore ?? 0,
+        playerBScore: currentSet.playerBScore ?? 0,
+      };
+      return persistMatchDraftDecision({
+        activeSetIndex: setIndex,
+        document,
+        match,
+        roomCode,
+        sets,
+        updatedAt,
+      });
+    });
+  }
+
   private async mutateMatch(
     roomCode: string,
     matchId: string,
     mutate: (
       document: RoomDocument,
       match: RoomDocumentMatch,
-    ) => MutationOutcome<Omit<MatchDraftSaveResult, "revision">>,
+    ) => MutationOutcome<MatchDraftSaveValue>,
   ): Promise<MatchDraftSaveResult> {
     if (!isUuidV7String(matchId)) {
       throw new Error(roomMessages.matchNotFound);
@@ -851,7 +1031,7 @@ function persistMatchDraftDecision({
   roomCode: string;
   sets: DraftSetScore[];
   updatedAt: string;
-}): MutationOutcome<Omit<MatchDraftSaveResult, "revision">> {
+}): MutationOutcome<MatchDraftSaveValue> {
   if (sets.length === 0) {
     throw new Error(roomMessages.missingProgressScore);
   }
@@ -1032,6 +1212,117 @@ function assertDraftMode(document: RoomDocument, sets: DraftSetScore[]) {
   }
 }
 
+function assertDetailedScoreMode(document: RoomDocument) {
+  if (document.room.scoreMode !== "detailed") {
+    throw new Error("세부 점수 방에서만 서브를 기록할 수 있습니다.");
+  }
+}
+
+function ensureSetInitialServer(
+  sets: DraftSetScore[],
+  setIndex: number,
+  scoringRule: ScoringRule,
+  initialServer: ServeSide,
+) {
+  const nextSets = structuredClone(sets);
+  const index = clampDraftIndex(setIndex, scoringRule.bestOfSets);
+  const currentSet = nextSets[index] ?? {};
+  if (isServeSide(currentSet.initialServer)) {
+    return nextSets;
+  }
+  ensureSetSlot(nextSets, index);
+  nextSets[index] = {
+    ...currentSet,
+    initialServer,
+    playerAScore: currentSet.playerAScore ?? 0,
+    playerBScore: currentSet.playerBScore ?? 0,
+  };
+  return nextSets;
+}
+
+function ensureSetSlot(sets: DraftSetScore[], setIndex: number) {
+  while (sets.length <= setIndex) {
+    sets.push({});
+  }
+}
+
+function preserveInitialServers(
+  sets: DraftSetScore[],
+  existingSets: DraftSetScore[],
+) {
+  return sets.map((set, index) => {
+    const existingServer = existingSets[index]?.initialServer;
+    if (isServeSide(existingServer)) {
+      return { ...set, initialServer: existingServer };
+    }
+    const { initialServer: _ignored, ...withoutServer } = set;
+    return withoutServer;
+  });
+}
+
+function restoreDetailedZeroBaseline(
+  sets: DraftSetScore[],
+  setIndex: number,
+  scoringRule: ScoringRule,
+) {
+  const index = clampDraftIndex(setIndex, scoringRule.bestOfSets);
+  const currentSet = sets[index];
+  if (!currentSet || !isServeSide(currentSet.initialServer)) {
+    return;
+  }
+  sets[index] = {
+    ...currentSet,
+    playerAScore: currentSet.playerAScore ?? 0,
+    playerBScore: currentSet.playerBScore ?? 0,
+  };
+}
+
+function randomServeSide(randomIndex: (exclusiveMax: number) => number) {
+  return randomIndex(2) === 0 ? ("A" as const) : ("B" as const);
+}
+
+function currentMatchDraftSaveResult({
+  match,
+  roomCode,
+  updatedAt,
+}: {
+  match: RoomDocumentMatch;
+  roomCode: string;
+  updatedAt: string;
+}): MatchDraftSaveValue {
+  if (match.status === "in_progress") {
+    return {
+      draft: {
+        activeSetIndex: match.draft.activeSetIndex,
+        matchId: match.id,
+        roomCode,
+        sets: structuredClone(match.draft.sets),
+        updatedAt: Date.parse(match.draft.updatedAt),
+      },
+      kind: "draft",
+      matchId: match.id,
+      refreshRoom: false,
+    };
+  }
+
+  if (match.status === "completed" || match.status === "corrected") {
+    return {
+      draft: createMatchDraftSnapshot({
+        activeSetIndex: Math.max(match.sets.length - 1, 0),
+        matchId: match.id,
+        roomCode,
+        sets: structuredClone(match.sets),
+        updatedAt,
+      }),
+      kind: "final",
+      matchId: match.id,
+      refreshRoom: false,
+    };
+  }
+
+  throw new Error(roomMessages.missingProgressScore);
+}
+
 function seedHandicapStartingSet(
   document: RoomDocument,
   match: RoomDocumentMatch,
@@ -1072,6 +1363,10 @@ function effectiveMatchSets(match: RoomDocumentMatch) {
     return match.sets;
   }
   return [];
+}
+
+function effectiveDraftSets(match: RoomDocumentMatch): DraftSetScore[] {
+  return structuredClone(effectiveMatchSets(match)) as DraftSetScore[];
 }
 
 function matchIdentity(match: RoomDocumentMatch) {

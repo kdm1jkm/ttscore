@@ -8,10 +8,12 @@ import {
   completeRoom,
   createRoom,
   deleteMember,
+  ensureMatchSetInitialServer,
   generateSchedule,
   moveMember,
   saveMatchDraft,
   selectMatchSetWinner,
+  swapMatchSetServer,
   updateMemberSkillLevel,
   updateRoomDetailedScoreSetting,
   updateRoomHandicapSettings,
@@ -23,6 +25,7 @@ import {
   mutateRoom,
   mutateRoomForm,
 } from "./room-action-mutators";
+import { readCreateRoomDraft } from "./room-create-form";
 import {
   isRoomCode,
   type RoomFormState,
@@ -40,7 +43,9 @@ import {
 } from "./room-form";
 import {
   type ChangeMatchDraftScoreInput,
+  type MatchSetServerInput,
   readChangeMatchDraftScoreInput,
+  readMatchSetServerInput,
   readSaveMatchDraftInput,
   readSelectMatchSetWinnerInput,
   type SaveMatchDraftInput,
@@ -52,6 +57,9 @@ import {
 } from "./room-rate-limits";
 
 export type { RoomFormState } from "./room-form";
+
+const createRoomFailureMessage =
+  "경기방을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.";
 
 export async function createRoomAction(
   _state: RoomFormState,
@@ -65,6 +73,31 @@ export async function createRoomAction(
 
   const name = readRoomName(formData);
   const code = await createRoom({ name });
+
+  redirect(`/r/${code}`);
+}
+
+export async function createRoomWithSetupAction(
+  _state: RoomFormState,
+  formData: FormData,
+): Promise<RoomFormState> {
+  const rateLimitMessage = await checkRoomCreateRateLimit();
+
+  if (rateLimitMessage) {
+    return { message: rateLimitMessage };
+  }
+
+  const parsed = readCreateRoomDraft(formData);
+  if (!parsed.ok) {
+    return { message: parsed.message };
+  }
+
+  let code: string;
+  try {
+    code = await createRoom(parsed.input);
+  } catch {
+    return { message: createRoomFailureMessage };
+  }
 
   redirect(`/r/${code}`);
 }
@@ -201,6 +234,22 @@ export async function selectMatchSetWinnerAction(
   const winnerInput = readSelectMatchSetWinnerInput(input);
   return mutateMatchDraft(winnerInput, () =>
     selectMatchSetWinner(winnerInput.roomCode, winnerInput),
+  );
+}
+
+export async function ensureMatchSetInitialServerAction(
+  input: MatchSetServerInput,
+) {
+  const serverInput = readMatchSetServerInput(input);
+  return mutateMatchDraft(serverInput, () =>
+    ensureMatchSetInitialServer(serverInput.roomCode, serverInput),
+  );
+}
+
+export async function swapMatchSetServerAction(input: MatchSetServerInput) {
+  const serverInput = readMatchSetServerInput(input);
+  return mutateMatchDraft(serverInput, () =>
+    swapMatchSetServer(serverInput.roomCode, serverInput),
   );
 }
 

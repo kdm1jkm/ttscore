@@ -45,6 +45,7 @@ export const roomDocumentHandicapSchema = z.discriminatedUnion("enabled", [
 
 export const detailedSetResultSchema = z
   .object({
+    initialServer: z.enum(["A", "B"]).optional(),
     playerAScore: z.number().int().min(0).max(99),
     playerBScore: z.number().int().min(0).max(99),
   })
@@ -59,6 +60,7 @@ export const setScoreSchema = z.union([
 
 const detailedDraftSetSchema = z
   .object({
+    initialServer: z.enum(["A", "B"]).optional(),
     playerAScore: z.number().int().min(0).max(99).optional(),
     playerBScore: z.number().int().min(0).max(99).optional(),
   })
