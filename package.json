@@ -18,7 +18,6 @@
     "supabase:up": "node scripts/local-supabase.mjs up",
     "supabase:down": "node scripts/local-supabase.mjs down",
     "supabase:verify": "node --env-file=.env.local scripts/verify-local-supabase.mjs",
-    "verify:git-policy": "node scripts/verify-git-sync-policy.mjs",
     "lint": "biome check src tests scripts next.config.ts postcss.config.mjs",
     "format": "biome format --write",
     "test": "node --env-file-if-exists=.env --test tests/**/*.test.ts",

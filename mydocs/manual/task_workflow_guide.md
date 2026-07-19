@@ -53,9 +53,14 @@ Lifecycle 판단 결과가 승인되어 실제 파일 변경으로 넘어가면,
 
 ### 저장소 로컬 정책 검증
 
-- `pnpm verify:git-policy`는 `AGENTS.md`, `mydocs/manual/`, `mydocs/skills/`의 활성 문서를 검사한다.
-- 검증은 핵심 문서에 `git fetch origin`과 `git merge origin/main`이 있는지 확인하고, 금지·오류 문맥을 제외한 활성 절차에 `git rebase origin/main` 또는 `git pull --rebase`가 남아 있으면 실패한다.
-- `mydocs/troubleshootings/`의 회귀 기록은 자동 검사 대상에서 제외하며, 전체 문맥과 예외는 `rg` 검색 및 수동 검토로 확인한다.
+문서 정책은 `scripts/`의 별도 해석기가 아니라 다음 `rg` 검색과 수동 문맥 검토로 확인한다.
+
+```bash
+rg -n -i "git fetch origin|git merge origin/main|squash|rebase" AGENTS.md mydocs/manual mydocs/skills
+rg -n -i "git rebase origin/main|git pull --rebase|rebase.*origin/main|origin/main.*rebase" AGENTS.md mydocs/manual mydocs/skills
+```
+
+첫 번째 결과에서 merge 표준과 PR squash 구분을 확인하고, 두 번째 결과에서 `rebase`가 금지·오류 설명인지 활성 표준 절차인지 수동으로 판정한다. `mydocs/troubleshootings/`의 회귀 기록은 활성 절차 검사 대상에서 제외한다.
 
 ## 타스크 검증 서버 포트
 

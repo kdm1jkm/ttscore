@@ -183,3 +183,11 @@ Task #125 Stage 3: 로컬 merge 정책 검증과 최종 감사 추가
 - `rebase` 금지 예시와 활성 표준 절차를 정적 검사와 수동 문맥 검토로 함께 판정하는 검증 방식을 승인해 주십시오.
 
 승인되면 Stage 1 구현과 검증을 시작하고, 단계 완료 후 `task-stage-report` 절차로 보고서를 작성해 다음 단계 승인을 요청한다.
+
+## 계획 보정 — Stage 3 검증 방식
+
+PR 검토에서 `scripts/verify-git-sync-policy.mjs`가 `mydocs/skills/` 전체 문서를 해석하고 `package.json` 실행 명령으로 강제하는 방향은 범위와 유지보수 비용이 과하다고 판단했다. 작업지시자 승인에 따라 다음과 같이 보정한다.
+
+- `scripts/verify-git-sync-policy.mjs`와 `package.json`의 `verify:git-policy` 명령은 최종 구현에서 제거한다.
+- `mydocs/manual/task_workflow_guide.md`에는 대상 경로와 패턴을 고정한 `rg` 검증 명령 및 수동 문맥 판정 기준만 남긴다.
+- 기존 Stage 보고서와 커밋은 수정하지 않고, 최종 보고서에 이 보정 사유와 최종 상태를 별도 기록한다.

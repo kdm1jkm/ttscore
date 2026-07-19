@@ -98,3 +98,14 @@ git status --short
 ## 작업지시자 승인 요청
 
 - 최종 보고서와 수용 기준 검증 결과를 승인하면 PR 게시 절차로 진행한다.
+
+## 사후 보정 기록
+
+PR 검토에서 Stage 3의 `scripts/verify-git-sync-policy.mjs`가 저장소 운영 문서를 `scripts/`의 문서 해석기와 `package.json` 명령으로 강제하는 방향은 과도하다는 판단이 있었다. 작업지시자 승인에 따라 다음 corrective commit에서 해당 스크립트와 package 명령을 제거하고, `mydocs/manual/task_workflow_guide.md`의 제한된 `rg` 검색 및 수동 문맥 검토 절차로 대체한다.
+
+기존 Stage 보고서와 과거 커밋은 수정하지 않는다. 이 보정 기록이 최종 구현 상태에 대한 우선 설명이며, 실제 검증은 다음 명령으로 수행한다.
+
+```bash
+rg -n -i "git fetch origin|git merge origin/main|squash|rebase" AGENTS.md mydocs/manual mydocs/skills
+rg -n -i "git rebase origin/main|git pull --rebase|rebase.*origin/main|origin/main.*rebase" AGENTS.md mydocs/manual mydocs/skills
+```
