@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { randomInt } from "node:crypto";
 import { createServer } from "node:net";
 import { promisify } from "node:util";
 
@@ -97,6 +98,48 @@ export async function findAvailablePort({
   );
 }
 
+export async function findRandomAvailablePort({
+  startPort,
+  maxPort = MAX_PORT,
+  excludedRanges = [],
+  excludedPorts = [],
+  isPortAvailable = isTcpPortAvailable,
+  randomIntImpl = randomInt,
+}) {
+  assertPort(startPort, "startPort");
+  assertPort(maxPort, "maxPort");
+  if (startPort > maxPort) {
+    throw new RangeError("startPort must not be greater than maxPort.");
+  }
+
+  const ranges = normalizePortRanges(excludedRanges);
+  const ports = new Set(excludedPorts);
+  for (const port of ports) assertPort(port, "excluded port");
+
+  const randomStart = randomIntImpl(startPort, maxPort + 1);
+  if (
+    !isValidPort(randomStart) ||
+    randomStart < startPort ||
+    randomStart > maxPort
+  ) {
+    throw new RangeError(
+      `random start port must be an integer from ${startPort} through ${maxPort}.`,
+    );
+  }
+
+  const candidateCount = maxPort - startPort + 1;
+  for (let offset = 0; offset < candidateCount; offset += 1) {
+    const candidate =
+      startPort + ((randomStart - startPort + offset) % candidateCount);
+    if (ports.has(candidate) || isPortInRanges(candidate, ranges)) continue;
+    if (await isPortAvailable(candidate)) return candidate;
+  }
+
+  throw new Error(
+    `No available TCP port found from ${startPort} through ${maxPort}.`,
+  );
+}
+
 export async function selectLocalSupabasePorts({
   apiStartPort = 8000,
   dbStartPort = 54_322,
@@ -129,30 +172,38 @@ export async function selectLocalRunPorts({
   maxPort = MAX_PORT,
   getExcludedRanges = getWindowsExcludedTcpPortRanges,
   isPortAvailable = isTcpPortAvailable,
+  randomIntImpl = randomInt,
 } = {}) {
   const excludedRanges = await getExcludedRanges();
-  const appPort = await findAvailablePort({
+  const appPort = await findRandomAvailablePort({
     startPort: appStartPort,
     maxPort,
     excludedRanges,
     isPortAvailable,
+    randomIntImpl,
   });
-  const apiPort = await findAvailablePort({
+  const apiPort = await findRandomAvailablePort({
     startPort: apiStartPort,
     maxPort,
     excludedRanges,
     excludedPorts: [appPort],
     isPortAvailable,
+    randomIntImpl,
   });
-  const dbPort = await findAvailablePort({
+  const dbPort = await findRandomAvailablePort({
     startPort: dbStartPort,
     maxPort,
     excludedRanges,
     excludedPorts: [appPort, apiPort],
     isPortAvailable,
+    randomIntImpl,
   });
 
   return { appPort, apiPort, dbPort };
+}
+
+function isPortInRanges(port, ranges) {
+  return ranges.some(({ start, end }) => start <= port && port <= end);
 }
 
 function normalizePortRanges(ranges) {
