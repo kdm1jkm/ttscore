@@ -31,7 +31,7 @@ TTScore의 기존 공개 디자인 파라미터는 `src/app/globals.css`에 있�
 
 ### 제외
 
-- `npm install -g`, 사용자 홈 디렉터리, 전역 Codex/Claude Skill·플러그인 설정 변경
+- `pnpm add -g`, 사용자 홈 디렉터리, 전역 Codex/Claude Skill·플러그인 설정 변경
 - 다른 저장소나 저장소 밖 파일에 대한 설치·수정
 - `package.json` 의존성 및 제품 런타임 동작 변경
 - `src/app/create/**` 및 Issue #120 대상 화면의 직접 구현·전면 재디자인
