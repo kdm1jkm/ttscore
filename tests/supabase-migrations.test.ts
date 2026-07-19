@@ -15,7 +15,7 @@ const migrationSql = new Map(
 );
 const snapshot = read("supabase/schema.sql");
 
-test("migration history preserves the six reviewed schema boundaries", () => {
+test("migration history preserves the seven reviewed schema boundaries", () => {
   assert.deepEqual(migrationFiles, [
     "20260714102125_create_room_storage.sql",
     "20260717120233_add_room_access_codes.sql",
@@ -23,6 +23,7 @@ test("migration history preserves the six reviewed schema boundaries", () => {
     "20260718094426_add_room_typed_metadata.sql",
     "20260719090000_add_event_competition_storage.sql",
     "20260719120000_add_room_tournament_ownership.sql",
+    "20260720100000_add_competition_runtime.sql",
   ]);
 
   const packageJson = JSON.parse(read("package.json"));
@@ -45,6 +46,7 @@ test("historical migrations are forward-only and preserve room data", () => {
   const initial = migration("20260714102125_create_room_storage.sql");
   const access = migration("20260717120233_add_room_access_codes.sql");
   const broadcast = migration("20260717144142_add_atomic_room_broadcast.sql");
+  const metadata = migration("20260718094426_add_room_typed_metadata.sql");
 
   assert.match(initial, /create table public\.rooms/);
   assert.doesNotMatch(initial, /create table if not exists/);
@@ -75,6 +77,7 @@ test("migration result and Compose snapshot share the latest SQL contracts", () 
   const roomTournament = migration(
     "20260719120000_add_room_tournament_ownership.sql",
   );
+  const runtime = migration("20260720100000_add_competition_runtime.sql");
 
   for (const [name, source] of [
     ["rooms", initial],
@@ -88,6 +91,7 @@ test("migration result and Compose snapshot share the latest SQL contracts", () 
     ["consume_rate_limit", initial],
     ["create_room_with_access_codes", roomTournament],
     ["replace_room_document", roomTournament],
+    ["create_competition_runtime_rooms", runtime],
   ] as const) {
     assert.equal(
       extractFunction(snapshot, name),
@@ -100,6 +104,7 @@ test("migration result and Compose snapshot share the latest SQL contracts", () 
     extractPolicy(aggregates, "authenticated users receive room broadcasts"),
   );
   assert.match(roomTournament, /room ownership is immutable/);
+  assert.match(runtime, /competition room ownership is invalid/);
 });
 
 test("latest aggregate migration adds Event·Competition storage boundaries", () => {
@@ -152,6 +157,23 @@ test("latest migration backfills metadata and locks down compound writes", () =>
   assert.match(
     metadata,
     /grant execute on function public\.create_room_with_access_codes\([\s\S]*?\)\s*to service_role;/,
+  );
+});
+
+test("대회 runtime migration은 revision lock과 경기방 원자 생성을 보장한다", () => {
+  const runtime = migration("20260720100000_add_competition_runtime.sql");
+  assert.match(runtime, /for update/);
+  assert.match(runtime, /current_competition\.revision <> p_expected_revision/);
+  assert.match(runtime, /insert into public\.rooms/);
+  assert.match(runtime, /insert into public\.room_access_codes/);
+  assert.match(runtime, /update public\.competitions/);
+  assert.match(
+    runtime,
+    /revoke all on function public\.create_competition_runtime_rooms/,
+  );
+  assert.match(
+    runtime,
+    /grant execute on function public\.create_competition_runtime_rooms/,
   );
 });
 

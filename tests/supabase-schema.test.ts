@@ -44,6 +44,7 @@ for (const [source, schema] of [
       "create_event_owned_competition",
       "replace_event_document",
       "replace_competition_document",
+      "create_competition_runtime_rooms",
     ]) {
       assert.match(
         schema,
@@ -61,6 +62,10 @@ for (const [source, schema] of [
     assert.match(
       schema,
       /create_room_with_access_codes\(\s*uuid, smallint, text, text, text, boolean, text, text, uuid, text, text, jsonb, text, text\s*\)/,
+    );
+    assert.match(
+      schema,
+      /create_competition_runtime_rooms\(\s*uuid, text, bigint, jsonb, jsonb\s*\)/,
     );
   });
 
@@ -141,6 +146,24 @@ for (const [source, schema] of [
       /insert into public\.rooms \(\s*room_id,\s*schema_version,\s*name,\s*phase,\s*score_mode,\s*handicap_enabled,\s*schedule_kind,\s*ownership_mode,\s*owner_competition_id,\s*owner_competition_view_code,\s*owner_competition_name_snapshot,\s*data\s*\)/,
     );
     assert.match(body, /insert into public\.room_access_codes/);
+    assert.doesNotMatch(body, /execute\s+format|execute\s+'|execute\s+"/i);
+  });
+
+  test(`${source} creates competition runtime rooms and document atomically`, () => {
+    const functionStart = schema.lastIndexOf(
+      "create or replace function public.create_competition_runtime_rooms(",
+    );
+    const functionEnd = schema.indexOf("$$;", functionStart);
+    const body = schema.slice(functionStart, functionEnd);
+
+    assert.ok(functionStart >= 0);
+    assert.ok(functionEnd > functionStart);
+    assert.match(body, /for update/);
+    assert.match(body, /current_competition\.revision <> p_expected_revision/);
+    assert.match(body, /insert into public\.rooms/);
+    assert.match(body, /insert into public\.room_access_codes/);
+    assert.match(body, /update public\.competitions/);
+    assert.match(body, /competition room ownership is invalid/);
     assert.doesNotMatch(body, /execute\s+format|execute\s+'|execute\s+"/i);
   });
 

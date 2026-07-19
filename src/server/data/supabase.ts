@@ -12,6 +12,7 @@ import {
   CompetitionAccessCodeConflictError,
   type CompetitionDocumentStore,
   type CompetitionRecord,
+  CompetitionRoomAccessCodeConflictError,
   type NewCompetitionRecord,
 } from "../competition-document-store.ts";
 import {
@@ -86,6 +87,11 @@ type StoredCompetitionAccessCode = {
 type StoredOwnedCompetitionResult = {
   event: StoredEventRecord;
   competition: StoredCompetitionRecord;
+};
+
+type StoredCompetitionRuntimeResult = {
+  competition: StoredCompetitionRecord;
+  rooms: StoredRoomRecord[];
 };
 
 let adminClient: SupabaseClient | undefined;
@@ -447,6 +453,60 @@ export class SupabaseCompetitionDocumentStore
       .maybeSingle<StoredCompetitionRecord>();
     assertDatabaseSuccess(result.error, "대회를 저장하지 못했습니다.");
     return result.data ? competitionRecord(result.data) : null;
+  }
+
+  async createRuntimeRooms(
+    input: Parameters<CompetitionDocumentStore["createRuntimeRooms"]>[0],
+  ) {
+    const result = await this.client
+      .rpc("create_competition_runtime_rooms", {
+        p_competition_code: input.competitionCode,
+        p_competition_id: input.competitionId,
+        p_data: input.data,
+        p_expected_revision: input.expectedRevision,
+        p_rooms: input.rooms.map((room) => ({
+          data: room.data,
+          editCode: accessCodeFor(room.accessCodes, "edit"),
+          handicapEnabled: room.metadata.handicapEnabled,
+          name: room.metadata.name,
+          nodeKey: room.nodeKey,
+          ownerCompetitionId:
+            room.metadata.schemaVersion === 4
+              ? room.metadata.ownerCompetitionId
+              : null,
+          ownerCompetitionNameSnapshot:
+            room.metadata.schemaVersion === 4
+              ? room.metadata.ownerCompetitionNameSnapshot
+              : null,
+          ownerCompetitionViewCode:
+            room.metadata.schemaVersion === 4
+              ? room.metadata.ownerCompetitionViewCode
+              : null,
+          ownershipMode:
+            room.metadata.schemaVersion === 4
+              ? room.metadata.ownershipMode
+              : "standalone",
+          phase: room.metadata.phase,
+          roomId: room.roomId,
+          scheduleKind:
+            room.metadata.schemaVersion === 4
+              ? room.metadata.scheduleKind
+              : "round_robin",
+          schemaVersion: room.metadata.schemaVersion,
+          scoreMode: room.metadata.scoreMode,
+          viewCode: accessCodeFor(room.accessCodes, "view"),
+        })),
+      })
+      .maybeSingle<StoredCompetitionRuntimeResult>();
+    if (result.error?.code === "23505") {
+      throw new CompetitionRoomAccessCodeConflictError();
+    }
+    assertDatabaseSuccess(result.error, "대회 경기방을 만들지 못했습니다.");
+    if (!result.data) return null;
+    return {
+      competition: competitionRecord(result.data.competition),
+      rooms: result.data.rooms.map(roomRecord),
+    };
   }
 }
 

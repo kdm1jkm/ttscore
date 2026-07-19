@@ -9,6 +9,7 @@ import {
   parseRoomDocument,
   type RoomDocument,
   type RoomDocumentLatest,
+  type RoomDocumentMember,
   roomDocumentMatchSchema,
   roomScheduleKind,
 } from "../domain/room-document.ts";
@@ -74,6 +75,7 @@ import {
   uuidBytesToString,
 } from "./ids.ts";
 import {
+  type NewCompetitionRoomRecord,
   RoomAccessCodeConflictError,
   type RoomDocumentStore,
   type RoomRecord,
@@ -86,6 +88,77 @@ import {
 const maximumCasAttempts = 8;
 const maximumRoomCreateAttempts = 8;
 type RoomDocumentMatch = RoomDocument["matches"][number];
+
+export type CompetitionRoomRecordInput = {
+  nodeKey: string;
+  name: string;
+  members: RoomDocumentMember[];
+  scheduleKind: "round_robin" | "single_elimination";
+  ownership: RoomOwnership;
+  matchFormat?: MatchFormat;
+  scoringRule?: ScoringRule;
+  detailedScoreEnabled?: boolean;
+  handicap?: HandicapSettings;
+};
+
+export function createCompetitionRoomRecord(
+  input: CompetitionRoomRecordInput,
+  dependencies: {
+    createRoomId?: () => string;
+    createRoomAccessCode?: () => string;
+  } = {},
+): NewCompetitionRoomRecord {
+  const matchFormat = input.matchFormat ?? "FT2";
+  const values = roomCreateValues({
+    date: new Date(0),
+    handicap: input.handicap ?? defaultHandicapSettings(),
+    matchFormat,
+    name: input.name,
+    scoringRule: input.scoringRule ?? scoringRuleForFormat(matchFormat),
+    detailedScoreEnabled: input.detailedScoreEnabled ?? true,
+  });
+  const ownership = roomOwnershipSchema.parse(input.ownership);
+  const document = parseRoomDocument({
+    room: {
+      name: values.name,
+      matchFormat: values.matchFormat,
+      phase: "setup",
+      pointRule: pointRuleFromScoringRule(
+        JSON.parse(values.scoringRuleJson) as ScoringRule,
+      ),
+      handicap: normalizeHandicapSettings({
+        enabled: values.handicapEnabled === 1,
+        formula: values.handicapFormula,
+        maxHandicap: values.maxHandicap,
+      }),
+      scoreMode: values.detailedScoreEnabled === 1 ? "detailed" : "winner_only",
+    },
+    members: structuredClone(input.members),
+    matches: [],
+    scheduleKind: input.scheduleKind,
+    ownership,
+  });
+  const stored = encodeStoredRoomDocument(document);
+  const createRoomId = dependencies.createRoomId ?? createUuidV7String;
+  const createRoomAccessCode =
+    dependencies.createRoomAccessCode ??
+    (() => uuidBytesToBase64Url(createUuidV7Bytes()));
+  const editCode = createRoomAccessCode();
+  const viewCode = createRoomAccessCode();
+  if (editCode === viewCode) {
+    throw new Error("대회 경기방 공유 코드가 중복되었습니다.");
+  }
+  return {
+    nodeKey: input.nodeKey,
+    accessCodes: [
+      { code: editCode, mode: "edit" },
+      { code: viewCode, mode: "view" },
+    ],
+    data: stored.data,
+    metadata: stored.metadata,
+    roomId: createRoomId(),
+  };
+}
 
 export type SaveMatchDraftInput = {
   activeSetIndex: number;

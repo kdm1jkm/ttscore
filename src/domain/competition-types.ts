@@ -10,6 +10,13 @@ import type {
   CompetitionDslV1,
 } from "./competition-dsl-types.ts";
 import {
+  assertCompetitionRuntimeMatchesIr,
+  type CompetitionEntry,
+  type CompetitionRuntime,
+  competitionEntrySchema,
+  competitionRuntimeSchema,
+} from "./competition-tree.ts";
+import {
   type CompetitionOwnership,
   competitionOwnershipSchema,
   resourceNameSchema,
@@ -80,6 +87,7 @@ const competitionIrSchema = z
 const competitionDocumentBaseSchema = z
   .object({
     schemaVersion: z.literal(1),
+    entries: z.array(competitionEntrySchema).max(512).default([]),
     competition: z
       .object({
         name: resourceNameSchema,
@@ -103,6 +111,7 @@ export const competitionCompiledDocumentSchema = competitionDocumentBaseSchema
     canonicalJson: z.string().max(64 * 1024),
     ir: competitionIrSchema,
     hash: z.string().regex(/^[0-9a-f]{64}$/),
+    runtime: competitionRuntimeSchema.optional(),
   })
   .strict();
 
@@ -118,17 +127,27 @@ export type CompetitionDocumentCompiled = z.infer<
   typeof competitionCompiledDocumentSchema
 >;
 export type CompetitionDocument = z.infer<typeof competitionDocumentSchema>;
+export type {
+  CompetitionEntry,
+  CompetitionRuntime,
+} from "./competition-tree.ts";
+export {
+  competitionEntrySchema,
+  competitionRuntimeSchema,
+} from "./competition-tree.ts";
 
 export function createCompetitionDraftDocument(input: {
   name: string;
   ownership: CompetitionOwnership;
   dsl: CompetitionDslDraftV1;
+  entries?: CompetitionEntry[];
 }): CompetitionDocumentDraft {
   return competitionDraftDocumentSchema.parse({
     schemaVersion: 1,
     status: "draft",
     competition: { name: input.name, ownership: input.ownership },
     dsl: input.dsl,
+    entries: input.entries ?? [],
   });
 }
 
@@ -139,6 +158,8 @@ export function createCompetitionCompiledDocument(input: {
   canonicalJson: string;
   ir: CompetitionDslIrV1;
   hash: string;
+  entries?: CompetitionEntry[];
+  runtime?: CompetitionRuntime;
 }): CompetitionDocumentCompiled {
   const document = competitionCompiledDocumentSchema.parse({
     schemaVersion: 1,
@@ -148,9 +169,17 @@ export function createCompetitionCompiledDocument(input: {
     canonicalJson: input.canonicalJson,
     ir: input.ir,
     hash: input.hash,
+    entries: input.entries ?? [],
+    ...(input.runtime ? { runtime: input.runtime } : {}),
   });
   if (canonicalStringify(document.dsl) !== document.canonicalJson) {
     throw new Error("canonical DSL이 실제 DSL과 일치하지 않습니다.");
+  }
+  if (document.runtime) {
+    assertCompetitionRuntimeMatchesIr(document.runtime, document.ir);
+    if (document.runtime.dslHash !== document.hash) {
+      throw new Error("대회 실행 트리가 DSL hash와 일치하지 않습니다.");
+    }
   }
   return document;
 }
@@ -162,6 +191,12 @@ export function parseCompetitionDocument(value: unknown): CompetitionDocument {
     canonicalStringify(document.dsl) !== document.canonicalJson
   ) {
     throw new Error("canonical DSL이 실제 DSL과 일치하지 않습니다.");
+  }
+  if (document.status === "compiled" && document.runtime) {
+    assertCompetitionRuntimeMatchesIr(document.runtime, document.ir);
+    if (document.runtime.dslHash !== document.hash) {
+      throw new Error("대회 실행 트리가 DSL hash와 일치하지 않습니다.");
+    }
   }
   return document;
 }

@@ -19,6 +19,19 @@ const competitionChangeSchemas = [
       status: z.literal("compiled"),
     })
     .strict(),
+  z
+    .object({
+      kind: z.literal("competition.entries-updated"),
+      entryIds: z.array(z.string()).max(512),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("competition.runtime-advanced"),
+      status: z.enum(["running", "completed"]),
+      nodeKeys: z.array(z.string()).max(64),
+    })
+    .strict(),
 ] as const;
 
 export const competitionChangeSchema = z.discriminatedUnion("kind", [

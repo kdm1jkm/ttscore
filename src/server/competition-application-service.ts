@@ -1,21 +1,41 @@
 import {
+  applyCompetitionRoomResult,
+  CompetitionAdvancementConflictError,
+  deriveCompetitionRoomResult,
+  markCompetitionRoomCreated,
+  resolveReadyCompetitionNodes,
+} from "../domain/competition-advancement.ts";
+import {
   compileCompetitionDsl,
   parseCompetitionDslDraft,
 } from "../domain/competition-dsl-compiler.ts";
 import { createCompetitionDslTemplate } from "../domain/competition-dsl-templates.ts";
 import type { CompetitionDslIssue } from "../domain/competition-dsl-types.ts";
 import {
+  type CompetitionRuntime,
+  createCompetitionRuntimeTree,
+  runtimeNode,
+} from "../domain/competition-tree.ts";
+import {
   type CompetitionDocument,
+  type CompetitionEntry,
+  competitionEntrySchema,
   createCompetitionCompiledDocument,
   createCompetitionDraftDocument,
   parseCompetitionDocument,
 } from "../domain/competition-types.ts";
 import { parseEventDocument } from "../domain/event-types.ts";
-import { resourceNameInput } from "../domain/resource-ownership.ts";
+import {
+  resourceNameInput,
+  roomOwnershipSchema,
+} from "../domain/resource-ownership.ts";
+import { roomOwnership } from "../domain/room-document.ts";
+import { decodeStoredRoomDocument } from "../domain/room-document-codec.ts";
 import {
   CompetitionAccessCodeConflictError,
   type CompetitionDocumentStore,
   CompetitionRevisionConflictError,
+  CompetitionRoomAccessCodeConflictError,
 } from "./competition-document-store.ts";
 import { hashCompetitionDsl } from "./competition-dsl-hash.ts";
 import type {
@@ -27,6 +47,14 @@ import {
   createUuidV7String,
   uuidBytesToBase64Url,
 } from "./ids.ts";
+import {
+  type CompetitionRoomRecordInput,
+  createCompetitionRoomRecord,
+} from "./room-application-service.ts";
+import type {
+  NewCompetitionRoomRecord,
+  RoomDocumentStore,
+} from "./room-document-store.ts";
 
 const maximumCompetitionCreateAttempts = 8;
 
@@ -52,9 +80,13 @@ export class CompetitionApplicationService {
   private readonly dependencies: {
     createCompetitionId?: () => string;
     createCompetitionAccessCode?: () => string;
+    createCompetitionRoomRecord?: (
+      input: CompetitionRoomRecordInput,
+    ) => NewCompetitionRoomRecord;
   };
   private readonly store: CompetitionDocumentStore;
   private readonly eventStore?: EventDocumentStore;
+  private readonly roomStore?: RoomDocumentStore;
 
   constructor(
     store: CompetitionDocumentStore,
@@ -62,10 +94,15 @@ export class CompetitionApplicationService {
     dependencies: {
       createCompetitionId?: () => string;
       createCompetitionAccessCode?: () => string;
+      createCompetitionRoomRecord?: (
+        input: CompetitionRoomRecordInput,
+      ) => NewCompetitionRoomRecord;
+      roomStore?: RoomDocumentStore;
     } = {},
   ) {
     this.store = store;
     this.eventStore = eventStore;
+    this.roomStore = dependencies.roomStore;
     this.dependencies = dependencies;
   }
 
@@ -191,12 +228,16 @@ export class CompetitionApplicationService {
       input.competitionCode,
     );
     const current = await this.currentDocument(target.competitionId);
+    if (current.status === "compiled" && current.runtime) {
+      throw new Error("대회가 시작된 뒤에는 DSL을 변경할 수 없습니다.");
+    }
     const draft = parseCompetitionDslDraft(input.dslText);
     if (!draft.success) throw new CompetitionDslValidationError(draft.issues);
     const next = createCompetitionDraftDocument({
       name: current.competition.name,
       ownership: current.competition.ownership,
       dsl: draft.data,
+      entries: current.entries,
     });
     return this.replace(target, input.expectedRevision, next, {
       kind: "competition.dsl-draft-saved",
@@ -213,6 +254,9 @@ export class CompetitionApplicationService {
       input.competitionCode,
     );
     const current = await this.currentDocument(target.competitionId);
+    if (current.status === "compiled" && current.runtime) {
+      throw new Error("대회가 시작된 뒤에는 DSL을 변경할 수 없습니다.");
+    }
     const compiled = compileCompetitionDsl(input.dslText);
     if (!compiled.success) {
       throw new CompetitionDslValidationError(compiled.issues);
@@ -224,11 +268,181 @@ export class CompetitionApplicationService {
       canonicalJson: compiled.data.canonicalJson,
       ir: compiled.data.ir,
       hash: hashCompetitionDsl(compiled.data.canonicalJson),
+      entries: current.entries,
     });
     return this.replace(target, input.expectedRevision, next, {
       kind: "competition.dsl-compiled",
       status: "compiled",
     });
+  }
+
+  async setCompetitionEntries(input: {
+    competitionCode: string;
+    expectedRevision: number;
+    entries: CompetitionEntry[];
+  }) {
+    const target = await this.requireCompetitionWriteTarget(
+      input.competitionCode,
+    );
+    const current = await this.currentDocument(target.competitionId);
+    if (current.status === "compiled" && current.runtime) {
+      throw new Error("대회가 시작된 뒤에는 참가자를 변경할 수 없습니다.");
+    }
+    const entries = validateCompetitionEntries(input.entries);
+    const next = parseCompetitionDocument({ ...current, entries });
+    return this.replace(target, input.expectedRevision, next, {
+      kind: "competition.entries-updated",
+      entryIds: entries.map((entry) => entry.id),
+    });
+  }
+
+  async startCompetition(input: {
+    competitionCode: string;
+    expectedRevision: number;
+  }) {
+    const target = await this.requireCompetitionWriteTarget(
+      input.competitionCode,
+    );
+    const currentRecord = await this.currentRecord(target.competitionId);
+    const current = parseCompetitionDocument(currentRecord.data);
+    if (current.status !== "compiled") {
+      throw new Error("실행 가능한 DSL을 먼저 적용해야 합니다.");
+    }
+    if (current.runtime) return currentRecord;
+
+    const viewCode = await this.competitionViewCode(target.competitionId);
+    const runtime = createCompetitionRuntimeTree({
+      dslHash: current.hash,
+      ir: current.ir,
+    });
+    const resolved = resolveReadyCompetitionNodes({
+      runtime,
+      ir: current.ir,
+      entries: current.entries,
+    });
+
+    for (
+      let attempt = 0;
+      attempt < maximumCompetitionCreateAttempts;
+      attempt += 1
+    ) {
+      try {
+        const persisted = await this.persistRuntime({
+          current,
+          expectedRevision: input.expectedRevision,
+          readyNodeKeys: resolved.readyNodeKeys,
+          runtime: resolved.runtime,
+          target,
+          viewCode,
+        });
+        if (persisted) return persisted;
+      } catch (error) {
+        if (error instanceof CompetitionRoomAccessCodeConflictError) continue;
+        throw error;
+      }
+      const refreshed = await this.store.find(target.competitionId);
+      if (refreshed) {
+        const refreshedDocument = parseCompetitionDocument(refreshed.data);
+        if (
+          refreshedDocument.status === "compiled" &&
+          refreshedDocument.runtime
+        ) {
+          return refreshed;
+        }
+      }
+      throw new CompetitionRevisionConflictError();
+    }
+    throw new Error("대회 경기방을 만들지 못했습니다. 다시 시도해 주세요.");
+  }
+
+  async advanceCompetition(input: {
+    competitionCode: string;
+    expectedRevision: number;
+    nodeKey: string;
+    roomRevision?: number;
+  }) {
+    const target = await this.requireCompetitionWriteTarget(
+      input.competitionCode,
+    );
+    const currentRecord = await this.currentRecord(target.competitionId);
+    const current = parseCompetitionDocument(currentRecord.data);
+    if (current.status !== "compiled" || !current.runtime) {
+      throw new Error("실행 중인 대회를 찾을 수 없습니다.");
+    }
+    const currentNode = runtimeNode(current.runtime, input.nodeKey);
+    if (currentNode.processedRoomRevision !== null) {
+      if (
+        input.roomRevision === undefined ||
+        input.roomRevision <= currentNode.processedRoomRevision
+      ) {
+        return currentRecord;
+      }
+      throw new CompetitionAdvancementConflictError();
+    }
+    if (!currentNode.room || !this.roomStore) {
+      throw new Error("대회 경기방 저장소가 없습니다.");
+    }
+    const roomRecord = await this.roomStore.find(currentNode.room.roomId);
+    if (
+      !roomRecord ||
+      !isCompetitionOwnedRoom(roomRecord, target.competitionId)
+    ) {
+      throw new Error("대회 경기방 소유권이 올바르지 않습니다.");
+    }
+    if (
+      input.roomRevision !== undefined &&
+      input.roomRevision !== roomRecord.revision
+    ) {
+      throw new CompetitionRevisionConflictError();
+    }
+    const result = deriveCompetitionRoomResult(
+      decodeStoredRoomDocument({
+        data: roomRecord.data,
+        metadata: roomRecord.metadata,
+      }).document,
+    );
+    const advanced = applyCompetitionRoomResult({
+      runtime: current.runtime,
+      ir: current.ir,
+      entries: current.entries,
+      nodeKey: input.nodeKey,
+      roomRevision: roomRecord.revision,
+      result,
+    });
+    if (!advanced.changed) return currentRecord;
+
+    const viewCode = await this.competitionViewCode(target.competitionId);
+    try {
+      const persisted = await this.persistRuntime({
+        current,
+        expectedRevision: input.expectedRevision,
+        readyNodeKeys: advanced.readyNodeKeys,
+        runtime: advanced.runtime,
+        target,
+        viewCode,
+      });
+      if (persisted) return persisted;
+    } catch (error) {
+      if (!(error instanceof CompetitionRoomAccessCodeConflictError)) {
+        throw error;
+      }
+    }
+    const refreshed = await this.store.find(target.competitionId);
+    if (refreshed) {
+      const refreshedDocument = parseCompetitionDocument(refreshed.data);
+      const refreshedNode =
+        refreshedDocument.status === "compiled" && refreshedDocument.runtime
+          ? runtimeNode(refreshedDocument.runtime, input.nodeKey)
+          : null;
+      if (
+        refreshedNode &&
+        refreshedNode.processedRoomRevision !== null &&
+        refreshedNode.processedRoomRevision >= roomRecord.revision
+      ) {
+        return refreshed;
+      }
+    }
+    throw new CompetitionRevisionConflictError();
   }
 
   async updateCompetitionName(input: {
@@ -295,6 +509,106 @@ export class CompetitionApplicationService {
     return parseCompetitionDocument(record.data);
   }
 
+  private async currentRecord(competitionId: string) {
+    const record = await this.store.find(competitionId);
+    if (!record) throw new Error("대회를 찾을 수 없습니다.");
+    return record;
+  }
+
+  private async competitionViewCode(competitionId: string) {
+    const codes = await this.store.findAccessCodes(competitionId);
+    const viewCode = codes.find((code) => code.mode === "view")?.code;
+    if (!viewCode) throw new Error("대회 읽기 링크가 없습니다.");
+    return viewCode;
+  }
+
+  private async persistRuntime(input: {
+    current: Extract<CompetitionDocument, { status: "compiled" }>;
+    expectedRevision: number;
+    readyNodeKeys: string[];
+    runtime: CompetitionRuntime;
+    target: { competitionCode: string; competitionId: string };
+    viewCode: string;
+  }) {
+    let runtime = input.runtime;
+    const rooms: NewCompetitionRoomRecord[] = [];
+    const entriesById = new Map(
+      input.current.entries.map((entry) => [entry.id, entry]),
+    );
+    const ownership = roomOwnershipSchema.parse({
+      ownershipMode: "competition_owned",
+      ownerCompetitionId: input.target.competitionId,
+      ownerCompetitionViewCode: input.viewCode,
+      ownerCompetitionNameSnapshot: input.current.competition.name,
+    });
+
+    for (const nodeKey of input.readyNodeKeys) {
+      const node = runtimeNode(runtime, nodeKey);
+      const members = node.participantIds.map((entryId) => {
+        const entry = entriesById.get(entryId);
+        if (!entry) throw new Error("대회 참가 엔트리를 찾을 수 없습니다.");
+        return structuredClone(entry);
+      });
+      if (node.kind === "single_elimination" && members.length < 2) {
+        throw new Error(
+          "single-elimination 경기방은 참가자 2명 이상이 필요합니다.",
+        );
+      }
+      const record = this.createCompetitionRoomRecord({
+        members,
+        name: node.nodeKey,
+        nodeKey: node.nodeKey,
+        ownership,
+        scheduleKind: node.kind,
+      });
+      rooms.push(record);
+      const viewCode = record.accessCodes.find(
+        (code) => code.mode === "view",
+      )?.code;
+      if (!viewCode)
+        throw new Error("대회 경기방 읽기 링크를 만들지 못했습니다.");
+      runtime = markCompetitionRoomCreated(runtime, {
+        nodeKey,
+        roomId: record.roomId,
+        viewCode,
+      });
+    }
+
+    const next = createCompetitionCompiledDocument({
+      name: input.current.competition.name,
+      ownership: input.current.competition.ownership,
+      dsl: input.current.dsl,
+      canonicalJson: input.current.canonicalJson,
+      ir: input.current.ir,
+      hash: input.current.hash,
+      entries: input.current.entries,
+      runtime,
+    });
+    const change = {
+      kind: "competition.runtime-advanced" as const,
+      status: runtime.status,
+      nodeKeys: input.readyNodeKeys,
+    };
+    if (rooms.length > 0) {
+      const result = await this.store.createRuntimeRooms({
+        competitionCode: input.target.competitionCode,
+        competitionId: input.target.competitionId,
+        data: next,
+        expectedRevision: input.expectedRevision,
+        rooms,
+      });
+      return result?.competition ?? null;
+    }
+    return this.replace(input.target, input.expectedRevision, next, change);
+  }
+
+  private createCompetitionRoomRecord(input: CompetitionRoomRecordInput) {
+    return (
+      this.dependencies.createCompetitionRoomRecord?.(input) ??
+      createCompetitionRoomRecord(input)
+    );
+  }
+
   private async replace(
     target: { competitionCode: string; competitionId: string },
     expectedRevision: number,
@@ -343,5 +657,39 @@ function nextCompetitionOrder(document: {
       (maximum, candidate) => Math.max(maximum, candidate.order),
       -1,
     ) + 1
+  );
+}
+
+function validateCompetitionEntries(entries: CompetitionEntry[]) {
+  const parsed = competitionEntrySchema.array().max(512).parse(entries);
+  const ids = new Set<string>();
+  for (const entry of parsed) {
+    if (ids.has(entry.id)) {
+      throw new Error("대회 참가 엔트리 ID가 중복되었습니다.");
+    }
+    ids.add(entry.id);
+  }
+  return parsed;
+}
+
+function isCompetitionOwnedRoom(
+  record: Awaited<ReturnType<RoomDocumentStore["find"]>> & object,
+  competitionId: string,
+) {
+  if (
+    record.metadata.schemaVersion !== 4 ||
+    record.metadata.ownershipMode !== "competition_owned" ||
+    record.metadata.ownerCompetitionId !== competitionId
+  ) {
+    return false;
+  }
+  const document = decodeStoredRoomDocument({
+    data: record.data,
+    metadata: record.metadata,
+  }).document;
+  const ownership = roomOwnership(document);
+  return (
+    ownership.ownershipMode === "competition_owned" &&
+    ownership.ownerCompetitionId === competitionId
   );
 }

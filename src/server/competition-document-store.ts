@@ -1,5 +1,9 @@
 import type { CompetitionChange } from "../domain/competition-events.ts";
 import type { CompetitionOwnership } from "../domain/resource-ownership.ts";
+import type {
+  NewCompetitionRoomRecord,
+  RoomRecord,
+} from "./room-document-store.ts";
 
 export type CompetitionRecord = {
   competitionId: string;
@@ -40,6 +44,13 @@ export class CompetitionRevisionConflictError extends Error {
   }
 }
 
+export class CompetitionRoomAccessCodeConflictError extends Error {
+  constructor() {
+    super("대회 경기방 공유 코드가 이미 사용 중입니다.");
+    this.name = "CompetitionRoomAccessCodeConflictError";
+  }
+}
+
 export interface CompetitionDocumentStore {
   find(competitionId: string): Promise<CompetitionRecord | null>;
   findAccessCode(code: string): Promise<CompetitionAccessRecord | null>;
@@ -52,4 +63,11 @@ export interface CompetitionDocumentStore {
     data: unknown,
     change: CompetitionChange,
   ): Promise<CompetitionRecord | null>;
+  createRuntimeRooms(input: {
+    competitionId: string;
+    competitionCode: string;
+    expectedRevision: number;
+    data: unknown;
+    rooms: NewCompetitionRoomRecord[];
+  }): Promise<{ competition: CompetitionRecord; rooms: RoomRecord[] } | null>;
 }

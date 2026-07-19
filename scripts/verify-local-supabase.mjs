@@ -161,7 +161,7 @@ try {
 
   await verifyAggregateDocuments(admin);
   console.log(
-    "Event·Competition atomic creation, immutable ownership, parent membership, and IDOR boundaries passed.",
+    "Event·Competition atomic creation, immutable ownership, parent membership, IDOR boundaries, runtime Room atomicity, idempotency, and rollback passed.",
   );
 
   const rateLimit = await admin.rpc("consume_rate_limit", {
@@ -509,6 +509,8 @@ async function verifyAggregateDocuments(client) {
   const ownedCompetitionId = randomUUID();
   const ownedEditCode = createAccessCode();
   const ownedViewCode = createAccessCode();
+  const runtimeRoomId = randomUUID();
+  const failedRuntimeRoomId = randomUUID();
   const eventData = {
     schemaVersion: 1,
     event: { name: "통합 검증 행사" },
@@ -664,12 +666,181 @@ async function verifyAggregateDocuments(client) {
     });
     assertSuccess(renamed, "event-owned competition rename");
 
+    const runtimeHash = "a".repeat(64);
+    const runtimeData = {
+      schemaVersion: 1,
+      status: "compiled",
+      entries: [],
+      competition: {
+        name: "행사 소속 대회 수정",
+        ownership: ownedData.competition.ownership,
+      },
+      dsl: {
+        dslVersion: 1,
+        root: {
+          key: "group",
+          kind: "round_robin",
+          slots: 2,
+          participants: [],
+          children: [],
+        },
+      },
+      canonicalJson: "{}",
+      ir: {
+        dslVersion: 1,
+        rootKey: "group",
+        nodes: [
+          {
+            key: "group",
+            kind: "round_robin",
+            slots: 2,
+            parentKey: null,
+            depth: 1,
+            participants: [],
+          },
+        ],
+      },
+      hash: runtimeHash,
+      runtime: {
+        version: 1,
+        dslHash: runtimeHash,
+        rootKey: "group",
+        status: "running",
+        nodes: [
+          {
+            nodeKey: "group",
+            parentKey: null,
+            children: [],
+            depth: 1,
+            kind: "round_robin",
+            slots: 2,
+            participantIds: [],
+            status: "room_created",
+            room: { roomId: runtimeRoomId, viewCode: createAccessCode() },
+            processedRoomRevision: null,
+            result: null,
+          },
+        ],
+      },
+    };
+    const runtimeRoomEditCode = createAccessCode();
+    const runtimeRoomViewCode = runtimeData.runtime.nodes[0].room.viewCode;
+    const runtimeRoom = await client.rpc("create_competition_runtime_rooms", {
+      p_competition_code: ownedEditCode,
+      p_competition_id: ownedCompetitionId,
+      p_data: runtimeData,
+      p_expected_revision: 2,
+      p_rooms: [
+        {
+          nodeKey: "group",
+          roomId: runtimeRoomId,
+          schemaVersion: 4,
+          name: "group",
+          phase: "setup",
+          scoreMode: "detailed",
+          handicapEnabled: false,
+          scheduleKind: "round_robin",
+          ownershipMode: "competition_owned",
+          ownerCompetitionId: ownedCompetitionId,
+          ownerCompetitionViewCode: ownedViewCode,
+          ownerCompetitionNameSnapshot: "행사 소속 대회 수정",
+          data: {
+            scheduleKind: "round_robin",
+            ownership: {
+              ownershipMode: "competition_owned",
+              ownerCompetitionId: ownedCompetitionId,
+              ownerCompetitionViewCode: ownedViewCode,
+              ownerCompetitionNameSnapshot: "행사 소속 대회 수정",
+            },
+            settings: {
+              matchFormat: "FT2",
+              pointRule: { targetPoints: 11, winBy: 2 },
+            },
+            members: [],
+            matches: [],
+          },
+          editCode: runtimeRoomEditCode,
+          viewCode: runtimeRoomViewCode,
+        },
+      ],
+    });
+    assertSuccess(runtimeRoom, "competition runtime room create");
+    if (
+      runtimeRoom.data?.rooms?.length !== 1 ||
+      runtimeRoom.data?.competition?.revision !== 3
+    ) {
+      throw new Error(
+        "competition runtime RPC did not atomically create its Room",
+      );
+    }
+    const runtimeRetry = await client.rpc("create_competition_runtime_rooms", {
+      p_competition_code: ownedEditCode,
+      p_competition_id: ownedCompetitionId,
+      p_data: runtimeData,
+      p_expected_revision: 2,
+      p_rooms: [],
+    });
+    assertSuccess(runtimeRetry, "competition runtime idempotent retry");
+    if (runtimeRetry.data !== null) {
+      throw new Error(
+        "stale competition runtime retry created another revision",
+      );
+    }
+
+    const failedEditCode = createAccessCode();
+    const failedViewCode = createAccessCode();
+    const failedPayload = {
+      nodeKey: "failed-a",
+      roomId: failedRuntimeRoomId,
+      schemaVersion: 4,
+      name: "failed-a",
+      phase: "setup",
+      scoreMode: "detailed",
+      handicapEnabled: false,
+      scheduleKind: "round_robin",
+      ownershipMode: "competition_owned",
+      ownerCompetitionId: ownedCompetitionId,
+      ownerCompetitionViewCode: ownedViewCode,
+      ownerCompetitionNameSnapshot: "행사 소속 대회 수정",
+      data: runtimeData.runtime,
+      editCode: failedEditCode,
+      viewCode: failedViewCode,
+    };
+    const partialFailure = await client.rpc(
+      "create_competition_runtime_rooms",
+      {
+        p_competition_code: ownedEditCode,
+        p_competition_id: ownedCompetitionId,
+        p_data: runtimeData,
+        p_expected_revision: 3,
+        p_rooms: [failedPayload, { ...failedPayload, nodeKey: "failed-b" }],
+      },
+    );
+    assertFailure(partialFailure, "competition runtime partial rollback");
+    const failedRoom = await client
+      .from("rooms")
+      .select("room_id")
+      .eq("room_id", failedRuntimeRoomId)
+      .maybeSingle();
+    assertSuccess(failedRoom, "competition runtime rollback read");
+    if (failedRoom.data !== null) {
+      throw new Error("partial competition runtime failure left a Room behind");
+    }
+
     const deleteParent = await client
       .from("events")
       .delete()
       .eq("event_id", eventId);
     assertFailure(deleteParent, "event delete with child competition");
   } finally {
+    await client
+      .from("room_access_codes")
+      .delete()
+      .in("room_id", [runtimeRoomId, failedRuntimeRoomId]);
+    await client
+      .from("rooms")
+      .delete()
+      .in("room_id", [runtimeRoomId, failedRuntimeRoomId]);
     await client
       .from("competition_access_codes")
       .delete()
