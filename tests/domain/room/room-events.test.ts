@@ -68,6 +68,7 @@ const liveSnapshot = {
     name: "Friday League",
     matchFormat: "FT3" as const,
     phase: "league" as const,
+    archived: true,
     scoringRule: { targetPoints: 11, winBy: 2, bestOfSets: 3 },
     handicap: { enabled: false } as const,
     scoreMode: "detailed" as const,

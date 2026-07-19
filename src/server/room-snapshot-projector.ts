@@ -68,6 +68,7 @@ export function projectRoomSnapshot(
       code: input.code,
       name: room.name,
       realtimeKey: input.realtimeKey,
+      archived: room.archived,
       shareUrl: `${(input.origin ?? "").replace(/\/+$/, "")}/r/${input.code}`,
       shareUrls: input.shareUrls,
       matchFormat: room.matchFormat,

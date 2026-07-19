@@ -259,6 +259,7 @@ export class RoomApplicationService {
         name: values.name,
         matchFormat: values.matchFormat,
         phase,
+        archived: false,
         pointRule: pointRuleFromScoringRule(
           JSON.parse(values.scoringRuleJson) as ScoringRule,
         ),

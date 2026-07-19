@@ -286,6 +286,7 @@ export function mergeRoomRealtimeSnapshot(
     room: {
       ...current.room,
       name: incoming.room.name,
+      archived: incoming.room.archived,
       matchFormat: incoming.room.matchFormat,
       phase: incoming.room.phase,
       scoringRule: incoming.room.scoringRule,

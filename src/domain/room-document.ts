@@ -157,6 +157,7 @@ const roomSettingsShape = {
   matchFormat: matchFormatSchema,
   pointRule: pointRuleSchema,
   handicap: roomDocumentHandicapSchema,
+  archived: z.boolean().default(false),
 };
 
 function documentVariant({

@@ -34,6 +34,7 @@ function initialSnapshot(): RoomSnapshot {
       code: accessCode,
       name: "League",
       realtimeKey,
+      archived: false,
       shareUrl: `https://example.com/r/${accessCode}`,
       shareUrls: {
         edit: `https://example.com/r/${accessCode}`,
@@ -62,6 +63,7 @@ function canonicalSnapshot(
       name: "Friday League",
       matchFormat: "FT2",
       phase: "setup",
+      archived: false,
       scoringRule: { targetPoints: 11, winBy: 2, bestOfSets: 3 },
       handicap: { enabled: false },
       scoreMode: "detailed",
@@ -159,6 +161,7 @@ describe("domain / room / room live model", () => {
         canonicalSnapshot({
           name: "Updated League",
           scoreMode: "winner_only",
+          archived: true,
         }),
       ),
     );
@@ -174,6 +177,7 @@ describe("domain / room / room live model", () => {
     );
     assert.equal(state.snapshot.room.name, "Updated League");
     assert.equal(state.snapshot.room.scoreMode, "winner_only");
+    assert.equal(state.snapshot.room.archived, true);
     assert.deepEqual(state.snapshot.members, [memberA, memberB]);
   });
 

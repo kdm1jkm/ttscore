@@ -70,7 +70,7 @@ v3에서는 이 metadata를 JSONB에 중복하지 않고 column을 유일한 SOT
 
 ### v3 JSONB aggregate
 
-`data`는 `settings`, `members`, `matches`를 중심으로 구성한다. 경기 형식과 점수 규칙처럼 독립적으로 유지해야 하는 설정은 JSONB에 두며, 조건부 설정은 활성화된 경우에만 세부값을 저장한다. 다른 설정에서 결정되는 값은 저장하지 않고 읽는 시점에 파생한다.
+`data`는 `settings`, `members`, `matches`를 중심으로 구성한다. 경기 형식과 점수 규칙처럼 독립적으로 유지해야 하는 설정은 JSONB에 두며, 전역 방 lifecycle 상태인 `archived`도 `settings.archived`에 포함한다. 조건부 설정은 활성화된 경우에만 세부값을 저장한다. 다른 설정에서 결정되는 값은 저장하지 않고 읽는 시점에 파생한다.
 
 `members[]`의 `id`는 UUIDv7 안정 식별자이고 `displayName`과 선택적 `affiliation`은 화면용 의미 필드다. `affiliation`이 비어 있으면 저장하지 않으며, 이름과 소속은 참가자를 식별하는 키로 사용하지 않는다.
 
@@ -108,7 +108,7 @@ writer는 알려진 필드만 canonical 값으로 갱신하고 아직 알지 못
 
 동시 수정이 충돌하면 최신 row를 다시 읽고 변경을 재적용해 이미 저장된 metadata와 확장 필드를 덮어쓰지 않는다.
 
-snapshot과 Realtime payload에는 raw row를 노출하지 않는다. snapshot은 canonical `phase`, `scoreMode`, handicap union을 사용하고, 화면용 `scoringRule`만 `matchFormat + pointRule`에서 파생한다. Realtime 설정 변경도 `pointRule`, `scoreMode`, handicap union 전체를 원자적으로 전달한다.
+snapshot과 Realtime payload에는 raw row를 노출하지 않는다. snapshot은 canonical `phase`, `archived`, `scoreMode`, handicap union을 사용하고, 화면용 `scoringRule`만 `matchFormat + pointRule`에서 파생한다. Realtime 설정 변경은 `pointRule`, `scoreMode`, handicap union 전체를 원자적으로 전달하고, `archived`는 authoritative 전체 snapshot에서 동기화한다.
 
 ### 버전 호환과 롤백
 
@@ -174,6 +174,7 @@ DB 저장 실패·CAS 충돌
 
 - 모든 공유 mutation은 `src/domain/room-events.ts`의 10개 typed change kind 중 하나를 사용한다. 범용 JSON Patch와 전체 경기방 JSON을 provisional delta로 전송하지 않는다.
 - provisional delta는 DB commit을 기다리지 않고 전송한다. 저장 성공 후에는 RPC가 반환한 row에서 공통 mutable room metadata·members·matches·standings를 투영한 authoritative 전체 snapshot을 전송한다. 저장 성공 뒤 별도 DB 재조회는 하지 않는다.
+- authoritative 전체 snapshot은 `archived`를 포함한 aggregate room 상태를 전달한다. 기존 저장 문서에 해당 값이 없으면 codec이 `false`로 보정한다.
 - `room:rejected`는 `conflict`, `storage-failed`, `broadcast-failed`를 구분한다. provisional Broadcast가 실패해도 DB 저장은 계속할 수 있고, authoritative Broadcast 실패도 이미 저장된 SOT를 rollback하지 않는다.
 - 편집·읽기 전용 URL의 access code는 서로 다르지만 같은 DB room UUID를 `realtimeKey`로 사용한다. 따라서 두 링크는 `room:{realtimeKey}` private 채널 하나를 구독하며 `room:provisional`, `room:authoritative`, `room:rejected` 세 event를 받는다.
 - authoritative snapshot에는 접속자별 `access`, `shareUrl`, `shareUrls`와 secret을 넣지 않는다. 클라이언트는 자신의 접속 정보를 보존하고 공통 mutable 상태만 교체한다.

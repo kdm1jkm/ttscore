@@ -203,6 +203,7 @@ describe("domain / match / match score sync model", () => {
         name: "League",
         matchFormat: "FT2",
         phase: "completed",
+        archived: false,
         scoringRule: { targetPoints: 11, winBy: 2, bestOfSets: 3 },
         handicap: { enabled: false },
         scoreMode: "detailed",

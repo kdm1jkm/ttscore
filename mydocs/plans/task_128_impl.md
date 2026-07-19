@@ -12,6 +12,7 @@ GitHub Issue: [#128](https://github.com/kdm1jkm/ttscore/issues/128)
 | 3 | 클라이언트 delta·snapshot 상태 적용 | 브라우저 adapter/model, Stage 3 보고서 | delta 즉시 적용, 전체 snapshot 확정, 중복·순서 역전, 재연결 시 DB 자동 조회 부재 |
 | 4 | 통합 검증·문서 인계 | 아키텍처 문서, Stage 4 보고서 | 두 세션, 지연·실패·새로고침 시나리오, 전체 검증 |
 | 5 | `/r/[roomCode]` 공통 live 경계 통합 | 동적 layout provider, Zustand room snapshot, route·경기 화면 통합, Stage 5 보고서 | setup·탭·경기 route의 단일 구독, room 이탈 cleanup, 내부 route의 DB 재조회 제거 |
+| 6 | aggregate snapshot 범위 확장 | `archived` domain·storage·snapshot·Realtime 계약, Stage 6 보고서 | 기존 문서의 기본값 보존, authoritative snapshot의 archived 동기화 |
 
 ## 문서 위치 확인
 
@@ -243,6 +244,56 @@ Task #128 Stage 5: /r room 공통 Realtime 경계와 Zustand snapshot 통합
 
 소스·아키텍처 문서와 `mydocs/working/task_128_stage5.md`를 같은 커밋에 포함한다.
 
+## Stage 6 — aggregate snapshot 범위 확장
+
+### 산출물
+
+수정:
+
+- `src/domain/room-types.ts`
+- `src/domain/room-document.ts`
+- `src/domain/room-document-codec.ts`
+- `src/domain/room-events.ts`
+- `src/server/room-snapshot-projector.ts`
+- `src/server/room-application-service.ts`
+- `src/app/r/[roomCode]/_live/room-live-model.ts`
+- `tests/domain/room/room-document.test.ts`
+- `tests/domain/room/room-events.test.ts`
+- `tests/domain/room/room-live-model.test.ts`
+- `tests/domain/match/match-score-sync-model.test.ts`
+- `docs/architecture.md`
+
+보고:
+
+- `mydocs/working/task_128_stage6.md`
+
+### 변경 내용
+
+- `RoomSnapshot.room`과 canonical `RoomDocument.room`에 전역 방 상태인 `archived`를 포함한다.
+- 기존 v1/v2/v3 저장 문서가 `archived` 없이도 읽히도록 `false`를 기본값으로 보정하고, 최신 저장 시 JSONB settings에 canonical 값을 기록한다.
+- authoritative Realtime snapshot schema와 client merge model에 `archived`를 포함해 DB SOT의 archive 상태를 모든 연결 client의 Zustand snapshot으로 전파한다.
+- 현재 archive mutation/API/UI는 추가하지 않는다. 이 Stage는 이후 archive 동작이 사용할 aggregate 상태·전송 범위를 먼저 확정한다.
+
+### 검증
+
+```powershell
+corepack pnpm lint
+node_modules/.bin/tsc.CMD --noEmit
+corepack pnpm test
+corepack pnpm build
+git diff --check
+```
+
+저장 codec의 구버전 기본값 보정, Realtime strict schema의 `archived` 전달, authoritative merge의 상태 반영을 단위 테스트로 확인한다.
+
+### 커밋
+
+```text
+Task #128 Stage 6: aggregate snapshot에 archived 상태 포함
+```
+
+소스·아키텍처 문서와 `mydocs/working/task_128_stage6.md`를 같은 커밋에 포함한다.
+
 ## 공통 검증·커밋 규칙
 
 - 각 Stage 검증이 실패하면 단계 보고서와 커밋을 만들지 않고 실패 원인과 회복 방향을 확인한다.
@@ -265,6 +316,7 @@ Task #128 Stage 5: /r room 공통 Realtime 경계와 Zustand snapshot 통합
 - Stage 3: `Task #128 Stage 3: 클라이언트 delta·snapshot 상태와 새로고침 복구 적용`
 - Stage 4: `Task #128 Stage 4: delta·snapshot Realtime 통합 검증과 아키텍처 문서 정리`
 - Stage 5: `Task #128 Stage 5: /r room 공통 Realtime 경계와 Zustand snapshot 통합`
+- Stage 6: `Task #128 Stage 6: aggregate snapshot에 archived 상태 포함`
 
 ## 단계 의존성
 
@@ -273,14 +325,15 @@ Task #128 Stage 5: /r room 공통 Realtime 경계와 Zustand snapshot 통합
 - Stage 3은 Stage 2의 저장·전송 경계가 확정되고 승인된 후에만 브라우저 상태 모델과 재연결 정책을 변경한다.
 - Stage 4는 Stage 3의 클라이언트 처리와 회귀 테스트가 승인된 후에만 공식 아키텍처 문서와 통합 검증을 수행한다.
 - Stage 5는 Stage 4의 최종 보고 이후 추가 승인된 `/r` 공통 경계 변경을 구현한다.
-- Stage 5 보고서 승인 후 `task-final-report` 절차로 최종 보고·PR을 갱신한다.
+- Stage 6은 Stage 5의 공통 store 경계가 확정된 후 aggregate snapshot 계약을 확장한다.
+- Stage 6 보고서 승인 후 `task-final-report` 절차로 최종 보고·PR을 갱신한다.
 
 ## 승인 요청 사항
 
-- 5개 Stage를 위 순서로 진행하고, 각 Stage의 소스 변경과 완료보고서를 하나의 커밋으로 묶는 절차를 승인해 주십시오.
+- 6개 Stage를 위 순서로 진행하고, 각 Stage의 소스 변경과 완료보고서를 하나의 커밋으로 묶는 절차를 승인해 주십시오.
 - provisional delta·authoritative full snapshot·rejected 이벤트 envelope과 mutation 식별자·base revision을 도입하는 구체화 방향을 승인해 주십시오.
 - DB RPC에서 `realtime.messages` insert를 제거하고 direct Broadcast publisher를 서버 전용 경계로 두는 범위를 승인해 주십시오.
 - Realtime Replay와 재연결 자동 DB recovery를 제거하고 전체 새로고침만 DB snapshot 복구 경계로 두는 클라이언트 변경을 승인해 주십시오.
-- Stage 4·5의 통합 검증에서 Issue #128의 계산 포트 `10128`을 사용하고, 실행한 서버를 종료하는 검증 절차를 승인해 주십시오.
+- Stage 4·5·6의 통합 검증에서 Issue #128의 계산 포트 `10128`을 사용하고, 실행한 서버를 종료하는 검증 절차를 승인해 주십시오.
 
 승인되면 Stage 1 구현과 검증부터 시작한다.

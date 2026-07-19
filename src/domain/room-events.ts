@@ -169,6 +169,7 @@ const roomRealtimeSnapshotSchema = z
         code: roomCodeSchema,
         realtimeKey: uuidV7Schema,
         name: z.string().min(1).max(120),
+        archived: z.boolean(),
         matchFormat: matchFormatSchema,
         phase: z.enum(["setup", "league", "completed"]),
         scoringRule: scoringRuleSchema,

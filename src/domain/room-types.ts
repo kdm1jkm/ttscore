@@ -94,6 +94,7 @@ export type RoomSnapshot = {
     code: string;
     name: string;
     realtimeKey: string;
+    archived: boolean;
     shareUrl: string;
     shareUrls?: RoomShareUrls;
     matchFormat: MatchFormat;
