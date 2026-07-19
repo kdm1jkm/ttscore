@@ -5,9 +5,9 @@
 ## 현재 기준
 
 - 테스트 파일: 68개
-- 테스트 케이스: 298개
+- 테스트 케이스: 323개
 - 테스트 실행: `pnpm test`
-- 현재 기준 실행 결과: 298 passed, 0 failed
+- 현재 기준 실행 결과: 323 passed, 0 failed
 - Node.js: 24.x
 
 Stage #109의 구조화 결과 모든 테스트 파일은 아래 관심사별 하위 디렉터리에 배치되어 있다. 테스트 assertion과 제품 동작은 구조 변경의 대상이 아니다.
@@ -109,6 +109,15 @@ Stage #109 baseline:
 |---|---:|---:|---:|
 | 전체 실행 코드 | 92.78% | 88.16% | 92.72% |
 | `src/domain/**/*.ts` + `src/server/room-application-service.ts` | 95.74% | 88.99% | 96.23% |
+
+최신 `origin/main` 리베이스 후 통합 재검증 결과:
+
+| 범위 | Line | Branch | Functions |
+|---|---:|---:|---:|
+| 전체 실행 코드 | 92.70% | 87.69% | 93.25% |
+| `src/domain/**/*.ts` + `src/server/room-application-service.ts` | 95.26% | 88.55% | 96.49% |
+
+리베이스 과정에서 `origin/main`의 테스트 변경이 포함되어 테스트 케이스가 298개에서 323개로 증가했다. Stage baseline은 단계 실행 당시 수치로 보존하고, 위 최신 수치를 PR 준비 시점의 현재 기준으로 사용한다.
 
 baseline 측정 명령:
 
