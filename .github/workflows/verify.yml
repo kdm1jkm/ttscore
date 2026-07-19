@@ -27,7 +27,4 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm test:coverage
-      - run: pnpm test:coverage:core
-      - run: pnpm build
+      - run: pnpm verify
