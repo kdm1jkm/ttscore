@@ -71,7 +71,7 @@ describe("room access", () => {
 
 ## 테스트 실행
 
-현재 root 파일만 대상으로 하던 명령은 Stage #109에서 하위 디렉터리를 포함하도록 갱신한다. Node.js 24 test runner에서는 디렉터리 경로를 `--test`에 직접 전달하기보다 재귀 glob을 사용한다.
+테스트 명령은 하위 디렉터리를 포함하도록 재귀 glob을 사용한다. Node.js 24 test runner에서는 디렉터리 경로를 `--test`에 직접 전달하기보다 재귀 glob을 사용한다.
 
 ```bash
 pnpm test

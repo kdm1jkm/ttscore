@@ -20,7 +20,7 @@
     "supabase:verify": "node --env-file=.env.local scripts/verify-local-supabase.mjs",
     "lint": "biome check",
     "format": "biome format --write",
-    "test": "node --env-file-if-exists=.env --test tests/*.test.ts",
+    "test": "node --env-file-if-exists=.env --test tests/**/*.test.ts",
     "verify": "pnpm lint && pnpm test && pnpm build"
   },
   "dependencies": {
