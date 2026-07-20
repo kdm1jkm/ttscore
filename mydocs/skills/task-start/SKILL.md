@@ -32,7 +32,8 @@ description: |
    git rev-parse origin/main
    ```
    - `git fetch origin` 직후 `origin/main`을 새 작업 브랜치의 유일한 기준점으로 사용한다.
-   - `origin/main`을 기존 작업 브랜치에 반영하거나 최초 게시 전에 통합할 때는 `git fetch origin` 후 `git merge origin/main`을 사용하며, `git rebase origin/main` 또는 `git pull --rebase`로 대체하지 않는다.
+   - 생성된 task branch에서는 rebase와 squash를 사용하지 않는다.
+   - `origin/main`을 기존 작업 브랜치에 merge하는 작업은 작업지시자의 명시 요청이 있거나 진행이 불가능한 경우에만 수행한다. `git rebase origin/main` 또는 `git pull --rebase`로 대체하지 않는다.
    - `git status --short`가 비어 있지 않으면 현재 변경을 임의로 이동하거나 덮어쓰지 않고 작업지시자에게 확인한다.
 3. 작업 브랜치 생성
    ```bash
@@ -70,7 +71,8 @@ description: |
 
 - 수행계획서 승인 전 구현 계획서 작성
 - 수행계획서 승인 전 새 코드 또는 매뉴얼 변경
-- `origin/main` 동기화에 rebase 또는 `git pull --rebase` 사용
+- task branch에서 rebase 또는 squash 사용
+- 작업지시자 요청이나 진행 불가능 상황 없이 `origin/main` merge 수행
 - 다른 작업자의 미커밋 변경이나 다른 task 브랜치 변경
 
 ## 호출 방법
