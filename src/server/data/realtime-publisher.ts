@@ -22,6 +22,22 @@ export type SupabaseRoomRealtimePublisherOptions = {
   getEnvironment?: RealtimeEnvironment;
 };
 
+export class SupabaseRealtimeBroadcastError extends Error {
+  readonly code: "http";
+  readonly status?: number;
+
+  constructor({ status }: { status?: number }) {
+    super(
+      status === undefined
+        ? "Supabase Realtime Broadcast 전송에 실패했습니다."
+        : `Supabase Realtime Broadcast 전송에 실패했습니다. status=${status}`,
+    );
+    this.name = "SupabaseRealtimeBroadcastError";
+    this.code = "http";
+    this.status = status;
+  }
+}
+
 export function createSupabaseRoomRealtimePublisher(
   options: SupabaseRoomRealtimePublisherOptions = {},
 ): RoomRealtimePublisher {
@@ -52,7 +68,7 @@ export function createSupabaseRoomRealtimePublisher(
       });
 
       if (!response.ok) {
-        throw new Error("Supabase Realtime Broadcast 전송에 실패했습니다.");
+        throw new SupabaseRealtimeBroadcastError({ status: response.status });
       }
     },
   };

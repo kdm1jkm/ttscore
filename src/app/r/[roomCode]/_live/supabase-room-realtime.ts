@@ -3,7 +3,10 @@ import {
   roomRealtimeLiveEventSchema,
 } from "../../../../domain/room-events.ts";
 import { getSupabaseBrowser } from "../../../../lib/supabase-browser.ts";
-import type { RoomRealtimePort } from "./room-realtime-port";
+import type {
+  RoomRealtimeDiagnostic,
+  RoomRealtimePort,
+} from "./room-realtime-port";
 
 type RealtimeChannel = {
   on: (
@@ -46,7 +49,7 @@ export function createSupabaseRoomRealtime(
   getClient: () => RoomRealtimeClient,
 ): RoomRealtimePort {
   return {
-    subscribe(roomCode, { onEvent }) {
+    subscribe(roomCode, { onDiagnostic, onEvent }) {
       const supabase = getClient();
       let channel: RealtimeChannel | undefined;
       let disposed = false;
@@ -59,10 +62,19 @@ export function createSupabaseRoomRealtime(
       };
 
       void ensureSession(supabase)
-        .then(async (accessToken) => {
-          if (!accessToken || disposed) return;
+        .then(async (session) => {
+          if (!session.ok) {
+            reportDiagnostic({ code: session.code });
+            return;
+          }
+          if (disposed) return;
 
-          await supabase.realtime.setAuth(accessToken);
+          try {
+            await supabase.realtime.setAuth(session.accessToken);
+          } catch {
+            reportDiagnostic({ code: "realtime-auth" });
+            return;
+          }
           if (disposed) return;
 
           channel = supabase
@@ -89,15 +101,21 @@ export function createSupabaseRoomRealtime(
             )
             .subscribe((status) => {
               if (disposed) return;
-              void status;
+              if (isSubscribeFailure(status)) {
+                reportDiagnostic({ code: "subscribe", status });
+              }
             });
         })
-        .catch(() => {});
+        .catch(() => reportDiagnostic({ code: "auth-session" }));
 
       return () => {
         disposed = true;
         removeOwnedChannel();
       };
+
+      function reportDiagnostic(diagnostic: RoomRealtimeDiagnostic) {
+        if (!disposed) onDiagnostic?.(diagnostic);
+      }
     },
   };
 }
@@ -115,13 +133,25 @@ function receiveLiveEvent(
 
 async function ensureSession(client: RoomRealtimeClient) {
   const existing = await client.auth.getSession();
-  if (existing.data.session) return existing.data.session.access_token;
-  if (existing.error) return null;
+  if (existing.data.session) {
+    return {
+      accessToken: existing.data.session.access_token,
+      ok: true,
+    } as const;
+  }
+  if (existing.error) return { code: "auth-session", ok: false } as const;
 
   const anonymous = await client.auth.signInAnonymously();
-  return anonymous.error
-    ? null
-    : (anonymous.data.session?.access_token ?? null);
+  const accessToken = anonymous.data.session?.access_token;
+  return anonymous.error || !accessToken
+    ? ({ code: "auth-anonymous", ok: false } as const)
+    : ({ accessToken, ok: true } as const);
+}
+
+function isSubscribeFailure(status: string) {
+  return (
+    status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED"
+  );
 }
 
 export const supabaseRoomRealtime = createSupabaseRoomRealtime(
