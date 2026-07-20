@@ -64,6 +64,7 @@ Task #138 Stage 1: 진입점과 Skill merge commit 정책 전환
 - `mydocs/manual/git_workflow_guide.md`
 - `mydocs/manual/pr_command_guide.md`
 - `mydocs/manual/pr_process_guide.md`
+- `mydocs/manual/release_update_protocol.md`
 - `mydocs/working/task_138_stage2.md`
 
 ### 변경 내용
@@ -71,11 +72,12 @@ Task #138 Stage 1: 진입점과 Skill merge commit 정책 전환
 - 작업 브랜치 최신화 정책을 예외적 `origin/main` merge로 제한한다.
 - 최종 PR 병합 명령과 확인 기준을 `gh pr merge --merge --match-head-commit` 기반으로 바꾼다.
 - squash subject/body 설명과 금지 문구를 merge commit 기준으로 정리한다.
+- release PR도 `main`에 들어가는 PR이므로 활성 release protocol의 merge 명령을 같은 기준으로 맞춘다.
 
 ### 검증
 
 ```bash
-git grep -n -i -E "rebase|squash|merge origin/main|gh pr merge|--merge|--squash" -- mydocs/manual/task_workflow_guide.md mydocs/manual/git_workflow_guide.md mydocs/manual/pr_command_guide.md mydocs/manual/pr_process_guide.md
+git grep -n -i -E "rebase|squash|merge origin/main|gh pr merge|--merge|--squash" -- mydocs/manual/task_workflow_guide.md mydocs/manual/git_workflow_guide.md mydocs/manual/pr_command_guide.md mydocs/manual/pr_process_guide.md mydocs/manual/release_update_protocol.md
 git diff --check
 ```
 
