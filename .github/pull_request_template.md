@@ -1,7 +1,7 @@
 <!--
 이 파일은 리뷰용 PR 본문 템플릿입니다.
-실제 squash merge 시 사용할 commit subject/body는 `mydocs/manual/pr_command_guide.md`의
-규칙을 따라 별도로 작성합니다. PR 본문은 상세 검토·문서 링크를 유지하고 squash body는 짧게 요약합니다.
+실제 merge commit에 사용할 subject/body는 `mydocs/manual/pr_command_guide.md`의
+규칙을 따라 별도로 작성합니다. PR 본문은 상세 검토·문서 링크를 유지하고 merge commit body는 짧게 요약합니다.
 -->
 
 ## 요약
