@@ -53,11 +53,11 @@ Lifecycle 판단 결과가 승인되어 실제 파일 변경으로 넘어가면,
 
 ### 저장소 로컬 정책 검증
 
-문서 정책은 `scripts/`의 별도 해석기가 아니라 다음 `rg` 검색과 수동 문맥 검토로 확인한다.
+문서 정책은 `scripts/`의 별도 해석기가 아니라 다음 `git grep` 검색과 수동 문맥 검토로 확인한다.
 
 ```bash
-rg -n -i "git fetch origin|git merge origin/main|merge commit|squash|rebase" AGENTS.md mydocs/manual mydocs/skills
-rg -n -i "git rebase origin/main|git pull --rebase|rebase.*origin/main|origin/main.*rebase" AGENTS.md mydocs/manual mydocs/skills
+git grep -n -i -e "git fetch origin" -e "git merge origin/main" -e "merge commit" -e "squash" -e "rebase" -- AGENTS.md mydocs/manual mydocs/skills
+git grep -n -i -e "git rebase origin/main" -e "git pull --rebase" -e "rebase.*origin/main" -e "origin/main.*rebase" -- AGENTS.md mydocs/manual mydocs/skills
 ```
 
 첫 번째 결과에서 예외적 `origin/main` merge와 PR merge commit 구분을 확인하고, 두 번째 결과에서 `rebase`가 금지·오류 설명인지 활성 표준 절차인지 수동으로 판정한다. `mydocs/troubleshootings/`의 회귀 기록은 활성 절차 검사 대상에서 제외한다.
