@@ -13,7 +13,7 @@ TTScore는 탁구 경기방을 만들고 참가자들이 각자 결과를 입력
 - 소스 수정 전 반드시 작업지시자 승인을 요청한다.
 - 작업은 GitHub Issue 기준으로 추적한다.
 - 새 기능, 버그 수정, 구조 변경은 `이슈 -> 브랜치 -> 계획서 -> 구현 -> 검증 -> 최종 보고서 -> PR` 순서를 생략하지 않는다.
-- `origin/main` 동기화는 `git fetch origin` 후 `git merge origin/main`을 표준으로 한다. 새 작업 브랜치는 fetch 직후의 `origin/main`에서 만들고, 진행 중인 브랜치 최신화와 최초 게시 전 통합에도 merge를 사용하며 rebase로 대체하지 않는다. 작업 브랜치 merge와 최종 PR의 squash merge는 별도 절차로 구분한다.
+- 새 작업 브랜치는 `git fetch origin` 직후의 `origin/main`에서 만든다. Task branch에서는 rebase와 squash를 사용하지 않으며, `origin/main` merge는 작업지시자의 명시 요청이 있거나 진행이 불가능한 경우에만 수행한다. 최종 PR은 squash가 아니라 merge commit 방식으로 `main`에 반영한다.
 - 각 단계 완료 후 승인 없이 다음 단계로 진행하지 않는다.
 - 범위가 불명확하거나 기존 작업과 충돌할 가능성이 있으면 먼저 확인한다.
 - 사용자나 다른 작업자가 만든 변경은 되돌리지 않는다.
