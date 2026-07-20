@@ -165,10 +165,11 @@ pnpm exec supabase db push --linked
 ```
 
 4. 적용 후 `migration list`에서 local/remote 5개 version이 모두 일치하고 pending이 없는지 확인한다.
-5. Supabase Auth에서 Anonymous Sign-ins를 활성화한다.
+5. Supabase Auth에서 Anonymous Sign-ins를 활성화한다. TTScore의 링크 사용자는 계정을 만들지 않지만 private Realtime 구독에는 authenticated JWT가 필요하므로, 이 설정이 꺼져 있으면 저장은 성공해도 열린 화면이 Broadcast를 받지 못할 수 있다.
 6. Realtime Settings에서 public channel 접근을 비활성화하고 private channel만 사용하도록 확인한다.
-7. 배포 플랫폼에 `.env.example`과 같은 이름의 프로젝트 URL·Publishable Key·서버 전용 Secret Key를 secret으로 등록한다.
-8. DB 검증 뒤 애플리케이션을 배포하고 아래 배포 후 검증을 수행한다.
+7. `authenticated` 역할이 private `room:%` Broadcast를 receive-only로 구독할 수 있고 client insert 권한은 열려 있지 않은지 확인한다.
+8. 배포 플랫폼에 `.env.example`과 같은 이름의 프로젝트 URL·Publishable Key·서버 전용 Secret Key를 secret으로 등록한다. `SUPABASE_SECRET_KEY`에는 `NEXT_PUBLIC_` 접두사를 붙이지 않고, 브라우저 bundle이나 로그에 노출하지 않는다.
+9. DB 검증 뒤 애플리케이션을 배포하고 아래 배포 후 검증을 수행한다.
 
 ## 기존 배포 프로젝트의 최초 baseline
 
@@ -317,6 +318,14 @@ pnpm exec supabase db push --linked --dry-run
 - compound write RPC는 public/anon/authenticated 실행 불가, service_role 실행 가능이다.
 - Realtime 정책은 authenticated의 private `room:%` Broadcast `SELECT`만 허용하고 client insert를 허용하지 않는다.
 
+### Supabase Auth와 Realtime
+
+- Anonymous Sign-ins가 활성화돼 있어 무계정 편집·조회 링크 사용자가 authenticated private channel을 구독할 수 있다.
+- public Realtime channel 접근은 비활성화돼 있고 TTScore는 private `room:{realtimeKey}` channel만 사용한다.
+- `authenticated`는 `room:%` Broadcast를 receive-only로 구독할 수 있으며 client가 authoritative room mutation을 직접 insert할 수 없다.
+- 배포 런타임에는 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`가 같은 운영 프로젝트를 가리키는 환경에 적용돼 있다.
+- `SUPABASE_SECRET_KEY`, 사용자 JWT, access code, room UUID, 전체 URL query와 response body 원문은 검증 로그와 문서에 남기지 않는다.
+
 ### 사용자 흐름
 
 검증용 합성 방만 사용하고 완료 뒤 제거한다.
@@ -324,9 +333,14 @@ pnpm exec supabase db push --linked --dry-run
 1. 방 생성과 편집·조회 링크 분리
 2. 방 조회와 참가자·대진 변경
 3. revision CAS 저장과 충돌 재시도
-4. DB commit과 private `room:changed` Broadcast 수신
-5. 읽기 전용 링크의 직접 변경 거부
-6. 요청 제한 RPC 동작
+4. 편집 링크와 조회 링크를 각각 연 두 브라우저에서 private `room:{realtimeKey}` channel 구독
+5. 상세 점수 입력 시 `room:provisional`과 `room:authoritative` Broadcast 수신, 열린 입력 화면과 조회 화면의 새로고침 없는 수렴
+6. `세트 점수만` 승자 선택 시 같은 두 화면의 새로고침 없는 수렴
+7. 실패 주입 또는 검증 가능한 오류 경로에서 `room:rejected` 수신과 DB 저장 보존 여부 분리 확인
+8. 읽기 전용 링크의 직접 변경 거부
+9. 요청 제한 RPC 동작
+
+Realtime smoke에서 저장 직후 열린 화면이 갱신되지 않지만 새로고침 뒤 영속 결과가 보이면, DB 저장 실패가 아니라 Anonymous Sign-ins, private channel 구독, server-only Broadcast 발행 또는 배포 secret 적용 상태를 순서대로 분리 확인한다.
 
 ## 실패와 복구
 

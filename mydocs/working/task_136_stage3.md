@@ -68,19 +68,23 @@ Invoke-WebRequest -Uri "http://127.0.0.1:10136/health" -UseBasicParsing
 - OK: tmux session `ttscore-136-prod`에서 production server를 실행했다.
 - OK: `GET /health`가 HTTP 200과 `{"status":"ok"}` 본문으로 응답했다.
 
-### Browser surface 한계
+### Browser surface
 
 실행 명령:
 
-```text
-playwright MCP browser_navigate http://127.0.0.1:10136
+```powershell
+npx playwright install chrome
+npm install playwright@1.61.1 --no-save  # 저장소 밖 임시 경로에서 실행
+node local-detailed-smoke.cjs
+node local-winner-smoke2.cjs
 ```
 
 결과:
 
-- BLOCKED: Playwright MCP가 `C:\Users\kdm1j\AppData\Local\Google\Chrome\Application\chrome.exe`의 Chromium distribution `chrome`을 찾지 못해 시작하지 못했다.
-- 따라서 실제 두 브라우저 상세 점수·세트 점수만 클릭 시나리오는 이번 로컬 환경에서 수행하지 못했다.
-- 대체 근거로 `supabase:verify`의 anonymous auth·receive-only private Realtime·direct Broadcast 검증, dev HTTP 200, production `/health` HTTP 200, Stage 2의 Realtime lifecycle·mutation 회귀 테스트를 사용한다.
+- 최초 Playwright MCP는 Chrome 실행 파일 부재로 시작하지 못했고, `npx playwright install chrome`도 권한 문제로 실패했다.
+- 시스템 Edge 실행 파일 `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`를 확인한 뒤 저장소 밖 임시 경로 `C:\Users\kdm1j\AppData\Local\Temp\opencode\pw-smoke`에 `playwright@1.61.1`을 `--no-save`로 설치해 headless Edge smoke를 수행했다.
+- OK: 상세 점수 방 `ULW Local 136 Detailed`에서 편집 링크의 `+ 1점 추가` 후 조회 링크 현황 화면이 새로고침 없이 `1-0` set 결과를 포함했다. `LOCAL_DETAILED_BEFORE_HAS_1_0_SET=false`, `LOCAL_DETAILED_AFTER_HAS_1_0_SET=true`.
+- OK: `세트 점수만` 방 `ULW Local 136 Winner Pass3`에서 편집 링크의 Alpha `선택` 후 조회 링크 현황 화면이 새로고침 없이 `M1 1:0`과 `+1 1 - 0`을 포함했다.
 
 ### Cleanup
 
@@ -91,6 +95,7 @@ corepack pnpm supabase:down -- -p ttscore-supabase-136
 Get-NetTCPConnection -LocalPort 10136 -State Listen -ErrorAction SilentlyContinue
 docker ps --filter "name=ttscore-supabase-136" --format "{{.Names}}"
 tmux list-sessions
+Remove-Item -LiteralPath "C:\Users\kdm1j\AppData\Local\Temp\opencode\pw-smoke" -Recurse -Force
 git status --short
 ```
 
@@ -99,13 +104,14 @@ git status --short
 - OK: `ttscore-supabase-136` 컨테이너와 네트워크가 제거됐다.
 - OK: port `10136` listener가 남지 않았다.
 - OK: tmux session이 남지 않았다.
+- OK: 임시 Playwright 환경 `pw-smoke`를 삭제했다.
 - OK: Git 추적 파일 변경은 없고, 에이전트 실행 산출물 `.omo/`만 미추적 상태로 남았다.
 
 ## 잔여 위험
 
-- 실제 브라우저 두 세션의 상세 점수·세트 점수만 end-to-end 클릭 검증은 Chrome 부재로 수행하지 못했다. 운영 Stage 4 smoke에서 보완해야 한다.
+- 실제 운영 배포본의 두 세션 smoke는 Stage 4에서 별도 확인해야 한다.
 - `.env.local`은 로컬 검증을 위해 생성된 Git 제외 파일이다. 이후 로컬 검증 재실행에 사용할 수 있으나 커밋하지 않는다.
-- Playwright MCP를 사용하려면 Chrome 설치 또는 별도 agent-browser 준비가 필요하다.
+- Playwright MCP를 사용하려면 Chrome 설치 또는 별도 agent-browser 준비가 필요하다. 이번 Stage의 브라우저 검증은 임시 Playwright+Edge 조합으로 대체했다.
 
 ## 다음 단계 영향
 
