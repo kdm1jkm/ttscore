@@ -41,26 +41,26 @@ Lifecycle 판단 결과가 승인되어 실제 파일 변경으로 넘어가면,
   - 단계 커밋: `Task #{issue번호} Stage {N}: 내용`
   - 세부 하위 단계 허용: `Task #{issue번호} [Stage {N.M}]: 내용`
   - 단계 완료보고서 또는 최종 보고서와 함께 묶는 커밋: `Task #{issue번호} Stage {N} + 최종 보고서: 내용`
-- squash commit subject: task PR은 `type(#task): {task 제목의 압축 버전} (PR #{pr})`, release PR은 `chore(release): {version} 릴리즈 (PR #{pr})`
-- squash commit body: `요약 / 주요 변경 / 검증 / 추적`을 짧게 작성하며, 실행하지 않은 검증은 적지 않는다.
+- merge commit subject: task PR은 `Task #{task}: {task 제목} (PR #{pr})`, release PR은 `Release: {version} (PR #{pr})`
+- merge commit body: `요약 / 주요 변경 / 검증 / 추적`을 짧게 작성하며, 실행하지 않은 검증은 적지 않는다.
 - 타스크 완료 시: PR 본문에 `Closes #번호`를 포함하고 PR merge 후 대상 Issue가 GitHub에 의해 자동 종료되었는지 확인한다. 자동 종료되지 않은 Issue는 수동으로 닫지 않고 원인과 후속 조치를 보고한다.
 
 ### `origin/main` 동기화 정책
 
 - 새 작업 브랜치는 `git fetch origin` 직후 확인한 최신 `origin/main`에서 만든다.
-- 진행 중인 작업 브랜치 최신화와 최초 PR 게시 전 통합은 `git fetch origin` 후 `git merge origin/main`으로 수행한다.
-- `git rebase origin/main`과 `git pull --rebase`는 동기화 표준으로 사용하지 않는다. 작업 브랜치 merge와 최종 PR의 `--squash --match-head-commit` merge는 목적과 승인 경계가 다른 별도 절차다.
+- 진행 중인 작업 브랜치에서 `origin/main` merge는 작업지시자의 명시 요청이 있거나 진행이 불가능한 경우에만 수행한다.
+- `git rebase origin/main`과 `git pull --rebase`는 동기화 표준으로 사용하지 않는다. 작업 브랜치의 예외적 `origin/main` merge와 최종 PR의 `--merge --match-head-commit` merge commit은 목적과 승인 경계가 다른 별도 절차다.
 
 ### 저장소 로컬 정책 검증
 
 문서 정책은 `scripts/`의 별도 해석기가 아니라 다음 `rg` 검색과 수동 문맥 검토로 확인한다.
 
 ```bash
-rg -n -i "git fetch origin|git merge origin/main|squash|rebase" AGENTS.md mydocs/manual mydocs/skills
+rg -n -i "git fetch origin|git merge origin/main|merge commit|squash|rebase" AGENTS.md mydocs/manual mydocs/skills
 rg -n -i "git rebase origin/main|git pull --rebase|rebase.*origin/main|origin/main.*rebase" AGENTS.md mydocs/manual mydocs/skills
 ```
 
-첫 번째 결과에서 merge 표준과 PR squash 구분을 확인하고, 두 번째 결과에서 `rebase`가 금지·오류 설명인지 활성 표준 절차인지 수동으로 판정한다. `mydocs/troubleshootings/`의 회귀 기록은 활성 절차 검사 대상에서 제외한다.
+첫 번째 결과에서 예외적 `origin/main` merge와 PR merge commit 구분을 확인하고, 두 번째 결과에서 `rebase`가 금지·오류 설명인지 활성 표준 절차인지 수동으로 판정한다. `mydocs/troubleshootings/`의 회귀 기록은 활성 절차 검사 대상에서 제외한다.
 
 ## 타스크 검증 서버 포트
 
@@ -93,13 +93,13 @@ HTTP 응답 확인 결과와 서버 종료 결과를 남긴다. 계산한 포트
 8. 승인 후 다음 단계 진행
 9. 모든 단계 완료 시 최종 결과 보고서 작성 → 승인 요청
 10. **최종 결과보고서(`_report.md`)를 타스크 브랜치에서 커밋한다. 최초 게시 전 반드시 `git status`로 미커밋 파일이 없는지 확인한다.**
-11. 최초 게시 전 `git fetch origin` 후 `git merge origin/main`을 완료하고, `git status --short`가 clean이며 통합 검증이 통과했는지 확인한다. merge 충돌이 해결되기 전에는 게시하지 않는다. PR 상태가 충돌을 나타내거나 `gh pr merge`가 실제 충돌로 거부된 경우에만 15번의 조건부 `origin/main` merge 절차로 진입한다.
+11. 최초 게시 전 `git fetch origin`과 `git status --short`로 상태를 확인하고, clean working tree와 통합 검증 통과를 확인한다. 단순히 `origin/main`이 전진했다는 이유만으로 merge하지 않는다. 작업지시자가 명시 요청했거나 진행이 불가능한 경우에만 15번의 조건부 `origin/main` merge 절차로 진입한다.
 12. `publish/task{issue번호}`로 최초 원격 push 후 `main` 대상 Open PR 생성
 13. PR URL, 현재 head SHA, 검증 결과를 보고하고 작업지시자의 리뷰·merge 승인을 기다린다. 피드백이 있으면 `mydocs/feedback/`에 등록하고, 모든 테스트 통과와 피드백 없음도 명시한다.
 14. merge 승인 후 현재 PR head가 승인된 SHA와 같은지, PR이 merge 가능한지, 필수 검증이 통과했는지 다시 확인한다.
-15. PR 상태 확인에서 충돌이 확인되거나 `gh pr merge`가 실제 충돌로 거부되면 `git fetch origin` 후 최신 `origin/main`을 `local/task{issue번호}`에 merge한다. 충돌 해결과 전체 검증 후 일반 push로 기존 `publish/task{issue번호}`를 갱신하고, 새 head SHA와 검증 결과를 보고해 merge 승인을 다시 확인한다. 충돌이 재발하면 이 단계를 반복한다. 단순히 `origin/main`이 전진했다는 이유만으로 게시된 PR head를 갱신하지 않는다.
-16. 승인된 최신 head가 merge 가능하고 검증을 통과했을 때 `gh pr merge {PR번호} --squash --match-head-commit {승인된 head SHA} --subject "type(#task): 압축된 task 제목 (PR #{PR번호})" --body-file {squash body 파일}`로 squash 병합한다. 일반 `--force`, `--merge`, rebase merge는 사용하지 않는다.
-17. PR의 `MERGED` 상태, squash 결과 `mergeCommit`, `closingIssuesReferences`, 대상 Issue의 `CLOSED` 상태를 확인하고 결과를 보고한 뒤 타스크 절차를 종료한다. 대상 Issue가 자동 종료되지 않았으면 수동으로 닫지 않고 원인과 후속 조치를 보고한다.
+15. 작업지시자가 명시 요청했거나 PR 상태 확인에서 충돌이 확인되거나 `gh pr merge`가 실제 충돌로 거부되면 `git fetch origin` 후 최신 `origin/main`을 `local/task{issue번호}`에 merge한다. 충돌 해결과 전체 검증 후 일반 push로 기존 `publish/task{issue번호}`를 갱신하고, 새 head SHA와 검증 결과를 보고해 merge 승인을 다시 확인한다. 충돌이 재발하면 이 단계를 반복한다. 단순히 `origin/main`이 전진했다는 이유만으로 게시된 PR head를 갱신하지 않는다.
+16. 승인된 최신 head가 merge 가능하고 검증을 통과했을 때 `gh pr merge {PR번호} --merge --match-head-commit {승인된 head SHA} --subject "Task #{task번호}: {task 제목} (PR #{PR번호})" --body-file {merge body 파일}`로 merge commit 병합한다. 일반 `--force`, squash merge, rebase merge는 사용하지 않는다.
+17. PR의 `MERGED` 상태, merge commit 결과 `mergeCommit`, `closingIssuesReferences`, 대상 Issue의 `CLOSED` 상태를 확인하고 결과를 보고한 뒤 타스크 절차를 종료한다. 대상 Issue가 자동 종료되지 않았으면 수동으로 닫지 않고 원인과 후속 조치를 보고한다.
 
 ## 작업 규칙
 
@@ -141,7 +141,7 @@ README의 "핵심 SKILL 상세" 표는 각 Skill의 사용자-facing 요약이�
 
 문서 구조 정책 검토나 manual 문서 중립성 판단은 그 자체로 별도 SKILL 호출 표시 대상이 아니다. 그 판단 결과로 이슈 등록, 타스크 시작, 단계 종료 같은 core Skill 절차를 실행할 때만 해당 Skill 호출 표시를 사용한다.
 
-`task-final-report`는 최종 보고서와 PR 본문 검증 구조를 맞추고, 최신 `origin/main` merge·clean 상태·통합 검증을 확인한 뒤 Open PR을 게시하며, PR 상태 또는 `gh pr merge`에서 실제 충돌이 발생한 경우에만 `origin/main` merge·재검증·정상 push·승인 재확인을 반복해 squash 결과 commit 완료까지 확인하는 절차다.
+`task-final-report`는 최종 보고서와 PR 본문 검증 구조를 맞추고, clean 상태·통합 검증을 확인한 뒤 Open PR을 게시하며, 작업지시자 요청 또는 실제 충돌이 발생한 경우에만 `origin/main` merge·재검증·정상 push·승인 재확인을 반복해 merge commit 완료까지 확인하는 절차다.
 
 설치·업데이트 lifecycle 판단 자체는 별도 하이퍼-워터폴 절차 호출 표시 대상이 아니다. 다만 그 결과로 GitHub Issue를 등록하거나 타스크를 시작하면 `task-register`, `task-start` 등 실제로 적용하는 core Skill의 호출 표시 원칙을 따른다.
 
