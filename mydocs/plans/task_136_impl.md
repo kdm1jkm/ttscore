@@ -10,7 +10,8 @@ GitHub Issue: [#136](https://github.com/kdm1jkm/ttscore/issues/136)
 | 1 | 운영 Realtime 수신·발행 경계 진단 | `mydocs/working/task_136_stage1.md` | 운영 설정·증상 확인은 읽기 전용으로만 기록 |
 | 2 | 실패 진단과 회귀 계약 보완 | Realtime 구독·publisher 진단 코드, 관련 테스트, `mydocs/working/task_136_stage2.md` | RED→GREEN 단위·계약 테스트, 비밀값 비노출 확인 |
 | 3 | 로컬 private Realtime 통합 검증 | 로컬 Supabase·두 세션 검증 결과, `mydocs/working/task_136_stage3.md` | anonymous Auth, private Broadcast, 상세 점수·세트 점수만 수렴 |
-| 4 | 운영 설정 정합화와 문서·최종 보고 | `docs/deployment.md`, 필요 시 `docs/architecture.md`, `mydocs/working/task_136_stage4.md`, `mydocs/report/task_136_report.md` | 운영 두 세션 smoke, 전체 자동 검증, PR 생성 전 clean 상태 |
+| 4 | 운영 설정 절차 정합화와 baseline 기록 | `docs/deployment.md`, 필요 시 `docs/architecture.md`, `mydocs/working/task_136_stage4.md` | 운영 smoke baseline, 문서 diff 검증 |
+| 5 | 운영 Anonymous Sign-ins 정합화와 재검증 | `supabase/config.toml`, `mydocs/working/task_136_stage5.md`, `mydocs/report/task_136_report.md` | PATH `supabase` config push, 운영 두 세션 smoke, 전체 자동 검증 |
 
 ## 문서 위치 확인
 
@@ -136,7 +137,7 @@ git diff --check
 Task #136 Stage 3: 로컬 private Realtime 검증
 ```
 
-## Stage 4 — 운영 설정 정합화와 문서·최종 보고
+## Stage 4 — 운영 설정 절차 정합화와 baseline 기록
 
 ### 산출물
 
@@ -145,15 +146,14 @@ Task #136 Stage 3: 로컬 private Realtime 검증
 - `docs/deployment.md`
 - `docs/architecture.md` — Realtime 계약이 실제로 바뀐 경우에만 수정
 - `mydocs/working/task_136_stage4.md`
-- `mydocs/report/task_136_report.md`
 
 ### 변경 내용
 
-- Stage 1에서 확인한 운영 불일치가 Supabase Auth, Realtime private policy, 배포 secret 적용, 재배포 상태 중 하나라면 해당 최소 설정만 승인된 경계 안에서 정합화한다.
-- 운영 두 브라우저에서 상세 점수와 `세트 점수만` 저장, 즉시 반영, 새로고침 후 영속 상태 일치를 확인한다.
+- 운영 Realtime 사전 조건과 smoke 절차를 문서에 정리하고, 현재 운영 배포본의 baseline 증상을 기록한다.
+- 운영 두 브라우저에서 상세 점수 smoke를 실행해 기존 실패 증상과 새로고침 후 영속 상태 일치를 확인한다.
 - `docs/deployment.md`에는 Anonymous Sign-ins, private channel, server-only Secret Key, 배포 후 두 세션 Realtime smoke를 반복 가능한 사전 조건과 검증 절차로 정리한다.
 - 운영 SQL 직접 수정, migration repair, public channel 활성화, secret 값 출력은 하지 않는다.
-- 모든 Stage 완료 뒤 최종 보고서를 작성하고 PR 생성 직전 상태에서 멈춘다.
+- 최종 보고서는 Stage 5 운영 정합화와 재검증 뒤 갱신한다.
 
 ### 검증
 
@@ -173,6 +173,43 @@ git status --short
 Task #136 Stage 4 + 최종 보고서: 운영 Realtime 정합화와 검증
 ```
 
+## Stage 5 — 운영 Anonymous Sign-ins 정합화와 재검증
+
+### 산출물
+
+신규 또는 수정:
+
+- `supabase/config.toml`
+- `mydocs/working/task_136_stage5.md`
+- `mydocs/report/task_136_report.md`
+
+### 변경 내용
+
+- PATH `supabase` CLI로 운영 프로젝트의 Anonymous Sign-ins 비활성을 확인하고, 승인된 최소 설정만 `enable_anonymous_sign_ins = true`로 정합화한다.
+- `supabase config push`가 운영 Auth의 다른 설정을 local 기본값으로 덮지 않도록 기존 remote 차이를 보존하는 config 값을 함께 명시한다.
+- 운영 두 브라우저에서 상세 점수와 `세트 점수만` 저장, 즉시 반영, 새로고침 후 영속 상태 일치를 확인한다.
+- secret 값, 사용자 JWT, 운영 project ref, 실제 room UUID, 전체 URL query와 response body 원문은 보고서에 남기지 않는다.
+
+### 검증
+
+```powershell
+supabase config push --project-ref <운영 project ref>
+node 또는 Browser 기반 운영 smoke
+pnpm lint
+pnpm test
+pnpm build
+git diff --check
+git status --short
+```
+
+운영 smoke는 합성 방 이름과 비민감 상태만 단계 보고서와 최종 보고서에 요약한다.
+
+### 커밋
+
+```text
+Task #136 Stage 5 + 최종 보고서: 운영 Anonymous Sign-ins 정합화
+```
+
 ## 검증
 
 - 각 Stage 검증 명령은 단계 보고서 작성 전에 실행한다.
@@ -186,15 +223,16 @@ Task #136 Stage 4 + 최종 보고서: 운영 Realtime 정합화와 검증
 
 - 구현계획서는 별도 커밋 `Task #136: 구현 계획서 작성`으로 기록한다.
 - 단계 커밋은 해당 Stage 소스·문서와 `mydocs/working/task_136_stage{N}.md`를 함께 묶는다.
-- 최종 커밋은 Stage 4 산출물과 `mydocs/report/task_136_report.md`를 함께 묶는다.
+- 최종 커밋은 마지막 Stage 산출물과 `mydocs/report/task_136_report.md`를 함께 묶는다.
 - PR branch push와 PR 생성은 이번 지시 범위의 마지막에서 수행하지 않고 중단한다.
 
 ## 단계 의존성
 
 - Stage 2의 구현 범위는 Stage 1 진단으로 확정한다.
 - Stage 3은 Stage 2의 테스트와 코드 변경이 통과한 뒤 실행한다.
-- Stage 4 운영 정합화는 Stage 1의 원인과 Stage 3의 로컬 성공 근거가 있어야 진행한다.
-- 최종 보고서는 Stage 1~4 검증 결과가 모두 기록된 뒤 작성한다.
+- Stage 4 운영 절차 문서와 baseline 기록은 Stage 1의 원인과 Stage 3의 로컬 성공 근거가 있어야 진행한다.
+- Stage 5 운영 정합화는 Stage 4 baseline 실패와 작업지시자의 추가 진행 지시가 있어야 진행한다.
+- 최종 보고서는 Stage 1~5 검증 결과가 모두 기록된 뒤 작성한다.
 
 ## 위험과 대응
 
