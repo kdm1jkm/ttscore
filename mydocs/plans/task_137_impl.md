@@ -7,9 +7,9 @@ GitHub Issue: [#137](https://github.com/kdm1jkm/ttscore/issues/137)
 
 | Stage | 제목 | 주요 산출 | 검증 |
 |---|---|---|---|
-| 1 | 회귀 테스트와 연결 계약 확정 | `tests/domain/match/match-read-only-model.test.ts`, `tests/ui/room-access-ui.test.ts` | 관련 Node 테스트, `git diff --check` |
-| 2 | 진행 중 읽기 전용 점수 연결 복구 | `src/app/r/[roomCode]/m/[matchIndex]/match-input-client.tsx` | 관련 Node 테스트, `pnpm lint`, `git diff --check` |
-| 3 | 로컬 브라우저·통합 검증과 보고 | `mydocs/working/task_137_stage3.md`, `mydocs/report/task_137_report.md` | `pnpm test`, `pnpm build`, dev/start 포트 `10137` 스모크, `git diff --check` |
+| 1 | 회귀 테스트와 점수 연결 복구 | `tests/domain/match/match-read-only-model.test.ts`, `tests/ui/room-access-ui.test.ts`, `src/app/r/[roomCode]/m/[matchIndex]/match-input-client.tsx` | 관련 Node 테스트, `pnpm lint`, `git diff --check` |
+| 2 | 로컬 브라우저와 production 스모크 | `mydocs/working/task_137_stage2.md` | dev/start 포트 `10137` 스모크, `pnpm build`, `git diff --check` |
+| 3 | 통합 검증과 최종 보고 | `mydocs/working/task_137_stage3.md`, `mydocs/report/task_137_report.md` | `pnpm test`, `pnpm build`, `git diff --check` |
 
 ## 문서 위치 확인
 
@@ -22,7 +22,7 @@ GitHub Issue: [#137](https://github.com/kdm1jkm/ttscore/issues/137)
 | `mydocs/report/task_137_report.md` | `mydocs/` | `mydocs/report/task_137_report.md` | OK | 최종 결과보고서 |
 | 해당 없음 | 공식 제품 문서 변경 없음 | 해당 없음 | OK | 렌더링 결함 수정이며 공식 문서 계약 변경 없음 |
 
-## Stage 1 — 회귀 테스트와 연결 계약 확정
+## Stage 1 — 회귀 테스트와 점수 연결 복구
 
 ### 산출물
 
@@ -34,6 +34,7 @@ GitHub Issue: [#137](https://github.com/kdm1jkm/ttscore/issues/137)
 
 - `tests/domain/match/match-read-only-model.test.ts`
 - `tests/ui/room-access-ui.test.ts`
+- `src/app/r/[roomCode]/m/[matchIndex]/match-input-client.tsx`
 
 ### 변경 내용
 
@@ -41,40 +42,9 @@ GitHub Issue: [#137](https://github.com/kdm1jkm/ttscore/issues/137)
 - `setWinsForDisplay`가 진행 중 partial set을 세트 승수로 집계하지 않는 계약을 현재 결함의 대조군으로 유지한다.
 - `room.access === "view"` read-only 분기와 로컬 `scoreboardActive` 분기가 진행 중일 때 같은 `scoreboardScore`를 `MatchReadOnlyScreen`에 전달해야 함을 자동 테스트로 고정한다.
 - 완료 경기 분기에서는 진행 중 point 전달을 금지하고 기존 final set wins fallback을 유지해야 함을 테스트로 고정한다.
-- 코드 수정 전 `node_modules/next/dist/docs/` 존재 여부와 현재 Next.js 문서 확인 결과를 단계 보고서에 기록한다. 의존성이 설치돼 있지 않으면 설치 후 재확인하거나, docs 부재를 제한 사항으로 기록한다.
-
-### 검증
-
-```bash
-node --env-file-if-exists=.env --test tests/domain/match/match-read-only-model.test.ts tests/ui/room-access-ui.test.ts
-git diff --check
-```
-
-### 커밋
-
-```text
-Task #137 Stage 1: 읽기 전용 점수 회귀 테스트 추가
-```
-
-## Stage 2 — 진행 중 읽기 전용 점수 연결 복구
-
-### 산출물
-
-신규:
-
-- `mydocs/working/task_137_stage2.md`
-
-수정:
-
-- `src/app/r/[roomCode]/m/[matchIndex]/match-input-client.tsx`
-- Stage 1 테스트 파일 — 구현과 테스트 문맥이 맞지 않을 때만 최소 보정
-
-### 변경 내용
-
 - `MatchInputClient`의 `isRoomCompleted || room.access === "view"` read-only 반환에서 진행 중 조회(`room.access === "view"`이고 완료 상태가 아님)일 때 `scoreboardScore`를 전달한다.
 - 완료 상태(`isRoomCompleted` 또는 `initialIsFinal`)는 `scoreboardScore`를 전달하지 않아 `MatchReadOnlyScreen`의 `setWinsForDisplay` fallback이 최종 세트 결과를 표시하게 한다.
-- `serveDisplay`와 `swapped` 계산은 기존 경계를 유지하고, A/B 점수 원천과 저장 모델은 변경하지 않는다.
-- `MatchReadOnlyScreen` API는 기존 optional `scoreboardScore` 계약을 유지한다. 컴포넌트 내부 구조 변경은 테스트가 요구할 때만 최소화한다.
+- 코드 수정 전 `node_modules/next/dist/docs/`의 Next.js 16.2.10 Client Component와 App Router navigation 문서를 확인하고 단계 보고서에 기록한다.
 
 ### 검증
 
@@ -87,10 +57,44 @@ git diff --check
 ### 커밋
 
 ```text
-Task #137 Stage 2: 읽기 전용 진행 점수 연결 복구
+Task #137 Stage 1: 읽기 전용 진행 점수 연결 복구
 ```
 
-## Stage 3 — 로컬 브라우저·통합 검증과 보고
+## Stage 2 — 로컬 브라우저와 production 스모크
+
+### 산출물
+
+신규:
+
+- `mydocs/working/task_137_stage2.md`
+
+수정:
+
+- Stage 2 검증 중 발견된 최소 결함 파일 — 검증 실패 복구가 필요한 경우만
+
+### 변경 내용
+
+- 계산 포트 `10137`에서 개발 서버와 production 서버를 각각 실행한다.
+- 편집 링크와 조회 링크 두 브라우저로 진행 중 상세 점수의 큰 점수 일치를 확인한다.
+- 현재 포인트 `1:0`, 활성 세트 변경, 좌우 교환, 새로고침 후 영속 snapshot 표시를 확인한다.
+- Realtime authoritative snapshot 확인은 로컬 환경에서 가능하면 수행한다. #136 미완료 또는 운영 설정 부재로 운영 Realtime 확인이 막히면 그 조건과 미수행 범위를 최종 보고서에 명시한다.
+
+### 검증
+
+```bash
+pnpm build
+pnpm dev -p 10137
+pnpm start -p 10137
+git diff --check
+```
+
+### 커밋
+
+```text
+Task #137 Stage 2: 로컬 점수판 스모크 검증
+```
+
+## Stage 3 — 통합 검증과 최종 보고
 
 ### 산출물
 
@@ -105,9 +109,8 @@ Task #137 Stage 2: 읽기 전용 진행 점수 연결 복구
 
 ### 변경 내용
 
-- 계산 포트 `10137`에서 개발 서버와 production 서버를 각각 실행하고, 편집 링크와 조회 링크 두 브라우저로 진행 중 상세 점수의 큰 점수 일치를 확인한다.
-- 현재 포인트 `1:0`, 활성 세트 변경, 좌우 교환, 새로고침 후 영속 snapshot 표시를 확인한다.
-- Realtime authoritative snapshot 확인은 로컬 환경에서 가능하면 수행한다. #136 미완료 또는 운영 설정 부재로 운영 Realtime 확인이 막히면 그 조건과 미수행 범위를 최종 보고서에 명시한다.
+- 전체 테스트와 build를 재실행해 Stage 1~2 결과를 통합 확인한다.
+- 운영 확인은 #136 복구 여부와 운영 접근 가능성을 먼저 확인한다. 불가능하면 완료로 위장하지 않고 검증 한계로 분리한다.
 - 통합 검증과 최종 결과보고서를 정리하되, 작업지시자의 지시대로 PR 게시 직전에서 멈춘다.
 
 ### 검증
@@ -115,15 +118,13 @@ Task #137 Stage 2: 읽기 전용 진행 점수 연결 복구
 ```bash
 pnpm test
 pnpm build
-pnpm dev -p 10137
-pnpm start -p 10137
 git diff --check
 ```
 
 ### 커밋
 
 ```text
-Task #137 Stage 3: 검증과 최종 보고 정리
+Task #137 Stage 3: 통합 검증과 최종 보고 정리
 ```
 
 ## 검증
@@ -142,8 +143,8 @@ Task #137 Stage 3: 검증과 최종 보고 정리
 
 ## 단계 의존성
 
-- Stage 2는 Stage 1의 실패 또는 회귀 테스트가 현재 결함을 고정한 뒤 진행한다.
-- Stage 3은 Stage 2 구현과 관련 테스트·lint가 통과한 뒤 진행한다.
+- Stage 2는 Stage 1 구현과 관련 테스트·lint가 통과한 뒤 진행한다.
+- Stage 3은 Stage 2 브라우저·production 스모크와 build가 통과한 뒤 진행한다.
 - 작업지시자가 같은 스레드에서 "PR 직전까지 승인"을 명시했으므로 Stage 보고 후 추가 승인 대기는 생략하고 PR 게시 직전까지 연속 진행한다.
 
 ## 위험과 대응
