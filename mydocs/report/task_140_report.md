@@ -55,9 +55,9 @@ GitHub Issue: [#140](https://github.com/kdm1jkm/ttscore/issues/140)
 
 - Stage 1: [단계 보고서](../working/task_140_stage1.md) — Issue #140 open, Task #136 PR #141 merge 완료, env 이름 기준, GitHub variable 일부를 확인했다. Supabase Dashboard와 배포 플랫폼 콘솔 항목은 BLOCKED로 기록했다.
 - Stage 2: [단계 보고서](../working/task_140_stage2.md) — Microsoft Edge와 Playwright Core로 두 독립 browser context smoke를 수행했다. 상세 점수와 `세트 점수만` 모두 저장은 성공했지만 열린 조회 화면 no-refresh delivery는 실패했다.
-- Stage 3: 이 최종 보고서 — 수용 기준별 결과와 후속 조치 필요 범위를 정리하고 PR 생성 직전에서 중단한다.
+- Stage 3: 이 최종 보고서 — 수용 기준별 결과와 후속 조치 필요 범위를 정리하고 PR 게시 전 기준을 확정한다.
 
-### 최종 자동 검증
+### 최종 자동 검증과 PR 직전 보정
 
 최종 보고서 작성 뒤 PR 생성 전 검증으로 다음 명령을 실행했다.
 
@@ -65,14 +65,15 @@ GitHub Issue: [#140](https://github.com/kdm1jkm/ttscore/issues/140)
 git diff --check
 git status --short
 git log --oneline origin/main..HEAD
+git diff --name-status origin/main...HEAD
 ```
 
 결과:
 
 - OK: `git diff --check`는 경고 없이 통과했다.
-- OK: `git status --short`는 `.omo/`와 커밋 전 최종 보고서만 표시했다. `.omo/`는 stage하지 않는다.
-- OK: `git log --oneline origin/main..HEAD`는 Task #140 수행계획서, 구현계획서, Stage 1, Stage 2 커밋 4개를 표시했다.
-- 참고: Markdown LSP는 `.md` 서버가 설정돼 있지 않아 실행할 수 없었다.
+- OK: `git status --short`는 빈 출력으로 clean working tree를 확인했다.
+- OK: `origin/main...HEAD` PR 비교 범위는 Task #140 산출물 5개(`task_140.md`, `task_140_impl.md`, `task_140_stage1.md`, `task_140_stage2.md`, `task_140_report.md`)만 포함한다.
+- 참고: `origin/main`에 Task #136 PR #142가 먼저 반영된 상태에서 `local/task140`에는 patch-equivalent Task #136 commit이 남아 있었다. 최초 PR 3-dot diff에 Task #136 파일이 섞이는 것을 막기 위해 진행 불가능 보정으로 `origin/main`을 merge했고, merge 뒤 content diff는 Task #140 문서 산출물만 남는다.
 - 참고: production code 변경이 없어 `pnpm lint`, `pnpm test`, `pnpm build`는 이번 문서·운영 smoke task의 필수 검증으로 실행하지 않았다.
 
 ## 잔여 위험과 후속 작업
@@ -91,6 +92,8 @@ git log --oneline origin/main..HEAD
 - 위 설정 정합화 뒤 동일한 상세 점수와 `세트 점수만` 두 브라우저 smoke를 재실행한다.
 - 설정이 정상인데도 실패하면 별도 승인된 fix task에서 client private channel 구독, server-only Broadcast 발행, 배포 런타임 secret 적용 경계를 조사한다.
 
-## 작업지시자 승인 요청
+## 작업지시자 승인/진행 기록
 
-- 최종 보고서와 수용 기준 검증 결과를 승인하면 PR 게시 절차로 진행할 수 있다. 현재 지시는 PR 직전까지이므로 원격 push와 PR 생성은 수행하지 않는다.
+- 최초 최종 보고서는 PR 생성 직전 중단 상태로 작성했다.
+- 작업지시자의 `resume` 지시에 따라 `task-final-report` 절차로 PR 게시를 진행한다.
+- PR 생성 뒤 PR URL, 현재 head SHA, 검증 결과를 보고하고 merge 승인을 별도로 기다린다.
