@@ -208,6 +208,32 @@ describe("ui / room access ui", () => {
     assert.doesNotMatch(winnerInput, /점수판으로 전환/);
   });
 
+  test("detailed score read-only view receives active points before final fallback", () => {
+    const matchInput = source("m", "[matchIndex]", "match-input-client.tsx");
+    const readOnlyScreen = source(
+      "m",
+      "[matchIndex]",
+      "match-read-only-screen.tsx",
+    );
+
+    assert.match(
+      matchInput,
+      /const readOnlyScoreboardScore =\s*room\.access === "view" && !isRoomCompleted && !initialIsFinal\s*\? scoreboardScore\s*: undefined;/,
+    );
+    assert.match(
+      matchInput,
+      /if \(isRoomCompleted \|\| room\.access === "view"\) \{[\s\S]*scoreboardScore=\{readOnlyScoreboardScore\}/,
+    );
+    assert.match(
+      matchInput,
+      /if \(scoreboardActive\) \{[\s\S]*scoreboardScore=\{scoreboardScore\}/,
+    );
+    assert.match(
+      readOnlyScreen,
+      /scoreboardScore \?\? setWinsForDisplay\(sets, scoringRule, swapped\)/,
+    );
+  });
+
   test("setup room keeps post-creation UI separate from the realtime boundary", () => {
     const client = source("_room", "room-client.tsx");
     const header = source("_room", "room-page-header.tsx");

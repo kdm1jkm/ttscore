@@ -141,6 +141,10 @@ export function MatchInputClient({
     swapped,
   });
   const scoreboardScore = scoreboardPointScore(sets[activeSetIndex], swapped);
+  const readOnlyScoreboardScore =
+    room.access === "view" && !isRoomCompleted && !initialIsFinal
+      ? scoreboardScore
+      : undefined;
   const serveDisplay =
     !initialIsFinal && !isRoomCompleted
       ? matchServeDisplay({
@@ -164,6 +168,7 @@ export function MatchInputClient({
         onBack={goBackToPreviousView}
         onToggleFullscreen={toggleFullscreen}
         rightName={display.rightName}
+        scoreboardScore={readOnlyScoreboardScore}
         scoringRule={room.scoringRule}
         setCards={display.setCards}
         sets={sets}

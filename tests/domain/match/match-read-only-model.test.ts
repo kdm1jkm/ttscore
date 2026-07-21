@@ -24,6 +24,23 @@ describe("domain / match / match read only model", () => {
     );
   });
 
+  test("active points stay distinct from set win fallback", () => {
+    const activeSet = { playerAScore: 1, playerBScore: 0 };
+
+    assert.deepEqual(scoreboardPointScore(activeSet, false), {
+      left: 1,
+      right: 0,
+    });
+    assert.deepEqual(scoreboardPointScore(activeSet, true), {
+      left: 0,
+      right: 1,
+    });
+    assert.deepEqual(setWinsForDisplay([activeSet], scoringRule, false), {
+      left: 0,
+      right: 0,
+    });
+  });
+
   test("set wins ignore an in-progress detailed set", () => {
     assert.deepEqual(
       setWinsForDisplay(
