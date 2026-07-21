@@ -165,7 +165,7 @@ pnpm exec supabase db push --linked
 ```
 
 4. 적용 후 `migration list`에서 local/remote 5개 version이 모두 일치하고 pending이 없는지 확인한다.
-5. Supabase Auth에서 Anonymous Sign-ins를 활성화한다. TTScore의 링크 사용자는 계정을 만들지 않지만 private Realtime 구독에는 authenticated JWT가 필요하므로, 이 설정이 꺼져 있으면 저장은 성공해도 열린 화면이 Broadcast를 받지 못할 수 있다.
+5. Supabase Auth에서 Anonymous Sign-ins를 활성화한다. TTScore의 링크 사용자는 계정을 만들지 않지만 private Realtime 구독에는 authenticated JWT가 필요하므로, 이 설정이 꺼져 있으면 저장은 성공해도 열린 화면이 Broadcast를 받지 못할 수 있다. 저장소의 `supabase/config.toml`에는 hosted project config push용 `auth.enable_anonymous_sign_ins = true`가 포함돼 있으며, 운영 적용 시에는 기존 원격 Auth 값을 보존하는지 diff를 확인한 뒤 `supabase config push --project-ref <project-ref>`를 실행한다.
 6. Realtime Settings에서 public channel 접근을 비활성화하고 private channel만 사용하도록 확인한다.
 7. `authenticated` 역할이 private `room:%` Broadcast를 receive-only로 구독할 수 있고 client insert 권한은 열려 있지 않은지 확인한다.
 8. 배포 플랫폼에 `.env.example`과 같은 이름의 프로젝트 URL·Publishable Key·서버 전용 Secret Key를 secret으로 등록한다. `SUPABASE_SECRET_KEY`에는 `NEXT_PUBLIC_` 접두사를 붙이지 않고, 브라우저 bundle이나 로그에 노출하지 않는다.
