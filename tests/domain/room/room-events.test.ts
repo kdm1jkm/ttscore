@@ -72,6 +72,7 @@ const liveSnapshot = {
     scoringRule: { targetPoints: 11, winBy: 2, bestOfSets: 3 },
     handicap: { enabled: false } as const,
     scoreMode: "detailed" as const,
+    scheduleKind: "round_robin" as const,
   },
   members: [memberA],
   matches: [

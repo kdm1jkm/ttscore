@@ -16,13 +16,17 @@ describe("integration / supabase / supabase migrations", () => {
   );
   const snapshot = read("supabase/schema.sql");
 
-  test("migration history preserves the reviewed schema boundaries", () => {
+  test("migration history preserves the nine reviewed schema boundaries", () => {
     assert.deepEqual(migrationFiles, [
       "20260714102125_create_room_storage.sql",
       "20260717120233_add_room_access_codes.sql",
       "20260717144142_add_atomic_room_broadcast.sql",
       "20260718094426_add_room_typed_metadata.sql",
+      "20260719090000_add_event_competition_storage.sql",
+      "20260719120000_add_room_tournament_ownership.sql",
       "20260719153000_decouple_room_broadcast.sql",
+      "20260720100000_add_competition_runtime.sql",
+      "20260720110000_add_event_competition_summary.sql",
     ]);
     assert.equal(
       new Set(migrationFiles.map((file) => file.slice(0, 14))).size,
@@ -30,7 +34,7 @@ describe("integration / supabase / supabase migrations", () => {
     );
     assert.equal(
       migrationFiles.at(-1),
-      "20260719153000_decouple_room_broadcast.sql",
+      "20260720110000_add_event_competition_summary.sql",
     );
 
     const packageJson = JSON.parse(read("package.json"));
@@ -55,7 +59,6 @@ describe("integration / supabase / supabase migrations", () => {
     const broadcast = migration("20260717144142_add_atomic_room_broadcast.sql");
     const metadata = migration("20260718094426_add_room_typed_metadata.sql");
     const decoupled = migration("20260719153000_decouple_room_broadcast.sql");
-
     assert.match(initial, /create table public\.rooms/);
     assert.doesNotMatch(initial, /create table if not exists/);
     assert.doesNotMatch(
@@ -82,6 +85,10 @@ describe("integration / supabase / supabase migrations", () => {
       decoupled,
       /drop function if exists public\.replace_room_document\([\s\S]*?jsonb, jsonb\s*\);/,
     );
+    assert.match(
+      decoupled,
+      /drop function if exists public\.replace_room_document\(\s*uuid, text, bigint, smallint, text, text, text, boolean, text, text, uuid, text, text, jsonb, jsonb\s*\)/,
+    );
     assert.doesNotMatch(decoupled, /insert into realtime\.messages/);
     assert.match(
       metadata,
@@ -92,9 +99,14 @@ describe("integration / supabase / supabase migrations", () => {
   test("migration result and Compose snapshot share the latest SQL contracts", () => {
     const initial = migration("20260714102125_create_room_storage.sql");
     const access = migration("20260717120233_add_room_access_codes.sql");
-    const broadcast = migration("20260717144142_add_atomic_room_broadcast.sql");
-    const metadata = migration("20260718094426_add_room_typed_metadata.sql");
+    const aggregates = migration(
+      "20260719090000_add_event_competition_storage.sql",
+    );
+    const roomTournament = migration(
+      "20260719120000_add_room_tournament_ownership.sql",
+    );
     const decoupled = migration("20260719153000_decouple_room_broadcast.sql");
+    const runtime = migration("20260720100000_add_competition_runtime.sql");
 
     for (const [name, source] of [
       ["rooms", initial],
@@ -106,8 +118,9 @@ describe("integration / supabase / supabase migrations", () => {
 
     for (const [name, source] of [
       ["consume_rate_limit", initial],
-      ["create_room_with_access_codes", metadata],
+      ["create_room_with_access_codes", roomTournament],
       ["replace_room_document", decoupled],
+      ["create_competition_runtime_rooms", runtime],
     ] as const) {
       assert.equal(
         extractFunction(snapshot, name),
@@ -116,11 +129,81 @@ describe("integration / supabase / supabase migrations", () => {
     }
     assert.equal(
       extractPolicy(snapshot, "authenticated users receive room broadcasts"),
-      extractPolicy(broadcast, "authenticated users receive room broadcasts"),
+      extractPolicy(aggregates, "authenticated users receive room broadcasts"),
+    );
+    assert.match(roomTournament, /room ownership is immutable/);
+    assert.match(runtime, /competition room ownership is invalid/);
+  });
+
+  test("latest aggregate migration adds Event·Competition storage boundaries", () => {
+    const aggregates = migration(
+      "20260719090000_add_event_competition_storage.sql",
+    );
+    for (const table of [
+      "events",
+      "event_access_codes",
+      "competitions",
+      "competition_access_codes",
+    ]) {
+      assert.match(
+        aggregates,
+        new RegExp(`create table if not exists public\\.${table}`),
+      );
+    }
+    assert.match(aggregates, /competition ownership is immutable/);
+    assert.match(aggregates, /event competition attachment is immutable/);
+    assert.match(
+      aggregates,
+      /create or replace function public\.create_event_owned_competition/,
+    );
+    assert.match(
+      aggregates,
+      /grant execute on function public\.replace_competition_document/,
     );
   });
 
-  test("latest migration backfills metadata and locks down compound writes", () => {
+  test("대회 runtime migration은 revision lock과 경기방 원자 생성을 보장한다", () => {
+    const runtime = migration("20260720100000_add_competition_runtime.sql");
+    assert.match(runtime, /for update/);
+    assert.match(
+      runtime,
+      /current_competition\.revision <> p_expected_revision/,
+    );
+    assert.match(runtime, /insert into public\.rooms/);
+    assert.match(runtime, /insert into public\.room_access_codes/);
+    assert.match(runtime, /update public\.competitions/);
+    assert.match(
+      runtime,
+      /revoke all on function public\.create_competition_runtime_rooms/,
+    );
+    assert.match(
+      runtime,
+      /grant execute on function public\.create_competition_runtime_rooms/,
+    );
+  });
+
+  test("행사 summary migration은 하위 대회 최소 요약만 Realtime으로 전달한다", () => {
+    const summary = migration(
+      "20260720110000_add_event_competition_summary.sql",
+    );
+    assert.match(
+      summary,
+      /create or replace function public\.publish_event_competition_summary/,
+    );
+    assert.match(summary, /roomCounts/);
+    assert.match(summary, /event\.competition-summary-updated/);
+    assert.match(summary, /after update on public\.competitions/);
+    assert.match(
+      summary,
+      /revoke all on function public\.publish_event_competition_summary/,
+    );
+    assert.match(
+      summary,
+      /grant execute on function public\.publish_event_competition_summary/,
+    );
+  });
+
+  test("typed metadata migration backfills metadata and locks down compound writes", () => {
     const metadata = migration("20260718094426_add_room_typed_metadata.sql");
     assert.match(metadata, /add column if not exists schema_version smallint/);
     assert.match(metadata, /update public\.rooms/);

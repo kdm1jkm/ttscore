@@ -21,6 +21,17 @@ export type NewRoomRecord = Pick<RoomRecord, "data" | "metadata" | "roomId"> & {
   accessCodes: RoomAccessCode[];
 };
 
+export type NewCompetitionRoomRecord = NewRoomRecord & {
+  nodeKey: string;
+};
+
+export type CompetitionRoomSummaryRecord = {
+  roomId: string;
+  phase: "setup" | "league" | "completed";
+  ownershipMode: "standalone" | "competition_owned";
+  ownerCompetitionId: string | null;
+};
+
 export class RoomAccessCodeConflictError extends Error {
   constructor() {
     super("공유 코드가 이미 사용 중입니다.");

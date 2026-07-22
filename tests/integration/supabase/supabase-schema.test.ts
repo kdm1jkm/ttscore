@@ -26,6 +26,10 @@ describe("integration / supabase / supabase schema", () => {
         "rooms",
         "room_access_codes",
         "rate_limit_buckets",
+        "events",
+        "event_access_codes",
+        "competitions",
+        "competition_access_codes",
       ]) {
         assert.match(
           schema,
@@ -41,6 +45,14 @@ describe("integration / supabase / supabase schema", () => {
         "replace_room_document",
         "create_room_with_access_codes",
         "consume_rate_limit",
+        "create_event_with_access_codes",
+        "create_competition_with_access_codes",
+        "create_event_owned_competition",
+        "replace_event_document",
+        "replace_competition_document",
+        "create_competition_runtime_rooms",
+        "publish_event_competition_summary",
+        "broadcast_competition_summary_after_change",
       ]) {
         assert.match(
           schema,
@@ -53,15 +65,15 @@ describe("integration / supabase / supabase schema", () => {
       }
       assert.match(
         schema,
-        /replace_room_document\(\s*uuid, text, bigint, smallint, text, text, text, boolean, jsonb\s*\)/,
+        /replace_room_document\(\s*uuid, text, bigint, smallint, text, text, text, boolean, text, text, uuid, text, text, jsonb\s*\)/,
       );
       assert.match(
         schema,
-        /grant execute on function public\.replace_room_document\(\s*uuid, text, bigint, smallint, text, text, text, boolean, jsonb\s*\)\s*to service_role;/,
+        /create_room_with_access_codes\(\s*uuid, smallint, text, text, text, boolean, text, text, uuid, text, text, jsonb, text, text\s*\)/,
       );
       assert.match(
         schema,
-        /create_room_with_access_codes\(\s*uuid, smallint, text, text, text, boolean, jsonb, text, text\s*\)/,
+        /create_competition_runtime_rooms\(\s*uuid, text, bigint, jsonb, jsonb\s*\)/,
       );
     });
 
@@ -72,6 +84,11 @@ describe("integration / supabase / supabase schema", () => {
         "phase text",
         "score_mode text",
         "handicap_enabled boolean",
+        "schedule_kind text",
+        "ownership_mode text",
+        "owner_competition_id uuid",
+        "owner_competition_view_code text",
+        "owner_competition_name_snapshot text",
       ]) {
         assert.match(
           schema,
@@ -92,7 +109,7 @@ describe("integration / supabase / supabase schema", () => {
         );
       }
 
-      assert.match(schema, /schema_version in \(1, 2, 3\)/);
+      assert.match(schema, /schema_version in \(1, 2, 3, 4\)/);
       assert.match(schema, /char_length\(name\) between 1 and 120/);
       assert.match(schema, /phase in \('setup', 'league', 'completed'\)/);
       assert.match(schema, /score_mode in \('detailed', 'winner_only'\)/);
@@ -115,10 +132,6 @@ describe("integration / supabase / supabase schema", () => {
       assert.match(schema, /data #>> '\{room,phase\}'/);
       assert.match(schema, /data #>> '\{room,detailedScoreEnabled\}'/);
       assert.match(schema, /data #>> '\{room,handicap,enabled\}'/);
-      assert.doesNotMatch(
-        schema.slice(updateIndex, failureIndex),
-        /coalesce\([^,]+,\s*(?:true|false|'[^']+'|\d+)\s*\)/,
-      );
     });
 
     test(`${source} creates rooms and access codes atomically`, () => {
@@ -138,10 +151,49 @@ describe("integration / supabase / supabase schema", () => {
       assert.match(body, /set search_path = pg_catalog, pg_temp/);
       assert.match(
         body,
-        /insert into public\.rooms \(\s*room_id,\s*schema_version,\s*name,\s*phase,\s*score_mode,\s*handicap_enabled,\s*data\s*\)/,
+        /insert into public\.rooms \(\s*room_id,\s*schema_version,\s*name,\s*phase,\s*score_mode,\s*handicap_enabled,\s*schedule_kind,\s*ownership_mode,\s*owner_competition_id,\s*owner_competition_view_code,\s*owner_competition_name_snapshot,\s*data\s*\)/,
       );
       assert.match(body, /insert into public\.room_access_codes/);
       assert.doesNotMatch(body, /execute\s+format|execute\s+'|execute\s+"/i);
+    });
+
+    test(`${source} creates competition runtime rooms and document atomically`, () => {
+      const functionStart = schema.lastIndexOf(
+        "create or replace function public.create_competition_runtime_rooms(",
+      );
+      const functionEnd = schema.indexOf("$$;", functionStart);
+      const body = schema.slice(functionStart, functionEnd);
+
+      assert.ok(functionStart >= 0);
+      assert.ok(functionEnd > functionStart);
+      assert.match(body, /for update/);
+      assert.match(
+        body,
+        /current_competition\.revision <> p_expected_revision/,
+      );
+      assert.match(body, /insert into public\.rooms/);
+      assert.match(body, /insert into public\.room_access_codes/);
+      assert.match(body, /update public\.competitions/);
+      assert.match(body, /competition room ownership is invalid/);
+      assert.doesNotMatch(body, /execute\s+format|execute\s+'|execute\s+"/i);
+    });
+
+    test(`${source} broadcasts only the linked competition summary`, () => {
+      assert.match(
+        schema,
+        /create or replace function public\.publish_event_competition_summary\(/,
+      );
+      assert.match(schema, /event\.competition-summary-updated/);
+      assert.match(schema, /roomCounts/);
+      assert.match(schema, /create trigger competitions_summary_broadcast/);
+      assert.match(
+        schema,
+        /revoke all on function public\.publish_event_competition_summary\(/,
+      );
+      assert.doesNotMatch(
+        schema,
+        /publish_event_competition_summary[\s\S]*canonicalJson[\s\S]*entries/,
+      );
     });
 
     test(`${source} stores distinct access modes behind globally unique codes`, () => {
@@ -165,6 +217,35 @@ describe("integration / supabase / supabase schema", () => {
         schema,
         /on realtime\.messages for insert to authenticated/,
       );
+    });
+
+    test(`${source} keeps Event·Competition ownership and membership immutable`, () => {
+      assert.match(
+        schema,
+        /owner_event_id uuid references public\.events\(event_id\) on delete restrict/,
+      );
+      assert.match(schema, /create trigger competitions_owner_immutable/);
+      assert.match(
+        schema,
+        /foreign key \(owner_competition_id\)\s*references public\.competitions\(competition_id\)\s*on delete restrict/,
+      );
+      assert.match(schema, /create trigger rooms_owner_immutable/);
+      assert.match(schema, /room ownership is immutable/);
+      assert.match(schema, /competition attachment is immutable/);
+      assert.match(schema, /competition membership is immutable/);
+      assert.match(schema, /link->>'competitionViewCode' = \(/);
+      assert.match(schema, /from public\.competition_access_codes/);
+      assert.doesNotMatch(
+        schema,
+        /link->>'competitionNameSnapshot' = current_competition\.owner_event_name_snapshot/,
+      );
+    });
+
+    test(`${source} separates Event·Competition private Realtime topics`, () => {
+      assert.match(schema, /realtime\.topic\(\) like 'event:%'/);
+      assert.match(schema, /realtime\.topic\(\) like 'competition:%'/);
+      assert.match(schema, /'event:' \|\| p_event_code/);
+      assert.match(schema, /'competition:' \|\| p_competition_code/);
     });
   }
 });

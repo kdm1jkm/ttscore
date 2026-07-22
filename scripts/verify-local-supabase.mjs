@@ -28,7 +28,7 @@ const topic = `room:${roomCode}`;
 const event = "room:authoritative";
 const composeProjectName = verificationProjectName(process.argv.slice(2));
 const roomColumns =
-  "room_id,schema_version,name,phase,score_mode,handicap_enabled,data,revision,created_at,updated_at";
+  "room_id,schema_version,name,phase,score_mode,handicap_enabled,schedule_kind,ownership_mode,owner_competition_id,owner_competition_view_code,owner_competition_name_snapshot,data,revision,created_at,updated_at";
 const options = { auth: { autoRefreshToken: false, persistSession: false } };
 const admin = createClient(url, secretKey, options);
 const subscriberClient = createClient(url, publishableKey, options);
@@ -81,11 +81,13 @@ try {
     .from("rooms")
     .insert({
       room_id: roomId,
-      schema_version: 3,
+      schema_version: 4,
       name: "Realtime verification",
       phase: "setup",
       score_mode: "detailed",
       handicap_enabled: false,
+      schedule_kind: "round_robin",
+      ownership_mode: "standalone",
       data: {
         settings: {
           matchFormat: "FT2",
@@ -117,7 +119,7 @@ try {
     name: "Latest JSONB verification",
   });
   const latestRoom = await service.findRoom(latestRoomCode);
-  if (!latestRoom || latestRoom.record.metadata.schemaVersion !== 3) {
+  if (!latestRoom || latestRoom.record.metadata.schemaVersion !== 4) {
     throw new Error(
       "new room insert did not store the latest document version",
     );
@@ -137,11 +139,16 @@ try {
     throw new Error("application CAS retry did not observe one real conflict");
   }
   assertMetadata(migratedRow, {
-    schemaVersion: 3,
+    schemaVersion: 4,
     name: "Legacy CAS",
     phase: "league",
     scoreMode: "detailed",
     handicapEnabled: false,
+    scheduleKind: "round_robin",
+    ownershipMode: "standalone",
+    ownerCompetitionId: null,
+    ownerCompetitionViewCode: null,
+    ownerCompetitionNameSnapshot: null,
   });
   const latestDocument = decodeRow(migratedRow).document;
   assertLatestDocument(latestDocument, migratedRow.data, legacyDocument);
@@ -151,13 +158,18 @@ try {
   const growth = (((latestBytes - legacyBytes) / legacyBytes) * 100).toFixed(1);
   const sign = Number(growth) >= 0 ? "+" : "";
   console.log(
-    `JSONB v1 -> v3: ${legacyBytes} B -> ${latestBytes} B (${sign}${growth}%).`,
+    `JSONB v1 -> v4: ${legacyBytes} B -> ${latestBytes} B (${sign}${growth}%).`,
   );
   console.log(
     `Latest JSONB match sample: ${JSON.stringify(latestDocument.matches[0])}`,
   );
   console.log(
-    "v1 read-only compatibility, v3 single-write, stable UUIDs, unknown preservation, and CAS retry passed.",
+    "v1 read-only compatibility, v4 single-write, stable UUIDs, unknown preservation, and CAS retry passed.",
+  );
+
+  await verifyAggregateDocuments(admin);
+  console.log(
+    "Event·Competition atomic creation, immutable ownership, parent membership, IDOR boundaries, runtime Room atomicity, idempotency, and rollback passed.",
   );
 
   const rateLimit = await admin.rpc("consume_rate_limit", {
@@ -200,11 +212,16 @@ try {
       p_room_id: roomId,
       p_room_code: roomCode,
       p_expected_revision: 1,
-      p_schema_version: 3,
+      p_schema_version: 4,
       p_name: "Realtime verification",
       p_phase: "setup",
       p_score_mode: "winner_only",
       p_handicap_enabled: false,
+      p_schedule_kind: "round_robin",
+      p_ownership_mode: "standalone",
+      p_owner_competition_id: null,
+      p_owner_competition_view_code: null,
+      p_owner_competition_name_snapshot: null,
       p_data: {
         settings: {
           matchFormat: "FT2",
@@ -252,11 +269,16 @@ try {
       p_room_id: roomId,
       p_room_code: roomCode,
       p_expected_revision: 2,
-      p_schema_version: 3,
+      p_schema_version: 4,
       p_name: "Partitionless save",
       p_phase: "setup",
       p_score_mode: "winner_only",
       p_handicap_enabled: false,
+      p_schedule_kind: "round_robin",
+      p_ownership_mode: "standalone",
+      p_owner_competition_id: null,
+      p_owner_competition_view_code: null,
+      p_owner_competition_name_snapshot: null,
       p_data: {
         settings: {
           matchFormat: "FT2",
@@ -293,11 +315,16 @@ try {
       p_room_id: roomId,
       p_room_code: roomCode,
       p_expected_revision: 2,
-      p_schema_version: 3,
+      p_schema_version: 4,
       p_name: "CAS miss",
       p_phase: "completed",
       p_score_mode: "winner_only",
       p_handicap_enabled: false,
+      p_schedule_kind: "round_robin",
+      p_ownership_mode: "standalone",
+      p_owner_competition_id: null,
+      p_owner_competition_view_code: null,
+      p_owner_competition_name_snapshot: null,
       p_data: { settings: {}, members: [], matches: [] },
     })
     .maybeSingle();
@@ -314,11 +341,16 @@ try {
     p_room_id: roomId,
     p_room_code: "A".repeat(22),
     p_expected_revision: 3,
-    p_schema_version: 3,
+    p_schema_version: 4,
     p_name: "Topic mismatch",
     p_phase: "completed",
     p_score_mode: "winner_only",
     p_handicap_enabled: false,
+    p_schedule_kind: "round_robin",
+    p_ownership_mode: "standalone",
+    p_owner_competition_id: null,
+    p_owner_competition_view_code: null,
+    p_owner_competition_name_snapshot: null,
     p_data: { settings: {}, members: [], matches: [] },
   });
   if (!mismatchedTopic.error) {
@@ -426,6 +458,26 @@ function createRoomStore(client, conflictRoomId) {
             p_room_id: input.roomId,
             p_schema_version: input.metadata.schemaVersion,
             p_score_mode: input.metadata.scoreMode,
+            p_schedule_kind:
+              input.metadata.schemaVersion === 4
+                ? input.metadata.scheduleKind
+                : "round_robin",
+            p_ownership_mode:
+              input.metadata.schemaVersion === 4
+                ? input.metadata.ownershipMode
+                : "standalone",
+            p_owner_competition_id:
+              input.metadata.schemaVersion === 4
+                ? input.metadata.ownerCompetitionId
+                : null,
+            p_owner_competition_view_code:
+              input.metadata.schemaVersion === 4
+                ? input.metadata.ownerCompetitionViewCode
+                : null,
+            p_owner_competition_name_snapshot:
+              input.metadata.schemaVersion === 4
+                ? input.metadata.ownerCompetitionNameSnapshot
+                : null,
             p_view_code: viewCode,
           })
           .select(roomColumns)
@@ -450,6 +502,26 @@ function createRoomStore(client, conflictRoomId) {
             p_room_id: roomId,
             p_schema_version: document.metadata.schemaVersion,
             p_score_mode: document.metadata.scoreMode,
+            p_schedule_kind:
+              document.metadata.schemaVersion === 4
+                ? document.metadata.scheduleKind
+                : "round_robin",
+            p_ownership_mode:
+              document.metadata.schemaVersion === 4
+                ? document.metadata.ownershipMode
+                : "standalone",
+            p_owner_competition_id:
+              document.metadata.schemaVersion === 4
+                ? document.metadata.ownerCompetitionId
+                : null,
+            p_owner_competition_view_code:
+              document.metadata.schemaVersion === 4
+                ? document.metadata.ownerCompetitionViewCode
+                : null,
+            p_owner_competition_name_snapshot:
+              document.metadata.schemaVersion === 4
+                ? document.metadata.ownerCompetitionNameSnapshot
+                : null,
           })
           .maybeSingle();
         assertSuccess(result, "room store replace");
@@ -457,6 +529,365 @@ function createRoomStore(client, conflictRoomId) {
       },
     },
   };
+}
+
+async function verifyAggregateDocuments(client) {
+  const eventId = randomUUID();
+  const eventEditCode = createAccessCode();
+  const eventViewCode = createAccessCode();
+  const standaloneCompetitionId = randomUUID();
+  const standaloneEditCode = createAccessCode();
+  const standaloneViewCode = createAccessCode();
+  const ownedCompetitionId = randomUUID();
+  const ownedEditCode = createAccessCode();
+  const ownedViewCode = createAccessCode();
+  const runtimeRoomId = randomUUID();
+  const failedRuntimeRoomId = randomUUID();
+  const eventData = {
+    schemaVersion: 1,
+    event: { name: "통합 검증 행사" },
+    competitions: [],
+  };
+  const standaloneData = {
+    schemaVersion: 1,
+    status: "draft",
+    competition: {
+      name: "독립 대회",
+      ownership: { ownershipMode: "standalone" },
+    },
+    dsl: { dslVersion: 1, name: "round_robin_only" },
+  };
+  const ownedData = {
+    schemaVersion: 1,
+    status: "draft",
+    competition: {
+      name: "행사 소속 대회",
+      ownership: {
+        ownershipMode: "event_owned",
+        ownerEventId: eventId,
+        ownerEventViewCode: eventViewCode,
+        ownerEventNameSnapshot: eventData.event.name,
+      },
+    },
+    dsl: { dslVersion: 1, name: "round_robin_only" },
+  };
+  const link = {
+    competitionId: ownedCompetitionId,
+    competitionViewCode: ownedViewCode,
+    competitionNameSnapshot: ownedData.competition.name,
+    order: 0,
+  };
+
+  try {
+    const event = await client
+      .rpc("create_event_with_access_codes", {
+        p_data: eventData,
+        p_edit_code: eventEditCode,
+        p_event_id: eventId,
+        p_view_code: eventViewCode,
+      })
+      .single();
+    assertSuccess(event, "event aggregate create");
+
+    const standalone = await client
+      .rpc("create_competition_with_access_codes", {
+        p_competition_id: standaloneCompetitionId,
+        p_data: standaloneData,
+        p_edit_code: standaloneEditCode,
+        p_view_code: standaloneViewCode,
+        p_ownership_mode: "standalone",
+        p_owner_event_id: null,
+        p_owner_event_view_code: null,
+        p_owner_event_name_snapshot: null,
+      })
+      .single();
+    assertSuccess(standalone, "standalone competition create");
+
+    const owned = await client
+      .rpc("create_event_owned_competition", {
+        p_event_id: eventId,
+        p_event_edit_code: eventEditCode,
+        p_expected_event_revision: 1,
+        p_competition_id: ownedCompetitionId,
+        p_competition_data: ownedData,
+        p_competition_edit_code: ownedEditCode,
+        p_competition_view_code: ownedViewCode,
+        p_owner_event_view_code: eventViewCode,
+        p_owner_event_name_snapshot: eventData.event.name,
+        p_competition_link: link,
+      })
+      .maybeSingle();
+    assertSuccess(owned, "event-owned competition create");
+    if (!owned.data?.event || !owned.data?.competition) {
+      throw new Error(
+        "event-owned competition RPC did not return both aggregates",
+      );
+    }
+
+    const storedCompetition = await client
+      .from("competitions")
+      .select(
+        "ownership_mode,owner_event_id,owner_event_view_code,owner_event_name_snapshot",
+      )
+      .eq("competition_id", ownedCompetitionId)
+      .single();
+    assertSuccess(storedCompetition, "event-owned ownership read");
+    if (
+      storedCompetition.data.ownership_mode !== "event_owned" ||
+      storedCompetition.data.owner_event_id !== eventId ||
+      storedCompetition.data.owner_event_view_code !== eventViewCode ||
+      storedCompetition.data.owner_event_name_snapshot !== eventData.event.name
+    ) {
+      throw new Error(
+        "event-owned ownership metadata was not persisted correctly",
+      );
+    }
+
+    const forgedOwnership = await client
+      .from("competitions")
+      .update({
+        ownership_mode: "standalone",
+        owner_event_id: null,
+        owner_event_view_code: null,
+        owner_event_name_snapshot: null,
+      })
+      .eq("competition_id", ownedCompetitionId);
+    assertFailure(forgedOwnership, "competition ownership mutation");
+
+    const forgedAttachment = await client.rpc("replace_event_document", {
+      p_event_id: eventId,
+      p_event_code: eventEditCode,
+      p_expected_revision: 2,
+      p_data: {
+        ...eventData,
+        competitions: [
+          link,
+          {
+            competitionId: randomUUID(),
+            competitionViewCode: createAccessCode(),
+            competitionNameSnapshot: "위조 대회",
+            order: 1,
+          },
+        ],
+      },
+      p_change: { kind: "event.name-updated", name: eventData.event.name },
+    });
+    assertFailure(forgedAttachment, "event competition attachment");
+
+    const detached = await client.rpc("replace_event_document", {
+      p_event_id: eventId,
+      p_event_code: eventEditCode,
+      p_expected_revision: 2,
+      p_data: eventData,
+      p_change: { kind: "event.name-updated", name: eventData.event.name },
+    });
+    assertFailure(detached, "event competition detach");
+
+    const renamed = await client.rpc("replace_competition_document", {
+      p_competition_id: ownedCompetitionId,
+      p_competition_code: ownedEditCode,
+      p_expected_revision: 1,
+      p_data: {
+        ...ownedData,
+        competition: { ...ownedData.competition, name: "행사 소속 대회 수정" },
+      },
+      p_change: {
+        kind: "competition.name-updated",
+        name: "행사 소속 대회 수정",
+      },
+    });
+    assertSuccess(renamed, "event-owned competition rename");
+
+    const runtimeHash = "a".repeat(64);
+    const runtimeData = {
+      schemaVersion: 1,
+      status: "compiled",
+      entries: [],
+      competition: {
+        name: "행사 소속 대회 수정",
+        ownership: ownedData.competition.ownership,
+      },
+      dsl: {
+        dslVersion: 1,
+        root: {
+          key: "group",
+          kind: "round_robin",
+          slots: 2,
+          participants: [],
+          children: [],
+        },
+      },
+      canonicalJson: "{}",
+      ir: {
+        dslVersion: 1,
+        rootKey: "group",
+        nodes: [
+          {
+            key: "group",
+            kind: "round_robin",
+            slots: 2,
+            parentKey: null,
+            depth: 1,
+            participants: [],
+          },
+        ],
+      },
+      hash: runtimeHash,
+      runtime: {
+        version: 1,
+        dslHash: runtimeHash,
+        rootKey: "group",
+        status: "running",
+        nodes: [
+          {
+            nodeKey: "group",
+            parentKey: null,
+            children: [],
+            depth: 1,
+            kind: "round_robin",
+            slots: 2,
+            participantIds: [],
+            status: "room_created",
+            room: { roomId: runtimeRoomId, viewCode: createAccessCode() },
+            processedRoomRevision: null,
+            result: null,
+          },
+        ],
+      },
+    };
+    const runtimeRoomEditCode = createAccessCode();
+    const runtimeRoomViewCode = runtimeData.runtime.nodes[0].room.viewCode;
+    const runtimeRoom = await client.rpc("create_competition_runtime_rooms", {
+      p_competition_code: ownedEditCode,
+      p_competition_id: ownedCompetitionId,
+      p_data: runtimeData,
+      p_expected_revision: 2,
+      p_rooms: [
+        {
+          nodeKey: "group",
+          roomId: runtimeRoomId,
+          schemaVersion: 4,
+          name: "group",
+          phase: "setup",
+          scoreMode: "detailed",
+          handicapEnabled: false,
+          scheduleKind: "round_robin",
+          ownershipMode: "competition_owned",
+          ownerCompetitionId: ownedCompetitionId,
+          ownerCompetitionViewCode: ownedViewCode,
+          ownerCompetitionNameSnapshot: "행사 소속 대회 수정",
+          data: {
+            scheduleKind: "round_robin",
+            ownership: {
+              ownershipMode: "competition_owned",
+              ownerCompetitionId: ownedCompetitionId,
+              ownerCompetitionViewCode: ownedViewCode,
+              ownerCompetitionNameSnapshot: "행사 소속 대회 수정",
+            },
+            settings: {
+              matchFormat: "FT2",
+              pointRule: { targetPoints: 11, winBy: 2 },
+            },
+            members: [],
+            matches: [],
+          },
+          editCode: runtimeRoomEditCode,
+          viewCode: runtimeRoomViewCode,
+        },
+      ],
+    });
+    assertSuccess(runtimeRoom, "competition runtime room create");
+    if (
+      runtimeRoom.data?.rooms?.length !== 1 ||
+      runtimeRoom.data?.competition?.revision !== 3
+    ) {
+      throw new Error(
+        "competition runtime RPC did not atomically create its Room",
+      );
+    }
+    const runtimeRetry = await client.rpc("create_competition_runtime_rooms", {
+      p_competition_code: ownedEditCode,
+      p_competition_id: ownedCompetitionId,
+      p_data: runtimeData,
+      p_expected_revision: 2,
+      p_rooms: [],
+    });
+    assertSuccess(runtimeRetry, "competition runtime idempotent retry");
+    if (runtimeRetry.data !== null) {
+      throw new Error(
+        "stale competition runtime retry created another revision",
+      );
+    }
+
+    const failedEditCode = createAccessCode();
+    const failedViewCode = createAccessCode();
+    const failedPayload = {
+      nodeKey: "failed-a",
+      roomId: failedRuntimeRoomId,
+      schemaVersion: 4,
+      name: "failed-a",
+      phase: "setup",
+      scoreMode: "detailed",
+      handicapEnabled: false,
+      scheduleKind: "round_robin",
+      ownershipMode: "competition_owned",
+      ownerCompetitionId: ownedCompetitionId,
+      ownerCompetitionViewCode: ownedViewCode,
+      ownerCompetitionNameSnapshot: "행사 소속 대회 수정",
+      data: runtimeData.runtime,
+      editCode: failedEditCode,
+      viewCode: failedViewCode,
+    };
+    const partialFailure = await client.rpc(
+      "create_competition_runtime_rooms",
+      {
+        p_competition_code: ownedEditCode,
+        p_competition_id: ownedCompetitionId,
+        p_data: runtimeData,
+        p_expected_revision: 3,
+        p_rooms: [failedPayload, { ...failedPayload, nodeKey: "failed-b" }],
+      },
+    );
+    assertFailure(partialFailure, "competition runtime partial rollback");
+    const failedRoom = await client
+      .from("rooms")
+      .select("room_id")
+      .eq("room_id", failedRuntimeRoomId)
+      .maybeSingle();
+    assertSuccess(failedRoom, "competition runtime rollback read");
+    if (failedRoom.data !== null) {
+      throw new Error("partial competition runtime failure left a Room behind");
+    }
+
+    const deleteParent = await client
+      .from("events")
+      .delete()
+      .eq("event_id", eventId);
+    assertFailure(deleteParent, "event delete with child competition");
+  } finally {
+    await client
+      .from("room_access_codes")
+      .delete()
+      .in("room_id", [runtimeRoomId, failedRuntimeRoomId]);
+    await client
+      .from("rooms")
+      .delete()
+      .in("room_id", [runtimeRoomId, failedRuntimeRoomId]);
+    await client
+      .from("competition_access_codes")
+      .delete()
+      .in("competition_id", [standaloneCompetitionId, ownedCompetitionId]);
+    await client
+      .from("competitions")
+      .delete()
+      .in("competition_id", [standaloneCompetitionId, ownedCompetitionId]);
+    await client.from("event_access_codes").delete().eq("event_id", eventId);
+    await client.from("events").delete().eq("event_id", eventId);
+  }
+}
+
+function createAccessCode() {
+  return uuidBytesToBase64Url(createUuidV7Bytes());
 }
 
 async function injectConcurrentRoomChange(client, roomId, expectedRevision) {
@@ -474,6 +905,11 @@ async function injectConcurrentRoomChange(client, roomId, expectedRevision) {
       p_room_id: roomId,
       p_schema_version: current.metadata.schemaVersion,
       p_score_mode: current.metadata.scoreMode,
+      p_schedule_kind: "round_robin",
+      p_ownership_mode: "standalone",
+      p_owner_competition_id: null,
+      p_owner_competition_view_code: null,
+      p_owner_competition_name_snapshot: null,
     })
     .single();
   assertSuccess(result, "concurrent room replace");
@@ -491,16 +927,31 @@ async function readRoom(client, roomId) {
 }
 
 function roomRecord(row) {
+  const metadata =
+    Number(row.schema_version) === 4
+      ? {
+          schemaVersion: 4,
+          name: row.name,
+          phase: row.phase,
+          scoreMode: row.score_mode,
+          handicapEnabled: row.handicap_enabled,
+          scheduleKind: row.schedule_kind,
+          ownershipMode: row.ownership_mode,
+          ownerCompetitionId: row.owner_competition_id,
+          ownerCompetitionViewCode: row.owner_competition_view_code,
+          ownerCompetitionNameSnapshot: row.owner_competition_name_snapshot,
+        }
+      : {
+          schemaVersion: Number(row.schema_version),
+          name: row.name,
+          phase: row.phase,
+          scoreMode: row.score_mode,
+          handicapEnabled: row.handicap_enabled,
+        };
   return {
     roomId: row.room_id,
     data: row.data,
-    metadata: {
-      schemaVersion: Number(row.schema_version),
-      name: row.name,
-      phase: row.phase,
-      scoreMode: row.score_mode,
-      handicapEnabled: row.handicap_enabled,
-    },
+    metadata,
     revision: Number(row.revision),
     createdAt: new Date(row.created_at),
     updatedAt: new Date(row.updated_at),
@@ -595,12 +1046,15 @@ function prepareAndBackfillLegacyRoom(roomId, document) {
   const json = JSON.stringify(document).replaceAll("'", "''");
   runPsql(`
     delete from public.rooms where room_id = '${roomId}'::uuid;
+    drop trigger if exists rooms_owner_immutable on public.rooms;
     alter table public.rooms
       alter column schema_version drop not null,
       alter column name drop not null,
       alter column phase drop not null,
       alter column score_mode drop not null,
-      alter column handicap_enabled drop not null;
+      alter column handicap_enabled drop not null,
+      alter column schedule_kind drop not null,
+      alter column ownership_mode drop not null;
     insert into public.rooms (room_id, data)
     values ('${roomId}'::uuid, '${json}'::jsonb);
   `);
@@ -837,6 +1291,12 @@ function requiredEnvironment(name) {
 function assertSuccess(result, operation) {
   if (result.error) {
     throw new Error(`${operation} failed: ${result.error.message}`);
+  }
+}
+
+function assertFailure(result, operation) {
+  if (!result.error) {
+    throw new Error(`${operation} unexpectedly succeeded`);
   }
 }
 

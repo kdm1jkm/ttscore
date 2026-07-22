@@ -57,7 +57,7 @@ describe("integration / supabase / realtime publish", () => {
     );
     assert.match(
       schema.slice(functionStart, functionEnd),
-      /set schema_version = p_schema_version,\s+name = p_name,\s+phase = p_phase,\s+score_mode = p_score_mode,\s+handicap_enabled = p_handicap_enabled,\s+data = p_data,\s+revision = revision \+ 1/,
+      /set schema_version = p_schema_version,\s+name = p_name,\s+phase = p_phase,\s+score_mode = p_score_mode,\s+handicap_enabled = p_handicap_enabled,\s+schedule_kind = p_schedule_kind,\s+ownership_mode = p_ownership_mode,\s+owner_competition_id = p_owner_competition_id,\s+owner_competition_view_code = p_owner_competition_view_code,\s+owner_competition_name_snapshot = p_owner_competition_name_snapshot,\s+data = p_data,\s+revision = revision \+ 1/,
     );
     assert.doesNotMatch(
       schema.slice(functionStart, functionEnd),
@@ -86,6 +86,11 @@ describe("integration / supabase / realtime publish", () => {
       "p_phase",
       "p_score_mode",
       "p_handicap_enabled",
+      "p_schedule_kind",
+      "p_ownership_mode",
+      "p_owner_competition_id",
+      "p_owner_competition_view_code",
+      "p_owner_competition_name_snapshot",
       "p_data",
     ]) {
       assert.match(adapter, new RegExp(`${parameter}:`));
@@ -103,9 +108,9 @@ describe("integration / supabase / realtime publish", () => {
     assert.match(broadcast, /client\.realtime\.disconnect\(\)/);
   });
 
-  test("local verification covers v3 metadata and direct Broadcast", () => {
+  test("local verification covers v4 metadata and direct Broadcast", () => {
     assert.match(localVerification, /prepareAndBackfillLegacyRoom/);
-    assert.match(localVerification, /schemaVersion: 3/);
+    assert.match(localVerification, /schemaVersion: 4/);
     assert.match(localVerification, /direct private Realtime Broadcast/);
     assert.match(localVerification, /verificationProjectName/);
     assert.match(localVerification, /ttscore-supabase-/);

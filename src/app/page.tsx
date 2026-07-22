@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Shell } from "@/components/ttscore/app-chrome";
 import { NewRoomForm } from "./new-room-form";
+import { ResourceLauncher } from "./resource-launcher";
 
 const homeTitle = "TTScore";
 const homeDescription =
@@ -38,6 +39,7 @@ export default function Home() {
         <div id="create-room">
           <NewRoomForm />
         </div>
+        <ResourceLauncher />
       </section>
     </Shell>
   );

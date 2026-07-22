@@ -1,18 +1,26 @@
 import { z } from "zod";
 import { isRecord } from "../lib/type-guards.ts";
 import {
+  type RoomOwnership,
+  roomOwnershipSchema,
+} from "./resource-ownership.ts";
+import {
+  isLatestRoomDocument,
   matchFormatSchema,
   parseRoomDocument,
   pointRuleSchema,
   type RoomDocument,
   type RoomDocumentMatch,
   roomDocumentMemberSchema,
+  roomEliminationStateSchema,
+  roomOwnership,
+  roomScheduleKind,
   scoreModeSchema,
 } from "./room-document.ts";
 import { bestOfSetsForFormat } from "./tournament-rules.ts";
 
 const invalidStoredRoomMessage = "저장된 경기방 데이터를 읽을 수 없습니다.";
-const metadataSchema = z
+const legacyMetadataSchema = z
   .object({
     schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
     name: z.string().min(1).max(120),
@@ -21,6 +29,24 @@ const metadataSchema = z
     handicapEnabled: z.boolean(),
   })
   .strict();
+const latestMetadataSchema = z
+  .object({
+    schemaVersion: z.literal(4),
+    name: z.string().min(1).max(120),
+    phase: z.enum(["setup", "league", "completed"]),
+    scoreMode: scoreModeSchema,
+    handicapEnabled: z.boolean(),
+    scheduleKind: z.enum(["round_robin", "single_elimination"]),
+    ownershipMode: z.enum(["standalone", "competition_owned"]),
+    ownerCompetitionId: z.string().uuid().nullable(),
+    ownerCompetitionViewCode: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{22}$/)
+      .nullable(),
+    ownerCompetitionNameSnapshot: z.string().min(1).max(80).nullable(),
+  })
+  .strict();
+const metadataSchema = z.union([legacyMetadataSchema, latestMetadataSchema]);
 const storedRoomSchema = z
   .object({ metadata: metadataSchema, data: z.unknown() })
   .strict();
@@ -41,9 +67,11 @@ export function decodeStoredRoomDocument(value: unknown): DecodedRoomDocument {
     const row = storedRoomSchema.parse(value);
     const data = requiredRecord(row.data);
     const document =
-      row.metadata.schemaVersion === 3
-        ? decodeV3(row.metadata, data)
-        : decodeLegacy(row.metadata, data);
+      row.metadata.schemaVersion === 4
+        ? decodeV4(row.metadata, data)
+        : row.metadata.schemaVersion === 3
+          ? decodeV3(row.metadata, data)
+          : decodeLegacy(row.metadata, data);
     return {
       document: parseRoomDocument(document),
       source: { data: structuredClone(data) },
@@ -107,13 +135,17 @@ export function encodeStoredRoomDocument(
         : {}),
     };
 
+    const scheduleKind = roomScheduleKind(document);
+    const ownership = roomOwnership(document);
+    const latestMetadata = latestMetadataFor(scheduleKind, ownership);
     return {
       metadata: {
-        schemaVersion: 3,
+        schemaVersion: 4,
         name: document.room.name,
         phase: document.room.phase,
         scoreMode: document.room.scoreMode,
         handicapEnabled: document.room.handicap.enabled,
+        ...latestMetadata,
       },
       data: {
         ...unknownProperties(sourceData, [
@@ -122,7 +154,15 @@ export function encodeStoredRoomDocument(
           "settings",
           "members",
           "matches",
+          "scheduleKind",
+          "ownership",
+          "bracket",
         ]),
+        scheduleKind,
+        ownership,
+        ...(isLatestRoomDocument(document) && document.bracket
+          ? { bracket: structuredClone(document.bracket) }
+          : {}),
         settings,
         members: mergeMembers(document.members, sourceData?.members),
         matches: mergeMatches(document.matches, sourceData?.matches),
@@ -131,6 +171,36 @@ export function encodeStoredRoomDocument(
   } catch {
     return invalidStoredRoom();
   }
+}
+
+function decodeV4(
+  metadata: Extract<StoredRoomMetadata, { schemaVersion: 4 }>,
+  data: Record<string, unknown>,
+) {
+  if ("schemaVersion" in data || "room" in data) {
+    return invalidStoredRoom();
+  }
+  const scheduleKind = z
+    .enum(["round_robin", "single_elimination"])
+    .parse(data.scheduleKind);
+  if (scheduleKind !== metadata.scheduleKind) {
+    return invalidStoredRoom();
+  }
+  const ownership = roomOwnershipSchema.parse(data.ownership);
+  if (!sameOwnershipMetadata(ownership, metadata)) {
+    return invalidStoredRoom();
+  }
+  const decoded = decodeV3(metadata, data);
+  const bracket =
+    data.bracket === undefined
+      ? undefined
+      : roomEliminationStateSchema.parse(data.bracket);
+  return {
+    ...decoded,
+    scheduleKind,
+    ownership,
+    ...(bracket ? { bracket } : {}),
+  };
 }
 
 function decodeLegacy(
@@ -245,6 +315,42 @@ function decodeV3(metadata: StoredRoomMetadata, data: Record<string, unknown>) {
       projectV3Match(match, metadata.scoreMode),
     ),
   };
+}
+
+function latestMetadataFor(
+  scheduleKind: "round_robin" | "single_elimination",
+  ownership: RoomOwnership,
+) {
+  return {
+    scheduleKind,
+    ownershipMode: ownership.ownershipMode,
+    ownerCompetitionId:
+      ownership.ownershipMode === "competition_owned"
+        ? ownership.ownerCompetitionId
+        : null,
+    ownerCompetitionViewCode:
+      ownership.ownershipMode === "competition_owned"
+        ? ownership.ownerCompetitionViewCode
+        : null,
+    ownerCompetitionNameSnapshot:
+      ownership.ownershipMode === "competition_owned"
+        ? ownership.ownerCompetitionNameSnapshot
+        : null,
+  };
+}
+
+function sameOwnershipMetadata(
+  ownership: RoomOwnership,
+  metadata: Extract<StoredRoomMetadata, { schemaVersion: 4 }>,
+) {
+  const expected = latestMetadataFor(metadata.scheduleKind, ownership);
+  return (
+    expected.ownershipMode === metadata.ownershipMode &&
+    expected.ownerCompetitionId === metadata.ownerCompetitionId &&
+    expected.ownerCompetitionViewCode === metadata.ownerCompetitionViewCode &&
+    expected.ownerCompetitionNameSnapshot ===
+      metadata.ownerCompetitionNameSnapshot
+  );
 }
 
 function projectMember(value: unknown) {

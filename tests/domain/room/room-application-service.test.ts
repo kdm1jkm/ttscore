@@ -253,12 +253,12 @@ describe("domain / room / room application service", () => {
     );
   });
 
-  test("new rooms and every match state write only semantic v3 keys", async () => {
+  test("new rooms and every match state write only semantic v4 keys", async () => {
     const store = new MockRoomDocumentStore();
     const service = serviceWith(store);
     const roomCode = await service.createRoom({ name: "League" });
 
-    assert.equal(store.record?.metadata.schemaVersion, 3);
+    assert.equal(store.record?.metadata.schemaVersion, 4);
     await service.addMember(roomCode, "Alpha", 8);
     await service.addMember(roomCode, "Beta", 5);
     await service.generateSchedule(roomCode);
@@ -446,7 +446,7 @@ describe("domain / room / room application service", () => {
     assert.equal(set && "initialServer" in set, false);
   });
 
-  test("v1 reads stay read-only and the first mutation rewrites the whole document as v3", async () => {
+  test("v1 reads stay read-only and the first mutation rewrites the whole document as v4", async () => {
     const store = new MockRoomDocumentStore();
     const service = serviceWith(store);
     const roomCode = await service.createRoom({ name: "League" });
@@ -458,7 +458,13 @@ describe("domain / room / room application service", () => {
     assert.ok(match);
     const revision = store.record?.revision;
     if (store.record) {
-      store.record.metadata = { ...store.record.metadata, schemaVersion: 1 };
+      store.record.metadata = {
+        schemaVersion: 1,
+        name: latest.room.name,
+        phase: latest.room.phase,
+        scoreMode: latest.room.scoreMode,
+        handicapEnabled: latest.room.handicap.enabled,
+      };
       store.record.data = legacyDocument(latest);
     }
     store.replaceCalls = 0;
@@ -481,7 +487,7 @@ describe("domain / room / room application service", () => {
     });
 
     const migrated = storedDocument(store);
-    assert.equal(store.record?.metadata.schemaVersion, 3);
+    assert.equal(store.record?.metadata.schemaVersion, 4);
     assert.equal(store.replaceCalls, 1);
     assert.equal(migrated.matches[0]?.id, match.id);
     assert.equal(migrated.matches[0]?.playerA.memberId, match.playerA.memberId);

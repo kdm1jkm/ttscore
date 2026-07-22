@@ -1,9 +1,17 @@
 import { randomInt } from "node:crypto";
+import {
+  type RoomOwnership,
+  roomOwnershipSchema,
+} from "../domain/resource-ownership.ts";
 import { canEditRoom } from "../domain/room-access.ts";
 import {
+  isLatestRoomDocument,
   parseRoomDocument,
   type RoomDocument,
+  type RoomDocumentLatest,
+  type RoomDocumentMember,
   roomDocumentMatchSchema,
+  roomScheduleKind,
 } from "../domain/room-document.ts";
 import {
   decodeStoredRoomDocument,
@@ -40,6 +48,12 @@ import {
   hasDraftSetInput,
   sanitizeDraftSets,
 } from "../domain/room-scoring.ts";
+import {
+  advanceSingleEliminationMatch,
+  createSingleEliminationBracket,
+  isSingleEliminationComplete,
+  scheduledSingleEliminationMatches,
+} from "../domain/room-tournament.ts";
 import type {
   HandicapSettings,
   MatchDraftSnapshot,
@@ -59,6 +73,7 @@ import {
   type ScoringRule,
   type SetScore,
   scoringRuleForFormat,
+  winnerSideFromSets,
 } from "../domain/tournament.ts";
 import type { RoomRealtimePublisher } from "./data/realtime.ts";
 import {
@@ -70,6 +85,7 @@ import {
   uuidBytesToString,
 } from "./ids.ts";
 import {
+  type NewCompetitionRoomRecord,
   RoomAccessCodeConflictError,
   type RoomDocumentStore,
   type RoomRecord,
@@ -95,11 +111,89 @@ export type RoomCreationInput = {
   scoringRule?: ScoringRule;
   detailedScoreEnabled?: boolean;
   handicap?: HandicapSettings;
+  scheduleKind?: "round_robin" | "single_elimination";
+  ownership?: RoomOwnership;
   members?: RoomCreationMemberInput[];
   scheduleVariant?: number;
   shuffleEnabled?: boolean;
 };
 
+export type CompetitionRoomRecordInput = {
+  nodeKey: string;
+  name: string;
+  members: RoomDocumentMember[];
+  scheduleKind: "round_robin" | "single_elimination";
+  ownership: RoomOwnership;
+  matchFormat?: MatchFormat;
+  scoringRule?: ScoringRule;
+  detailedScoreEnabled?: boolean;
+  handicap?: HandicapSettings;
+};
+
+export function createCompetitionRoomRecord(
+  input: CompetitionRoomRecordInput,
+  dependencies: {
+    createRoomId?: () => string;
+    createRoomAccessCode?: () => string;
+  } = {},
+): NewCompetitionRoomRecord {
+  const matchFormat = input.matchFormat ?? "FT2";
+  const values = roomCreateValues({
+    date: new Date(0),
+    handicap: input.handicap ?? defaultHandicapSettings(),
+    matchFormat,
+    name: input.name,
+    scoringRule: input.scoringRule ?? scoringRuleForFormat(matchFormat),
+    detailedScoreEnabled: input.detailedScoreEnabled ?? true,
+  });
+  const ownership = roomOwnershipSchema.parse(input.ownership);
+  const document = parseRoomDocument({
+    room: {
+      name: values.name,
+      matchFormat: values.matchFormat,
+      phase: "setup",
+      pointRule: pointRuleFromScoringRule(
+        JSON.parse(values.scoringRuleJson) as ScoringRule,
+      ),
+      handicap: normalizeHandicapSettings({
+        enabled: values.handicapEnabled === 1,
+        formula: values.handicapFormula,
+        maxHandicap: values.maxHandicap,
+      }),
+      scoreMode: values.detailedScoreEnabled === 1 ? "detailed" : "winner_only",
+    },
+    members: structuredClone(input.members),
+    matches: [],
+    scheduleKind: input.scheduleKind,
+    ownership,
+  });
+  const stored = encodeStoredRoomDocument(document);
+  const createRoomId = dependencies.createRoomId ?? createUuidV7String;
+  const createRoomAccessCode =
+    dependencies.createRoomAccessCode ??
+    (() => uuidBytesToBase64Url(createUuidV7Bytes()));
+  const editCode = createRoomAccessCode();
+  const viewCode = createRoomAccessCode();
+  if (editCode === viewCode) {
+    throw new Error("대회 경기방 공유 코드가 중복되었습니다.");
+  }
+  return {
+    nodeKey: input.nodeKey,
+    accessCodes: [
+      { code: editCode, mode: "edit" },
+      { code: viewCode, mode: "view" },
+    ],
+    data: stored.data,
+    metadata: stored.metadata,
+    roomId: createRoomId(),
+  };
+}
+
+/*
+ * RoomCreationInput intentionally supports both the public standalone flow
+ * and the competition-owned setup path. The latter still uses the dedicated
+ * record factory above so its parent metadata remains immutable.
+ */
 export type SaveMatchDraftInput = {
   activeSetIndex: number;
   matchId: string;
@@ -254,6 +348,10 @@ export class RoomApplicationService {
       matchFormat,
       scoringRule: input.scoringRule ?? scoringRuleForFormat(matchFormat),
     });
+    const scheduleKind = input.scheduleKind ?? "round_robin";
+    const ownership = roomOwnershipSchema.parse(
+      input.ownership ?? { ownershipMode: "standalone" },
+    );
     const document = parseRoomDocument({
       room: {
         name: values.name,
@@ -273,6 +371,8 @@ export class RoomApplicationService {
       },
       members,
       matches,
+      scheduleKind,
+      ownership,
     });
     const stored = encodeStoredRoomDocument(document);
 
@@ -541,6 +641,7 @@ export class RoomApplicationService {
     input: { scheduleVariant?: number; shuffleEnabled?: boolean } = {},
   ) {
     let preparedMatches: RoomDocumentMatch[] | undefined;
+    let preparedBracket: RoomDocumentLatest["bracket"] | undefined;
     let preparedSourceMemberIds: string[] | undefined;
     let preparedMemberIds: string[] | undefined;
     return this.mutateRoom(roomCode, (document) => {
@@ -571,25 +672,71 @@ export class RoomApplicationService {
               this.dependencies.randomInt ?? randomInt,
             )
           : preparedSourceMemberIds;
-      preparedMatches ??= generateRoundRobin(
-        preparedMemberIds,
-        input.scheduleVariant,
-      ).map((match) => {
-        return {
+      if (
+        preparedMatches === undefined &&
+        roomScheduleKind(document) === "single_elimination"
+      ) {
+        if (!isLatestRoomDocument(document)) {
+          throw new Error("최신 토너먼트 경기방 문서가 필요합니다.");
+        }
+        const bracket = createSingleEliminationBracket(preparedMemberIds);
+        const matchIds = bracket.matches.map((match) => ({
+          key: match.key,
           id: this.createUuid(),
-          roundIndex: match.roundIndex,
-          sequenceIndex: match.sequenceIndex,
-          playerA: persistedPlayerSnapshot(membersById.get(match.playerAId)),
-          playerB: persistedPlayerSnapshot(membersById.get(match.playerBId)),
-          status: "scheduled" as const,
+        }));
+        preparedBracket = {
+          slotCount: bracket.slotCount,
+          participantIds: [...bracket.participantIds],
+          matchIds,
         };
-      });
+        const matchIdByKey = new Map(
+          matchIds.map((entry) => [entry.key, entry.id]),
+        );
+        preparedMatches = scheduledSingleEliminationMatches(bracket).map(
+          (match, index) => {
+            const playerA = membersById.get(match.playerAId ?? "");
+            const playerB = membersById.get(match.playerBId ?? "");
+            return {
+              id: matchIdByKey.get(match.key) ?? this.createUuid(),
+              roundIndex: match.roundIndex,
+              sequenceIndex: index + 1,
+              playerA: persistedPlayerSnapshot(playerA),
+              playerB: persistedPlayerSnapshot(playerB),
+              status: "scheduled" as const,
+            };
+          },
+        );
+        document.bracket = structuredClone(preparedBracket);
+      } else if (preparedMatches === undefined) {
+        preparedMatches = generateRoundRobin(
+          preparedMemberIds,
+          input.scheduleVariant,
+        ).map((match) => {
+          return {
+            id: this.createUuid(),
+            roundIndex: match.roundIndex,
+            sequenceIndex: match.sequenceIndex,
+            playerA: persistedPlayerSnapshot(membersById.get(match.playerAId)),
+            playerB: persistedPlayerSnapshot(membersById.get(match.playerBId)),
+            status: "scheduled" as const,
+          };
+        });
+      } else if (
+        roomScheduleKind(document) === "single_elimination" &&
+        isLatestRoomDocument(document) &&
+        preparedBracket
+      ) {
+        document.bracket = structuredClone(preparedBracket);
+      }
       document.matches = structuredClone(preparedMatches);
       document.room.phase = "league";
       return changed(undefined, {
         kind: "schedule.generated",
         matches: structuredClone(document.matches),
         phase: "league",
+        ...(roomScheduleKind(document) === "single_elimination"
+          ? { scheduleKind: "single_elimination" as const }
+          : {}),
       });
     });
   }
@@ -1015,6 +1162,22 @@ function persistMatchDraftDecision({
       sets: decision.finalSets,
       status: nextFinalMatchStatus(match.status),
     });
+    const bracketChange = advanceRoomElimination(
+      document,
+      updatedMatch,
+      decision.finalSets,
+    );
+    if (bracketChange) {
+      return changed(
+        {
+          draft,
+          kind: "final" as const,
+          matchId: match.id,
+          refreshRoom: true,
+        },
+        bracketChange,
+      );
+    }
     return changed(
       {
         draft,
@@ -1054,6 +1217,89 @@ function persistMatchDraftDecision({
     },
     { kind: "match.updated", match: structuredClone(updatedMatch) },
   );
+}
+
+function advanceRoomElimination(
+  document: RoomDocument,
+  updatedMatch: RoomDocumentMatch,
+  finalSets: SetScore[],
+): Extract<RoomRealtimeChange, { kind: "bracket.advanced" }> | null {
+  if (
+    !isLatestRoomDocument(document) ||
+    document.scheduleKind !== "single_elimination" ||
+    !document.bracket
+  ) {
+    return null;
+  }
+  const bracket = createSingleEliminationBracket(
+    document.bracket.participantIds,
+    document.bracket.slotCount,
+  );
+  const matchIdByKey = new Map(
+    document.bracket.matchIds.map((entry) => [entry.key, entry.id]),
+  );
+  const orderedMatches = [...document.matches].sort(
+    (left, right) => left.sequenceIndex - right.sequenceIndex,
+  );
+  for (const current of orderedMatches) {
+    if (current.status !== "completed" && current.id !== updatedMatch.id) {
+      continue;
+    }
+    const key = [...matchIdByKey.entries()].find(
+      ([, id]) => id === current.id,
+    )?.[0];
+    if (!key) throw new Error("토너먼트 경기 식별자가 없습니다.");
+    const sets =
+      current.id === updatedMatch.id
+        ? finalSets
+        : current.status === "completed" || current.status === "corrected"
+          ? current.sets
+          : null;
+    if (!sets) continue;
+    const winnerSide = winnerSideFromSets(sets, effectiveScoringRule(document));
+    if (!winnerSide)
+      throw new Error("완료된 토너먼트 경기의 승자를 계산할 수 없습니다.");
+    const winnerId =
+      winnerSide === "A" ? current.playerA.memberId : current.playerB.memberId;
+    const next = advanceSingleEliminationMatch(bracket, key, winnerId);
+    bracket.matches = next.matches;
+  }
+
+  const nextMatches = scheduledSingleEliminationMatches(bracket)
+    .filter(
+      (candidate) =>
+        !document.matches.some(
+          (current) => current.id === matchIdByKey.get(candidate.key),
+        ),
+    )
+    .map((candidate, index) => {
+      const playerA = document.members.find(
+        (member) => member.id === candidate.playerAId,
+      );
+      const playerB = document.members.find(
+        (member) => member.id === candidate.playerBId,
+      );
+      if (!playerA || !playerB)
+        throw new Error("토너먼트 승자의 참가자 snapshot을 찾을 수 없습니다.");
+      return {
+        id: matchIdByKey.get(candidate.key) ?? "",
+        roundIndex: candidate.roundIndex,
+        sequenceIndex: document.matches.length + index + 1,
+        playerA: persistedPlayerSnapshot(playerA),
+        playerB: persistedPlayerSnapshot(playerB),
+        status: "scheduled" as const,
+      };
+    });
+  document.matches.push(...nextMatches);
+  document.room.phase = isSingleEliminationComplete(bracket)
+    ? "completed"
+    : "league";
+  return {
+    kind: "bracket.advanced",
+    match: structuredClone(updatedMatch),
+    nextMatches: structuredClone(nextMatches),
+    phase: document.room.phase,
+  };
 }
 
 function assertDraftMode(document: RoomDocument, sets: DraftSetScore[]) {

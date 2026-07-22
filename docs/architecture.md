@@ -52,7 +52,7 @@ Server Action / Server Component
 
 ## 경기방 JSONB 문서 계약
 
-`public.rooms`의 한 행은 typed metadata와 `data` JSONB를 합쳐 경기방 aggregate 전체를 나타낸다. 최신 저장 형식은 v3다. 자주 필터링하거나 상태를 정확히 판별해야 하는 안정 metadata 5개만 실제 column이며, 나머지 설정·참가자·대진은 JSONB에 둔다.
+`public.rooms`의 한 행은 typed metadata와 `data` JSONB를 합쳐 경기방 aggregate 전체를 나타낸다. 최신 저장 형식은 v4다. 자주 필터링하거나 상태를 정확히 판별해야 하는 안정 metadata와 대회 소유 관계만 실제 column이며, 나머지 설정·참가자·대진은 JSONB에 둔다.
 
 ### `public.rooms` metadata column
 
@@ -63,10 +63,15 @@ Server Action / Server Component
 | `phase` | 방 수명주기 |
 | `score_mode` | 결과 기록 방식 |
 | `handicap_enabled` | handicap 사용 여부 |
+| `schedule_kind` | round-robin 또는 single-elimination |
+| `ownership_mode` | standalone 또는 competition-owned |
+| `owner_competition_id` | 소속 대회의 내부 식별자(competition-owned만) |
+| `owner_competition_view_code` | 상위 대회 공개 링크 snapshot |
+| `owner_competition_name_snapshot` | 상위 대회 이름 snapshot |
 
 `room_id`, `revision`, `created_at`, `updated_at`은 기존 운영 column이다. `matchFormat`, `targetPoints`, `winBy`, `handicap.formula`, `handicap.maxHandicap`은 다른 설정에서 안전하게 파생되거나 enabled variant에만 의미가 있으므로 별도 column으로 승격하지 않는다.
 
-v3에서는 이 metadata를 JSONB에 중복하지 않고 column을 유일한 SOT로 사용한다. 기존 문서는 migration에서 대응하는 값을 backfill하며, 안전하게 변환할 수 없는 데이터가 있으면 임의 기본값을 넣지 않고 migration을 중단한다.
+v4에서는 이 metadata를 JSONB에 중복하지 않고 column을 유일한 SOT로 사용한다. 기존 문서는 migration에서 대응하는 값을 backfill하며, 안전하게 변환할 수 없는 데이터가 있으면 임의 기본값을 넣지 않고 migration을 중단한다.
 
 ### v3 JSONB aggregate
 
@@ -117,6 +122,17 @@ snapshot과 Realtime payload에는 raw row를 노출하지 않는다. snapshot�
 rollback 대상도 최신 column과 저장 형식을 읽을 수 있어야 한다. 이전 형식만 아는 버전으로 직접 되돌리거나 column을 먼저 제거하지 않는다.
 
 후보 비교, 저장 크기와 키별 판단의 상세 근거는 [Task #41 JSONB 구조 조사](../mydocs/tech/task_41_jsonb_structure.md)에 남긴다.
+
+## 행사·대회·경기방의 두 트리
+
+TTScore에는 서로 다른 목적의 트리가 있다.
+
+1. 메타 트리는 행사 → 대회 → 경기방의 최대 깊이 3이다. 행사에 등록된 대회와 대회가 생성한 경기방은 생성 시 소유 관계가 고정되며, 하위 화면은 상위의 원본 문서를 읽지 않고 공개 링크와 이름 snapshot만 가진다. 독립 리소스는 나중에 상위에 붙일 수 없다.
+2. Competition DSL 실행 트리는 하나의 대회 안에서 경기방 node의 child → parent 결과 흐름을 표현한다. 조별리그, 반복 node, 본선과 결승은 이 내부 트리에서만 연결된다. DSL의 node는 모두 같은 대회의 소유 경기방으로 생성된다.
+
+행사 화면은 대회 공개 snapshot을 모아 현황을 보여 주고, 대회 화면은 자기 DSL·runtime과 자기 소유 경기방을 보여 준다. 경기방 화면은 상위 대회의 이름과 공개 링크 snapshot만 표시한다. 이 단방향 접근 규칙으로 관련 없는 상위부·하위부·단체전을 같은 행사에서 함께 보되 내부 참가자·결과 데이터가 섞이지 않도록 한다.
+
+`/e/[eventCode]`와 `/c/[competitionCode]`는 Server Component에서 access code를 해석하고 초기 snapshot을 만든다. 브라우저는 DSL textarea, 템플릿, 프롬프트 복사와 결과 표시만 담당한다. Server Action은 편집 코드·revision·입력 제한·schema·compiler를 매번 다시 확인한다.
 
 ## Next.js 런타임 경계
 

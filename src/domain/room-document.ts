@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  type RoomOwnership,
+  roomOwnershipSchema,
+} from "./resource-ownership.ts";
 import { bestOfSetsForFormat } from "./tournament-rules.ts";
 
 const invalidRoomMessage = "경기방 도메인 데이터를 읽을 수 없습니다.";
@@ -14,6 +18,11 @@ export const pointRuleSchema = z
     winBy: z.number().int().positive().max(99),
   })
   .strict();
+export const roomScheduleKindSchema = z.enum([
+  "round_robin",
+  "single_elimination",
+]);
+export type RoomScheduleKind = z.infer<typeof roomScheduleKindSchema>;
 
 // Realtime 전환 전까지 기존 effective rule parser가 참조하는 호환 schema다.
 export const scoringRuleSchema = pointRuleSchema
@@ -87,6 +96,21 @@ export const roomDocumentMemberSchema = z
     affiliation: z.string().min(1).max(40).optional(),
   })
   .strict();
+
+const roomEliminationMatchIdSchema = z
+  .object({
+    key: z.string().regex(/^[1-9][0-9]*:[1-9][0-9]*$/),
+    id: uuidV7Schema,
+  })
+  .strict();
+export const roomEliminationStateSchema = z
+  .object({
+    slotCount: z.number().int().min(2).max(512),
+    participantIds: z.array(uuidV7Schema).min(2).max(512),
+    matchIds: z.array(roomEliminationMatchIdSchema).min(1).max(511),
+  })
+  .strict();
+export type RoomEliminationState = z.infer<typeof roomEliminationStateSchema>;
 
 const playerSnapshotSchema = z
   .object({
@@ -164,26 +188,34 @@ function documentVariant({
   match,
   phase,
   scoreMode,
+  latest = false,
 }: {
   match: typeof detailedMatchSchema | typeof winnerOnlyMatchSchema;
   phase: "setup" | "league" | "completed";
   scoreMode: "detailed" | "winner_only";
+  latest?: boolean;
 }) {
   const matches =
     phase === "setup" ? z.array(match).length(0) : z.array(match).min(1);
-  return z
-    .object({
-      room: z
-        .object({
-          ...roomSettingsShape,
-          phase: z.literal(phase),
-          scoreMode: z.literal(scoreMode),
-        })
-        .strict(),
-      members: z.array(roomDocumentMemberSchema),
-      matches,
-    })
-    .strict();
+  const shape = {
+    room: z
+      .object({
+        ...roomSettingsShape,
+        phase: z.literal(phase),
+        scoreMode: z.literal(scoreMode),
+      })
+      .strict(),
+    members: z.array(roomDocumentMemberSchema),
+    matches,
+    ...(latest
+      ? {
+          scheduleKind: roomScheduleKindSchema,
+          ownership: roomOwnershipSchema,
+          bracket: roomEliminationStateSchema.optional(),
+        }
+      : {}),
+  };
+  return z.object(shape).strict();
 }
 
 const documentVariants = [
@@ -217,6 +249,19 @@ const documentVariants = [
     phase: "completed",
     scoreMode: "winner_only",
   }),
+  ...(["detailed", "winner_only"] as const).flatMap((scoreMode) =>
+    (["setup", "league", "completed"] as const).map((phase) =>
+      documentVariant({
+        match:
+          scoreMode === "detailed"
+            ? detailedMatchSchema
+            : winnerOnlyMatchSchema,
+        phase,
+        scoreMode,
+        latest: true,
+      }),
+    ),
+  ),
 ] as const;
 
 export const roomDocumentSchema = z
@@ -224,6 +269,11 @@ export const roomDocumentSchema = z
   .superRefine(validateDocument);
 
 export type RoomDocument = z.infer<typeof roomDocumentSchema>;
+export type RoomDocumentLatest = RoomDocument & {
+  scheduleKind: "round_robin" | "single_elimination";
+  ownership: RoomOwnership;
+  bracket?: RoomEliminationState;
+};
 // Stage 3 전환 전 기존 import 경로를 식별하기 위한 임시 type alias다.
 export type RoomDocumentV2 = RoomDocument;
 export type RoomDocumentMember = RoomDocument["members"][number];
@@ -232,6 +282,22 @@ export type RoomDocumentDraft = Extract<
   RoomDocumentMatch,
   { status: "in_progress" }
 >["draft"];
+
+export function isLatestRoomDocument(
+  document: RoomDocument,
+): document is RoomDocumentLatest {
+  return "scheduleKind" in document && "ownership" in document;
+}
+
+export function roomScheduleKind(document: RoomDocument) {
+  return isLatestRoomDocument(document) ? document.scheduleKind : "round_robin";
+}
+
+export function roomOwnership(document: RoomDocument): RoomOwnership {
+  return isLatestRoomDocument(document)
+    ? document.ownership
+    : { ownershipMode: "standalone" };
+}
 
 export function parseRoomDocument(value: unknown): RoomDocument {
   const parsed = roomDocumentSchema.safeParse(value);
@@ -258,6 +324,9 @@ function validateDocument(
   }
 
   const matchIds = new Set<string>();
+  if (isLatestRoomDocument(document)) {
+    validateLatestDocument(document, membersById, context);
+  }
   const bestOfSets = bestOfSetsForFormat(document.room.matchFormat);
   for (const [index, match] of document.matches.entries()) {
     if (
@@ -286,6 +355,61 @@ function validateDocument(
       addIssue(context, ["matches", index, "draft", "activeSetIndex"]);
     }
     matchIds.add(match.id);
+  }
+}
+
+function validateLatestDocument(
+  document: RoomDocumentLatest,
+  membersById: Map<
+    string,
+    { id: string; displayName: string; skillLevel: number }
+  >,
+  context: z.RefinementCtx,
+) {
+  if (document.scheduleKind === "round_robin" && document.bracket) {
+    addIssue(context, ["bracket"]);
+    return;
+  }
+  if (
+    document.scheduleKind === "single_elimination" &&
+    document.room.phase !== "setup" &&
+    !document.bracket
+  ) {
+    addIssue(context, ["bracket"]);
+  }
+  if (!document.bracket) return;
+
+  if (
+    document.bracket.slotCount < document.bracket.participantIds.length ||
+    (document.bracket.slotCount & (document.bracket.slotCount - 1)) !== 0
+  ) {
+    addIssue(context, ["bracket", "slotCount"]);
+  }
+  if (
+    new Set(document.bracket.participantIds).size !==
+    document.bracket.participantIds.length
+  ) {
+    addIssue(context, ["bracket", "participantIds"]);
+  }
+  for (const [
+    index,
+    participantId,
+  ] of document.bracket.participantIds.entries()) {
+    if (!membersById.has(participantId)) {
+      addIssue(context, ["bracket", "participantIds", index]);
+    }
+  }
+  if (
+    new Set(document.bracket.matchIds.map((entry) => entry.key)).size !==
+    document.bracket.matchIds.length
+  ) {
+    addIssue(context, ["bracket", "matchIds"]);
+  }
+  if (
+    new Set(document.bracket.matchIds.map((entry) => entry.id)).size !==
+    document.bracket.matchIds.length
+  ) {
+    addIssue(context, ["bracket", "matchIds"]);
   }
 }
 

@@ -1,5 +1,9 @@
 import type { RoomAccessMode } from "../domain/room-access.ts";
-import type { RoomDocument } from "../domain/room-document.ts";
+import {
+  type RoomDocument,
+  roomOwnership,
+  roomScheduleKind,
+} from "../domain/room-document.ts";
 import {
   parseRoomRealtimeSnapshot,
   type RoomRealtimeSnapshot,
@@ -59,6 +63,7 @@ export function projectRoomSnapshot(
         : null,
   }));
   const room = input.document.room;
+  const ownership = roomOwnership(input.document);
   const scoringRule = scoringRuleForFormat(room.matchFormat, room.pointRule);
 
   return {
@@ -76,6 +81,15 @@ export function projectRoomSnapshot(
       scoringRule,
       handicap: structuredClone(room.handicap),
       scoreMode: room.scoreMode,
+      scheduleKind: roomScheduleKind(input.document),
+      ...(ownership.ownershipMode === "competition_owned"
+        ? {
+            competition: {
+              name: ownership.ownerCompetitionNameSnapshot,
+              viewUrl: `${(input.origin ?? "").replace(/\/+$/, "")}/competition/${ownership.ownerCompetitionViewCode}`,
+            },
+          }
+        : {}),
     },
     members,
     matches,

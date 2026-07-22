@@ -5,6 +5,7 @@ import {
   roomDocumentHandicapSchema,
   roomDocumentMatchSchema,
   roomDocumentMemberSchema,
+  roomScheduleKindSchema,
   scoreModeSchema,
   scoringRuleSchema,
   setScoreSchema,
@@ -66,12 +67,21 @@ export const roomRealtimeChangeSchema = z.discriminatedUnion("kind", [
       kind: z.literal("schedule.generated"),
       matches: z.array(roomDocumentMatchSchema),
       phase: z.literal("league"),
+      scheduleKind: roomScheduleKindSchema.optional(),
     })
     .strict(),
   z
     .object({
       kind: z.literal("match.updated"),
       match: roomDocumentMatchSchema,
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("bracket.advanced"),
+      match: roomDocumentMatchSchema,
+      nextMatches: z.array(roomDocumentMatchSchema),
+      phase: z.enum(["league", "completed"]),
     })
     .strict(),
   z
@@ -175,6 +185,14 @@ const roomRealtimeSnapshotSchema = z
         scoringRule: scoringRuleSchema,
         handicap: roomDocumentHandicapSchema,
         scoreMode: scoreModeSchema,
+        scheduleKind: roomScheduleKindSchema,
+        competition: z
+          .object({
+            name: z.string().min(1).max(120),
+            viewUrl: z.string().url(),
+          })
+          .strict()
+          .optional(),
       })
       .strict(),
     members: z.array(roomDocumentMemberSchema),
