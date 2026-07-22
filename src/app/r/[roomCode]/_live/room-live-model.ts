@@ -73,6 +73,10 @@ export function receiveRoomRealtimeLiveEvent<Snapshot>(
       return state;
     }
 
+    if (event.baseRevision !== state.revision) {
+      return state;
+    }
+
     const pendingMutations = new Map(state.pendingMutations);
     pendingMutations.set(event.mutationId, event);
     return rebaseRoomRealtimeState(

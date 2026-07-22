@@ -78,12 +78,13 @@ function canonicalSnapshot(
 function provisional(
   mutationId: string,
   change: RoomRealtimeChange,
+  baseRevision = 1,
 ): RoomRealtimeLiveEvent {
   return {
     status: "provisional",
     mutationId,
     roomCode: realtimeKey,
-    baseRevision: 1,
+    baseRevision,
     change,
   };
 }
@@ -240,6 +241,49 @@ describe("domain / room / room live model", () => {
     assert.equal(state.revision, 2);
     assert.equal(state.snapshot.room.name, "Newest");
     assert.notEqual(state, current);
+  });
+
+  test("stale provisional deltas never overwrite newer authoritative state", () => {
+    let state = receive(
+      initialRoomLiveState(initialSnapshot()),
+      authoritative(
+        "0190f000-0000-7000-8000-000000000099",
+        canonicalSnapshot({ scoreMode: "winner_only" }),
+      ),
+    );
+    state = receive(
+      state,
+      provisional(
+        "0190f000-0000-7000-8000-000000000100",
+        {
+          kind: "room.score-mode-updated",
+          scoreMode: "detailed",
+        },
+        1,
+      ),
+    );
+
+    assert.equal(state.revision, 2);
+    assert.equal(state.pendingMutations.size, 0);
+    assert.equal(state.snapshot.room.scoreMode, "winner_only");
+  });
+
+  test("future provisional deltas wait for authoritative convergence", () => {
+    const state = receive(
+      initialRoomLiveState(initialSnapshot()),
+      provisional(
+        "0190f000-0000-7000-8000-000000000099",
+        {
+          kind: "member.added",
+          member: memberB,
+        },
+        2,
+      ),
+    );
+
+    assert.equal(state.revision, 1);
+    assert.equal(state.pendingMutations.size, 0);
+    assert.deepEqual(state.snapshot.members, [memberA]);
   });
 
   test("full snapshot replacement is the only refresh boundary and clears pending state", () => {
