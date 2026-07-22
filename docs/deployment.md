@@ -143,7 +143,7 @@ Supabase의 물리 백업은 custom role 비밀번호를 포함하지 않을 수
 애플리케이션을 처음 배포하기 전에 빈 프로젝트에 migration 전체를 적용한다.
 
 1. 프로젝트를 link하고 local/remote migration 목록을 확인한다.
-2. dry-run에 저장소의 세 migration만 시간순으로 나타나는지 확인한다.
+2. dry-run에 저장소의 5개 canonical migration만 시간순으로 나타나는지 확인한다.
 
 ```bash
 pnpm exec supabase migration list --linked
@@ -155,6 +155,8 @@ pnpm exec supabase db push --linked --dry-run
 1. `20260714102125_create_room_storage.sql`
 2. `20260717120233_add_room_access_codes.sql`
 3. `20260717144142_add_atomic_room_broadcast.sql`
+4. `20260718094426_add_room_typed_metadata.sql`
+5. `20260719153000_decouple_room_broadcast.sql`
 
 3. 대상·백업·dry-run 검토 승인을 받은 뒤 migration을 적용한다.
 
@@ -162,11 +164,12 @@ pnpm exec supabase db push --linked --dry-run
 pnpm exec supabase db push --linked
 ```
 
-4. 적용 후 `migration list`에서 local/remote 세 version이 모두 일치하고 pending이 없는지 확인한다.
-5. Supabase Auth에서 Anonymous Sign-ins를 활성화한다.
+4. 적용 후 `migration list`에서 local/remote 5개 version이 모두 일치하고 pending이 없는지 확인한다.
+5. Supabase Auth에서 Anonymous Sign-ins를 활성화한다. TTScore의 링크 사용자는 계정을 만들지 않지만 private Realtime 구독에는 authenticated JWT가 필요하므로, 이 설정이 꺼져 있으면 저장은 성공해도 열린 화면이 Broadcast를 받지 못할 수 있다. 저장소의 `supabase/config.toml`에는 hosted project config push용 `auth.enable_anonymous_sign_ins = true`가 포함돼 있으며, 운영 적용 시에는 기존 원격 Auth 값을 보존하는지 diff를 확인한 뒤 `supabase config push --project-ref <project-ref>`를 실행한다.
 6. Realtime Settings에서 public channel 접근을 비활성화하고 private channel만 사용하도록 확인한다.
-7. 배포 플랫폼에 `.env.example`과 같은 이름의 프로젝트 URL·Publishable Key·서버 전용 Secret Key를 secret으로 등록한다.
-8. DB 검증 뒤 애플리케이션을 배포하고 아래 배포 후 검증을 수행한다.
+7. `authenticated` 역할이 private `room:%` Broadcast를 receive-only로 구독할 수 있고 client insert 권한은 열려 있지 않은지 확인한다.
+8. 배포 플랫폼에 `.env.example`과 같은 이름의 프로젝트 URL·Publishable Key·서버 전용 Secret Key를 secret으로 등록한다. `SUPABASE_SECRET_KEY`에는 `NEXT_PUBLIC_` 접두사를 붙이지 않고, 브라우저 bundle이나 로그에 노출하지 않는다.
+9. DB 검증 뒤 애플리케이션을 배포하고 아래 배포 후 검증을 수행한다.
 
 ## 기존 배포 프로젝트의 최초 baseline
 
@@ -181,10 +184,12 @@ dump 원문에는 운영 객체와 정의가 포함되므로 저장소 밖에서
 
 | 실제 누적 상태 | applied로 기록 가능한 version | 이후 적용 |
 |---|---|---|
-| TTScore 애플리케이션 객체 없음 | 없음 | 세 migration 전체 |
-| 초기 room 저장 계약 전체 일치 | `20260714102125` | 뒤의 두 migration |
-| 접근 코드 계약까지 전체 일치 | `20260714102125`, `20260717120233` | 마지막 migration |
-| 최신 원자적 Broadcast 계약까지 전체 일치 | 세 version 전체 | SQL 적용 없음 |
+| TTScore 애플리케이션 객체 없음 | 없음 | 5개 migration 전체 |
+| 초기 room 저장 계약 전체 일치 | `20260714102125` | 뒤의 4개 migration |
+| 접근 코드 계약까지 전체 일치 | `20260714102125`, `20260717120233` | 뒤의 3개 migration |
+| 원자적 Broadcast 계약까지 전체 일치 | `20260714102125`, `20260717120233`, `20260717144142` | 뒤의 2개 migration |
+| typed metadata 계약까지 전체 일치 | 앞의 4개 version | 마지막 migration |
+| 최신 decoupled Broadcast 계약까지 전체 일치 | 5개 version 전체 | SQL 적용 없음 |
 
 전체 일치에는 테이블 존재뿐 아니라 열·제약, RLS, anon/authenticated 권한, 함수 인자와 본문, `security definer`·`search_path`, service_role 실행 권한과 Realtime 정책이 모두 포함된다.
 
@@ -214,7 +219,7 @@ pnpm exec supabase migration repair --linked --status applied 20260714102125
 pnpm exec supabase migration repair --linked --status applied 20260714102125 20260717120233
 ```
 
-최신 상태 전체가 일치한 경우에도 세 version의 후조건을 각각 확인하고 승인받은 뒤 기록한다. repair 직후 `migration list`를 다시 조회한다.
+최신 상태 전체가 일치한 경우에도 5개 version의 후조건을 각각 확인하고 승인받은 뒤 기록한다. repair 직후 `migration list`를 다시 조회한다.
 
 ### 미적용 migration 배포
 
@@ -224,7 +229,7 @@ pnpm exec supabase migration repair --linked --status applied 20260714102125 202
 pnpm exec supabase db push --linked --dry-run
 ```
 
-기존 room 저장 상태에서는 접근 코드와 원자적 Broadcast migration, Task #36 상태에서는 원자적 Broadcast migration 하나만 보여야 한다. 예상하지 못한 파일이나 `--include-all` 요구가 나타나면 중단한다.
+기존 room 저장 상태에서는 실제로 applied로 확인된 version 뒤의 canonical migration만 보여야 한다. 최신 상태에서는 pending migration이 없어야 하며, 예상하지 못한 파일이나 `--include-all` 요구가 나타나면 중단한다.
 
 대상 migration, 기존 데이터 집계, 백업·복구 상태와 dry-run을 보고하고 실제 적용 승인을 받은 뒤 실행한다.
 
@@ -313,6 +318,14 @@ pnpm exec supabase db push --linked --dry-run
 - compound write RPC는 public/anon/authenticated 실행 불가, service_role 실행 가능이다.
 - Realtime 정책은 authenticated의 private `room:%` Broadcast `SELECT`만 허용하고 client insert를 허용하지 않는다.
 
+### Supabase Auth와 Realtime
+
+- Anonymous Sign-ins가 활성화돼 있어 무계정 편집·조회 링크 사용자가 authenticated private channel을 구독할 수 있다.
+- public Realtime channel 접근은 비활성화돼 있고 TTScore는 private `room:{realtimeKey}` channel만 사용한다.
+- `authenticated`는 `room:%` Broadcast를 receive-only로 구독할 수 있으며 client가 authoritative room mutation을 직접 insert할 수 없다.
+- 배포 런타임에는 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`가 같은 운영 프로젝트를 가리키는 환경에 적용돼 있다.
+- `SUPABASE_SECRET_KEY`, 사용자 JWT, access code, room UUID, 전체 URL query와 response body 원문은 검증 로그와 문서에 남기지 않는다.
+
 ### 사용자 흐름
 
 검증용 합성 방만 사용하고 완료 뒤 제거한다.
@@ -320,9 +333,14 @@ pnpm exec supabase db push --linked --dry-run
 1. 방 생성과 편집·조회 링크 분리
 2. 방 조회와 참가자·대진 변경
 3. revision CAS 저장과 충돌 재시도
-4. DB commit과 private `room:changed` Broadcast 수신
-5. 읽기 전용 링크의 직접 변경 거부
-6. 요청 제한 RPC 동작
+4. 편집 링크와 조회 링크를 각각 연 두 브라우저에서 private `room:{realtimeKey}` channel 구독
+5. 상세 점수 입력 시 `room:provisional`과 `room:authoritative` Broadcast 수신, 열린 입력 화면과 조회 화면의 새로고침 없는 수렴
+6. `세트 점수만` 승자 선택 시 같은 두 화면의 새로고침 없는 수렴
+7. 실패 주입 또는 검증 가능한 오류 경로에서 `room:rejected` 수신과 DB 저장 보존 여부 분리 확인
+8. 읽기 전용 링크의 직접 변경 거부
+9. 요청 제한 RPC 동작
+
+Realtime smoke에서 저장 직후 열린 화면이 갱신되지 않지만 새로고침 뒤 영속 결과가 보이면, DB 저장 실패가 아니라 Anonymous Sign-ins, private channel 구독, server-only Broadcast 발행 또는 배포 secret 적용 상태를 순서대로 분리 확인한다.
 
 ## 실패와 복구
 

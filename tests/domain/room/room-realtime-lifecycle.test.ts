@@ -192,6 +192,54 @@ describe("domain / room / room realtime lifecycle", () => {
     assert.deepEqual(client.removed, client.channels);
   });
 
+  test("subscription failures report non-sensitive diagnostic codes", async () => {
+    const anonymousFailure = new MockRealtimeClient();
+    anonymousFailure.getSessionImpl = async () => ({
+      data: { session: null },
+      error: null,
+    });
+    anonymousFailure.auth.signInAnonymously = async () => {
+      anonymousFailure.anonymousCalls += 1;
+      return { data: { session: null }, error: new Error("disabled") };
+    };
+    const anonymousDiagnostics: unknown[] = [];
+    createSupabaseRoomRealtime(() => anonymousFailure).subscribe(roomCode, {
+      onDiagnostic: (diagnostic) => anonymousDiagnostics.push(diagnostic),
+      onEvent: () => {},
+    });
+    await flushPromises();
+
+    assert.deepEqual(anonymousDiagnostics, [{ code: "auth-anonymous" }]);
+    assert.equal(anonymousFailure.channels.length, 0);
+
+    const realtimeAuthFailure = new MockRealtimeClient();
+    realtimeAuthFailure.realtime.setAuth = async () => {
+      throw new Error("bad token");
+    };
+    const realtimeAuthDiagnostics: unknown[] = [];
+    createSupabaseRoomRealtime(() => realtimeAuthFailure).subscribe(roomCode, {
+      onDiagnostic: (diagnostic) => realtimeAuthDiagnostics.push(diagnostic),
+      onEvent: () => {},
+    });
+    await flushPromises();
+
+    assert.deepEqual(realtimeAuthDiagnostics, [{ code: "realtime-auth" }]);
+    assert.equal(realtimeAuthFailure.channels.length, 0);
+
+    const subscribeFailure = new MockRealtimeClient();
+    const subscribeDiagnostics: unknown[] = [];
+    createSupabaseRoomRealtime(() => subscribeFailure).subscribe(roomCode, {
+      onDiagnostic: (diagnostic) => subscribeDiagnostics.push(diagnostic),
+      onEvent: () => {},
+    });
+    await flushPromises();
+    subscribeFailure.channels[0]?.emitStatus("CHANNEL_ERROR");
+
+    assert.deepEqual(subscribeDiagnostics, [
+      { code: "subscribe", status: "CHANNEL_ERROR" },
+    ]);
+  });
+
   function deferred<Value>() {
     let resolve!: (value: Value) => void;
     const promise = new Promise<Value>((next) => {

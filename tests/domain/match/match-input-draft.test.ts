@@ -73,6 +73,7 @@ describe("domain / match / match input draft", () => {
     assert.deepEqual(
       displaySideScoreChangeInput({
         activeSetIndex: 2,
+        currentSet: { playerAScore: 3, playerBScore: 5 },
         delta: 1,
         matchId: "match",
         roomCode: "room",
@@ -81,10 +82,12 @@ describe("domain / match / match input draft", () => {
       }),
       {
         delta: 1,
+        intent: "step",
         matchId: "match",
+        observedScore: 5,
         player: "B",
         roomCode: "room",
-        score: undefined,
+        score: 6,
         setIndex: 2,
       },
     );
@@ -94,6 +97,7 @@ describe("domain / match / match input draft", () => {
     assert.deepEqual(
       displaySideScoreChangeInput({
         activeSetIndex: 0,
+        currentSet: { playerAScore: 4, playerBScore: 9 },
         matchId: "match",
         roomCode: "room",
         score: null,
@@ -102,7 +106,9 @@ describe("domain / match / match input draft", () => {
       }),
       {
         delta: undefined,
+        intent: "clear",
         matchId: "match",
+        observedScore: 9,
         player: "B",
         roomCode: "room",
         score: null,

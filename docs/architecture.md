@@ -172,10 +172,14 @@ TTScore에는 서로 다른 목적의 트리가 있다.
 
 ```text
 Client 1
+  -> 세부 점수 입력 화면은 clientMutationId와 observedScore/delta/score payload를 만들고
+     local optimistic pending을 먼저 적용한다. 이 pending은 revision을 올리지 않는다.
   -> Server Action
-     -> RoomApplicationService가 mutationId와 typed provisional delta 생성
+     -> RoomApplicationService가 검증된 clientMutationId 또는 서버 생성 mutationId와
+        typed provisional delta 생성
      -> 서버 전용 direct Broadcast: room:provisional
         -> private room:{realtimeKey}의 Client 1·Client 2에 즉시 전달
+        -> Client 1은 같은 mutationId의 server echo를 dedupe한다.
      -> replace_room_document RPC
         -> expected revision으로 public.rooms CAS update
         -> 저장된 canonical row와 새 revision 반환
@@ -195,6 +199,7 @@ DB 저장 실패·CAS 충돌
 - 편집·읽기 전용 URL의 access code는 서로 다르지만 같은 DB room UUID를 `realtimeKey`로 사용한다. 따라서 두 링크는 `room:{realtimeKey}` private 채널 하나를 구독하며 `room:provisional`, `room:authoritative`, `room:rejected` 세 event를 받는다.
 - authoritative snapshot에는 접속자별 `access`, `shareUrl`, `shareUrls`와 secret을 넣지 않는다. 클라이언트는 자신의 접속 정보를 보존하고 공통 mutable 상태만 교체한다.
 - 브라우저는 anonymous authenticated JWT로 private 채널을 구독하고 receive-only 권한을 가진다. client가 권위 있는 room mutation을 Broadcast로 직접 insert하는 정책은 두지 않는다.
+- 세부 점수 입력의 `clientMutationId`는 local optimistic pending과 서버 event correlation/dedupe 용도다. 저장 권한, 현재 row 판정, 최종 canonical snapshot의 신뢰 근거로 사용하지 않는다.
 - 운영 Supabase Realtime은 public channel 허용을 비활성화한다.
 
 클라이언트는 provisional pending mutation과 authoritative revision을 분리해 관리한다.

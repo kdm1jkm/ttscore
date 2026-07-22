@@ -150,6 +150,16 @@ describe("integration / supabase / realtime publish", () => {
     assert.match(realtimePublisherCore, /realtime\/v1\/api\/broadcast/);
   });
 
+  test("direct Broadcast failures expose only non-sensitive diagnostics", () => {
+    assert.match(realtimePublisherCore, /SupabaseRealtimeBroadcastError/);
+    assert.match(realtimePublisherCore, /readonly code:/);
+    assert.match(realtimePublisherCore, /readonly status\?: number/);
+    assert.match(realtimePublisherCore, /status: response\.status/);
+    assert.doesNotMatch(realtimePublisherCore, /response\.text\(/);
+    assert.doesNotMatch(realtimePublisherCore, /response\.json\(/);
+    assert.doesNotMatch(realtimePublisherCore, /endpoint\.toString\(\)/);
+  });
+
   test("local Kong exposes the Realtime HTTP Broadcast route separately from WebSocket", () => {
     assert.match(kongConfig, /name: realtime-v1-http/);
     assert.match(

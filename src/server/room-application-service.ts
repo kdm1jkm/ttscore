@@ -778,49 +778,57 @@ export class RoomApplicationService {
   ) {
     const updatedAt = this.now().toISOString();
     let selectedServer: ServeSide | undefined;
-    return this.mutateMatch(roomCode, input.matchId, (document, match) => {
-      if (document.room.scoreMode !== "detailed") {
-        throw new Error("세트 점수만 기록하는 방입니다.");
-      }
-      const currentSets = effectiveMatchSets(match);
-      const scoringRule = effectiveScoringRule(document);
-      const startingSets = seedHandicapStartingSet(
-        document,
-        match,
-        currentSets,
-      );
-      const setIndex = clampDraftIndex(input.setIndex, scoringRule.bestOfSets);
-      const startingSet = startingSets[setIndex];
-      let initialServer: ServeSide;
-      if (isServeSide(startingSet?.initialServer)) {
-        initialServer = startingSet.initialServer;
-      } else {
-        selectedServer ??= randomServeSide(
-          this.dependencies.randomInt ?? randomInt,
+    return this.mutateMatch(
+      roomCode,
+      input.matchId,
+      (document, match) => {
+        if (document.room.scoreMode !== "detailed") {
+          throw new Error("세트 점수만 기록하는 방입니다.");
+        }
+        const currentSets = effectiveMatchSets(match);
+        const scoringRule = effectiveScoringRule(document);
+        const startingSets = seedHandicapStartingSet(
+          document,
+          match,
+          currentSets,
         );
-        initialServer = selectedServer;
-      }
-      const setsWithServer = ensureSetInitialServer(
-        startingSets,
-        setIndex,
-        scoringRule,
-        initialServer,
-      );
-      const { activeSetIndex, sets } = applyDraftScoreChangeResult(
-        setsWithServer,
-        input,
-        scoringRule,
-      );
-      restoreDetailedZeroBaseline(sets, input.setIndex, scoringRule);
-      return persistMatchDraftDecision({
-        activeSetIndex,
-        document,
-        match,
-        roomCode,
-        sets,
-        updatedAt,
-      });
-    });
+        const setIndex = clampDraftIndex(
+          input.setIndex,
+          scoringRule.bestOfSets,
+        );
+        const startingSet = startingSets[setIndex];
+        let initialServer: ServeSide;
+        if (isServeSide(startingSet?.initialServer)) {
+          initialServer = startingSet.initialServer;
+        } else {
+          selectedServer ??= randomServeSide(
+            this.dependencies.randomInt ?? randomInt,
+          );
+          initialServer = selectedServer;
+        }
+        const setsWithServer = ensureSetInitialServer(
+          startingSets,
+          setIndex,
+          scoringRule,
+          initialServer,
+        );
+        const { activeSetIndex, sets } = applyDraftScoreChangeResult(
+          setsWithServer,
+          input,
+          scoringRule,
+        );
+        restoreDetailedZeroBaseline(sets, input.setIndex, scoringRule);
+        return persistMatchDraftDecision({
+          activeSetIndex,
+          document,
+          match,
+          roomCode,
+          sets,
+          updatedAt,
+        });
+      },
+      input.clientMutationId,
+    );
   }
 
   async selectMatchSetWinner(
@@ -940,20 +948,25 @@ export class RoomApplicationService {
       document: RoomDocument,
       match: RoomDocumentMatch,
     ) => MutationOutcome<MatchDraftSaveValue>,
+    preferredMutationId?: string,
   ): Promise<MatchDraftSaveResult> {
     if (!isUuidV7String(matchId)) {
       throw new Error(roomMessages.matchNotFound);
     }
-    const result = await this.mutateRoom(roomCode, (document) => {
-      assertRoomOpen(document);
-      const match = document.matches.find(
-        (candidate) => candidate.id === matchId,
-      );
-      if (!match) {
-        throw new Error(roomMessages.matchNotFound);
-      }
-      return mutate(document, match);
-    });
+    const result = await this.mutateRoom(
+      roomCode,
+      (document) => {
+        assertRoomOpen(document);
+        const match = document.matches.find(
+          (candidate) => candidate.id === matchId,
+        );
+        if (!match) {
+          throw new Error(roomMessages.matchNotFound);
+        }
+        return mutate(document, match);
+      },
+      preferredMutationId,
+    );
     return {
       ...result.value,
       revision: result.revision,
@@ -963,6 +976,7 @@ export class RoomApplicationService {
   private async mutateRoom<Value>(
     roomCode: string,
     mutate: (document: RoomDocument) => MutationOutcome<Value>,
+    preferredMutationId?: string,
   ): Promise<RoomMutationResult & { value: Value }> {
     const target = await this.requireRoomWriteTarget(roomCode);
     const roomId = target.realtimeKey;
@@ -990,7 +1004,7 @@ export class RoomApplicationService {
         parseRoomDocument(document),
         decoded.source,
       );
-      const mutationId = this.createMutationId();
+      const mutationId = preferredMutationId ?? this.createMutationId();
       const provisionalStatus = await publishRoomRealtimeEvent(this.publisher, {
         baseRevision: current.revision,
         change: outcome.change,

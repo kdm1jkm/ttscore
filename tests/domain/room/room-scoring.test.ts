@@ -80,6 +80,76 @@ describe("domain / room / room scoring", () => {
     );
   });
 
+  test("draft score step changes validate target and merge on current score", () => {
+    const scoringRule = scoringRuleForFormat("FT2");
+
+    assert.deepEqual(
+      applyDraftScoreChangeResult(
+        [{ playerAScore: 5, playerBScore: 8 }],
+        {
+          delta: 1,
+          intent: "step",
+          observedScore: 3,
+          player: "A",
+          score: 4,
+          setIndex: 0,
+        },
+        scoringRule,
+      ).sets,
+      [{ playerAScore: 6, playerBScore: 8 }],
+    );
+    assert.throws(
+      () =>
+        applyDraftScoreChangeResult(
+          [{ playerAScore: 3 }],
+          {
+            delta: 1,
+            intent: "step",
+            observedScore: 3,
+            player: "A",
+            score: 5,
+            setIndex: 0,
+          },
+          scoringRule,
+        ),
+      /점수 변경 요청이 현재 입력값과 일치하지 않습니다./,
+    );
+  });
+
+  test("draft score set and clear changes keep absolute target intent", () => {
+    const scoringRule = scoringRuleForFormat("FT2");
+
+    assert.deepEqual(
+      applyDraftScoreChangeResult(
+        [{ playerAScore: 7 }],
+        {
+          delta: 2,
+          intent: "set",
+          observedScore: 4,
+          player: "A",
+          score: 6,
+          setIndex: 0,
+        },
+        scoringRule,
+      ).sets,
+      [{ playerAScore: 6 }],
+    );
+    assert.deepEqual(
+      applyDraftScoreChangeResult(
+        [{ playerAScore: 7 }],
+        {
+          intent: "clear",
+          observedScore: 7,
+          player: "A",
+          score: null,
+          setIndex: 0,
+        },
+        scoringRule,
+      ).sets,
+      [{}],
+    );
+  });
+
   test("draft score changes preserve zero and remove only an explicitly cleared side", () => {
     const scoringRule = scoringRuleForFormat("FT2");
 

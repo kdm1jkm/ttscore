@@ -15,3 +15,15 @@ export function useRoomLiveState() {
 
   return useStore(store);
 }
+
+export function useRoomLiveStoreApi() {
+  const store = useContext(RoomLiveStoreContext);
+
+  if (!store) {
+    throw new Error(
+      "useRoomLiveStoreApi must be used inside RoomRealtimeProvider",
+    );
+  }
+
+  return store;
+}

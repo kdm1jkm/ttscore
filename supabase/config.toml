@@ -1,4 +1,5 @@
-# Supabase CLI migration metadata only. TTScore's local runtime uses docker-compose.yml.
+# Supabase CLI migration metadata and hosted project config push settings.
+# TTScore's local runtime uses docker-compose.yml.
 project_id = "ttscore"
 
 [db]
@@ -11,3 +12,20 @@ schema_paths = []
 [db.seed]
 enabled = false
 sql_paths = []
+
+[storage.vector]
+enabled = false
+
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = []
+enable_anonymous_sign_ins = true
+
+[auth.email]
+enable_confirmations = true
+max_frequency = "1m0s"
+otp_length = 8
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
