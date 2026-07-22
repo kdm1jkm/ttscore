@@ -246,16 +246,29 @@ describe("domain / room / room realtime mutations", () => {
       match: storedDocument(detailedStore).matches[0],
     });
 
+    const clientMutationId = "0190f000-0000-7000-8000-000000000090";
     await detailedService.changeMatchDraftScore(detailedRoom, {
+      clientMutationId,
       delta: 1,
+      intent: "step",
       matchId: match.id,
+      observedScore: 1,
       player: "A",
+      score: 2,
       setIndex: 0,
     });
     assert.deepEqual(lastProvisionalChange(detailedStore), {
       kind: "match.updated",
       match: storedDocument(detailedStore).matches[0],
     });
+    assert.equal(
+      detailedStore.events.some(
+        (event) =>
+          event.mutationId === clientMutationId &&
+          event.status === "provisional",
+      ),
+      true,
+    );
 
     await detailedService.changeMatchDraftScore(detailedRoom, {
       matchId: match.id,

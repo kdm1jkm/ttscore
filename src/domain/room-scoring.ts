@@ -16,8 +16,13 @@ export type DraftSetScore = {
   winner?: "A" | "B";
 };
 
+export type DraftScoreChangeIntent = "clear" | "set" | "step";
+
 export type DraftScoreChange = {
+  clientMutationId?: string;
   delta?: number;
+  intent?: DraftScoreChangeIntent;
+  observedScore?: number;
   player: "A" | "B";
   score?: number | null;
   setIndex: number;
@@ -181,11 +186,37 @@ function nextDraftScore(
   currentScore: number | undefined,
   input: DraftScoreChange,
 ) {
-  return typeof input.delta === "number"
-    ? (currentScore ?? 0) + Math.trunc(input.delta)
-    : input.score === null
-      ? undefined
-      : (input.score ?? currentScore);
+  if (input.intent === "clear" || input.score === null) {
+    return undefined;
+  }
+
+  if (input.intent === "set") {
+    return input.score ?? currentScore;
+  }
+
+  if (typeof input.delta === "number") {
+    const delta = Math.trunc(input.delta);
+    if (
+      typeof input.observedScore === "number" &&
+      typeof input.score === "number" &&
+      Math.trunc(input.observedScore) + delta !== Math.trunc(input.score)
+    ) {
+      throw new Error("점수 변경 요청이 현재 입력값과 일치하지 않습니다.");
+    }
+
+    const currentValue = currentScore ?? 0;
+    if (
+      typeof input.observedScore === "number" &&
+      typeof input.score === "number" &&
+      currentValue === Math.trunc(input.observedScore)
+    ) {
+      return input.score;
+    }
+
+    return currentValue + delta;
+  }
+
+  return input.score ?? currentScore;
 }
 
 export function clampDraftScore(value: unknown) {

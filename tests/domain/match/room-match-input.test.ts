@@ -52,8 +52,9 @@ describe("domain / match / room match input", () => {
     const base = {
       delta: 1,
       matchId: createUuidV7String(),
+      observedScore: 0,
       roomCode: "AZ8vV1mMfjmL9aISA9rCOQ",
-      score: undefined,
+      score: 1,
       setIndex: 0,
     };
 
@@ -72,6 +73,82 @@ describe("domain / match / room match input", () => {
     assert.equal(
       readChangeMatchDraftScoreInput({ ...base, player: undefined }).player,
       "A",
+    );
+  });
+
+  test("match score step input requires consistent delta and target value", () => {
+    const base = {
+      delta: 1,
+      matchId: createUuidV7String(),
+      observedScore: 2,
+      player: "A",
+      roomCode: "AZ8vV1mMfjmL9aISA9rCOQ",
+      score: 3,
+      setIndex: 0,
+    };
+
+    assert.deepEqual(readChangeMatchDraftScoreInput(base), {
+      delta: 1,
+      intent: "step",
+      matchId: base.matchId,
+      observedScore: 2,
+      player: "A",
+      roomCode: base.roomCode,
+      score: 3,
+      setIndex: 0,
+    });
+    assert.throws(
+      () => readChangeMatchDraftScoreInput({ ...base, score: 4 }),
+      /점수 변경 요청이 현재 입력값과 일치하지 않습니다./,
+    );
+    assert.throws(
+      () =>
+        readChangeMatchDraftScoreInput({
+          ...base,
+          observedScore: undefined,
+        }),
+      /점수 변경 요청이 올바르지 않습니다./,
+    );
+  });
+
+  test("match score set input preserves target value with observed score", () => {
+    const matchId = createUuidV7String();
+    const clientMutationId = createUuidV7String();
+    assert.deepEqual(
+      readChangeMatchDraftScoreInput({
+        clientMutationId,
+        delta: 2,
+        intent: "set",
+        matchId,
+        observedScore: 4,
+        player: "A",
+        roomCode: "AZ8vV1mMfjmL9aISA9rCOQ",
+        score: 6,
+        setIndex: 0,
+      }),
+      {
+        clientMutationId,
+        delta: 2,
+        intent: "set",
+        matchId,
+        observedScore: 4,
+        player: "A",
+        roomCode: "AZ8vV1mMfjmL9aISA9rCOQ",
+        score: 6,
+        setIndex: 0,
+      },
+    );
+    assert.throws(
+      () =>
+        readChangeMatchDraftScoreInput({
+          clientMutationId: "not-a-uuid-v7",
+          matchId,
+          player: "A",
+          roomCode: "AZ8vV1mMfjmL9aISA9rCOQ",
+          score: 6,
+          setIndex: 0,
+        }),
+      /점수 변경 요청이 올바르지 않습니다./,
     );
   });
 
