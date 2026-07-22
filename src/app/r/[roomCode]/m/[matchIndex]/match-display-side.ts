@@ -1,4 +1,7 @@
-import type { DraftSetScore } from "@/domain/room-scoring";
+import type {
+  DraftScoreChangeIntent,
+  DraftSetScore,
+} from "@/domain/room-scoring";
 
 type MatchPlayerNames = {
   player_a_name: string;
@@ -10,6 +13,7 @@ export type DisplaySide = "left" | "right";
 
 export type DisplaySideScoreChangeInput = {
   activeSetIndex: number;
+  currentSet: DraftSetScore;
   delta?: number;
   matchId: string;
   roomCode: string;
@@ -56,6 +60,7 @@ function nameForPlayer(match: MatchPlayerNames, player: PlayerKey) {
 
 export function displaySideScoreChangeInput({
   activeSetIndex,
+  currentSet,
   delta,
   matchId,
   roomCode,
@@ -63,12 +68,25 @@ export function displaySideScoreChangeInput({
   side,
   swapped,
 }: DisplaySideScoreChangeInput) {
+  const player = playerForDisplaySide(swapped, side);
+  const observedScore = scoreForPlayer(currentSet, player) ?? 0;
+  const intent: DraftScoreChangeIntent =
+    score === null ? "clear" : typeof delta === "number" ? "step" : "set";
+  const targetScore =
+    intent === "step" ? observedScore + Math.trunc(delta ?? 0) : score;
   return {
-    delta,
+    delta:
+      typeof delta === "number"
+        ? delta
+        : typeof targetScore === "number"
+          ? targetScore - observedScore
+          : undefined,
+    intent,
     matchId,
-    player: playerForDisplaySide(swapped, side),
+    observedScore,
+    player,
     roomCode,
-    score,
+    score: targetScore,
     setIndex: activeSetIndex,
   };
 }

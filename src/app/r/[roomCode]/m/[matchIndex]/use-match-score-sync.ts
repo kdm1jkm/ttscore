@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { DraftSetScore } from "@/domain/room-scoring";
 import type { MatchTableMatch } from "../../_matches/room-match-utils";
 import {
   type DisplaySide,
@@ -14,6 +15,7 @@ import {
 export function useMatchScoreSync({
   activeSetIndex,
   clearRemoteDraft,
+  currentSet,
   match,
   replaceWithRemote,
   roomCode,
@@ -23,6 +25,7 @@ export function useMatchScoreSync({
 }: {
   activeSetIndex: number;
   clearRemoteDraft: () => void;
+  currentSet: DraftSetScore;
   match: MatchTableMatch;
   replaceWithRemote: SavedMatchStateTarget["replaceWithRemote"];
   roomCode: string;
@@ -91,6 +94,7 @@ export function useMatchScoreSync({
         .saveScore(
           displaySideScoreChangeInput({
             activeSetIndex,
+            currentSet,
             matchId: match.id,
             roomCode,
             side,
@@ -101,7 +105,15 @@ export function useMatchScoreSync({
         .then(() => setSaveError(""))
         .catch(handleSaveError);
     },
-    [activeSetIndex, handleSaveError, match.id, roomCode, scorePort, swapped],
+    [
+      activeSetIndex,
+      currentSet,
+      handleSaveError,
+      match.id,
+      roomCode,
+      scorePort,
+      swapped,
+    ],
   );
 
   const stepDisplaySide = useCallback(

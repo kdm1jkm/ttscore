@@ -41,11 +41,30 @@ export function readChangeMatchDraftScoreInput(
 ) {
   const base = readMatchWriteTarget(input);
 
+  const delta = finiteNumberOrUndefined(input.delta);
+  const observedScore = finiteNumberOrUndefined(input.observedScore);
+  const score =
+    input.score === null ? null : finiteNumberOrUndefined(input.score);
+  const intent = scoreChangeIntent(input.intent, { delta, score });
+  if (intent === "step") {
+    if (typeof delta !== "number") {
+      throw new Error("점수 변경 요청이 올바르지 않습니다.");
+    }
+    if (typeof observedScore !== "number" || typeof score !== "number") {
+      throw new Error("점수 변경 요청이 올바르지 않습니다.");
+    }
+    if (Math.trunc(observedScore) + Math.trunc(delta) !== Math.trunc(score)) {
+      throw new Error("점수 변경 요청이 현재 입력값과 일치하지 않습니다.");
+    }
+  }
+
   return {
     ...base,
-    delta: finiteNumberOrUndefined(input.delta),
+    delta,
+    intent,
+    observedScore,
     player: playerFromInput(input.player),
-    score: input.score === null ? null : finiteNumberOrUndefined(input.score),
+    score,
     setIndex: integerOrZero(input.setIndex),
   };
 }
@@ -78,6 +97,19 @@ function playerFromInput(
   value: unknown,
 ): ServerChangeMatchDraftScoreInput["player"] {
   return value === "B" ? "B" : "A";
+}
+
+function scoreChangeIntent(
+  value: unknown,
+  input: { delta: number | undefined; score: number | null | undefined },
+): ServerChangeMatchDraftScoreInput["intent"] {
+  if (value === "step" || value === "set" || value === "clear") {
+    return value;
+  }
+  if (input.score === null) return "clear";
+  if (typeof input.delta === "number") return "step";
+  if (typeof input.score === "number") return "set";
+  return undefined;
 }
 
 function readMatchWriteTarget(input: { matchId: string; roomCode: string }) {

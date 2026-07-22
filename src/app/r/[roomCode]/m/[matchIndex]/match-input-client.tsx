@@ -65,6 +65,7 @@ export function MatchInputClient({
     swapServer,
   } = useMatchScoreSync({
     activeSetIndex,
+    currentSet,
     clearRemoteDraft,
     match,
     replaceWithRemote,
