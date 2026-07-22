@@ -113,8 +113,10 @@ describe("domain / match / room match input", () => {
 
   test("match score set input preserves target value with observed score", () => {
     const matchId = createUuidV7String();
+    const clientMutationId = createUuidV7String();
     assert.deepEqual(
       readChangeMatchDraftScoreInput({
+        clientMutationId,
         delta: 2,
         intent: "set",
         matchId,
@@ -125,6 +127,7 @@ describe("domain / match / room match input", () => {
         setIndex: 0,
       }),
       {
+        clientMutationId,
         delta: 2,
         intent: "set",
         matchId,
@@ -134,6 +137,18 @@ describe("domain / match / room match input", () => {
         score: 6,
         setIndex: 0,
       },
+    );
+    assert.throws(
+      () =>
+        readChangeMatchDraftScoreInput({
+          clientMutationId: "not-a-uuid-v7",
+          matchId,
+          player: "A",
+          roomCode: "AZ8vV1mMfjmL9aISA9rCOQ",
+          score: 6,
+          setIndex: 0,
+        }),
+      /점수 변경 요청이 올바르지 않습니다./,
     );
   });
 

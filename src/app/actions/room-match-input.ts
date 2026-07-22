@@ -42,6 +42,7 @@ export function readChangeMatchDraftScoreInput(
   const base = readMatchWriteTarget(input);
 
   const delta = finiteNumberOrUndefined(input.delta);
+  const clientMutationId = clientMutationIdFromInput(input.clientMutationId);
   const observedScore = finiteNumberOrUndefined(input.observedScore);
   const score =
     input.score === null ? null : finiteNumberOrUndefined(input.score);
@@ -59,6 +60,7 @@ export function readChangeMatchDraftScoreInput(
   }
 
   return {
+    ...(clientMutationId ? { clientMutationId } : {}),
     ...base,
     delta,
     intent,
@@ -97,6 +99,17 @@ function playerFromInput(
   value: unknown,
 ): ServerChangeMatchDraftScoreInput["player"] {
   return value === "B" ? "B" : "A";
+}
+
+function clientMutationIdFromInput(value: unknown) {
+  if (value === undefined || value === null || value === "") {
+    return undefined;
+  }
+  const clientMutationId = String(value);
+  if (!isUuidV7String(clientMutationId)) {
+    throw new Error("점수 변경 요청이 올바르지 않습니다.");
+  }
+  return clientMutationId;
 }
 
 function scoreChangeIntent(

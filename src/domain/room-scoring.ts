@@ -19,6 +19,7 @@ export type DraftSetScore = {
 export type DraftScoreChangeIntent = "clear" | "set" | "step";
 
 export type DraftScoreChange = {
+  clientMutationId?: string;
   delta?: number;
   intent?: DraftScoreChangeIntent;
   observedScore?: number;

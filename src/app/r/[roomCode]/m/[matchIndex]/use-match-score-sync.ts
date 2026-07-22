@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { DraftSetScore } from "@/domain/room-scoring";
+import { createBrowserUuidV7String } from "@/lib/uuid-v7";
+import { useRoomLiveStoreApi } from "../../_live/room-live-state";
 import type { MatchTableMatch } from "../../_matches/room-match-utils";
 import {
   type DisplaySide,
@@ -18,6 +20,7 @@ export function useMatchScoreSync({
   currentSet,
   match,
   replaceWithRemote,
+  optimisticEnabled,
   roomCode,
   roomCompleted,
   scorePort,
@@ -28,6 +31,7 @@ export function useMatchScoreSync({
   currentSet: DraftSetScore;
   match: MatchTableMatch;
   replaceWithRemote: SavedMatchStateTarget["replaceWithRemote"];
+  optimisticEnabled: boolean;
   roomCode: string;
   roomCompleted: boolean;
   scorePort: MatchScorePort;
@@ -36,6 +40,7 @@ export function useMatchScoreSync({
   const [liveRoomCompleted, setLiveRoomCompleted] = useState(roomCompleted);
   const [saveError, setSaveError] = useState("");
   const [serverPending, setServerPending] = useState(false);
+  const liveStore = useRoomLiveStoreApi();
 
   const applySurface = useCallback(
     (surface: MatchRealtimeSnapshot) => {
@@ -90,20 +95,34 @@ export function useMatchScoreSync({
 
   const saveDisplaySide = useCallback(
     (side: DisplaySide, input: { delta?: number; score?: number | null }) => {
+      const mutationId = createBrowserUuidV7String();
+      const payload = displaySideScoreChangeInput({
+        activeSetIndex,
+        clientMutationId: mutationId,
+        currentSet,
+        matchId: match.id,
+        roomCode,
+        side,
+        swapped,
+        ...input,
+      });
+      const applyLocalOptimistic = optimisticEnabled && !liveRoomCompleted;
+      if (applyLocalOptimistic) {
+        liveStore.getState().receiveLocalDetailedScoreChange({
+          ...payload,
+          mutationId,
+        });
+      }
+
       void scorePort
-        .saveScore(
-          displaySideScoreChangeInput({
-            activeSetIndex,
-            currentSet,
-            matchId: match.id,
-            roomCode,
-            side,
-            swapped,
-            ...input,
-          }),
-        )
+        .saveScore(payload)
         .then(() => setSaveError(""))
-        .catch(handleSaveError);
+        .catch((error: unknown) => {
+          if (applyLocalOptimistic) {
+            liveStore.getState().rejectLocalMutation(mutationId);
+          }
+          handleSaveError(error);
+        });
     },
     [
       activeSetIndex,
@@ -111,6 +130,9 @@ export function useMatchScoreSync({
       handleSaveError,
       match.id,
       roomCode,
+      liveRoomCompleted,
+      liveStore,
+      optimisticEnabled,
       scorePort,
       swapped,
     ],

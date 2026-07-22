@@ -69,6 +69,7 @@ export function MatchInputClient({
     clearRemoteDraft,
     match,
     replaceWithRemote,
+    optimisticEnabled: room.access === "edit" && !initialIsFinal,
     roomCode,
     roomCompleted: room.phase === "completed",
     scorePort: matchScoreAdapter,

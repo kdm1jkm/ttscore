@@ -1,8 +1,12 @@
+import { canEditRoom } from "../../../../domain/room-access.ts";
+import type { RoomDocumentMatch } from "../../../../domain/room-document.ts";
 import type {
   RoomRealtimeChange,
   RoomRealtimeLiveEvent,
   RoomRealtimeSnapshot,
 } from "../../../../domain/room-events.ts";
+import type { DraftScoreChange } from "../../../../domain/room-scoring.ts";
+import { applyDraftScoreChangeResult } from "../../../../domain/room-scoring.ts";
 import { standingInputsFromEffectiveMatches } from "../../../../domain/room-standings.ts";
 import type { RoomSnapshot } from "../../../../domain/room-types.ts";
 import {
@@ -167,6 +171,30 @@ export function replaceRoomRealtimeStateSnapshot<Snapshot>(
   };
 }
 
+export function rejectRoomRealtimeMutation<Snapshot>(
+  state: RoomRealtimeState<Snapshot>,
+  mutationId: string,
+  projection: RoomRealtimeProjection<Snapshot>,
+): RoomRealtimeState<Snapshot> {
+  if (!state.pendingMutations.has(mutationId)) {
+    return state;
+  }
+
+  const pendingMutations = new Map(state.pendingMutations);
+  pendingMutations.delete(mutationId);
+  return rebaseRoomRealtimeState(
+    {
+      ...state,
+      pendingMutations,
+      settledMutationIds: rememberMutationId(
+        state.settledMutationIds,
+        mutationId,
+      ),
+    },
+    projection,
+  );
+}
+
 function rebaseRoomRealtimeState<Snapshot>(
   state: RoomRealtimeState<Snapshot>,
   projection: RoomRealtimeProjection<Snapshot>,
@@ -215,8 +243,18 @@ export type RoomLiveState = RoomRealtimeState<RoomSnapshot> & {
   matchDrafts: MatchDrafts;
 };
 
+export type LocalDetailedScoreChangeInput = DraftScoreChange & {
+  matchId: string;
+  mutationId: string;
+  roomCode: string;
+};
 export type RoomLiveEvent =
   | { event: RoomRealtimeLiveEvent; type: "event-received" }
+  | {
+      input: LocalDetailedScoreChangeInput;
+      type: "local-detailed-score-changed";
+    }
+  | { mutationId: string; type: "local-mutation-rejected" }
   | { snapshot: RoomSnapshot; type: "snapshot-replaced" };
 
 export function initialRoomLiveState(snapshot: RoomSnapshot): RoomLiveState {
@@ -233,6 +271,19 @@ export function reduceRoomLiveState(
   state: RoomLiveState,
   event: RoomLiveEvent,
 ): RoomLiveState {
+  if (event.type === "local-detailed-score-changed") {
+    return applyLocalDetailedScoreChange(state, event.input);
+  }
+
+  if (event.type === "local-mutation-rejected") {
+    const rejected = rejectRoomRealtimeMutation(
+      state,
+      event.mutationId,
+      roomRealtimeProjection,
+    );
+    return rejected === state ? state : withMatchDrafts(rejected);
+  }
+
   if (event.type === "snapshot-replaced") {
     return withMatchDrafts(
       replaceRoomRealtimeStateSnapshot(
@@ -251,12 +302,91 @@ export function reduceRoomLiveState(
   return received === state ? state : withMatchDrafts(received);
 }
 
+export function applyLocalDetailedScoreChange(
+  state: RoomLiveState,
+  input: LocalDetailedScoreChangeInput,
+): RoomLiveState {
+  const event = localDetailedScoreEvent(state, input);
+  if (!event) return state;
+
+  const received = receiveRoomRealtimeLiveEvent(
+    state,
+    event,
+    roomRealtimeProjection,
+  );
+  return received === state ? state : withMatchDrafts(received);
+}
+
 function withMatchDrafts(
   state: RoomRealtimeState<RoomSnapshot>,
 ): RoomLiveState {
   return {
     ...state,
     matchDrafts: matchDraftsFromSnapshot(state.snapshot),
+  };
+}
+
+function localDetailedScoreEvent(
+  state: RoomLiveState,
+  input: LocalDetailedScoreChangeInput,
+): Extract<RoomRealtimeLiveEvent, { status: "provisional" }> | null {
+  const snapshot = state.snapshot;
+  if (
+    input.roomCode !== snapshot.room.code ||
+    snapshot.room.scoreMode !== "detailed" ||
+    snapshot.room.phase === "completed" ||
+    !canEditRoom(snapshot.room.access)
+  ) {
+    return null;
+  }
+
+  const match = snapshot.matches.find(
+    (candidate) => candidate.id === input.matchId,
+  );
+  if (!match) return null;
+
+  const playerA = snapshot.members.find(
+    (member) => member.id === match.player_a_member_id,
+  );
+  const playerB = snapshot.members.find(
+    (member) => member.id === match.player_b_member_id,
+  );
+  if (!playerA || !playerB) return null;
+
+  const currentSets = match.draft?.sets ?? match.sets;
+  const { activeSetIndex, sets } = applyDraftScoreChangeResult(
+    currentSets,
+    input,
+    snapshot.room.scoringRule,
+  );
+  const updatedMatch: RoomDocumentMatch = {
+    draft: {
+      activeSetIndex,
+      sets,
+      updatedAt: new Date().toISOString(),
+    },
+    id: match.id,
+    playerA: {
+      displayName: playerA.displayName,
+      memberId: playerA.id,
+      skillLevel: playerA.skillLevel,
+    },
+    playerB: {
+      displayName: playerB.displayName,
+      memberId: playerB.id,
+      skillLevel: playerB.skillLevel,
+    },
+    roundIndex: match.round_index,
+    sequenceIndex: match.sequence_index,
+    status: "in_progress",
+  };
+
+  return {
+    baseRevision: state.revision,
+    change: { kind: "match.updated", match: updatedMatch },
+    mutationId: input.mutationId,
+    roomCode: state.roomCode,
+    status: "provisional",
   };
 }
 

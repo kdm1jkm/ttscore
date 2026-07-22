@@ -13,6 +13,7 @@ export type DisplaySide = "left" | "right";
 
 export type DisplaySideScoreChangeInput = {
   activeSetIndex: number;
+  clientMutationId?: string;
   currentSet: DraftSetScore;
   delta?: number;
   matchId: string;
@@ -59,6 +60,7 @@ function nameForPlayer(match: MatchPlayerNames, player: PlayerKey) {
 }
 
 export function displaySideScoreChangeInput({
+  clientMutationId,
   activeSetIndex,
   currentSet,
   delta,
@@ -75,6 +77,7 @@ export function displaySideScoreChangeInput({
   const targetScore =
     intent === "step" ? observedScore + Math.trunc(delta ?? 0) : score;
   return {
+    ...(clientMutationId ? { clientMutationId } : {}),
     delta:
       typeof delta === "number"
         ? delta

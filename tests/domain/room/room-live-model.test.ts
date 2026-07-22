@@ -25,6 +25,7 @@ const memberB = {
   skillLevel: 8,
   affiliation: "East",
 };
+const matchId = "0190f000-0000-7000-8000-000000000011";
 
 function initialSnapshot(): RoomSnapshot {
   return {
@@ -72,6 +73,32 @@ function canonicalSnapshot(
     members: [memberA, memberB],
     matches: [],
     standings: [],
+  };
+}
+
+function snapshotWithMatch(overrides: Partial<RoomSnapshot["room"]> = {}) {
+  return {
+    ...initialSnapshot(),
+    members: [memberA, memberB],
+    matches: [
+      {
+        draft: null,
+        id: matchId,
+        player_a_member_id: memberA.id,
+        player_a_name: memberA.displayName,
+        player_b_member_id: memberB.id,
+        player_b_name: memberB.displayName,
+        round_index: 1,
+        sequence_index: 1,
+        sets: [],
+        status: "scheduled" as const,
+      },
+    ],
+    room: {
+      ...initialSnapshot().room,
+      phase: "league" as const,
+      ...overrides,
+    },
   };
 }
 
@@ -197,6 +224,85 @@ describe("domain / room / room live model", () => {
     assert.equal(state.revision, 1);
     assert.equal(state.pendingMutations.size, 0);
     assert.equal(state.snapshot.room.scoreMode, "detailed");
+  });
+
+  test("local detailed score optimistic event applies before server echo", () => {
+    const mutationId = "0190f000-0000-7000-8000-000000000099";
+    const state = reduceRoomLiveState(
+      initialRoomLiveState(snapshotWithMatch()),
+      {
+        input: {
+          delta: 1,
+          intent: "step",
+          matchId,
+          mutationId,
+          observedScore: 0,
+          player: "A",
+          roomCode: accessCode,
+          score: 1,
+          setIndex: 0,
+        },
+        type: "local-detailed-score-changed",
+      },
+    );
+
+    assert.equal(state.revision, 1);
+    assert.equal(state.pendingMutations.size, 1);
+    assert.equal(state.snapshot.matches[0]?.draft?.sets[0]?.playerAScore, 1);
+    assert.equal(state.matchDrafts[matchId]?.sets[0]?.playerAScore, 1);
+
+    const localEvent = state.pendingMutations.get(mutationId);
+    assert.ok(localEvent);
+    assert.equal(receive(state, localEvent), state);
+  });
+
+  test("local detailed score optimistic rollback removes pending draft", () => {
+    const mutationId = "0190f000-0000-7000-8000-000000000099";
+    const pending = reduceRoomLiveState(
+      initialRoomLiveState(snapshotWithMatch()),
+      {
+        input: {
+          delta: 1,
+          intent: "step",
+          matchId,
+          mutationId,
+          observedScore: 0,
+          player: "A",
+          roomCode: accessCode,
+          score: 1,
+          setIndex: 0,
+        },
+        type: "local-detailed-score-changed",
+      },
+    );
+    const state = reduceRoomLiveState(pending, {
+      mutationId,
+      type: "local-mutation-rejected",
+    });
+
+    assert.equal(state.pendingMutations.size, 0);
+    assert.equal(state.snapshot.matches[0]?.draft, null);
+    assert.equal(state.matchDrafts[matchId], undefined);
+  });
+
+  test("local detailed score optimistic event is skipped for view access", () => {
+    const initial = initialRoomLiveState(snapshotWithMatch({ access: "view" }));
+    const state = reduceRoomLiveState(initial, {
+      input: {
+        delta: 1,
+        intent: "step",
+        matchId,
+        mutationId: "0190f000-0000-7000-8000-000000000099",
+        observedScore: 0,
+        player: "A",
+        roomCode: accessCode,
+        score: 1,
+        setIndex: 0,
+      },
+      type: "local-detailed-score-changed",
+    });
+
+    assert.equal(state, initial);
   });
 
   test("broadcast failure rejection permits the later authoritative snapshot", () => {
