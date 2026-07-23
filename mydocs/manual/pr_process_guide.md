@@ -42,7 +42,7 @@
 
 ## 머지 전후 확인
 
-내부 task PR의 merge commit 전후 확인은 [`task-final-report`](../skills/task-final-report/SKILL.md)와 [`pr_command_guide.md`](pr_command_guide.md)를 따른다. merge 전에는 승인된 `headRefOid`, 필수 검증, subject/body, `closingIssuesReferences`를 확인하고, merge 후에는 `MERGED`, merge commit 결과 `mergeCommit`, 대상 Issue `CLOSED` 상태를 확인한다. 대상 Issue가 자동 종료되지 않으면 수동으로 상태를 변경하지 않고 원인과 후속 조치를 보고한다.
+내부 task PR의 merge commit 전후 확인은 [`task-final-report`](../skills/task-final-report/SKILL.md), [`git_workflow_guide.md`](git_workflow_guide.md), [`pr_command_guide.md`](pr_command_guide.md)를 따른다. merge 전에는 승인된 `headRefOid`, 필수 검증, subject/body, `closingIssuesReferences`를 확인하고, 실제 충돌이 있었다면 conflict inventory, resolution summary, targeted 검증 결과와 새 head 재승인도 확인한다. merge 후에는 `MERGED`, merge commit 결과 `mergeCommit`, 대상 Issue `CLOSED` 상태를 확인한다. 대상 Issue가 자동 종료되지 않으면 수동으로 상태를 변경하지 않고 원인과 후속 조치를 보고한다.
 
 외부 기여 PR의 검토, 최종 권고, 아카이브는 [`external_pr_review_guide.md`](external_pr_review_guide.md)와 [`external-pr-review`](../skills/external-pr-review/SKILL.md)를 따른다.
 

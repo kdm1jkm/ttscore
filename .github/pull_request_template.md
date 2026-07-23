@@ -46,6 +46,19 @@ Stage 제목은 단계 보고서로, 짧은 커밋 SHA는 commit URL로 링크�
 |------|------|-------------|
 |  |  |  |
 
+### Merge conflict 해결
+
+<!--
+이번 PR에서 실제 merge conflict를 해결했을 때만 유지합니다.
+`mydocs/manual/git_workflow_guide.md`의 Semantic conflict resolution 기준에 따라
+conflict inventory / resolution summary / targeted 검증 결과를 남깁니다.
+충돌이 없었으면 이 하위 섹션을 통째로 삭제합니다.
+-->
+
+| 충돌 영역 | 해결 요약 | 보존한 양쪽 의도 | targeted 검증 |
+|-----------|-----------|------------------|---------------|
+|  |  |  |  |
+
 ### 작업 문서
 
 <!--
