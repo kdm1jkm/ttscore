@@ -59,14 +59,14 @@ gh pr view {PR번호} --json number,url,headRefOid,closingIssuesReferences
 
 ## PR 생성 후 실제 충돌과 head 갱신
 
-작업지시자가 명시 요청했거나 PR 상태가 실제 충돌을 나타내거나 `gh pr merge`가 실제 충돌로 거부된 경우에만 최신 `origin/main`을 작업 브랜치에 merge한다. 단순히 `origin/main`이 전진했다는 사실만으로 게시된 PR head를 갱신하지 않는다.
+작업지시자가 명시 요청했거나 PR 상태가 실제 충돌을 나타내거나 `gh pr merge`가 실제 충돌로 거부된 경우에만 최신 `origin/main`을 작업 브랜치에 merge한다. 단순히 `origin/main`이 전진했다는 사실만으로 게시된 PR head를 갱신하지 않는다. 충돌이 발생하면 [`git_workflow_guide.md`](git_workflow_guide.md)의 Semantic conflict resolution 기준에 따라 conflict inventory, resolution summary, targeted 검증을 남긴 뒤 head를 갱신한다.
 
 ```bash
 git fetch origin
 gh pr view {PR번호} --json state,headRefOid,mergeable,mergeStateStatus,statusCheckRollup
 git merge origin/main
-# 충돌 시 해결한 파일을 git add한 뒤 git merge --continue 반복
-# 구현계획서의 통합 검증 명령 재실행
+# 충돌 시 git_workflow_guide.md의 Semantic conflict resolution 기준 적용:
+# conflict inventory 작성 → 양쪽 의도·주변 계약 확인 → targeted 검증 → git add → git merge --continue
 git status --short
 git push origin local/task24:publish/task24
 gh pr view {PR번호} --json state,headRefOid,mergeable,mergeStateStatus,statusCheckRollup
@@ -74,11 +74,11 @@ gh pr view {PR번호} --json state,headRefOid,mergeable,mergeStateStatus,statusC
 
 운영 기준은 다음과 같다.
 
-- 미해결 충돌, merge 미완료, 통합 검증 실패, dirty working tree 상태에서는 기존 PR head를 갱신하지 않는다.
+- 미해결 충돌, merge 미완료, semantic conflict 미판정, targeted 검증 실패, 통합 검증 실패, dirty working tree 상태에서는 기존 PR head를 갱신하지 않는다.
 - `origin/main` merge 후 생성된 head는 일반 push로만 갱신한다.
 - push가 거부되면 다시 fetch해 원격 상태를 확인하고 force 옵션으로 다른 변경을 덮어쓰지 않는다.
-- 새 `headRefOid`와 검증 결과를 작업지시자에게 보고하고 merge 승인을 다시 확인한다.
-- 충돌이 재발하면 `origin/main` merge·충돌 해결·전체 검증·head 갱신·승인 재확인을 반복한다.
+- 새 `headRefOid`, conflict inventory, resolution summary, targeted 검증 결과, 통합 검증 결과를 작업지시자에게 보고하고 merge 승인을 다시 확인한다.
+- 충돌이 재발하면 `origin/main` merge·semantic conflict resolution·전체 검증·head 갱신·승인 재확인을 반복한다.
 
 ## merge commit 명령
 

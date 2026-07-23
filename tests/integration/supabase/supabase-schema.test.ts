@@ -77,6 +77,21 @@ describe("integration / supabase / supabase schema", () => {
       );
     });
 
+    test(`${source} keeps room document writes decoupled from Broadcast`, () => {
+      const functionStart = schema.lastIndexOf(
+        "create or replace function public.replace_room_document(",
+      );
+      const functionEnd = schema.indexOf("$$;", functionStart);
+      const body = schema.slice(functionStart, functionEnd);
+
+      assert.ok(functionStart >= 0);
+      assert.ok(functionEnd > functionStart);
+      assert.match(body, /p_data jsonb\s*\)/);
+      assert.doesNotMatch(body, /p_change jsonb/);
+      assert.doesNotMatch(body, /insert into realtime\.messages/);
+      assert.doesNotMatch(body, /set_config\('realtime\.topic'/);
+    });
+
     test(`${source} promotes only approved stable metadata to typed columns`, () => {
       for (const definition of [
         "schema_version smallint",

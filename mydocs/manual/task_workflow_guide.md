@@ -51,6 +51,18 @@ Lifecycle 판단 결과가 승인되어 실제 파일 변경으로 넘어가면,
 - 진행 중인 작업 브랜치에서 `origin/main` merge는 작업지시자의 명시 요청이 있거나 진행이 불가능한 경우에만 수행한다.
 - `git rebase origin/main`과 `git pull --rebase`는 동기화 표준으로 사용하지 않는다. 작업 브랜치의 예외적 `origin/main` merge와 최종 PR의 `--merge --match-head-commit` merge commit은 목적과 승인 경계가 다른 별도 절차다.
 
+### Merge conflict 처리 기준
+
+진행 중인 작업 브랜치에서 `origin/main` merge 예외가 발생하고 충돌이 생기면 [`git_workflow_guide.md`](git_workflow_guide.md)의 Semantic conflict resolution 기준을 먼저 적용한다.
+
+- 충돌 해결 전 conflict inventory를 작성하고, 양쪽 변경이 해결하려던 이슈·단계 문서·주변 코드 또는 문서를 확인한다.
+- `ours`, `theirs`, conflict marker 삭제, formatter 실행만으로 해결 완료 처리하지 않는다.
+- 충돌 파일 밖의 callsite, import/export, 문서 링크, workflow 순서, 테스트 계약을 함께 대조한다.
+- 충돌 해결 후에는 전체 검증 전에 충돌 계약을 직접 방어하는 targeted 검증을 실행한다.
+- 단계 보고서에는 conflict inventory, resolution summary, targeted 검증 결과, 새 head 재승인 필요 여부를 남긴다.
+- 의미 충돌을 판정하지 못했거나 targeted 검증이 실패하면 다음 단계, PR head 갱신, merge 승인 요청으로 진행하지 않는다.
+
+
 ### 저장소 로컬 정책 검증
 
 문서 정책은 `scripts/`의 별도 해석기가 아니라 다음 `git grep` 검색과 수동 문맥 검토로 확인한다.
