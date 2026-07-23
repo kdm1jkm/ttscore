@@ -1,9 +1,6 @@
 drop function if exists public.replace_room_document(
   uuid, text, bigint, smallint, text, text, text, boolean, jsonb, jsonb
 );
-drop function if exists public.replace_room_document(
-  uuid, text, bigint, smallint, text, text, text, boolean, text, text, uuid, text, text, jsonb, jsonb
-);
 
 create or replace function public.replace_room_document(
   p_room_id uuid,
@@ -14,11 +11,6 @@ create or replace function public.replace_room_document(
   p_phase text,
   p_score_mode text,
   p_handicap_enabled boolean,
-  p_schedule_kind text,
-  p_ownership_mode text,
-  p_owner_competition_id uuid,
-  p_owner_competition_view_code text,
-  p_owner_competition_name_snapshot text,
   p_data jsonb
 )
 returns setof public.rooms
@@ -41,11 +33,6 @@ begin
       phase = p_phase,
       score_mode = p_score_mode,
       handicap_enabled = p_handicap_enabled,
-      schedule_kind = p_schedule_kind,
-      ownership_mode = p_ownership_mode,
-      owner_competition_id = p_owner_competition_id,
-      owner_competition_view_code = p_owner_competition_view_code,
-      owner_competition_name_snapshot = p_owner_competition_name_snapshot,
       data = p_data,
       revision = revision + 1,
       updated_at = now()
@@ -62,10 +49,10 @@ end;
 $$;
 
 revoke all on function public.replace_room_document(
-  uuid, text, bigint, smallint, text, text, text, boolean, text, text, uuid, text, text, jsonb
+  uuid, text, bigint, smallint, text, text, text, boolean, jsonb
 )
 from public, anon, authenticated;
 grant execute on function public.replace_room_document(
-  uuid, text, bigint, smallint, text, text, text, boolean, text, text, uuid, text, text, jsonb
+  uuid, text, bigint, smallint, text, text, text, boolean, jsonb
 )
 to service_role;

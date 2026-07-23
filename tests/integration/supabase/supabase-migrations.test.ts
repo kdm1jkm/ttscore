@@ -22,9 +22,9 @@ describe("integration / supabase / supabase migrations", () => {
       "20260717120233_add_room_access_codes.sql",
       "20260717144142_add_atomic_room_broadcast.sql",
       "20260718094426_add_room_typed_metadata.sql",
-      "20260719090000_add_event_competition_storage.sql",
-      "20260719120000_add_room_tournament_ownership.sql",
       "20260719153000_decouple_room_broadcast.sql",
+      "20260720090000_add_event_competition_storage.sql",
+      "20260720093000_add_room_tournament_ownership.sql",
       "20260720100000_add_competition_runtime.sql",
       "20260720110000_add_event_competition_summary.sql",
     ]);
@@ -59,6 +59,9 @@ describe("integration / supabase / supabase migrations", () => {
     const broadcast = migration("20260717144142_add_atomic_room_broadcast.sql");
     const metadata = migration("20260718094426_add_room_typed_metadata.sql");
     const decoupled = migration("20260719153000_decouple_room_broadcast.sql");
+    const roomTournament = migration(
+      "20260720093000_add_room_tournament_ownership.sql",
+    );
     assert.match(initial, /create table public\.rooms/);
     assert.doesNotMatch(initial, /create table if not exists/);
     assert.doesNotMatch(
@@ -76,6 +79,7 @@ describe("integration / supabase / supabase migrations", () => {
     assert.doesNotMatch(metadata, /delete from public\.rooms/);
     assert.doesNotMatch(decoupled, /delete from public\.rooms/);
     assert.doesNotMatch(decoupled, /insert into realtime\.messages/);
+    assert.doesNotMatch(roomTournament, /insert into realtime\.messages/);
     assert.match(metadata, /update public\.rooms/);
     assert.match(
       broadcast,
@@ -86,7 +90,11 @@ describe("integration / supabase / supabase migrations", () => {
       /drop function if exists public\.replace_room_document\([\s\S]*?jsonb, jsonb\s*\);/,
     );
     assert.match(
-      decoupled,
+      roomTournament,
+      /drop function if exists public\.replace_room_document\(\s*uuid, text, bigint, smallint, text, text, text, boolean, jsonb\s*\)/,
+    );
+    assert.match(
+      roomTournament,
       /drop function if exists public\.replace_room_document\(\s*uuid, text, bigint, smallint, text, text, text, boolean, text, text, uuid, text, text, jsonb, jsonb\s*\)/,
     );
     assert.doesNotMatch(decoupled, /insert into realtime\.messages/);
@@ -100,12 +108,11 @@ describe("integration / supabase / supabase migrations", () => {
     const initial = migration("20260714102125_create_room_storage.sql");
     const access = migration("20260717120233_add_room_access_codes.sql");
     const aggregates = migration(
-      "20260719090000_add_event_competition_storage.sql",
+      "20260720090000_add_event_competition_storage.sql",
     );
     const roomTournament = migration(
-      "20260719120000_add_room_tournament_ownership.sql",
+      "20260720093000_add_room_tournament_ownership.sql",
     );
-    const decoupled = migration("20260719153000_decouple_room_broadcast.sql");
     const runtime = migration("20260720100000_add_competition_runtime.sql");
 
     for (const [name, source] of [
@@ -119,7 +126,7 @@ describe("integration / supabase / supabase migrations", () => {
     for (const [name, source] of [
       ["consume_rate_limit", initial],
       ["create_room_with_access_codes", roomTournament],
-      ["replace_room_document", decoupled],
+      ["replace_room_document", roomTournament],
       ["create_competition_runtime_rooms", runtime],
     ] as const) {
       assert.equal(
@@ -137,7 +144,7 @@ describe("integration / supabase / supabase migrations", () => {
 
   test("latest aggregate migration adds Event·Competition storage boundaries", () => {
     const aggregates = migration(
-      "20260719090000_add_event_competition_storage.sql",
+      "20260720090000_add_event_competition_storage.sql",
     );
     for (const table of [
       "events",
