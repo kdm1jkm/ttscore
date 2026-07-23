@@ -23,7 +23,7 @@ Stage 4는 Stage 1~3의 조사 결과를 후속 task가 바로 참조할 수 있
 
 - 적발 사례 2건:
   - PR #131 / Task #128: production `Deploy Supabase migrations` run `29686810215` failure. Task #134/PR #135로 후속 처리 완료.
-  - PR #147 / Task #28: production `Deploy Supabase migrations` run `29935079818` failure. origin/main 병합 후 재검토에서 Task #149/PR #152 run `30016333287` success를 확인해 후속 처리 완료로 갱신.
+  - PR #147 / Task #28: production `Deploy Supabase migrations` run `29935079818` failure. origin/main 병합 후 재검토에서 별도 후속 PR인 Task #149/PR #152 run `30016333287` success를 확인해 복구 상태를 완료로 갱신.
 - 제외 사례:
   - PR #135 / Task #134와 PR #152 / Task #149는 복구 PR이며 각각 run `29689284803`, `30016333287` success.
   - PR #151 / Task #150은 semantic merge conflict 절차 보강 PR이며 production deployment failure 사례가 아님.
@@ -58,7 +58,7 @@ gh api repos/kdm1jkm/ttscore/deployments/5574277698/statuses
 
 ## 잔여 위험
 
-- 이번 task는 조사 task다. PR #147의 migration history 충돌은 origin/main 병합 후 Task #149/PR #152로 복구 완료됐음을 확인했다.
+- 이번 task는 조사 task다. PR #147의 migration history 충돌은 Task #148이 고친 것이 아니라, origin/main 병합 후 별도 후속 PR인 Task #149/PR #152로 복구 완료됐음을 확인했다.
 - 향후 새 migration PR이 추가되면 같은 production remote history 기준으로 재검토해야 한다.
 
 ## 다음 단계 영향
