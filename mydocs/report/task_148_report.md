@@ -1,24 +1,28 @@
-# 최종 보고서 — main merge 후 배포 검증 누락 사례 전수 조사
+# 최종 보고서 — main merge 후 전체 오류·잠복 위험 전수 조사
 
 GitHub Issue: [#148](https://github.com/kdm1jkm/ttscore/issues/148)
 
 ## 작업 요약
 
 - 대상 이슈: #148
-- 단계 수: 4
-- 작업 목적: main merge 후 production 배포 또는 배포 전제 검증이 실패한 사례를 전수 조사하고, 단순 CI 실패와 운영 배포 검증 누락을 분리한다.
+- 단계 수: 4 + origin/main 병합 후 확대 재조사
+- 작업 목적: main merge 후 production 배포, CI, deployment, 운영 smoke, 문서상 pending/검증 한계까지 전수 조사해 실제 오류·잠복 위험·제외 사례를 분리한다.
+
+처음 작성한 보고서는 `Deploy Supabase migrations`에 과집중했다. 작업지시자의 추가 지시로 범위를 전체 merge 오류 가능성으로 확장했고, GitHub Actions 전체 workflow, deployments/statuses 전체, `mydocs/` 최종·단계 보고서의 MISS/PENDING/검증 한계/잔여 위험까지 다시 확인했다.
+
+Task #148은 조사 task다. 이 task에서 제품 코드, migration, 운영 DB, workflow를 직접 수정하지 않았다. 복구 여부는 별도 후속 PR의 결과로만 기록한다.
 
 ## 변경 파일 목록과 영향 범위
 
 | 경로 | 변경 요약 | 영향 범위 |
 |---|---|---|
-| `mydocs/plans/task_148.md` | 수행계획서 | 작업 범위·문서 위치·검증 기준 |
+| `mydocs/plans/task_148.md` | 수행계획서 | 최초 조사 범위·문서 위치·검증 기준 |
 | `mydocs/plans/task_148_impl.md` | Stage 1~4 구현계획서 | 단계 산출물·검증 명령·커밋 계획 |
-| `mydocs/working/task_148_stage1.md` | 조사 기준과 조회 범위 | 전수 조사 기준, PR/run 범위 |
-| `mydocs/working/task_148_stage2.md` | Actions/deployment 이력 상세 | production deployment failure 근거 |
-| `mydocs/working/task_148_stage3.md` | PR/Issue/보고서 교차 검토 | 적발·제외 사례 판정 근거 |
-| `mydocs/working/task_148_stage4.md` | 최종 보고서 검증 결과 | Stage 4 산출물·검증 기록 |
-| `mydocs/report/task_148_report.md` | 최종 조사 보고서 | 후속 task 참조용 적발 사례 표 |
+| `mydocs/working/task_148_stage1.md` | 최초 조사 기준과 조회 범위 | PR/run 범위 기준 |
+| `mydocs/working/task_148_stage2.md` | Actions/deployment 이력 상세 | production migration failure 근거 |
+| `mydocs/working/task_148_stage3.md` | PR/Issue/보고서 교차 검토 | 최초 적발·제외 사례 판정 근거 |
+| `mydocs/working/task_148_stage4.md` | 최종 보고서와 확대 재조사 검증 결과 | 전체 오류 범위 재조사 기록 |
+| `mydocs/report/task_148_report.md` | 최종 조사 보고서 | 실제 오류, 잠복 위험, 제외 사례 표 |
 
 ## 문서 위치 검증
 
@@ -26,104 +30,113 @@ GitHub Issue: [#148](https://github.com/kdm1jkm/ttscore/issues/148)
 
 | 파일 | 계획된 위치 | 실제 위치 | 결과 | 근거 |
 |---|---|---|---|---|
-| `mydocs/report/task_148_report.md` | `mydocs/report/` | `mydocs/report/task_148_report.md` | OK | 수행계획서의 문서 위치 판단과 일치 |
+| `mydocs/report/task_148_report.md` | `mydocs/report/` | `mydocs/report/task_148_report.md` | OK | 조사 최종 보고서 |
 | `mydocs/working/task_148_stage{1,2,3,4}.md` | `mydocs/working/` | `mydocs/working/` | OK | 단계별 보고서 위치 규칙과 일치 |
-| 제품/운영 절차 문서 | 변경 없음 | 해당 없음 | OK | 이번 task 제외 범위 유지 |
+| 제품/운영 절차 문서 | 변경 없음 | 해당 없음 | OK | 이번 task는 조사만 수행 |
 
 ## 변경 전·후 정량 비교
 
 | 지표 | 변경 전 | 변경 후 |
 |---|---:|---:|
-| 조사 기준 문서화 | 없음 | Stage 1 보고서 1건 |
-| merged PR 조회 범위 | 미확정 | main 대상 merged PR 73건, PR #1~#152 |
-| `Deploy Supabase migrations` 조회 범위 | 미확정 | workflow run 11건 |
-| `Deploy Supabase migrations` failure | 미확정 | 2건 적발, 후속 성공 run 2건 확인 |
-| production/main deployment 대조 | 미확정 | 최근 workflow 연계 11건 대조 |
-| `Verify` failure 제외 검토 | 미확정 | 3건 제외 |
-| 최종 적발 사례 | 미확정 | 2건 |
-| 별도 후속 PR로 복구된 적발 사례 | 미확정 | 2건: PR #131 → Task #134/PR #135, PR #147 → Task #149/PR #152 |
-| 이 task에서 직접 수정한 적발 사례 | 해당 없음 | 0건 — Task #148은 조사 task이며 복구 변경은 수행하지 않음 |
+| 조사 기준 문서화 | 없음 | Stage 1~4 보고서와 최종 보고서 |
+| active workflow | 미확정 | 3개: `Deploy Supabase migrations`, `Verify`, `Copilot` |
+| main branch/push non-success Actions | 미확정 | 3건: migration failure 2건, Verify failure 1건 |
+| 최근 200개 cancelled/skipped Actions | 미확정 | 0건 |
+| production/main deployment 대조 | 미확정 | workflow 연계 11건, failure 2건 |
+| deployment failure/error | 미확정 | production failure 2건, error 0건 |
+| 문서상 운영 smoke 실제 MISS | 미확정 | 1계열: Task #140 운영 Realtime smoke |
+| 최종 실제 오류 계열 | 미확정 | 4계열 |
+| 잠복 위험·검증 한계 계열 | 미확정 | 5계열 |
+| Task #148이 직접 수정한 사례 | 해당 없음 | 0건 |
 
-## 조사 범위와 제외 기준
+## 조사 범위와 분류 기준
 
-### 포함 기준
+### 포함 — 실제 오류
 
-- main merge commit 또는 main deployment SHA에서 production `Deploy Supabase migrations`가 실패한 경우.
-- main merge 이후 production 배포 전제 검증이 실패해 운영 배포 gate가 충족되지 않은 경우.
-- 실패 원인이 단순 테스트 실패가 아니라 remote production 상태와 merge된 저장소 상태의 불일치인 경우.
+- main merge commit 또는 main deployment SHA에서 Actions/deployment가 failure인 경우.
+- main push에서 `Verify`가 failure인 경우.
+- merge/deploy 후 운영 smoke에서 저장 실패, Realtime 실패, 화면 실패 등 사용자 경로 오류가 문서상 MISS로 기록된 경우.
 
-### 제외 기준
+### 포함 — 잠복 위험
 
-- PR 내부 branch/head 단계의 일반 `Verify` 실패.
-- main merge commit 또는 production deployment status와 직접 연결되지 않는 failure.
-- 동일 실패를 복구한 후속 PR이 post-merge deployment를 성공시킨 경우.
-- 취소·skipped 또는 운영 배포와 직접 연결되지 않는 run.
+- 최종 보고서나 단계 보고서에 MISS/PENDING/검증 한계/잔여 위험으로 남았고, main merge 후 같은 영역에서 오류가 날 수 있는 경우.
+- 실제 오류 발현 근거는 없지만 배포 환경, 브라우저, 운영 Supabase, Realtime, conflict resolution 등 merge 후 검증 gap이 명시된 경우.
 
-## 적발 사례
+### 제외
 
-| 사례 | PR | Task/Issue | Commit | Workflow/deployment run | 실패 단계 | 원인 | 누락된 merge gate | 영향도 | 현재 복구 상태 |
-|---|---:|---|---|---|---|---|---|---|---|
-| 1 | [#131](https://github.com/kdm1jkm/ttscore/pull/131) | Task #128 → Issue #134 | merge `4da1f4a626f84b43355164b7c030ffd1678a93c4`, head `c7cb2115936f2f29acfc8ca3440abf762084161b` | [`Deploy Supabase migrations` run `29686810215`](https://github.com/kdm1jkm/ttscore/actions/runs/29686810215), deployment `5510576801` failure | `Preview pending migrations` | production DB에는 `20260719153000_decouple_room_broadcast.sql`이 이미 적용됐고, 로컬에는 더 이른 `20260719120000_separate_room_realtime_event.sql`이 남아 Supabase CLI가 역삽입을 거부 | migration 변경 PR merge 전 production migration history와 local history의 단조 증가 dry-run/list gate 부재 | production migration 배포 중단 | 완료 — Task #134/PR #135가 canonical history 정리, run `29689284803` success |
-| 2 | [#147](https://github.com/kdm1jkm/ttscore/pull/147) | Task #28 | merge `cc83402187b4231501b9e3309f6727ade4bf6878`, head `91bcc937e78983359626b4321516442b77519f4b` | [`Deploy Supabase migrations` run `29935079818`](https://github.com/kdm1jkm/ttscore/actions/runs/29935079818), deployment `5558492594` failure | `Preview pending migrations` | production DB에는 `20260719153000` 이후 history가 있고, PR #147 merge에는 더 이른 `20260719090000_add_event_competition_storage.sql`, `20260719120000_add_room_tournament_ownership.sql`이 포함되어 Supabase CLI가 역삽입을 거부 | Task #134에서 남긴 production workflow 재검증 pending과 migration 추가 PR의 remote dry-run/list gate가 merge 전에 강제되지 않음 | production migration 배포 중단 재발 | 완료 — Task #149/PR #152가 migration 순서를 복구했고 run `30016333287` success |
+- PR 내부 branch/head 단계의 일반 실패가 후속 commit이나 main push success로 수렴한 경우.
+- deployment `inactive`처럼 success 뒤 superseded된 상태.
+- production/main failure와 직접 연결되지 않는 preview/inactive 기록.
+- Task #148 또는 후속 PR이 고친 사실 자체는 적발 사례에서 제거하지 않는다. 적발 사례는 실패 이력이고, 복구는 별도 상태다.
 
+## 실제 오류 계열
 
-## origin/main 병합 후 재검토 결과
+| # | 범주 | PR/Task | Commit/SHA | 근거 | 오류 내용 | merge 후 오류 판정 | 복구 상태 |
+|---:|---|---|---|---|---|---|---|
+| 1 | Production migration deployment | PR #131 / Task #128 → Issue #134 | merge `4da1f4a626f84b43355164b7c030ffd1678a93c4`, head `c7cb2115936f2f29acfc8ca3440abf762084161b` | `Deploy Supabase migrations` run `29686810215`, deployment `5510576801` failure | `Preview pending migrations`에서 `20260719120000_separate_room_realtime_event.sql`이 production remote latest보다 이른 migration으로 감지되어 실패 | 실제 main merge 후 production deployment failure | 완료 — Task #134 / PR #135, run `29689284803` success |
+| 2 | Production migration deployment | PR #147 / Task #28 → Issue #148/#149 | merge `cc83402187b4231501b9e3309f6727ade4bf6878`, head `91bcc937e78983359626b4321516442b77519f4b` | `Deploy Supabase migrations` run `29935079818`, deployment `5558492594` failure | `20260719090000_add_event_competition_storage.sql`, `20260719120000_add_room_tournament_ownership.sql`이 production remote history 앞에 삽입되어 실패 | 실제 main merge 후 production deployment failure | 완료 — Task #149 / PR #152, run `30016333287`, deployment `5574277698` success |
+| 3 | Main CI red | 직접 main push `Update agent git workflow notes` | SHA `4216ae9a40c24bdeb9fea73dc0a449b23593e24c` | `Verify` run `28852969292` failure | `pnpm verify` 중 `tests/room-model.test.ts` 실패. expected `시합: 07/06 12:34`, actual `시합: 07/06 03:34`; 시간대/기본값 테스트 계열 | main push 후 CI failure. PR merge에는 매핑되지 않지만 전체 main 오류 범위에는 포함 | 이후 main `Verify` run들이 success. 현재 재발 근거 없음 |
+| 4 | 운영 Realtime smoke | Task #140 / Issue #140 / PR #143 | PR #143 head `d8660805298498f43853e1c5fd19a394ce2ba722` | `mydocs/report/task_140_report.md:45-50`, `:83-93` | 운영 상세 점수와 `세트 점수만` 두 브라우저 smoke에서 저장은 성공했지만 열린 조회 화면이 10초 내 no-refresh 갱신되지 않음 | merge/deploy 후 운영 사용자 경로 smoke MISS | 미완료/부분. 설정·secret·Supabase 정책 확인과 재-smoke가 후속 후보로 남음 |
 
-작업지시자 요청에 따라 `origin/main`을 `local/task148`에 merge commit `90889417`로 병합한 뒤 GitHub PR/run/deployment와 새 산출물을 다시 확인했다. rebase나 squash는 사용하지 않았다.
+## 잠복 위험·검증 한계 계열
 
-| 추가 확인 대상 | 결과 | 판정 반영 |
-|---|---|---|
-| PR #152 / Task #149 | merge `b6ac1f545f27380f36fd159b3baeb4bd613de8fb`, `Deploy Supabase migrations` run `30016333287` success, deployment `5574277698` success | PR #147 복구 상태를 별도 후속 PR 완료로 변경 |
-| PR #151 / Task #150 | merge `3350ad2fe768b2ddab0e094a0f5eb621c9d74cae`, semantic merge conflict 절차 보강 | Task #134/PR #135/PR #147 계열을 migration 전용 문제가 아닌 의미 확인 누락 사례로 일반화한 절차 개선으로 기록 |
-| 최신 production/main deployment | 최근 workflow 연계 11건 중 failure 2건은 기존 PR #131·PR #147, 최신 PR #152는 success | 신규 실패 없음 |
-
-재검토 후 적발 사례 수는 2건으로 유지된다. 두 사례는 Task #148이 직접 고친 것이 아니라, 별도 후속 PR인 PR #135와 PR #152에서 복구 완료된 것으로 상태만 갱신했다.
+| # | PR/Task | 근거 | 위험 내용 | 판정 | 후속 상태 |
+|---:|---|---|---|---|---|
+| 1 | Task #120 / PR #130 | `mydocs/report/task_120_report.md:80-83`, `:98-103` | `.env` 부재로 실제 Supabase 생성 요청의 pending/error/success 네트워크 흐름과 유효한 `/r/[roomCode]` 연결 회귀 미확인. 배포 브라우저 테마·확대·reduced motion 미확인 | 잠복 위험. 실제 main 오류 발현 근거 없음 | 남음 — 배포 환경 `/create` 생성 상태와 브라우저 접근성 확인 후보 |
+| 2 | Task #28 / PR #147 | `mydocs/report/task_28_report.md:98-107` | 외부 LLM JSON 붙여넣기→저장·실행 E2E 미자동화. Event/Competition 전용 Realtime/revision recovery 후속 범위 | 잠복 위험. migration 실패는 실제 오류였지만 이 E2E gap 자체가 발현됐다는 근거는 없음 | 남음 — Event/Competition Realtime, 결과 취합 UX, LLM paste E2E 후보 |
+| 3 | Task #137 / PR #144 | `mydocs/report/task_137_report.md:56`, `:66`, `:73-80` | production JavaScript 활성 Chromium dynamic route load 실패와 CSP inline style 차단 관측. local direct Broadcast `CHANNEL_ERROR`로 no-refresh Realtime 확인 한계 | 혼합. read-only 큰 점수 표시는 제품 오류로 수정됐고, CSP/hydration·Realtime은 별도 잠복 위험 | 일부 남음 — CSP/hydration 별도 이슈 후보, 운영 Realtime 재확인 필요 |
+| 4 | Task #145 / PR #146 | `mydocs/report/task_145_report.md:71-80` | `pnpm lint/build`가 workspace `packages` 필드 문제로 실행 전 실패해 direct binary 대체. hosted 운영 latency/Broadcast 실패율 미계측. partitionless 검증 후 연속 smoke 시 partition 복구 필요 | 잠복 위험/검증 한계. 로컬 두 세션 smoke는 OK, 운영 발현 근거 없음 | 남음 — pnpm workspace 호환성, 운영 latency/Broadcast 계측 후보 |
+| 5 | Task #150 / PR #151 | `mydocs/report/task_150_report.md:50-57`, `:70-82` | 기존 conflict 절차가 marker 삭제/ours/theirs 선택만으로 semantic conflict를 놓칠 수 있었던 절차 위험 | 잠복 위험을 절차 개선으로 처리. production failure 아님 | 완료 — 문서·PR template·계약 테스트 추가. 실제 conflict E2E는 변경 성격상 미수행 한계 |
 
 ## 제외 사례
 
 | 대상 | Run/SHA | 제외 사유 |
 |---|---|---|
-| PR #135 / Task #134 | run `29689284803`, merge `06487b05bbe66dba1be56a1af9a28a3ac45a0543` | PR #131 실패를 복구한 후속 수정 PR이며 post-merge `Deploy Supabase migrations`가 success였다. |
-| PR #152 / Task #149 | run `30016333287`, merge `b6ac1f545f27380f36fd159b3baeb4bd613de8fb` | PR #147 실패를 복구한 후속 수정 PR이며 post-merge `Deploy Supabase migrations`와 deployment `5574277698`이 success였다. |
-| PR #151 / Task #150 | merge `3350ad2fe768b2ddab0e094a0f5eb621c9d74cae` | semantic merge conflict 절차 개선 PR로, production deployment failure 사례가 아니다. |
-| `Verify` failure `29673671376` | head `8c0c2e9901085d8db28c7e02b437ed77e61cfc19` | PR 검색은 PR #113을 반환했지만 merge commit `ac661247817f5e8c09bc3842043f5d11830aacb3`와 일치하지 않는다. main merge 후 production 배포 검증 실패가 아니다. |
-| `Verify` failure `29667743956` | head `226e008fe0a6f7786891314517429b8a7d7c84b8` | PR 검색은 PR #103을 반환했지만 PR #103 merge commit `6438ad0588d660b46ebc8a725797cef78b08dfa9` 및 head `bdf3d418c6b6647a62271dbc9bd93377e4cdfebb`와 일치하지 않는다. PR 내부 실패로 분류한다. |
-| `Verify` failure `29667539015` | head `5154f5b2d6ba63e75ba6710714f010d5ec60b39d` | PR 검색은 PR #103을 반환했지만 PR #103 merge commit/head와 일치하지 않는다. PR 내부 실패로 분류한다. |
-| 성공한 production/main deployments 9건 | `5574277698`, `5542964574`, `5511136832`, `5509363619`, `5509127879`, `5508595590`, `5506818859`, `5498257012`, `5497784022` | deployment status가 success 또는 이후 inactive이고 failure status가 없다. |
+| PR #135 / Task #134 | run `29689284803`, merge `06487b05bbe66dba1be56a1af9a28a3ac45a0543` | PR #131 실패를 복구한 후속 수정 PR이며 post-merge `Deploy Supabase migrations` success |
+| PR #152 / Task #149 | run `30016333287`, merge `b6ac1f545f27380f36fd159b3baeb4bd613de8fb` | PR #147 실패를 복구한 후속 수정 PR이며 post-merge `Deploy Supabase migrations`와 deployment `5574277698` success |
+| PR 내부 Verify failure 7건 | `29673671376`, `29667743956`, `29667539015`, `29170074948`, `29170012747`, `29167248651`, `28888374776` | PR branch 내부 failure. 각 PR의 최종 head 또는 main push run은 success로 수렴 |
+| 최근 200개 cancelled/skipped Actions | 없음 | `gh run list --status cancelled/skipped --limit 200` 결과 없음 |
+| Copilot workflow | 최근 관찰 run success | main/push/merge non-success 없음 |
+| deployment inactive records | production/balanced-wonder inactive | success 후 superseded/inactive 상태. failure/error와 분리 |
+| 성공한 production/main deployments 9건 | `5574277698`, `5542964574`, `5511136832`, `5509363619`, `5509127879`, `5508595590`, `5506818859`, `5498257012`, `5497784022` | deployment status가 success 또는 이후 inactive이고 failure/error 없음 |
 
 ## 검증 결과
 
 | 수용 기준 | 결과 |
 |---|---|
-| 조사 범위와 기준이 명확히 기록된다. | OK — Stage 1과 본 보고서에 포함·제외 기준, PR/run/deployment 조회 범위, origin/main 병합 후 재검토 범위를 기록했다. |
-| 적발된 모든 사례가 표로 정리된다. | OK — 적발 사례 2건을 표로 정리했다. |
-| 각 사례는 PR 번호, merge commit 또는 head SHA, workflow run, 실패 단계, 원인, 복구 상태를 포함한다. | OK — 적발 사례 표에 모두 포함했고, origin/main 병합 후 PR #147 복구 완료 상태를 갱신했다. |
-| 문제가 아닌 사례는 제외 기준과 함께 설명된다. | OK — PR #135, PR #152, PR #151, Verify failure 3건, 성공 deployment 9건을 제외 표에 기록했다. |
-| 이번 PR #147 / Task #28 실패가 조사 결과에 포함된다. | OK — 사례 2로 포함했고 Task #149/PR #152 후속 성공을 추가했다. |
-| `gh run list`, `gh run view`, GitHub deployment API 조회 결과를 근거로 한다. | OK — Stage 1~2 보고서와 origin/main 병합 후 재검토에 명령과 핵심 결과를 기록했다. |
-| 관련 PR/Issue 문서를 확인한다. | OK — PR #131/#135/#147/#151/#152, Issue #28/#128/#134/#148/#149/#150, `mydocs/` 보고서를 확인했다. |
-| 조사 보고서를 작성한다. | OK — `mydocs/report/task_148_report.md` 작성 및 origin/main 병합 후 갱신. |
-| 조사 결과가 후속 수정 task에서 참조 가능하다. | OK — 적발 사례 표가 원본 run/deployment/PR 링크와 별도 후속 PR의 복구 상태를 포함한다. |
+| 조사 범위와 기준이 명확히 기록된다. | OK — Actions 전체, deployments 전체, 문서상 MISS/PENDING/검증 한계까지 포함 기준을 확장했다. |
+| 적발된 모든 사례가 표로 정리된다. | OK — 실제 오류 4계열, 잠복 위험 5계열, 제외 사례를 표로 분리했다. |
+| 각 사례는 PR 번호, merge commit 또는 head SHA, workflow/deployment run, 실패 단계, 원인, 후속 상태를 포함한다. | OK — 가능한 경우 모두 포함했고, 직접 main push처럼 PR이 없는 경우 SHA와 run을 명시했다. |
+| 문제가 아닌 사례는 제외 기준과 함께 설명된다. | OK — PR 내부 failure, cancelled/skipped 없음, inactive deployment, success deployment를 제외 표로 분리했다. |
+| PR #147 / Task #28 실패가 조사 결과에 포함된다. | OK — 실제 오류 #2에 포함하고 PR #152 복구 success를 기록했다. |
+| `gh run list`, `gh run view`, GitHub deployment API 조회 결과를 근거로 한다. | OK — workflow list, main run 전체, failure run 상세, deployment/status 조회를 수행했다. |
+| 관련 PR/Issue 문서를 확인한다. | OK — PR #131/#135/#143/#147/#151/#152 및 Issue/보고서 #28/#120/#137/#140/#145/#148/#149/#150 계열을 확인했다. |
+| 조사 보고서를 작성한다. | OK — `mydocs/report/task_148_report.md`를 전체 범위로 재작성했다. |
+| 조사 결과가 후속 수정 task에서 참조 가능하다. | OK — 실제 오류·잠복 위험·제외 기준을 별도 표로 분리했다. |
 
 ### 단계별 검증 결과
 
-- Stage 1: [task_148_stage1.md](../working/task_148_stage1.md) — merged PR 71건, `Deploy Supabase migrations` 10건, `Verify` 최근 100건 조회와 실패 범위 확정.
-- Stage 2: [task_148_stage2.md](../working/task_148_stage2.md) — run `29935079818`, `29686810215`의 실패 단계·로그·deployment status 대조.
-- Stage 3: [task_148_stage3.md](../working/task_148_stage3.md) — PR/Issue/report 교차 검토로 적발 2건과 제외 사례 확정.
-- Stage 4: [task_148_stage4.md](../working/task_148_stage4.md) — 최종 보고서 수용 기준 검증, `git diff --check`, `git status --short`, origin/main 병합 후 재검토 반영.
+- Stage 1: [task_148_stage1.md](../working/task_148_stage1.md) — 최초 PR/run 범위 확정.
+- Stage 2: [task_148_stage2.md](../working/task_148_stage2.md) — migration deployment failure 2건 상세 확인.
+- Stage 3: [task_148_stage3.md](../working/task_148_stage3.md) — PR/Issue/report 교차 검토.
+- Stage 4: [task_148_stage4.md](../working/task_148_stage4.md) — origin/main 병합, 전체 Actions/deployment/docs 확대 재조사, 보고서 재작성 검증.
 
 ## 잔여 위험과 후속 작업
 
 ### 잔여 위험
 
-- `Verify` failure 3건은 main merge commit 또는 production deployment status와 직접 연결되지 않아 제외했다. 더 세밀한 forensic이 필요하면 각 branch run의 PR timeline을 별도 조사할 수 있다.
-- GitHub 조회는 현재 접근 가능한 Actions/deployment API 이력을 기준으로 했다. 삭제된 run이나 외부 배포 시스템 로그는 이번 범위에 없었다.
-- origin/main 병합 후 확인한 PR #152 production workflow는 success였지만, 이후 새 migration PR이 추가되면 같은 기준으로 다시 대조해야 한다.
+- GitHub Actions와 deployments는 현재 API에서 접근 가능한 run/status 기준이다. 삭제된 run, 외부 배포 플랫폼 내부 로그, Supabase Dashboard/배포 콘솔 비공개 설정은 직접 확인하지 못했다.
+- 운영 Realtime smoke MISS(Task #140)는 문서상 실제 운영 오류로 분류했지만, 현재 운영에서 여전히 재현되는지는 이번 task에서 새 smoke를 실행하지 않았다.
+- 잠복 위험은 문서상 검증 한계와 잔여 위험 기준이다. 실제 오류 여부는 별도 재현 task가 필요하다.
 
 ### 후속 작업 후보
 
-- 없음. PR #147 / Task #28의 migration history 충돌은 Task #149/PR #152로 복구됐고, 의미 확인 누락 절차는 Task #150/PR #151로 보강됐다.
+- Task #140 운영 Realtime smoke MISS 재현 및 설정/secret/Supabase policy 확인 task.
+- Task #120 `/create` 실제 Supabase pending/error/success와 유효 room 진입 배포 smoke.
+- Task #137 production CSP/hydration 오류와 no-refresh Realtime 재확인.
+- Task #145 pnpm workspace script 호환성 복구와 hosted Realtime latency/Broadcast 실패율 계측.
+- 새 migration PR의 production remote history dry-run/list gate 지속 적용.
 
 ## 작업지시자 승인 요청
 
-- 최종 보고서와 적발·제외 사례 판정을 승인하면 PR 게시 절차로 진행한다.
+- 전체 범위 재조사 결과와 실제 오류·잠복 위험·제외 사례 분류를 승인하면 PR 게시 절차로 진행한다.
