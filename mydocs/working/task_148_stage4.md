@@ -107,9 +107,14 @@ git commit -m "Task #148: origin/main 병합 후 조사 재검토"
 ## 다음 단계 영향
 
 - Stage 4가 마지막 단계다.
-- 최종 보고서 승인 후 PR 게시 절차로 진행할 수 있다.
-- 후속 task가 필요하면 [최종 조사 보고서](../report/task_148_report.md)의 실제 오류·잠복 위험 표를 기준 입력으로 사용할 수 있다.
+- 작업지시자 지시에 따라 후속 수정·재검증 task를 Issue #153~#157로 등록했다.
+  - [#153](https://github.com/kdm1jkm/ttscore/issues/153): 운영 Realtime smoke MISS 재현 및 설정 정합화
+  - [#154](https://github.com/kdm1jkm/ttscore/issues/154): 배포 환경 `/create` Supabase 생성 상태 smoke
+  - [#155](https://github.com/kdm1jkm/ttscore/issues/155): Event·Competition LLM paste E2E와 Realtime 회귀 검증
+  - [#156](https://github.com/kdm1jkm/ttscore/issues/156): production CSP·hydration 및 no-refresh Realtime 재확인
+  - [#157](https://github.com/kdm1jkm/ttscore/issues/157): pnpm workspace script 호환성과 hosted Realtime 계측
+- PR 게시 절차로 진행할 수 있다.
 
 ## 승인 요청
 
-- Stage 4 산출물과 전체 범위 최종 조사 보고서를 승인하면 PR 게시 절차로 진행한다.
+- Stage 4 산출물, 전체 범위 최종 조사 보고서, 후속 Issue 등록 결과를 기준으로 PR을 게시한다.

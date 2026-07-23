@@ -129,14 +129,20 @@ Task #148은 조사 task다. 이 task에서 제품 코드, migration, 운영 DB,
 - 운영 Realtime smoke MISS(Task #140)는 문서상 실제 운영 오류로 분류했지만, 현재 운영에서 여전히 재현되는지는 이번 task에서 새 smoke를 실행하지 않았다.
 - 잠복 위험은 문서상 검증 한계와 잔여 위험 기준이다. 실제 오류 여부는 별도 재현 task가 필요하다.
 
-### 후속 작업 후보
+### 등록한 후속 Issue
 
-- Task #140 운영 Realtime smoke MISS 재현 및 설정/secret/Supabase policy 확인 task.
-- Task #120 `/create` 실제 Supabase pending/error/success와 유효 room 진입 배포 smoke.
-- Task #137 production CSP/hydration 오류와 no-refresh Realtime 재확인.
-- Task #145 pnpm workspace script 호환성 복구와 hosted Realtime latency/Broadcast 실패율 계측.
-- 새 migration PR의 production remote history dry-run/list gate 지속 적용.
+작업지시자의 “남은 부분을 적절히 issue로 만든 다음에 pr 올려” 지시에 따라, 실제 수정·재검증이 필요한 잔여 항목은 별도 열린 Issue로 등록했다.
+
+| Issue | 후속 범위 | 출처 |
+|---:|---|---|
+| [#153](https://github.com/kdm1jkm/ttscore/issues/153) | 운영 Realtime smoke MISS 재현 및 설정/secret/Supabase policy 확인 | Task #140, Task #148 실제 오류 #4 |
+| [#154](https://github.com/kdm1jkm/ttscore/issues/154) | `/create` 실제 Supabase pending/error/success와 유효 room 진입 배포 smoke | Task #120 잠복 위험 |
+| [#155](https://github.com/kdm1jkm/ttscore/issues/155) | Event·Competition LLM paste E2E와 Realtime/revision recovery 회귀 검증 | Task #28 잠복 위험 |
+| [#156](https://github.com/kdm1jkm/ttscore/issues/156) | production CSP/hydration 오류와 no-refresh Realtime 재확인 | Task #137 잠복 위험 |
+| [#157](https://github.com/kdm1jkm/ttscore/issues/157) | pnpm workspace script 호환성 복구와 hosted Realtime latency/Broadcast 계측 | Task #145 잠복 위험 |
+
+새 migration PR의 production remote history dry-run/list gate는 이미 Task #149/PR #152 복구와 Task #150/PR #151 절차 보강 범위에서 다뤘으므로 별도 신규 Issue로 등록하지 않았다.
 
 ## 작업지시자 승인 요청
 
-- 전체 범위 재조사 결과와 실제 오류·잠복 위험·제외 사례 분류를 승인하면 PR 게시 절차로 진행한다.
+- 전체 범위 재조사 결과, 실제 오류·잠복 위험·제외 사례 분류, 후속 Issue #153~#157 등록 상태를 기준으로 PR을 게시한다.
