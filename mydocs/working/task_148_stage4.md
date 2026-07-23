@@ -23,11 +23,12 @@ Stage 4는 Stage 1~3의 조사 결과를 후속 task가 바로 참조할 수 있
 
 - 적발 사례 2건:
   - PR #131 / Task #128: production `Deploy Supabase migrations` run `29686810215` failure. Task #134/PR #135로 후속 처리 완료.
-  - PR #147 / Task #28: production `Deploy Supabase migrations` run `29935079818` failure. 후속 처리 필요.
+  - PR #147 / Task #28: production `Deploy Supabase migrations` run `29935079818` failure. origin/main 병합 후 재검토에서 Task #149/PR #152 run `30016333287` success를 확인해 후속 처리 완료로 갱신.
 - 제외 사례:
-  - PR #135 / Task #134는 복구 PR이며 run `29689284803` success.
+  - PR #135 / Task #134와 PR #152 / Task #149는 복구 PR이며 각각 run `29689284803`, `30016333287` success.
+  - PR #151 / Task #150은 semantic merge conflict 절차 보강 PR이며 production deployment failure 사례가 아님.
   - `Verify` failure 3건은 main merge commit 또는 production deployment status와 직접 연결되지 않아 제외.
-  - 성공한 production/main deployment 8건은 제외.
+  - 성공한 production/main deployment 9건은 제외.
 
 ## 검증 결과
 
@@ -36,25 +37,34 @@ Stage 4는 Stage 1~3의 조사 결과를 후속 task가 바로 참조할 수 있
 ```bash
 git diff --check
 git status --short
+git fetch origin
+git merge origin/main
+gh pr list --state merged --base main --json number,title,mergedAt,mergeCommit,headRefOid,url --limit 20
+gh run list --workflow "Deploy Supabase migrations" --json databaseId,displayTitle,headSha,conclusion,createdAt,url --limit 20
+gh api repos/kdm1jkm/ttscore/deployments?per_page=20
+gh run view 30016333287 --json databaseId,name,displayTitle,headSha,conclusion,jobs,url
+gh api repos/kdm1jkm/ttscore/deployments/5574277698/statuses
 ```
 
 결과:
 
 - OK — `git diff --check` 경고 없음.
-- OK — `git status --short`는 Stage 4 산출물 작성 전에는 빈 출력, 최종 보고서 작성 후에는 신규 파일 `mydocs/report/task_148_report.md`만 표시했다.
-- OK — 최종 보고서의 수용 기준 표가 Issue #148 수용 기준을 모두 포함한다.
-- OK — PR #147 / Task #28 실패 run `29935079818`이 최종 적발 사례에 포함되어 있다.
+- OK — `git status --short`는 origin/main 병합 전 clean 상태를 확인했고, 보고서 갱신 후에는 `mydocs/report/task_148_report.md`와 `mydocs/working/task_148_stage4.md` 수정만 표시했다.
+- OK — `origin/main`을 merge commit `90889417`로 병합했다. rebase와 squash는 사용하지 않았다.
+- OK — 병합 후 재조회에서 PR #152 / Task #149 merge `b6ac1f545f27380f36fd159b3baeb4bd613de8fb`, run `30016333287` success, deployment `5574277698` success를 확인했다.
+- OK — 최종 보고서의 수용 기준 표가 Issue #148 수용 기준과 origin/main 병합 후 재검토 결과를 포함한다.
+- OK — PR #147 / Task #28 실패 run `29935079818`이 최종 적발 사례에 포함되어 있고 후속 처리 완료 상태로 갱신되었다.
 - OK — 단순 `Verify` failure 3건은 제외 기준과 함께 기록했다.
 
 ## 잔여 위험
 
-- 최종 보고서 작성 시점에는 Stage 4 보고서 자체가 아직 커밋 전 산출물이므로, commit 후 `git status --short` clean 상태를 추가로 확인해야 한다.
-- 이번 task는 조사 task다. PR #147의 migration history 충돌 수정, 운영 DB 변경, CI gate 개선은 후속 task 범위다.
+- 이번 task는 조사 task다. PR #147의 migration history 충돌은 origin/main 병합 후 Task #149/PR #152로 복구 완료됐음을 확인했다.
+- 향후 새 migration PR이 추가되면 같은 production remote history 기준으로 재검토해야 한다.
 
 ## 다음 단계 영향
 
 - Stage 4가 마지막 단계다. 최종 보고서 승인 후 PR 게시 절차로 진행할 수 있다.
-- 후속 수정 task는 `mydocs/report/task_148_report.md`의 적발 사례 표를 기준 입력으로 사용할 수 있다.
+- 후속 수정 task는 현재 없음. 재발 분석·참조가 필요하면 `mydocs/report/task_148_report.md`의 적발 사례 표와 origin/main 병합 후 재검토 섹션을 기준 입력으로 사용할 수 있다.
 
 ## 승인 요청
 
