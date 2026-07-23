@@ -42,14 +42,24 @@ describe("deployment / deployment docs", () => {
       "20260717144142",
       "20260718094426",
       "20260719153000",
+      "20260720090000",
+      "20260720093000",
+      "20260720100000",
+      "20260720110000",
     ]) {
       assert.match(deployment, new RegExp(version));
     }
-
-    assert.doesNotMatch(deployment, /20260719120000/);
     assert.match(deployment, /repair.*이력만 변경/s);
     assert.match(deployment, /부분 drift는 repair로 숨기지 않는다/);
     assert.match(deployment, /migration repair --linked --status applied/);
+  });
+
+  test("Task 149 production rerun starts after the applied decoupled migration", () => {
+    assert.match(deployment, /Task #149 production 재실행 기준/);
+    assert.match(deployment, /production remote history.*20260719153000/s);
+    assert.match(deployment, /20260720090000_add_event_competition_storage/);
+    assert.match(deployment, /20260720093000_add_room_tournament_ownership/);
+    assert.match(deployment, /20260719090000.*20260719120000.*--include-all/s);
   });
 
   test("production procedure protects credentials and forbids destructive shortcuts", () => {

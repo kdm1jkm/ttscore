@@ -143,7 +143,7 @@ Supabase의 물리 백업은 custom role 비밀번호를 포함하지 않을 수
 애플리케이션을 처음 배포하기 전에 빈 프로젝트에 migration 전체를 적용한다.
 
 1. 프로젝트를 link하고 local/remote migration 목록을 확인한다.
-2. dry-run에 저장소의 5개 canonical migration만 시간순으로 나타나는지 확인한다.
+2. dry-run에 저장소의 9개 canonical migration만 시간순으로 나타나는지 확인한다.
 
 ```bash
 pnpm exec supabase migration list --linked
@@ -157,6 +157,10 @@ pnpm exec supabase db push --linked --dry-run
 3. `20260717144142_add_atomic_room_broadcast.sql`
 4. `20260718094426_add_room_typed_metadata.sql`
 5. `20260719153000_decouple_room_broadcast.sql`
+6. `20260720090000_add_event_competition_storage.sql`
+7. `20260720093000_add_room_tournament_ownership.sql`
+8. `20260720100000_add_competition_runtime.sql`
+9. `20260720110000_add_event_competition_summary.sql`
 
 3. 대상·백업·dry-run 검토 승인을 받은 뒤 migration을 적용한다.
 
@@ -164,7 +168,7 @@ pnpm exec supabase db push --linked --dry-run
 pnpm exec supabase db push --linked
 ```
 
-4. 적용 후 `migration list`에서 local/remote 5개 version이 모두 일치하고 pending이 없는지 확인한다.
+4. 적용 후 `migration list`에서 local/remote 9개 version이 모두 일치하고 pending이 없는지 확인한다.
 5. Supabase Auth에서 Anonymous Sign-ins를 활성화한다. TTScore의 링크 사용자는 계정을 만들지 않지만 private Realtime 구독에는 authenticated JWT가 필요하므로, 이 설정이 꺼져 있으면 저장은 성공해도 열린 화면이 Broadcast를 받지 못할 수 있다. 저장소의 `supabase/config.toml`에는 hosted project config push용 `auth.enable_anonymous_sign_ins = true`가 포함돼 있으며, 운영 적용 시에는 기존 원격 Auth 값을 보존하는지 diff를 확인한 뒤 `supabase config push --project-ref <project-ref>`를 실행한다.
 6. Realtime Settings에서 public channel 접근을 비활성화하고 private channel만 사용하도록 확인한다.
 7. `authenticated` 역할이 private `room:%` Broadcast를 receive-only로 구독할 수 있고 client insert 권한은 열려 있지 않은지 확인한다.
@@ -184,12 +188,16 @@ dump 원문에는 운영 객체와 정의가 포함되므로 저장소 밖에서
 
 | 실제 누적 상태 | applied로 기록 가능한 version | 이후 적용 |
 |---|---|---|
-| TTScore 애플리케이션 객체 없음 | 없음 | 5개 migration 전체 |
-| 초기 room 저장 계약 전체 일치 | `20260714102125` | 뒤의 4개 migration |
-| 접근 코드 계약까지 전체 일치 | `20260714102125`, `20260717120233` | 뒤의 3개 migration |
-| 원자적 Broadcast 계약까지 전체 일치 | `20260714102125`, `20260717120233`, `20260717144142` | 뒤의 2개 migration |
-| typed metadata 계약까지 전체 일치 | 앞의 4개 version | 마지막 migration |
-| 최신 decoupled Broadcast 계약까지 전체 일치 | 5개 version 전체 | SQL 적용 없음 |
+| TTScore 애플리케이션 객체 없음 | 없음 | 9개 migration 전체 |
+| 초기 room 저장 계약 전체 일치 | `20260714102125` | 뒤의 8개 migration |
+| 접근 코드 계약까지 전체 일치 | `20260714102125`, `20260717120233` | 뒤의 7개 migration |
+| 원자적 Broadcast 계약까지 전체 일치 | `20260714102125`, `20260717120233`, `20260717144142` | 뒤의 6개 migration |
+| typed metadata 계약까지 전체 일치 | 앞의 4개 version | 뒤의 5개 migration |
+| decoupled room write 계약까지 전체 일치 | 앞의 5개 version | 뒤의 4개 migration |
+| Event·Competition storage 계약까지 전체 일치 | 앞의 6개 version | 뒤의 3개 migration |
+| room tournament ownership 계약까지 전체 일치 | 앞의 7개 version | 뒤의 2개 migration |
+| competition runtime 계약까지 전체 일치 | 앞의 8개 version | 마지막 migration |
+| 최신 event summary 계약까지 전체 일치 | 9개 version 전체 | SQL 적용 없음 |
 
 전체 일치에는 테이블 존재뿐 아니라 열·제약, RLS, anon/authenticated 권한, 함수 인자와 본문, `security definer`·`search_path`, service_role 실행 권한과 Realtime 정책이 모두 포함된다.
 
@@ -200,7 +208,7 @@ dump 원문에는 운영 객체와 정의가 포함되므로 저장소 밖에서
 - 한 migration 안의 객체가 일부만 존재하거나 정의·권한이 다르다.
 - migration 이력은 applied인데 실제 schema 결과가 다르다.
 - 저장소에 없는 table, function, policy 또는 권한 drift가 있다.
-- 현재 운영 앱이 최신 5인자 `replace_room_document` RPC와 호환되는지 확인하지 못했다.
+- 현재 운영 앱이 최신 14인자 `replace_room_document` RPC와 호환되는지 확인하지 못했다.
 - 기존 `rooms` 행 수와 `data.schemaVersion` 집계를 안전하게 기록할 수 없다.
 
 부분 drift는 repair로 숨기지 않는다. schema-only diff를 바탕으로 별도의 forward reconciliation migration을 만들고 로컬 데이터 보존 검증과 승인을 다시 거친다.
@@ -219,7 +227,7 @@ pnpm exec supabase migration repair --linked --status applied 20260714102125
 pnpm exec supabase migration repair --linked --status applied 20260714102125 20260717120233
 ```
 
-최신 상태 전체가 일치한 경우에도 5개 version의 후조건을 각각 확인하고 승인받은 뒤 기록한다. repair 직후 `migration list`를 다시 조회한다.
+최신 상태 전체가 일치한 경우에도 9개 version의 후조건을 각각 확인하고 승인받은 뒤 기록한다. repair 직후 `migration list`를 다시 조회한다.
 
 ### 미적용 migration 배포
 
@@ -265,6 +273,19 @@ pnpm exec supabase db push --linked
 
 secret이 없거나 활성화 variable이 `false`이면 production migration job은 실행되지 않는다. workflow는 자동 `migration repair`를 수행하지 않는다.
 
+### Task #149 production 재실행 기준
+
+PR #147 이후 production remote history에 `20260719153000_decouple_room_broadcast.sql`이 이미 applied인 상태에서 Task #28 migration이 더 이른 timestamp로 들어오면 Supabase CLI가 out-of-order migration으로 `db push --dry-run`을 중단한다. 이 상태에서는 `--include-all`, SQL Editor 직접 실행, 자동 `migration repair`를 사용하지 않고 저장소 canonical history를 `20260719153000` 이후 pending migration만 남는 구조로 고친 뒤 workflow를 다시 실행한다.
+
+Task #149 이후 production dry-run의 pending 목록은 다음 version부터 시간순으로 시작해야 한다.
+
+1. `20260720090000_add_event_competition_storage.sql`
+2. `20260720093000_add_room_tournament_ownership.sql`
+3. `20260720100000_add_competition_runtime.sql`
+4. `20260720110000_add_event_competition_summary.sql`
+
+`20260719090000`, `20260719120000` 또는 `--include-all` 요구가 다시 나타나면 적용을 중단하고 migration history와 실제 schema를 다시 대조한다.
+
 ### 이후 자동 배포
 
 `main`에 `supabase/migrations/**` 또는 migration 도구 관련 파일이 병합되면 workflow가 다음 순서로 실행된다.
@@ -283,7 +304,7 @@ Vercel Git 배포와 migration workflow는 서로 다른 시스템에서 시작�
 
 신규 프로젝트는 DB migration 전체를 적용하고 검증한 뒤 앱을 처음 배포한다.
 
-기존 프로젝트의 최초 baseline은 현재 배포 앱의 RPC 계약을 먼저 확인한다. 현재 `main` 앱은 최신 5인자 `replace_room_document(uuid,text,bigint,jsonb,jsonb)`를 기대한다. DB가 구형 3인자 RPC에 머물러 있다면 앱이 이미 실패할 수 있으므로, 승인된 DB 정합화를 먼저 완료하고 현재 앱을 검증한다.
+기존 프로젝트의 최초 baseline은 현재 배포 앱의 RPC 계약을 먼저 확인한다. 현재 `main` 앱은 최신 14인자 `replace_room_document(uuid,text,bigint,smallint,text,text,text,boolean,text,text,uuid,text,text,jsonb)`를 기대한다. DB가 구형 3인자 또는 Broadcast 결합 RPC에 머물러 있다면 앱이 이미 실패할 수 있으므로, 승인된 DB 정합화를 먼저 완료하고 현재 앱을 검증한다.
 
 향후 schema 변경은 expand-contract 순서를 사용한다.
 
@@ -292,7 +313,7 @@ Vercel Git 배포와 migration workflow는 서로 다른 시스템에서 시작�
 3. 신버전 앱 배포와 사용자 흐름 검증
 4. 구버전 앱 사용이 끝난 뒤 별도 task에서 obsolete 계약 제거
 
-Task #42 migration은 구형 3인자 RPC를 제거하므로 pre-Task #42 앱으로 직접 롤백할 수 없다. 앱 롤백 후보가 최신 5인자 RPC와 JSONB v2 read를 지원하는지 먼저 확인한다. DB migration SQL을 역순으로 실행해 롤백하지 않는다.
+Task #42 migration은 구형 3인자 RPC를 제거했고 Task #128은 room Broadcast 발행을 DB RPC에서 분리했으므로, 이전 앱으로 직접 롤백할 수 없다. 앱 롤백 후보가 최신 14인자 decoupled RPC와 JSONB v4 read를 지원하는지 먼저 확인한다. DB migration SQL을 역순으로 실행해 롤백하지 않는다.
 
 ## 배포 후 검증
 
@@ -314,7 +335,7 @@ pnpm exec supabase db push --linked --dry-run
 - 세 애플리케이션 테이블의 RLS가 활성화돼 있다.
 - anon/authenticated는 애플리케이션 테이블을 직접 읽거나 쓸 수 없다.
 - `replace_room_document(uuid,bigint,jsonb)`는 존재하지 않는다.
-- 최신 5인자 RPC는 `security definer`, `search_path = pg_catalog, pg_temp`다.
+- 최신 14인자 RPC는 `security definer`, `search_path = pg_catalog, pg_temp`이며 `realtime.messages`에 직접 insert하지 않는다.
 - compound write RPC는 public/anon/authenticated 실행 불가, service_role 실행 가능이다.
 - Realtime 정책은 authenticated의 private `room:%` Broadcast `SELECT`만 허용하고 client insert를 허용하지 않는다.
 
