@@ -47,6 +47,20 @@ fetch origin → origin/main 기준 local/task{N} ── 커밋 · 커밋 · 커
 - **merge commit subject/body**: task PR subject는 `Task #{task}: {task 제목} (PR #{pr})` 형식을 사용한다. release PR subject는 `Release: {version} (PR #{pr})` 형식을 사용한다. body에는 `요약 / 주요 변경 / 검증 / 추적`을 짧게 기록한다.
 - **`main` merge (PR 기반)**: 릴리즈 시점에 `main` → `main` PR 생성 → 리뷰(approve) → merge 후 태그 생성.
 
+## Semantic conflict resolution
+
+Git merge 충돌 해결은 conflict marker를 지우는 작업이 아니라 양쪽 변경의 의도를 보존하거나 명시적으로 한쪽 의도를 버리는 설계 판단이다. `origin/main` merge 예외, PR head 갱신, release 준비 중 실제 충돌이 발생하면 다음 기준을 먼저 적용한다.
+
+1. **Conflict inventory 작성**: 충돌 파일, 충돌 symbol/section, 양쪽 commit 또는 PR이 해결하려던 이슈·단계 문서를 확인한다.
+2. **양쪽 의도 확인**: `ours`와 `theirs` 중 하나를 기계적으로 고르지 않는다. 두 변경이 각각 추가한 API 계약, 문서 절차, workflow 순서, migration/history 전제, 테스트 기대값을 읽는다.
+3. **주변 계약 대조**: 충돌 marker가 있는 파일만 보지 않는다. 관련 callsite, import/export, 타입, 테스트, 문서 링크, workflow job 순서, 배포·migration 후조건을 함께 확인한다. exported symbol이나 public API가 얽혀 있으면 언어 서버의 references/definition 같은 symbol-aware 확인을 우선한다.
+4. **의미 충돌 확인**: 텍스트 충돌이 없어도 양쪽 변경이 같은 계약을 서로 다른 방식으로 바꾸면 semantic conflict다. 자동 merge가 성공해도 변경 영역별 smoke 또는 targeted 검증으로 최종 의미를 확인한다.
+5. **금지 패턴**: `git checkout --ours`, `git checkout --theirs`, editor의 accept current/incoming, formatter 재실행, conflict marker 삭제만으로 해결 완료 처리하지 않는다. 한쪽을 버려야 한다면 버리는 이유와 보존한 후조건을 보고서에 남긴다.
+6. **검증과 보고**: 충돌 해결 후 전체 검증만 막연히 실행하지 않고, 충돌이 건드린 계약을 직접 방어하는 targeted 검증을 먼저 실행한다. 단계 보고서 또는 PR 갱신 보고에는 conflict inventory, resolution summary, 실행한 targeted 검증과 결과를 남긴다.
+
+미해결 충돌, 의미 충돌 미판정, targeted 검증 실패, dirty working tree 상태에서는 PR head 갱신이나 merge commit 병합으로 진행하지 않는다.
+
+
 ## PR 유형 구분
 
 일반 task PR과 release PR은 분리한다. task PR은 `local/taskN -> publish/taskN -> main` 흐름을 따르고, release PR은 `main -> main` 흐름을 따른다. 기존 적용 저장소 업데이트는 release 이후 별도 Hyper-Waterfall 버전 업데이트 PR로 수행한다. Release/tag와 update protocol 상세는 [`release_update_protocol.md`](release_update_protocol.md)를 따른다.
