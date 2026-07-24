@@ -228,6 +228,8 @@ describe("integration / supabase / supabase schema", () => {
     test(`${source} grants authenticated clients receive-only Realtime access`, () => {
       assert.match(schema, /on realtime\.messages for select to authenticated/);
       assert.match(schema, /realtime\.messages\.extension = 'broadcast'/);
+      assert.match(schema, /realtime\.topic\(\) like 'event:%'/);
+      assert.match(schema, /realtime\.topic\(\) like 'competition:%'/);
       assert.doesNotMatch(
         schema,
         /on realtime\.messages for insert to authenticated/,

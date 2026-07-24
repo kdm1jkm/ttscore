@@ -16,7 +16,7 @@ describe("integration / supabase / supabase migrations", () => {
   );
   const snapshot = read("supabase/schema.sql");
 
-  test("migration history preserves the nine reviewed schema boundaries", () => {
+  test("migration history preserves the ten reviewed schema boundaries", () => {
     assert.deepEqual(migrationFiles, [
       "20260714102125_create_room_storage.sql",
       "20260717120233_add_room_access_codes.sql",
@@ -27,6 +27,7 @@ describe("integration / supabase / supabase migrations", () => {
       "20260720093000_add_room_tournament_ownership.sql",
       "20260720100000_add_competition_runtime.sql",
       "20260720110000_add_event_competition_summary.sql",
+      "20260724120000_allow_event_competition_realtime_topics.sql",
     ]);
     assert.equal(
       new Set(migrationFiles.map((file) => file.slice(0, 14))).size,
@@ -34,7 +35,7 @@ describe("integration / supabase / supabase migrations", () => {
     );
     assert.equal(
       migrationFiles.at(-1),
-      "20260720110000_add_event_competition_summary.sql",
+      "20260724120000_allow_event_competition_realtime_topics.sql",
     );
 
     const packageJson = JSON.parse(read("package.json"));
