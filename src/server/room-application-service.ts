@@ -21,6 +21,13 @@ import type {
   RoomRealtimeChange,
   RoomRealtimeLiveEvent,
 } from "../domain/room-events.ts";
+import type {
+  ChangeMatchDraftScoreInput,
+  MatchDraftSaveResult,
+  MatchSetServerInput,
+  SaveMatchDraftInput,
+  SelectMatchSetWinnerInput,
+} from "../domain/room-match-results.ts";
 import {
   clampSkillLevel,
   defaultHandicapSettings,
@@ -43,7 +50,6 @@ import {
 import {
   applyDraftScoreChangeResult,
   clampDraftIndex,
-  type DraftScoreChange,
   type DraftSetScore,
   hasDraftSetInput,
   sanitizeDraftSets,
@@ -56,7 +62,6 @@ import {
 } from "../domain/room-tournament.ts";
 import type {
   HandicapSettings,
-  MatchDraftSnapshot,
   RoomPhase,
   RoomShareUrls,
   RoomSnapshot,
@@ -194,59 +199,6 @@ export function createCompetitionRoomRecord(
  * and the competition-owned setup path. The latter still uses the dedicated
  * record factory above so its parent metadata remains immutable.
  */
-export type SaveMatchDraftInput = {
-  activeSetIndex: number;
-  matchId: string;
-  sets: SetScore[];
-};
-
-export type ChangeMatchDraftScoreInput = DraftScoreChange & {
-  matchId: string;
-};
-
-export type SelectMatchSetWinnerInput = {
-  matchId: string;
-  setIndex: number;
-  winner: "A" | "B";
-};
-
-export type MatchSetServerInput = {
-  matchId: string;
-  setIndex: number;
-};
-
-export type RoomMutationResult = {
-  changed: boolean;
-  realtime: RoomRealtimeDelivery;
-  revision: number;
-};
-
-export type RoomRealtimeDeliveryStatus = "failed" | "sent" | "skipped";
-
-export type RoomRealtimeDelivery = {
-  authoritative: RoomRealtimeDeliveryStatus;
-  provisional: RoomRealtimeDeliveryStatus;
-};
-
-export type RoomWriteTarget = {
-  realtimeKey: string;
-  roomCodes: string[];
-};
-
-export type MatchDraftSaveResult =
-  | {
-      draft: MatchDraftSnapshot;
-      kind: "draft" | "final";
-      matchId: string;
-      refreshRoom: boolean;
-      revision: number;
-    }
-  | {
-      kind: "clear";
-      matchId: string;
-      refreshRoom: boolean;
-      revision: number;
-    };
 
 type MatchDraftSaveValue =
   | Omit<Extract<MatchDraftSaveResult, { kind: "draft" | "final" }>, "revision">
