@@ -32,4 +32,31 @@ describe("event and competition UI", () => {
     assert.match(source, /aria-live="polite"/);
     assert.match(source, /disabled=\{locked\}/);
   });
+
+  test("keeps event and competition hidden revisions locally updated", () => {
+    const eventConsole = readFileSync("src/app/event-console.tsx", "utf8");
+    const competitionConsole = readFileSync(
+      "src/app/competition-console.tsx",
+      "utf8",
+    );
+
+    assert.match(
+      eventConsole,
+      /const \[revision, setRevision\] = useState\(snapshot\.revision\)/,
+    );
+    assert.match(eventConsole, /setRevision\(nameState\.revision\)/);
+    assert.match(
+      eventConsole,
+      /name="expectedRevision" type="hidden" value=\{revision\}/,
+    );
+    assert.doesNotMatch(eventConsole, /value=\{snapshot\.revision\}/);
+    assert.match(
+      competitionConsole,
+      /const \[revision, setRevision\] = useState\(model\.revision\)/,
+    );
+    assert.match(
+      competitionConsole,
+      /applyState\.revision \?\? draftState\.revision \?\? entryState\.revision/,
+    );
+  });
 });
