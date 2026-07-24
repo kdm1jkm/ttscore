@@ -62,6 +62,7 @@ export async function loadCompetitionPageModel(code: string) {
   return {
     access: loaded.access,
     code: loaded.code,
+    realtimeKey: loaded.realtimeKey,
     viewCode,
     revision: loaded.record.revision,
     name: document.competition.name,

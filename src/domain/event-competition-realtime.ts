@@ -1,8 +1,12 @@
 import { z } from "zod";
 
-export const eventCompetitionRealtimeCodeSchema = z
-  .string()
-  .regex(/^[A-Za-z0-9_-]{22}$/);
+const resourceAccessCodeSchema = z.string().regex(/^[A-Za-z0-9_-]{22}$/);
+const resourceRealtimeKeySchema = z.union([
+  resourceAccessCodeSchema,
+  z.string().uuid(),
+]);
+
+export const eventCompetitionRealtimeCodeSchema = resourceRealtimeKeySchema;
 
 export const eventCompetitionRealtimeResourceSchema = z
   .object({

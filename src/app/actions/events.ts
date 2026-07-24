@@ -2,7 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { EventCompetitionRealtimeEvent } from "@/domain/event-competition-realtime";
 import { createCompetition } from "@/server/competitions";
+import {
+  SupabaseEventCompetitionRealtimeBroadcastError,
+  supabaseEventCompetitionRealtimePublisher,
+} from "@/server/data/realtime";
 import {
   createEvent,
   reorderEventCompetition,
@@ -49,9 +54,14 @@ export async function createEventCompetitionAction(
   if (!eventCode || !name) return { message: failure };
   const limited = await checkResourceWriteRateLimit("event-create", eventCode);
   if (limited) return { message: limited };
-  let editCode: string;
   try {
-    editCode = (await createCompetition({ name, eventCode })).editCode;
+    const created = await createCompetition({ name, eventCode });
+    await publishEventCompetitionRealtime({
+      resource: { kind: "event", code: created.eventId },
+      revision: created.eventRevision,
+      mutation: "event.competition-created",
+    });
+    editCode = created.editCode;
   } catch {
     return { message: failure };
   }
@@ -71,7 +81,12 @@ export async function updateEventNameAction(
   const limited = await checkResourceWriteRateLimit("event-write", eventCode);
   if (limited) return { message: limited };
   try {
-    await updateEventName({ eventCode, expectedRevision, name });
+    const record = await updateEventName({ eventCode, expectedRevision, name });
+    await publishEventCompetitionRealtime({
+      resource: { kind: "event", code: record.eventId },
+      revision: record.revision,
+      mutation: "event.name-updated",
+    });
     revalidatePath(`/e/${eventCode}`);
     return { message: "행사 이름을 저장했습니다." };
   } catch {
@@ -95,15 +110,37 @@ export async function reorderEventCompetitionAction(formData: FormData) {
   const limited = await checkResourceWriteRateLimit("event-write", eventCode);
   if (limited) return { message: limited };
   try {
-    await reorderEventCompetition({
+    const record = await reorderEventCompetition({
       eventCode,
       expectedRevision,
       competitionId,
       order,
     });
+    await publishEventCompetitionRealtime({
+      resource: { kind: "event", code: record.eventId },
+      revision: record.revision,
+      mutation: "event.competition-reordered",
+    });
     revalidatePath(`/e/${eventCode}`);
     return { message: "순서를 저장했습니다." };
   } catch {
     return { message: failure };
+  }
+}
+
+async function publishEventCompetitionRealtime(
+  event: EventCompetitionRealtimeEvent,
+) {
+  try {
+    await supabaseEventCompetitionRealtimePublisher.publish(event);
+  } catch (error) {
+    const status =
+      error instanceof SupabaseEventCompetitionRealtimeBroadcastError
+        ? error.status
+        : undefined;
+    console.warn("Event/Competition Realtime Broadcast 전송 실패", {
+      resource: event.resource.kind,
+      status,
+    });
   }
 }

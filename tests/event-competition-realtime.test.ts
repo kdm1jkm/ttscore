@@ -2,16 +2,16 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import {
+  type EventCompetitionRealtimeMutation,
   eventCompetitionRealtimeBroadcastEventNames,
   eventCompetitionRealtimeTopic,
   isEventCompetitionSubscribeFailure,
   parseEventCompetitionRealtimeEvent,
   shouldRefreshEventCompetitionSnapshot,
-  type EventCompetitionRealtimeMutation,
 } from "../src/domain/event-competition-realtime.ts";
 
-const eventCode = "EEEEEEEEEEEEEEEEEEEEEE";
-const competitionCode = "CCCCCCCCCCCCCCCCCCCCCC";
+const eventCode = "0190f000-0000-7000-8000-000000000163";
+const competitionCode = "0190f000-0000-7000-8000-000000000164";
 
 const mutations: EventCompetitionRealtimeMutation[] = [
   "event.name-updated",
@@ -36,16 +36,33 @@ describe("event and competition snapshot flow", () => {
 
     assert.match(eventPage, /export const dynamic = "force-dynamic"/);
     assert.match(competitionPage, /export const dynamic = "force-dynamic"/);
+    const eventServer = readFileSync("src/server/events.ts", "utf8");
     assert.match(server, /findByCompetitionId/);
     assert.match(server, /ownerEventViewCode/);
+    assert.match(eventServer, /realtimeKey: event\.realtimeKey/);
+    assert.match(server, /realtimeKey: loaded\.realtimeKey/);
+  });
+
+  test("wraps event and competition consoles in refresh subscriptions", () => {
+    const eventConsole = readFileSync("src/app/event-console.tsx", "utf8");
+    const competitionConsole = readFileSync(
+      "src/app/competition-console.tsx",
+      "utf8",
+    );
+
+    assert.match(eventConsole, /EventCompetitionRealtimeRefresh/);
+    assert.match(eventConsole, /kind: "event"/);
+    assert.match(eventConsole, /kind: "competition" as const/);
+    assert.match(eventConsole, /competition\.competitionRevision/);
+    assert.match(competitionConsole, /EventCompetitionRealtimeRefresh/);
+    assert.match(competitionConsole, /model\.realtimeKey/);
   });
 
   test("defines a private refresh-trigger realtime envelope", () => {
     for (const mutation of mutations) {
-      const resource =
-        mutation.startsWith("event.")
-          ? ({ kind: "event", code: eventCode } as const)
-          : ({ kind: "competition", code: competitionCode } as const);
+      const resource = mutation.startsWith("event.")
+        ? ({ kind: "event", code: eventCode } as const)
+        : ({ kind: "competition", code: competitionCode } as const);
 
       assert.deepEqual(
         parseEventCompetitionRealtimeEvent({
@@ -164,7 +181,10 @@ describe("event and competition snapshot flow", () => {
       ? readFileSync("src/app/_live/event-competition-realtime.tsx", "utf8")
       : "";
 
-    assert.doesNotMatch(roomRealtime, /eventCompetitionRealtime|event-competition|competition:/);
+    assert.doesNotMatch(
+      roomRealtime,
+      /eventCompetitionRealtime|event-competition|competition:/,
+    );
     assert.doesNotMatch(eventCompetitionDomain, /room-events|RoomRealtime/);
     assert.doesNotMatch(eventCompetitionClient, /supabase-room-realtime/);
   });

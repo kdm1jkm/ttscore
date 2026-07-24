@@ -86,7 +86,7 @@ Task #163 Stage 1: Event Competition Realtime 계약 고정
 - `src/app/event-console.tsx`
 - `src/app/competition-console.tsx`
 - `tests/event-competition-realtime.test.ts`
-- `tests/realtime-publish.test.ts`
+- `tests/integration/supabase/realtime-publish.test.ts`
 
 ### 변경 내용
 
@@ -110,7 +110,7 @@ Task #163 Stage 1: Event Competition Realtime 계약 고정
 ### 검증
 
 ```bash
-node --test tests/event-competition-realtime.test.ts tests/realtime-publish.test.ts
+node --test tests/event-competition-realtime.test.ts tests/integration/supabase/realtime-publish.test.ts
 pnpm lint
 git diff --check
 ```
