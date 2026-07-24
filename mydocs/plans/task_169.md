@@ -38,10 +38,10 @@ Issue #169는 Task #163의 Event/Competition private Realtime subscription과 sn
 
 - refresh 실행은 Next.js App Router의 client refresh 경계를 사용한다. 소스 변경 전 `node_modules/next/dist/docs/`에서 현재 Next.js 16의 client navigation/refresh 관련 문서를 확인한다.
 - polling fallback은 Event/Competition 공용 client provider 또는 hook으로 분리해 두 화면이 같은 정책을 공유하게 한다. 단, Room의 `RoomRealtimeProvider`와 store/projection 계약은 건드리지 않는다.
-- 기본 interval은 과도한 부하를 피하는 값으로 고정 상수화하고 테스트에서 확인한다. 초안 정책은 foreground 기본 `30_000ms`, refresh error 시 `30_000ms → 60_000ms → 120_000ms → 240_000ms`처럼 capped exponential backoff로 증가, 성공 시 기본 interval로 reset, 각 tick에는 ±20% jitter를 적용해 다중 클라이언트 동시 refresh를 분산하는 방향으로 둔다. hidden/background에서는 polling 중지 또는 완화 후 visibility 복귀 시 즉시 1회 coalesced refresh를 수행한다.
-- `router.refresh()` 또는 동등 refresh는 한 번에 하나만 진행되도록 in-flight coalescing을 둔다. Realtime 이벤트 수신 직후 이미 refresh가 예약·진행 중이면 polling이 추가 refresh storm을 만들지 않게 한다.
+- 기본 interval은 과도한 부하를 피하되 stale 상한을 짧게 유지하는 값으로 고정 상수화하고 테스트에서 확인한다. 승인 반영 정책은 foreground 기본 `10_000ms`, refresh error 시 `10_000ms → 20_000ms → 40_000ms → 80_000ms → 160_000ms → 240_000ms`처럼 capped exponential backoff로 증가, 성공 시 기본 interval로 reset, 각 tick에는 ±20% jitter를 적용해 다중 클라이언트 동시 refresh를 분산하는 방향으로 둔다. hidden/background에서는 polling 중지 또는 완화 후 visibility 복귀 시 즉시 1회 coalesced refresh를 수행한다.
+- `router.refresh()` 또는 동등 refresh는 한 번에 하나만 진행되도록 in-flight coalescing을 둔다. 마지막 수신 성공 시각은 Realtime 이벤트 수신 성공, polling refresh 성공, visibility 복귀 즉시 refresh 성공처럼 어떤 경로든 동일하게 갱신하고 timer를 기본 interval부터 다시 시작한다.
 - error backoff는 polling refresh 실패에만 적용한다. Realtime auth/subscribe/publish diagnostic은 실패 원인으로 기록하되 곧바로 polling interval을 공격적으로 줄이거나 늘리는 신호로 섞지 않는다.
-- Realtime 성공 수신 경로는 fallback polling을 대체하지 않는다. 성공 이벤트는 기존 no-refresh/refresh trigger 경로를 유지하고, polling은 마지막 성공 refresh 이후 interval 경과 또는 Realtime diagnostic 발생 이후의 stale 제한 수단으로 둔다.
+- Realtime 성공 수신 경로는 fallback polling을 대체하지 않는다. 성공 이벤트는 기존 no-refresh/refresh trigger 경로를 유지하고, polling은 마지막 수신 성공 이후 기본 interval 경과 또는 Realtime diagnostic 발생 이후의 stale 제한 수단으로 둔다.
 - diagnostic은 최소한 source/test에서 구분 가능하게 둔다. 예: `auth`, `subscribe`, `publish/direct broadcast`, `polling-refresh`, `polling-skipped-in-flight`, `polling-visibility-paused`를 같은 문자열 경계로 섞지 않는다.
 - Browser smoke는 Issue 번호 포트 `10000 + 169 = 10169`를 사용한다. `pnpm dev -p 10169`와 `pnpm start -p 10169`를 사용할 때 같은 계산 포트를 기록하고, 검증 후 서버를 종료한다.
 
@@ -87,11 +87,11 @@ Issue #169는 Task #163의 Event/Competition private Realtime subscription과 sn
   - 검증 관점: polling fallback을 붙일 정확한 client 경계와 Realtime 성공 경로가 확인된다.
 - **Stage 2 — polling fallback 정책 구현**
   - Event/Competition 공용 polling fallback 경계를 구현한다.
-  - interval, visibility/background, in-flight coalescing, error 시 capped exponential backoff 증가, jitter, recent Realtime 수신 직후 중복 억제 정책을 코드 상수와 상태 전이로 고정한다.
-  - 검증 관점: Realtime 이벤트가 없어도 interval 내 snapshot refresh가 예약되고, refresh error 뒤 backoff가 증가하며, 성공 뒤 기본 interval로 reset되고, 중복 refresh storm이 발생하지 않는다.
+  - interval, visibility/background, in-flight coalescing, error 시 capped exponential backoff 증가, jitter, 마지막 수신 성공 시 timer reset, recent Realtime 수신 직후 중복 억제 정책을 코드 상수와 상태 전이로 고정한다.
+  - 검증 관점: Realtime 이벤트가 없어도 기본 10초 interval 내 snapshot refresh가 예약되고, refresh error 뒤 backoff가 증가하며, Realtime 또는 polling 수신 성공 뒤 timer와 backoff가 reset되고, 중복 refresh storm이 발생하지 않는다.
 - **Stage 3 — diagnostic·targeted tests 보강**
   - publish/subscribe/auth 실패 경계와 polling refresh 동작을 서로 다른 테스트로 방어한다.
-  - Event/Competition targeted tests로 interval 상수, visibility 정책, in-flight coalescing, error backoff 증가/reset, jitter 범위, Realtime 수신 성공 시 중복 refresh 억제를 확인한다.
+  - Event/Competition targeted tests로 `10_000ms` interval 상수, visibility 정책, in-flight coalescing, error backoff 증가/reset, jitter 범위, 어떤 경로든 마지막 수신 성공 시 timer reset, Realtime 수신 성공 시 중복 refresh 억제를 확인한다.
   - 검증 관점: 실패 원인이 Realtime delivery와 polling fallback 사이에서 분리된다.
 - **Stage 4 — two-browser smoke와 통합 검증**
   - 포트 `10169`에서 Event/Competition 두 브라우저 smoke를 수행한다.
@@ -124,9 +124,9 @@ Issue #169는 Task #163의 Event/Competition private Realtime subscription과 sn
 
 ### 통합 검증
 
-- Realtime 이벤트가 없어도 Event/Competition remote snapshot이 기본 polling 간격 내 갱신된다.
-- Realtime 이벤트 수신 시 기존 refresh 경로가 유지되고 polling과 중복 refresh storm이 발생하지 않는다.
-- polling interval, error backoff 증가/reset, jitter 범위, 실패 diagnostic이 source/test/browser smoke에서 확인된다.
+- Realtime 이벤트가 없어도 Event/Competition remote snapshot이 기본 10초 polling 간격 내 갱신된다.
+- Realtime 이벤트 수신 시 기존 refresh 경로가 유지되고 마지막 수신 성공 기준으로 timer가 reset되며 polling과 중복 refresh storm이 발생하지 않는다.
+- polling interval `10_000ms`, error backoff 증가/reset, jitter 범위, 실패 diagnostic이 source/test/browser smoke에서 확인된다.
 - Room Realtime, Supabase destructive operation, production secret 원문 기록, DSL schema는 변경하지 않는다.
 - PR 준비 전 `git status --short`가 비어 있고 `git diff --check`가 통과한다.
 
@@ -143,9 +143,9 @@ Issue #169는 Task #163의 Event/Competition private Realtime subscription과 sn
 ## 승인 요청 사항
 
 - Event/Competition 화면에 공용 polling fallback provider 또는 hook을 두는 방향
-- 기본 foreground interval을 `30_000ms`로 시작하고 hidden/background에서는 pause 또는 완화 후 visibility 복귀 시 즉시 1회 refresh하는 방향
+- 기본 foreground interval을 `10_000ms`로 시작하고 hidden/background에서는 pause 또는 완화 후 visibility 복귀 시 즉시 1회 refresh하는 방향
 - polling refresh error에는 capped exponential backoff 증가를 적용하고, 성공 시 기본 interval로 reset하며, 각 tick에 ±20% jitter를 적용하는 방향
-- Realtime 수신 성공 경로와 polling fallback을 in-flight coalescing으로 묶어 중복 refresh storm을 막는 방향
+- Realtime, polling, visibility 복귀 refresh 등 어떤 방법이든 마지막 수신 성공 시 timer를 reset하고 기본 interval부터 다시 계산하는 방향
 - diagnostic을 Realtime delivery 실패와 polling refresh 동작으로 분리해 source/test/browser smoke에서 확인하는 방향
 - Room Realtime, Supabase destructive operation, production secret 원문 기록, DSL schema 변경을 제외하는 방향
 - 공식 제품 문서 변경 없이 Hyper-Waterfall 산출물에만 계획·검증 결과를 기록하는 문서 위치 판단
