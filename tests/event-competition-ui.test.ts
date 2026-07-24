@@ -33,6 +33,24 @@ describe("event and competition UI", () => {
     assert.match(source, /disabled=\{locked\}/);
   });
 
+  test("keeps polling diagnostics in the shared realtime boundary", () => {
+    const liveBoundary = readFileSync(
+      "src/app/_live/event-competition-realtime.tsx",
+      "utf8",
+    );
+    const roomProvider = readFileSync(
+      "src/app/r/[roomCode]/_live/room-live-provider.tsx",
+      "utf8",
+    );
+
+    assert.match(liveBoundary, /aria-live="polite"/);
+    assert.match(liveBoundary, /className="sr-only"/);
+    assert.match(liveBoundary, /polling-refresh-error/);
+    assert.match(liveBoundary, /polling-skipped-in-flight/);
+    assert.match(liveBoundary, /polling-visibility-paused/);
+    assert.doesNotMatch(roomProvider, /polling-refresh-error/);
+  });
+
   test("keeps local revisions and stale conflict refresh boundaries updated", () => {
     const eventConsole = readFileSync("src/app/event-console.tsx", "utf8");
     const competitionConsole = readFileSync(

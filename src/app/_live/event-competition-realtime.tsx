@@ -6,6 +6,8 @@ import {
   type EventCompetitionRealtimeDiagnostic,
   type EventCompetitionRealtimeEvent,
   type EventCompetitionRealtimeResource,
+  eventCompetitionPollingDelayMs,
+  eventCompetitionPollingPolicy,
   eventCompetitionRealtimeBroadcastEventNames,
   eventCompetitionRealtimeEventSchema,
   eventCompetitionRealtimeTopic,
@@ -83,6 +85,12 @@ export function EventCompetitionRealtimeRefresh({
     useState<EventCompetitionRealtimeDiagnostic | null>(null);
 
   useEffect(() => {
+    let disposed = false;
+    let pollingTimer: number | undefined;
+    let pendingReleaseTimer: number | undefined;
+    let consecutivePollingErrors = 0;
+    let pollingAnchorAt = Date.now();
+
     const disposers = targets.map((target) =>
       realtime.subscribe(target, {
         onDiagnostic: setDiagnostic,
@@ -94,29 +102,102 @@ export function EventCompetitionRealtimeRefresh({
           );
           if (
             !current ||
-            !shouldRefreshEventCompetitionSnapshot({ event, current }) ||
-            refreshPendingRef.current
+            !shouldRefreshEventCompetitionSnapshot({ event, current })
           ) {
             return;
           }
 
-          refreshPendingRef.current = true;
-          try {
-            router.refresh();
-          } catch {
-            setDiagnostic({ code: "snapshot-refresh" });
-          } finally {
-            window.setTimeout(() => {
-              refreshPendingRef.current = false;
-            }, 250);
-          }
+          requestRefresh("realtime");
+          scheduleNextPolling();
         },
       }),
     );
 
+    scheduleNextPolling();
+    window.addEventListener("visibilitychange", handleVisibilityChange);
+
     return () => {
+      disposed = true;
+      clearPollingTimer();
+      clearPendingReleaseTimer();
+      refreshPendingRef.current = false;
+      window.removeEventListener("visibilitychange", handleVisibilityChange);
       for (const dispose of disposers) dispose();
     };
+
+    function requestRefresh(source: "polling" | "realtime" | "visibility") {
+      if (refreshPendingRef.current) {
+        if (source !== "realtime") {
+          setDiagnostic({ code: "polling-skipped-in-flight" });
+        }
+        return;
+      }
+
+      refreshPendingRef.current = true;
+      try {
+        router.refresh();
+        consecutivePollingErrors = 0;
+        pollingAnchorAt = Date.now();
+      } catch {
+        pollingAnchorAt = Date.now();
+        if (source === "realtime") {
+          setDiagnostic({ code: "snapshot-refresh" });
+        } else {
+          consecutivePollingErrors += 1;
+          setDiagnostic({ code: "polling-refresh-error" });
+        }
+      } finally {
+        clearPendingReleaseTimer();
+        pendingReleaseTimer = window.setTimeout(() => {
+          refreshPendingRef.current = false;
+        }, eventCompetitionPollingPolicy.pendingReleaseMs);
+      }
+    }
+
+    function scheduleNextPolling() {
+      clearPollingTimer();
+      if (disposed || targets.length === 0) return;
+      if (document.visibilityState === "hidden") {
+        setDiagnostic({ code: "polling-visibility-paused" });
+        return;
+      }
+
+      const interval = eventCompetitionPollingDelayMs({
+        errorCount: consecutivePollingErrors,
+        random: Math.random(),
+      });
+      const elapsed = Date.now() - pollingAnchorAt;
+      pollingTimer = window.setTimeout(
+        () => {
+          requestRefresh("polling");
+          scheduleNextPolling();
+        },
+        Math.max(0, interval - elapsed),
+      );
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "hidden") {
+        clearPollingTimer();
+        setDiagnostic({ code: "polling-visibility-paused" });
+        return;
+      }
+
+      requestRefresh("visibility");
+      scheduleNextPolling();
+    }
+
+    function clearPollingTimer() {
+      if (pollingTimer === undefined) return;
+      window.clearTimeout(pollingTimer);
+      pollingTimer = undefined;
+    }
+
+    function clearPendingReleaseTimer() {
+      if (pendingReleaseTimer === undefined) return;
+      window.clearTimeout(pendingReleaseTimer);
+      pendingReleaseTimer = undefined;
+    }
   }, [realtime, router, targets]);
 
   return (

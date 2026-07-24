@@ -3,6 +3,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import {
   type EventCompetitionRealtimeMutation,
+  eventCompetitionPollingBackoffMs,
+  eventCompetitionPollingDelayMs,
+  eventCompetitionPollingPolicy,
   eventCompetitionRealtimeBroadcastEventNames,
   eventCompetitionRealtimeTopic,
   isEventCompetitionSubscribeFailure,
@@ -152,6 +155,58 @@ describe("event and competition snapshot flow", () => {
     assert.equal(isEventCompetitionSubscribeFailure("TIMED_OUT"), true);
     assert.equal(isEventCompetitionSubscribeFailure("CLOSED"), true);
     assert.equal(isEventCompetitionSubscribeFailure("SUBSCRIBED"), false);
+  });
+
+  test("defines polling fallback interval, capped backoff, and jitter", () => {
+    assert.equal(eventCompetitionPollingPolicy.baseIntervalMs, 10_000);
+    assert.equal(eventCompetitionPollingPolicy.maxIntervalMs, 240_000);
+    assert.equal(eventCompetitionPollingPolicy.jitterRatio, 0.2);
+    assert.equal(eventCompetitionPollingBackoffMs(-1), 10_000);
+    assert.equal(eventCompetitionPollingBackoffMs(0), 10_000);
+    assert.equal(eventCompetitionPollingBackoffMs(1), 20_000);
+    assert.equal(eventCompetitionPollingBackoffMs(4), 160_000);
+    assert.equal(eventCompetitionPollingBackoffMs(5), 240_000);
+    assert.equal(eventCompetitionPollingBackoffMs(20), 240_000);
+    assert.equal(
+      eventCompetitionPollingDelayMs({ errorCount: 0, random: 0 }),
+      8_000,
+    );
+    assert.equal(
+      eventCompetitionPollingDelayMs({ errorCount: 0, random: 0.5 }),
+      10_000,
+    );
+    assert.equal(
+      eventCompetitionPollingDelayMs({ errorCount: 0, random: 1 }),
+      12_000,
+    );
+    assert.equal(
+      eventCompetitionPollingDelayMs({ errorCount: 1, random: 0.5 }),
+      20_000,
+    );
+  });
+
+  test("keeps polling fallback diagnostics separate from realtime delivery", () => {
+    const eventCompetitionClient = readFileSync(
+      "src/app/_live/event-competition-realtime.tsx",
+      "utf8",
+    );
+    const eventCompetitionDomain = readFileSync(
+      "src/domain/event-competition-realtime.ts",
+      "utf8",
+    );
+
+    assert.match(eventCompetitionClient, /eventCompetitionPollingDelayMs/);
+    assert.match(eventCompetitionClient, /visibilitychange/);
+    assert.match(eventCompetitionClient, /polling-skipped-in-flight/);
+    assert.match(eventCompetitionClient, /polling-refresh-error/);
+    assert.match(eventCompetitionClient, /polling-visibility-paused/);
+    assert.match(eventCompetitionClient, /pollingAnchorAt = Date\.now\(\)/);
+    assert.match(eventCompetitionClient, /refreshPendingRef\.current = false/);
+    assert.match(eventCompetitionDomain, /polling-timer-reset-after-success/);
+    assert.doesNotMatch(
+      eventCompetitionClient,
+      /SUPABASE_SECRET_KEY|access_token\\}/,
+    );
   });
 
   test("does not make the room client fetch an event or competition document", () => {
