@@ -54,13 +54,16 @@ export async function createEventCompetitionAction(
   if (!eventCode || !name) return { message: failure };
   const limited = await checkResourceWriteRateLimit("event-create", eventCode);
   if (limited) return { message: limited };
+  let editCode: string;
   try {
     const created = await createCompetition({ name, eventCode });
-    await publishEventCompetitionRealtime({
-      resource: { kind: "event", code: created.eventId },
-      revision: created.eventRevision,
-      mutation: "event.competition-created",
-    });
+    if ("eventId" in created) {
+      await publishEventCompetitionRealtime({
+        resource: { kind: "event", code: created.eventId },
+        revision: created.eventRevision,
+        mutation: "event.competition-created",
+      });
+    }
     editCode = created.editCode;
   } catch {
     return { message: failure };

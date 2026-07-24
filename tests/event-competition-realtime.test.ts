@@ -56,6 +56,8 @@ describe("event and competition snapshot flow", () => {
     assert.match(eventConsole, /competition\.competitionRevision/);
     assert.match(competitionConsole, /EventCompetitionRealtimeRefresh/);
     assert.match(competitionConsole, /model\.realtimeKey/);
+    assert.match(competitionConsole, /model\.revision <= revision/);
+    assert.match(competitionConsole, /setEntries\(model\.entriesText\)/);
   });
 
   test("defines a private refresh-trigger realtime envelope", () => {

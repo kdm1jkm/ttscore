@@ -136,10 +136,16 @@ export function createSupabaseEventCompetitionRealtime(
 ): EventCompetitionRealtimePort {
   return {
     subscribe(resource, { onDiagnostic, onEvent }) {
-      const supabase = getClient();
+      let supabase: EventCompetitionRealtimeClient;
       let channel: RealtimeChannel | undefined;
       let disposed = false;
       let removed = false;
+      try {
+        supabase = getClient();
+      } catch {
+        onDiagnostic?.({ code: "auth-session" });
+        return () => undefined;
+      }
 
       const removeOwnedChannel = () => {
         if (!channel || removed) return;

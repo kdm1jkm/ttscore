@@ -95,6 +95,21 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
     }
   }, [refreshedAfterStart, startState.started]);
 
+  useEffect(() => {
+    if (model.revision <= revision) return;
+    setDsl(model.dslText);
+    setEntries(model.entriesText);
+    setRevision(model.revision);
+    setApplied(model.status === "compiled");
+    setClientCheck({ message: "" });
+  }, [
+    model.dslText,
+    model.entriesText,
+    model.revision,
+    model.status,
+    revision,
+  ]);
+
   const locked = model.access !== "edit" || applied || model.nodes.length > 0;
   const prompt = useMemo(
     () => createCompetitionDslPrompt({ template, userRequest: request }),
