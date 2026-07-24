@@ -58,12 +58,46 @@ export type EventCompetitionRealtimeDiagnosticCode =
   | "subscribe"
   | "publish"
   | "payload"
-  | "snapshot-refresh";
+  | "snapshot-refresh"
+  | "polling-refresh-success"
+  | "polling-refresh-error"
+  | "polling-skipped-in-flight"
+  | "polling-visibility-paused"
+  | "polling-timer-reset-after-success";
 
 export type EventCompetitionRealtimeDiagnostic = {
   code: EventCompetitionRealtimeDiagnosticCode;
   status?: string;
 };
+
+export const eventCompetitionPollingPolicy = {
+  baseIntervalMs: 10_000,
+  maxIntervalMs: 240_000,
+  jitterRatio: 0.2,
+  pendingReleaseMs: 250,
+} as const;
+
+export function eventCompetitionPollingBackoffMs(errorCount: number) {
+  const normalizedErrorCount = Math.max(0, Math.trunc(errorCount));
+  return Math.min(
+    eventCompetitionPollingPolicy.maxIntervalMs,
+    eventCompetitionPollingPolicy.baseIntervalMs *
+      2 ** normalizedErrorCount,
+  );
+}
+
+export function eventCompetitionPollingDelayMs(input: {
+  errorCount: number;
+  random: number;
+}) {
+  const base = eventCompetitionPollingBackoffMs(input.errorCount);
+  const normalizedRandom = Math.min(1, Math.max(0, input.random));
+  const jitter =
+    1 -
+    eventCompetitionPollingPolicy.jitterRatio +
+    normalizedRandom * eventCompetitionPollingPolicy.jitterRatio * 2;
+  return Math.round(base * jitter);
+}
 
 export function eventCompetitionRealtimeTopic(
   resource: EventCompetitionRealtimeResource,
