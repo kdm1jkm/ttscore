@@ -919,8 +919,10 @@ export class RoomApplicationService {
       },
       preferredMutationId,
     );
+    const realtimeWarning = realtimeDeliveryWarning(result.realtime);
     return {
       ...result.value,
+      ...(realtimeWarning ? { realtimeWarning } : {}),
       revision: result.revision,
     } as MatchDraftSaveResult;
   }
@@ -1545,6 +1547,14 @@ function unchanged<Value>(value: Value): MutationOutcome<Value> {
 const noopRoomRealtimePublisher: RoomRealtimePublisher = {
   async publish() {},
 };
+
+function realtimeDeliveryWarning(
+  delivery: RoomRealtimeDelivery,
+): MatchDraftSaveResult["realtimeWarning"] {
+  return delivery.provisional === "failed" || delivery.authoritative === "failed"
+    ? "broadcast-delayed"
+    : undefined;
+}
 
 async function publishRoomRealtimeEvent(
   publisher: RoomRealtimePublisher,

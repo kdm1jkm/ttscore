@@ -495,6 +495,27 @@ describe("domain / room / room realtime mutations", () => {
     assert.equal(store.record?.revision, 2);
   });
 
+  test("match save results expose Broadcast delivery delay warnings", async () => {
+    const store = new CapturingRoomDocumentStore();
+    const service = serviceWith(store);
+    const roomCode = await service.createRoom({ name: "League" });
+    await service.addMember(roomCode, "Alpha");
+    await service.addMember(roomCode, "Beta");
+    await service.generateSchedule(roomCode);
+    const match = storedDocument(store).matches[0];
+    assert.ok(match);
+
+    store.failPublishStatuses.add("authoritative");
+    const result = await service.ensureMatchSetInitialServer(roomCode, {
+      matchId: match.id,
+      setIndex: 0,
+    });
+
+    assert.equal(result.kind, "draft");
+    assert.equal(result.realtimeWarning, "broadcast-delayed");
+    assert.equal(store.record?.revision, 5);
+  });
+
   function storedDocument(store: CapturingRoomDocumentStore) {
     assert.ok(store.record);
     return decodeStoredRoomDocument({

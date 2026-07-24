@@ -23,17 +23,21 @@ export type MatchSetServerInput = {
   setIndex: number;
 };
 
+export type MatchDraftSaveWarning = "broadcast-delayed";
+
 export type MatchDraftSaveResult =
   | {
       draft: MatchDraftSnapshot;
       kind: "draft" | "final";
       matchId: string;
+      realtimeWarning?: MatchDraftSaveWarning;
       refreshRoom: boolean;
       revision: number;
     }
   | {
       kind: "clear";
       matchId: string;
+      realtimeWarning?: MatchDraftSaveWarning;
       refreshRoom: boolean;
       revision: number;
     };
