@@ -32,4 +32,32 @@ describe("event and competition UI", () => {
     assert.match(source, /aria-live="polite"/);
     assert.match(source, /disabled=\{locked\}/);
   });
+
+  test("shows stale revision refresh boundaries only from conflict state", () => {
+    const eventConsole = readFileSync("src/app/event-console.tsx", "utf8");
+    const competitionConsole = readFileSync(
+      "src/app/competition-console.tsx",
+      "utf8",
+    );
+    const recovery = readFileSync(
+      "src/app/stale-revision-recovery.tsx",
+      "utf8",
+    );
+
+    assert.match(eventConsole, /nameState\.conflict === "stale-revision"/);
+    assert.match(
+      competitionConsole,
+      /draftState\.conflict === "stale-revision"/,
+    );
+    assert.match(
+      competitionConsole,
+      /entryState\.conflict === "stale-revision"/,
+    );
+    assert.match(
+      competitionConsole,
+      /startState\.conflict === "stale-revision"/,
+    );
+    assert.match(recovery, /최신 상태 새로고침/);
+    assert.doesNotMatch(recovery, /window\.location\.reload/);
+  });
 });
