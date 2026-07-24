@@ -25,10 +25,7 @@ describe("event and competition form boundaries", () => {
       events,
       /return \{ message: "행사 이름을 저장했습니다\.", revision: record\.revision \}/,
     );
-    assert.match(
-      events,
-      /const record = await reorderEventCompetition\(\{/,
-    );
+    assert.match(events, /const record = await reorderEventCompetition\(\{/);
     assert.match(
       events,
       /return \{ message: "순서를 저장했습니다\.", revision: record\.revision \}/,
