@@ -14,8 +14,8 @@ import {
 } from "./event-form";
 import {
   isStaleRevisionConflict,
-  staleRevisionConflictState,
   type StaleRevisionConflictKind,
+  staleRevisionConflictState,
 } from "./revision-conflict-state";
 
 export type CompetitionFormState = {

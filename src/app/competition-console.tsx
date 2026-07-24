@@ -14,7 +14,6 @@ import {
   competitionDslTemplateKinds,
   createCompetitionDslTemplateJson,
 } from "@/domain/competition-dsl-templates";
-import { StaleRevisionRecovery } from "./stale-revision-recovery";
 import type { CompetitionFormState } from "./actions/competition-form";
 import {
   applyCompetitionDslAction,
@@ -22,6 +21,7 @@ import {
   saveCompetitionEntriesAction,
   startCompetitionAction,
 } from "./actions/competitions";
+import { StaleRevisionRecovery } from "./stale-revision-recovery";
 
 type CompetitionPageModel = {
   access: "edit" | "view";
@@ -155,7 +155,6 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
   const entryConflict = entryState.conflict === "stale-revision";
   const startConflict = startState.conflict === "stale-revision";
 
-
   return (
     <main className="mx-auto grid w-[min(1180px,calc(100%_-_32px))] gap-7 py-10 max-[620px]:w-[min(calc(100%_-_20px),1180px)] max-[620px]:py-5">
       <header className="competition-hero grid gap-4 rounded-2xl border border-border bg-card px-6 py-7 shadow-[0_18px_44px_rgb(17_24_39_/_7%)] max-[620px]:px-4 max-[620px]:py-5">
@@ -273,7 +272,9 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
               }
             />
             {dslConflict ? (
-              <StaleRevisionRecovery onRefresh={() => window.location.reload()} />
+              <StaleRevisionRecovery
+                onRefresh={() => window.location.reload()}
+              />
             ) : null}
             {model.access === "edit" && !locked ? (
               <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
@@ -420,7 +421,9 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
                 {startState.message}
               </p>
               {startConflict ? (
-                <StaleRevisionRecovery onRefresh={() => window.location.reload()} />
+                <StaleRevisionRecovery
+                  onRefresh={() => window.location.reload()}
+                />
               ) : null}
             </section>
           ) : null}

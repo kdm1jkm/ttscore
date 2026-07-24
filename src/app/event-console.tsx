@@ -5,13 +5,13 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { StaleRevisionRecovery } from "./stale-revision-recovery";
 import type { EventSnapshot } from "@/domain/event-types";
 import type { ResourceFormState } from "./actions/event-form";
 import {
   createEventCompetitionAction,
   updateEventNameAction,
 } from "./actions/events";
+import { StaleRevisionRecovery } from "./stale-revision-recovery";
 
 const initialState: ResourceFormState = { message: "" };
 

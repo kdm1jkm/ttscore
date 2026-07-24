@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { CompetitionRevisionConflictError } from "../src/server/competition-document-store.ts";
-import { EventRevisionConflictError } from "../src/server/event-document-store.ts";
 import {
   isStaleRevisionConflict,
   staleRevisionConflictMessage,
   staleRevisionConflictState,
 } from "../src/app/actions/revision-conflict-state.ts";
+import { CompetitionRevisionConflictError } from "../src/server/competition-document-store.ts";
+import { EventRevisionConflictError } from "../src/server/event-document-store.ts";
 
 describe("event and competition form boundaries", () => {
   test("form actions validate names, access codes, revisions, and ownership paths", () => {
@@ -45,7 +45,10 @@ describe("event and competition form boundaries", () => {
     });
 
     const events = readFileSync("src/app/actions/events.ts", "utf8");
-    const competitions = readFileSync("src/app/actions/competitions.ts", "utf8");
+    const competitions = readFileSync(
+      "src/app/actions/competitions.ts",
+      "utf8",
+    );
     const competitionForm = readFileSync(
       "src/app/actions/competition-form.ts",
       "utf8",

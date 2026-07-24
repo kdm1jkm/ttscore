@@ -39,20 +39,23 @@ describe("event and competition UI", () => {
       "src/app/competition-console.tsx",
       "utf8",
     );
-    const recovery = readFileSync("src/app/stale-revision-recovery.tsx", "utf8");
+    const recovery = readFileSync(
+      "src/app/stale-revision-recovery.tsx",
+      "utf8",
+    );
 
-    assert.match(eventConsole, /nameState\.conflict === \"stale-revision\"/);
+    assert.match(eventConsole, /nameState\.conflict === "stale-revision"/);
     assert.match(
       competitionConsole,
-      /draftState\.conflict === \"stale-revision\"/,
+      /draftState\.conflict === "stale-revision"/,
     );
     assert.match(
       competitionConsole,
-      /entryState\.conflict === \"stale-revision\"/,
+      /entryState\.conflict === "stale-revision"/,
     );
     assert.match(
       competitionConsole,
-      /startState\.conflict === \"stale-revision\"/,
+      /startState\.conflict === "stale-revision"/,
     );
     assert.match(recovery, /최신 상태 새로고침/);
     assert.doesNotMatch(recovery, /window\.location\.reload/);
