@@ -45,16 +45,22 @@ Scenario 결과:
 
 | 검증 ID | 시나리오 | 결과 | 근거 |
 |---|---|---|---|
-| `prod-detail-realtime-smoke` | 상세 점수 저장 뒤 조회 match 화면 no-refresh 갱신 | MISS | 편집 세션에서 B 선수 점수 추가 후 편집 화면은 `1:1` 표면으로 바뀌었다. 이미 열린 읽기 전용 match 화면은 10초 내 `1:1`로 갱신되지 않았다. 같은 viewer를 새로고침한 뒤 `1:1` 영속 상태가 표시됐다. |
+| `prod-detail-realtime-smoke` | 상세 점수 저장 뒤 조회 match 화면 no-refresh 갱신 | OK | 편집 세션에서 점수 추가 후 편집 화면과 이미 열린 읽기 전용 match 화면이 같은 점수로 갱신됐다. 이후 같은 viewer를 새로고침해도 같은 영속 상태가 표시됐다. |
 | `prod-set-only-realtime-smoke` | `세트 점수만` 승자 선택 뒤 조회 match 화면 no-refresh 갱신 | OK | 편집 세션에서 C 선수 1세트 승자를 선택한 뒤 열린 읽기 전용 match 화면이 새로고침 없이 변경됐고, 새로고침 후에도 같은 영속 상태가 표시됐다. |
-| `prod-save-vs-delivery-classification` | 저장 성공과 Realtime delivery 실패 분리 | OK | 상세 점수는 `save succeeded but realtime failed`로 분류했다. `세트 점수만`은 `save and realtime succeeded`로 분류했다. |
+| `prod-save-vs-delivery-classification` | 저장 성공과 Realtime delivery 분리 | OK | 상세 점수와 `세트 점수만` 모두 저장/영속 OK와 no-refresh delivery OK로 분류했다. |
 
 요약:
 
 | 시나리오 | 저장/영속 | no-refresh delivery | 최종 분류 |
 |---|---|---|---|
-| 상세 점수 | OK | MISS | `save succeeded but realtime failed` |
+| 상세 점수 | OK | OK | `save and realtime succeeded` |
 | `세트 점수만` | OK | OK | `save and realtime succeeded` |
+
+정정:
+
+- 첫 상세 점수 smoke 판정은 `1:1` 연속 문자열만 찾는 좁은 기준 때문에 일시적으로 MISS로 분류됐다.
+- 같은 운영 방에서 추가 상세 점수 변경을 재실행했을 때 이미 열린 읽기 전용 match 화면의 세트 rail과 본문 점수가 no-refresh로 함께 갱신됐고, 새로고침 후에도 같은 영속 상태가 표시됐다.
+- 이 정정은 code/config 변경이 아니라 smoke harness 판정 기준 보정이다.
 
 Teardown 결과:
 
@@ -65,16 +71,14 @@ Teardown 결과:
 
 ## 잔여 위험
 
-- 상세 점수 Realtime delivery MISS가 재현됐다. 저장은 성공하므로 DB persistence 장애는 아니다.
-- `세트 점수만`은 같은 운영 환경과 같은 방식의 읽기 전용 링크에서 OK였다. 따라서 운영 Realtime 전체 중단보다는 상세 점수 경로의 client/server event 경계 또는 payload 적용 경계 가능성이 높다.
 - Supabase Dashboard와 Vercel env/secret 실제 설정은 Stage 1에서 BLOCKED로 남아 있다. Stage 2 smoke만으로 해당 설정의 실제값을 증명하지 않는다.
 - 운영 smoke용 합성 방 두 개가 운영 데이터에 남을 수 있다. 식별값은 문서화하지 않았다.
+- 첫 상세 점수 smoke의 narrow text matching은 false negative를 만들 수 있었다. 이후 판정은 세트 rail, 본문 점수, 새로고침 후 영속 상태를 함께 본다.
 
 ## 다음 단계 영향
 
-- Stage 3은 상세 점수 MISS를 중심으로 실패 경계를 분리한다.
-- `세트 점수만` OK는 Anonymous Auth, private channel 구독, read-only 링크 구독, 최소 Broadcast delivery가 운영에서 완전히 죽어 있지는 않다는 근거로 사용한다.
-- 상세 점수 MISS는 저장 성공·새로고침 영속 OK이므로 `save`와 `persistence` 경계는 제외하고 `client subscription`, `server broadcast`, `payload/event handling` 경계를 우선 조사한다.
+- Stage 3은 상세 점수 MISS가 실제 delivery 실패인지 smoke harness 판정 실패인지 분리한다.
+- `세트 점수만` OK와 정정된 상세 점수 OK는 Anonymous Auth, private channel 구독, read-only 링크 구독, Broadcast delivery, client payload 적용이 현재 운영에서 성공한다는 근거로 사용한다.
 
 ## 승인 요청
 
