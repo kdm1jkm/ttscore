@@ -30,4 +30,56 @@ describe("event and competition snapshot flow", () => {
       );
     }
   });
+
+  test("classifies Event and Competition realtime as a separate boundary from Room realtime", () => {
+    const eventConsole = readFileSync("src/app/event-console.tsx", "utf8");
+    const competitionConsole = readFileSync(
+      "src/app/competition-console.tsx",
+      "utf8",
+    );
+    const roomProvider = readFileSync(
+      "src/app/r/[roomCode]/_live/room-live-provider.tsx",
+      "utf8",
+    );
+
+    assert.match(roomProvider, /realtime\.subscribe/);
+    assert.doesNotMatch(
+      eventConsole,
+      /realtime\.subscribe|supabaseRoomRealtime/,
+    );
+    assert.doesNotMatch(
+      competitionConsole,
+      /realtime\.subscribe|supabaseRoomRealtime/,
+    );
+    assert.match(competitionConsole, /const \[revision, setRevision\]/);
+  });
+
+  test("separates realtime delivery MISS from mutation revision recovery paths", () => {
+    const eventActions = readFileSync("src/app/actions/events.ts", "utf8");
+    const competitionActions = readFileSync(
+      "src/app/actions/competitions.ts",
+      "utf8",
+    );
+    const competitionConsole = readFileSync(
+      "src/app/competition-console.tsx",
+      "utf8",
+    );
+
+    assert.match(eventActions, /revalidatePath\(`\/e\/\$\{eventCode\}`\)/);
+    assert.match(
+      competitionActions,
+      /revalidatePath\(`\/c\/\$\{input\.competitionCode\}`\)/,
+    );
+    assert.equal(
+      [...competitionActions.matchAll(/revision: record\.revision/g)].length,
+      4,
+    );
+    assert.match(
+      competitionConsole,
+      /applyState\.revision \?\? draftState\.revision \?\? entryState\.revision/,
+    );
+    assert.match(competitionConsole, /window\.location\.reload\(\)/);
+    assert.doesNotMatch(eventActions, /revision: record\.revision/);
+    assert.doesNotMatch(competitionConsole, /BroadcastChannel|EventSource/);
+  });
 });
