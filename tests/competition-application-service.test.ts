@@ -20,7 +20,10 @@ import {
   MemoryCompetitionStore,
   MemoryEventStore,
 } from "./aggregate-test-stores.ts";
-import { llmPasteCompetitionDslJson } from "./fixtures/competition-llm-paste-flow.ts";
+import {
+  llmPasteCompetitionDslJson,
+  llmPasteCompetitionEntries,
+} from "./fixtures/competition-llm-paste-flow.ts";
 
 const competitionId = "0190f000-0000-7000-8000-000000000010";
 const eventId = "0190f000-0000-7000-8000-000000000001";
@@ -64,6 +67,68 @@ test("standalone Competition 생성과 LLM paste DSL draft/compile은 서버에�
     }),
     CompetitionDslValidationError,
   );
+});
+
+test("LLM paste DSL은 참가자 저장 이후 실행되어 준비된 leaf Room을 만든다", async () => {
+  const roomStore = new MemoryRoomStore();
+  const store = new RuntimeCompetitionStore(roomStore);
+  let roomIdIndex = 120;
+  let accessCodeIndex = 0;
+  const service = new CompetitionApplicationService(store, undefined, {
+    createCompetitionId: () => competitionId,
+    createCompetitionAccessCode: codeSequence("P"),
+    roomStore,
+    createCompetitionRoomRecord: (input) =>
+      createCompetitionRoomRecord(input, {
+        createRoomId: () => uuid(roomIdIndex++),
+        createRoomAccessCode: () =>
+          `P${String(accessCodeIndex++).padStart(21, "0")}`,
+      }),
+  });
+  const created = await service.createCompetition({ name: "외부 LLM 대회" });
+  await service.setCompetitionEntries({
+    competitionCode: created.editCode,
+    expectedRevision: 1,
+    entries: llmPasteCompetitionEntries,
+  });
+  await service.saveDslDraft({
+    competitionCode: created.editCode,
+    expectedRevision: 2,
+    dslText: llmPasteCompetitionDslJson,
+  });
+  await service.compileDsl({
+    competitionCode: created.editCode,
+    expectedRevision: 3,
+    dslText: llmPasteCompetitionDslJson,
+  });
+
+  const started = await service.startCompetition({
+    competitionCode: created.editCode,
+    expectedRevision: 4,
+  });
+  const startedDocument = parseRuntime(started.data);
+  const roomCreatedNodes = startedDocument.runtime.nodes.filter(
+    (node) => node.status === "room_created",
+  );
+  const finals = startedDocument.runtime.nodes.find(
+    (node) => node.nodeKey === "finals",
+  );
+
+  assert.equal(started.revision, 5);
+  assert.equal(store.rooms.size, 2);
+  assert.deepEqual(
+    roomCreatedNodes.map((node) => node.nodeKey),
+    ["group-a", "group-b"],
+  );
+  assert.deepEqual(roomCreatedNodes[0]?.participantIds, [
+    llmPasteCompetitionEntries[0]?.id,
+    llmPasteCompetitionEntries[1]?.id,
+  ]);
+  assert.deepEqual(roomCreatedNodes[1]?.participantIds, [
+    llmPasteCompetitionEntries[2]?.id,
+    llmPasteCompetitionEntries[3]?.id,
+  ]);
+  assert.equal(finals?.status, "pending");
 });
 
 test("Event-owned Competition은 event 편집 code로만 새로 만들 수 있다", async () => {
