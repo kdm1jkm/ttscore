@@ -167,10 +167,13 @@ export function EventCompetitionRealtimeRefresh({
         random: Math.random(),
       });
       const elapsed = Date.now() - pollingAnchorAt;
-      pollingTimer = window.setTimeout(() => {
-        requestRefresh("polling");
-        scheduleNextPolling();
-      }, Math.max(0, interval - elapsed));
+      pollingTimer = window.setTimeout(
+        () => {
+          requestRefresh("polling");
+          scheduleNextPolling();
+        },
+        Math.max(0, interval - elapsed),
+      );
     }
 
     function handleVisibilityChange() {

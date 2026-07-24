@@ -3,10 +3,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import {
   type EventCompetitionRealtimeMutation,
-  eventCompetitionRealtimeBroadcastEventNames,
   eventCompetitionPollingBackoffMs,
   eventCompetitionPollingDelayMs,
   eventCompetitionPollingPolicy,
+  eventCompetitionRealtimeBroadcastEventNames,
   eventCompetitionRealtimeTopic,
   isEventCompetitionSubscribeFailure,
   parseEventCompetitionRealtimeEvent,

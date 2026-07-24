@@ -81,8 +81,7 @@ export function eventCompetitionPollingBackoffMs(errorCount: number) {
   const normalizedErrorCount = Math.max(0, Math.trunc(errorCount));
   return Math.min(
     eventCompetitionPollingPolicy.maxIntervalMs,
-    eventCompetitionPollingPolicy.baseIntervalMs *
-      2 ** normalizedErrorCount,
+    eventCompetitionPollingPolicy.baseIntervalMs * 2 ** normalizedErrorCount,
   );
 }
 
