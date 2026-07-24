@@ -21,13 +21,6 @@ import type {
   RoomRealtimeChange,
   RoomRealtimeLiveEvent,
 } from "../domain/room-events.ts";
-import type {
-  ChangeMatchDraftScoreInput,
-  MatchDraftSaveResult,
-  MatchSetServerInput,
-  SaveMatchDraftInput,
-  SelectMatchSetWinnerInput,
-} from "../domain/room-match-results.ts";
 import {
   clampSkillLevel,
   defaultHandicapSettings,
@@ -39,6 +32,13 @@ import {
   matchDraftRoomRefreshNeeded,
 } from "../domain/room-match-draft-decision.ts";
 import { createMatchDraftSnapshot } from "../domain/room-match-draft-snapshot.ts";
+import type {
+  ChangeMatchDraftScoreInput,
+  MatchDraftSaveResult,
+  MatchSetServerInput,
+  SaveMatchDraftInput,
+  SelectMatchSetWinnerInput,
+} from "../domain/room-match-results.ts";
 import type { MemberMoveDirection } from "../domain/room-member-order.ts";
 import { roomMessages } from "../domain/room-messages.ts";
 import { roomCreateValues } from "../domain/room-model.ts";
@@ -1551,7 +1551,8 @@ const noopRoomRealtimePublisher: RoomRealtimePublisher = {
 function realtimeDeliveryWarning(
   delivery: RoomRealtimeDelivery,
 ): MatchDraftSaveResult["realtimeWarning"] {
-  return delivery.provisional === "failed" || delivery.authoritative === "failed"
+  return delivery.provisional === "failed" ||
+    delivery.authoritative === "failed"
     ? "broadcast-delayed"
     : undefined;
 }

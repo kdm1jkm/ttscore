@@ -103,17 +103,17 @@ export type {
   RoomRealtimeLiveEvent,
 } from "../domain/room-events.ts";
 export type {
-  MatchDraftSnapshot,
-  MatchRow,
-  MemberSnapshot,
-  RoomSnapshot,
-} from "../domain/room-types.ts";
-export type {
   ChangeMatchDraftScoreInput,
   MatchSetServerInput,
   SaveMatchDraftInput,
   SelectMatchSetWinnerInput,
 } from "../domain/room-match-results.ts";
+export type {
+  MatchDraftSnapshot,
+  MatchRow,
+  MemberSnapshot,
+  RoomSnapshot,
+} from "../domain/room-types.ts";
 export type {
   RoomMutationResult,
   RoomWriteTarget,

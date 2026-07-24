@@ -58,7 +58,10 @@ describe("client component boundaries", () => {
         "match-score-sync-model.ts",
       ),
     ]) {
-      assert.doesNotMatch(readFileSync(path, "utf8"), /@\/server|server\/rooms/);
+      assert.doesNotMatch(
+        readFileSync(path, "utf8"),
+        /@\/server|server\/rooms/,
+      );
     }
   });
 

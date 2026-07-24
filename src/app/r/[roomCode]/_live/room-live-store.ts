@@ -1,7 +1,6 @@
 import type { StoreApi } from "zustand";
 import { createStore } from "zustand/vanilla";
 import type { RoomRealtimeLiveEvent } from "@/domain/room-events";
-import type { RoomRealtimeDiagnostic } from "./room-realtime-port";
 import type { RoomSnapshot } from "@/domain/room-types";
 import {
   initialRoomLiveState,
@@ -9,6 +8,7 @@ import {
   type RoomLiveState,
   reduceRoomLiveState,
 } from "./room-live-model.ts";
+import type { RoomRealtimeDiagnostic } from "./room-realtime-port";
 
 export type RoomLiveStore = RoomLiveState & {
   receiveDiagnostic: (diagnostic: RoomRealtimeDiagnostic) => void;

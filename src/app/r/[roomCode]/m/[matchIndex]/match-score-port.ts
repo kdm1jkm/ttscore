@@ -1,4 +1,7 @@
-import type { MatchDraftSaveResult, MatchSetServerInput } from "@/domain/room-match-results";
+import type {
+  MatchDraftSaveResult,
+  MatchSetServerInput,
+} from "@/domain/room-match-results";
 import type { displaySideScoreChangeInput } from "./match-display-side";
 
 type MatchScoreChange = ReturnType<typeof displaySideScoreChangeInput>;

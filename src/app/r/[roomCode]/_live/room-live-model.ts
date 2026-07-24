@@ -5,7 +5,6 @@ import type {
   RoomRealtimeLiveEvent,
   RoomRealtimeSnapshot,
 } from "../../../../domain/room-events.ts";
-import type { RoomRealtimeDiagnostic } from "./room-realtime-port.ts";
 import type { DraftScoreChange } from "../../../../domain/room-scoring.ts";
 import { applyDraftScoreChangeResult } from "../../../../domain/room-scoring.ts";
 import { standingInputsFromEffectiveMatches } from "../../../../domain/room-standings.ts";
@@ -19,6 +18,7 @@ import {
   matchDraftsFromSnapshot,
   roomDocumentMatchToSnapshot,
 } from "../_matches/room-match-utils.ts";
+import type { RoomRealtimeDiagnostic } from "./room-realtime-port.ts";
 
 export type RoomRealtimeProjection<Snapshot> = {
   applyChange: (
@@ -310,7 +310,9 @@ export function reduceRoomLiveState(
     roomRealtimeProjection,
   );
   if (received === state) {
-    return state.realtimeDiagnostic ? { ...state, realtimeDiagnostic: null } : state;
+    return state.realtimeDiagnostic
+      ? { ...state, realtimeDiagnostic: null }
+      : state;
   }
   return withMatchDrafts(received, null);
 }
