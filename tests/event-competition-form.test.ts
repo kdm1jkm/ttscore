@@ -42,4 +42,27 @@ describe("event and competition form boundaries", () => {
     assert.match(actions, /saveCompetitionDslDraft/);
     assert.match(actions, /compileCompetitionDsl/);
   });
+
+  test("competition mutation forms carry expected revisions for recovery", () => {
+    const consoleSource = readFileSync(
+      "src/app/competition-console.tsx",
+      "utf8",
+    );
+    const actions = readFileSync("src/app/actions/competitions.ts", "utf8");
+
+    assert.match(
+      consoleSource,
+      /const \[revision, setRevision\] = useState\(model\.revision\)/,
+    );
+    assert.match(
+      consoleSource,
+      /applyState\.revision \?\? draftState\.revision \?\? entryState\.revision/,
+    );
+    assert.equal(
+      [...consoleSource.matchAll(/name="expectedRevision"/g)].length,
+      4,
+    );
+    assert.match(actions, /const expectedRevision = readExpectedRevision/);
+    assert.match(actions, /startCompetition\(input\)/);
+  });
 });
