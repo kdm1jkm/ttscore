@@ -3,6 +3,7 @@ import type { StaleRevisionConflictKind } from "./revision-conflict-state";
 
 export type ResourceFormState = {
   message: string;
+  revision?: number;
   conflict?: StaleRevisionConflictKind;
 };
 

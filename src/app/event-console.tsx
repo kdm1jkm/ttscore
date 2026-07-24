@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,6 +32,15 @@ export function EventConsole({
   );
   const [competitionState, competitionAction, competitionPending] =
     useActionState(createEventCompetitionAction, initialState);
+  const [revision, setRevision] = useState(snapshot.revision);
+
+  useEffect(() => {
+    setRevision(snapshot.revision);
+  }, [snapshot.revision]);
+
+  useEffect(() => {
+    if (nameState.revision) setRevision(nameState.revision);
+  }, [nameState.revision]);
 
   return (
     <main className="mx-auto grid w-[min(1120px,calc(100%_-_32px))] gap-7 py-10 max-[620px]:w-[min(calc(100%_-_20px),1120px)] max-[620px]:py-5">
@@ -45,8 +54,7 @@ export function EventConsole({
               {snapshot.event.name}
             </h1>
             <p className="m-0 text-sm font-bold text-muted-foreground">
-              대회 {snapshot.competitions.length}개 · revision{" "}
-              {snapshot.revision}
+              대회 {snapshot.competitions.length}개 · revision {revision}
             </p>
           </div>
           <div className="event-stamp">
@@ -71,11 +79,7 @@ export function EventConsole({
             className="grid gap-2 border-t border-border pt-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
           >
             <input name="code" type="hidden" value={code} />
-            <input
-              name="expectedRevision"
-              type="hidden"
-              value={snapshot.revision}
-            />
+            <input name="expectedRevision" type="hidden" value={revision} />
             <Label className="gap-1 text-xs font-extrabold">
               행사 이름
               <Input

@@ -79,7 +79,10 @@ describe("event and competition snapshot flow", () => {
       /applyState\.revision \?\? draftState\.revision \?\? entryState\.revision/,
     );
     assert.match(competitionConsole, /window\.location\.reload\(\)/);
-    assert.doesNotMatch(eventActions, /revision: record\.revision/);
+    assert.equal(
+      [...eventActions.matchAll(/revision: record\.revision/g)].length,
+      2,
+    );
     assert.doesNotMatch(competitionConsole, /BroadcastChannel|EventSource/);
   });
 });

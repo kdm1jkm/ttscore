@@ -33,7 +33,7 @@ describe("event and competition UI", () => {
     assert.match(source, /disabled=\{locked\}/);
   });
 
-  test("shows stale revision refresh boundaries only from conflict state", () => {
+  test("keeps local revisions and stale conflict refresh boundaries updated", () => {
     const eventConsole = readFileSync("src/app/event-console.tsx", "utf8");
     const competitionConsole = readFileSync(
       "src/app/competition-console.tsx",
@@ -44,7 +44,25 @@ describe("event and competition UI", () => {
       "utf8",
     );
 
+    assert.match(
+      eventConsole,
+      /const \[revision, setRevision\] = useState\(snapshot\.revision\)/,
+    );
+    assert.match(eventConsole, /setRevision\(nameState\.revision\)/);
     assert.match(eventConsole, /nameState\.conflict === "stale-revision"/);
+    assert.match(
+      eventConsole,
+      /name="expectedRevision" type="hidden" value=\{revision\}/,
+    );
+    assert.doesNotMatch(eventConsole, /value=\{snapshot\.revision\}/);
+    assert.match(
+      competitionConsole,
+      /const \[revision, setRevision\] = useState\(model\.revision\)/,
+    );
+    assert.match(
+      competitionConsole,
+      /applyState\.revision \?\? draftState\.revision \?\? entryState\.revision/,
+    );
     assert.match(
       competitionConsole,
       /draftState\.conflict === "stale-revision"/,

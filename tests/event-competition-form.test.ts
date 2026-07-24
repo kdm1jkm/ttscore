@@ -20,6 +20,26 @@ describe("event and competition form boundaries", () => {
     assert.match(events, /createCompetition\(\{ name, eventCode \}\)/);
   });
 
+  test("returns committed revisions from event owner mutations only on success", () => {
+    const form = readFileSync("src/app/actions/event-form.ts", "utf8");
+    const events = readFileSync("src/app/actions/events.ts", "utf8");
+    assert.match(form, /revision\?: number/);
+    assert.match(
+      events,
+      /const record = await updateEventName\(\{ eventCode, expectedRevision, name \}\)/,
+    );
+    assert.match(
+      events,
+      /return \{ message: "행사 이름을 저장했습니다\.", revision: record\.revision \}/,
+    );
+    assert.match(events, /const record = await reorderEventCompetition\(\{/);
+    assert.match(
+      events,
+      /return \{ message: "순서를 저장했습니다\.", revision: record\.revision \}/,
+    );
+    assert.doesNotMatch(events, /return record/);
+  });
+
   test("keeps DSL byte and entry limits at the form boundary", () => {
     const form = readFileSync("src/app/actions/competition-form.ts", "utf8");
     const actions = readFileSync("src/app/actions/competitions.ts", "utf8");
