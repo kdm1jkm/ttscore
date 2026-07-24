@@ -1,5 +1,5 @@
+import type { MatchDraftSaveResult } from "@/domain/room-match-results";
 import {
-  type MatchDraftSaveResult,
   type RoomMutationResult,
   type RoomWriteTarget,
   requireRoomWriteTarget,

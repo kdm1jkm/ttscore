@@ -1,12 +1,12 @@
-import { roomMessages } from "../../domain/room-messages.ts";
-import { finiteNumberOrUndefined, integerOrZero } from "../../lib/numbers.ts";
-import { isUuidV7String } from "../../server/ids.ts";
 import type {
   ChangeMatchDraftScoreInput as ServerChangeMatchDraftScoreInput,
   MatchSetServerInput as ServerMatchSetServerInput,
   SaveMatchDraftInput as ServerSaveMatchDraftInput,
   SelectMatchSetWinnerInput as ServerSelectMatchSetWinnerInput,
-} from "../../server/rooms.ts";
+} from "../../domain/room-match-results.ts";
+import { roomMessages } from "../../domain/room-messages.ts";
+import { finiteNumberOrUndefined, integerOrZero } from "../../lib/numbers.ts";
+import { isUuidV7String } from "../../server/ids.ts";
 import { roomActionMessages } from "./room-action-messages.ts";
 import { isRoomCode } from "./room-form.ts";
 

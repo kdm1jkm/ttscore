@@ -48,6 +48,23 @@ describe("client component boundaries", () => {
     assert.match(serverComposition, /<RoomClient activeTab/);
   });
 
+  test("match score client contracts do not import server modules", () => {
+    for (const path of [
+      join(roomRouteDirectory, "m", "[matchIndex]", "match-score-port.ts"),
+      join(
+        roomRouteDirectory,
+        "m",
+        "[matchIndex]",
+        "match-score-sync-model.ts",
+      ),
+    ]) {
+      assert.doesNotMatch(
+        readFileSync(path, "utf8"),
+        /@\/server|server\/rooms/,
+      );
+    }
+  });
+
   function sourceFiles(directory: string): string[] {
     return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
       const path = join(directory, entry.name);

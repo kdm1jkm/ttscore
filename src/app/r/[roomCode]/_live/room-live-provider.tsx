@@ -31,6 +31,8 @@ export function RoomRealtimeProvider({
 
   useEffect(() => {
     return realtime.subscribe(initialSnapshot.room.realtimeKey, {
+      onDiagnostic: (diagnostic) =>
+        store.getState().receiveDiagnostic(diagnostic),
       onEvent: (event) => store.getState().receiveEvent(event),
     });
   }, [initialSnapshot.room.realtimeKey, realtime, store]);
