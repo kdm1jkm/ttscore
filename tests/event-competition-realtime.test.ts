@@ -43,7 +43,10 @@ describe("event and competition snapshot flow", () => {
     );
 
     assert.match(roomProvider, /realtime\.subscribe/);
-    assert.doesNotMatch(eventConsole, /realtime\.subscribe|supabaseRoomRealtime/);
+    assert.doesNotMatch(
+      eventConsole,
+      /realtime\.subscribe|supabaseRoomRealtime/,
+    );
     assert.doesNotMatch(
       competitionConsole,
       /realtime\.subscribe|supabaseRoomRealtime/,
