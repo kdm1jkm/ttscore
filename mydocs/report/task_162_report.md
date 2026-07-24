@@ -62,7 +62,15 @@ GitHub Issue: [#162](https://github.com/kdm1jkm/ttscore/issues/162)
 - Stage 2: [task_162_stage2.md](../working/task_162_stage2.md) — `tests 4`, `pass 4`, `git diff --check` 통과.
 - Stage 3: [task_162_stage3.md](../working/task_162_stage3.md) — `tests 6`, `pass 6`, `git diff --check` 통과.
 - Stage 4: [task_162_stage4.md](../working/task_162_stage4.md) — `tests 6`, `pass 6`, `git diff --check`, `git status --short` 통과.
-- PR 검증 보정: CI Biome formatting 실패 1건을 보정했고, `origin/main` merge 후 `tests/event-competition-form.test.ts`, `tests/event-competition-ui.test.ts`, `tests/event-competition-realtime.test.ts` targeted tests 11개가 통과했다.
+- PR 검증 보정: CI Biome formatting 실패 1건을 보정했고, 최신 `origin/main` merge 후 `tests/event-competition-form.test.ts`, `tests/event-competition-ui.test.ts`, `tests/event-competition-realtime.test.ts` targeted tests 12개가 통과했다.
+
+### origin/main merge conflict resolution
+
+| 충돌 파일 | 해결 요약 | 보존한 의도 | targeted 검증 |
+|---|---|---|---|
+| `src/app/actions/event-form.ts` | `ResourceFormState`에 `revision?: number`와 `conflict?: StaleRevisionConflictKind`를 함께 유지했다. | Task #162의 성공 revision 반환과 Task #164의 stale conflict state를 모두 보존했다. | `tests/event-competition-form.test.ts`, `tests/event-competition-ui.test.ts`, `tests/event-competition-realtime.test.ts` 통과 |
+| `src/app/actions/events.ts` | 성공 path는 `revision`을 반환하고 stale conflict catch path는 `staleRevisionConflictState()`를 반환하도록 결합했다. | 연속 저장 stale 방지와 stale recovery UI 경계를 모두 보존했다. | 동일 targeted tests 12개 통과 |
+| `tests/event-competition-ui.test.ts` | local revision hidden input assertions와 stale recovery boundary assertions를 하나의 테스트에 결합했다. | Event/Competition revision policy 비교와 stale conflict refresh UI 검증을 모두 보존했다. | 동일 targeted tests 12개 통과 |
 
 ## 잔여 위험과 후속 작업
 
