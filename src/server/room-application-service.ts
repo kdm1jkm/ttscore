@@ -200,6 +200,24 @@ export function createCompetitionRoomRecord(
  * record factory above so its parent metadata remains immutable.
  */
 
+export type RoomMutationResult = {
+  changed: boolean;
+  realtime: RoomRealtimeDelivery;
+  revision: number;
+};
+
+export type RoomRealtimeDeliveryStatus = "failed" | "sent" | "skipped";
+
+export type RoomRealtimeDelivery = {
+  authoritative: RoomRealtimeDeliveryStatus;
+  provisional: RoomRealtimeDeliveryStatus;
+};
+
+export type RoomWriteTarget = {
+  realtimeKey: string;
+  roomCodes: string[];
+};
+
 type MatchDraftSaveValue =
   | Omit<Extract<MatchDraftSaveResult, { kind: "draft" | "final" }>, "revision">
   | Omit<Extract<MatchDraftSaveResult, { kind: "clear" }>, "revision">;

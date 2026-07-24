@@ -80,6 +80,7 @@ GitHub Issue: [#171](https://github.com/kdm1jkm/ttscore/issues/171)
 node --env-file-if-exists=.env --test tests/architecture/architecture-boundaries.test.ts tests/architecture/client-component-boundaries.test.ts tests/domain/room/room-realtime-lifecycle.test.ts tests/domain/room/room-live-model.test.ts tests/domain/room/room-realtime-mutations.test.ts tests/domain/match/room-match-input.test.ts tests/integration/supabase/realtime-publish.test.ts
 corepack pnpm lint
 git diff --check
+corepack pnpm verify
 ```
 
 결과:
@@ -87,6 +88,7 @@ git diff --check
 - OK: 관련 테스트 46개 통과, 실패 0개.
 - OK: `corepack pnpm lint` — Biome checked 301 files, 오류 없음.
 - OK: `git diff --check` 출력 없음.
+- OK: `corepack pnpm verify` — 전체 테스트 481개 통과, coverage 기준 통과, `next build` TypeScript/build 통과.
 
 ### 수동/시나리오 검증
 
