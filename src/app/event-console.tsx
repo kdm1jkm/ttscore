@@ -11,6 +11,7 @@ import {
   createEventCompetitionAction,
   updateEventNameAction,
 } from "./actions/events";
+import { StaleRevisionRecovery } from "./stale-revision-recovery";
 
 const initialState: ResourceFormState = { message: "" };
 
@@ -96,6 +97,12 @@ export function EventConsole({
             >
               {nameState.message}
             </p>
+            {nameState.conflict === "stale-revision" ? (
+              <StaleRevisionRecovery
+                className="sm:col-span-2"
+                onRefresh={() => window.location.reload()}
+              />
+            ) : null}
           </form>
         ) : null}
       </header>

@@ -1,6 +1,11 @@
 import { resourceNameInput } from "@/domain/resource-ownership";
+import type { StaleRevisionConflictKind } from "./revision-conflict-state";
 
-export type ResourceFormState = { message: string; revision?: number };
+export type ResourceFormState = {
+  message: string;
+  revision?: number;
+  conflict?: StaleRevisionConflictKind;
+};
 
 export function readResourceName(formData: FormData) {
   const result = resourceNameInput(formData.get("name"));
