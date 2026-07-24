@@ -17,6 +17,7 @@ export default async function EventPage({
     <EventConsole
       access={model.access}
       code={model.code}
+      realtimeKey={model.realtimeKey}
       snapshot={model.snapshot}
       viewCode={model.viewCode}
     />

@@ -18,6 +18,10 @@ const realtimePublisherCore = readFileSync(
   "src/server/data/realtime-publisher.ts",
   "utf8",
 );
+const eventCompetitionRealtimePublisherCore = readFileSync(
+  "src/server/data/event-competition-realtime-publisher.ts",
+  "utf8",
+);
 const roomApplicationService = readFileSync(
   "src/server/room-application-service.ts",
   "utf8",
@@ -99,7 +103,15 @@ describe("integration / supabase / realtime publish", () => {
     assert.match(roomApplicationService, /status: "provisional"/);
     assert.match(roomApplicationService, /status: "authoritative"/);
     assert.match(realtimePublisher, /supabaseRoomRealtimePublisher/);
+    assert.match(
+      realtimePublisher,
+      /supabaseEventCompetitionRealtimePublisher/,
+    );
     assert.match(realtimePublisherCore, /parseRoomRealtimeLiveEvent/);
+    assert.match(
+      eventCompetitionRealtimePublisherCore,
+      /parseEventCompetitionRealtimeEvent/,
+    );
     assert.match(broadcast, /createClient\(supabaseUrl, secretKey/);
     assert.match(broadcast, /channel\(`room:\$\{roomCode\}`/);
     assert.match(broadcast, /config: \{ private: true \}/);
@@ -148,16 +160,33 @@ describe("integration / supabase / realtime publish", () => {
     assert.match(realtimePublisher, /import "server-only"/);
     assert.match(realtimePublisherCore, /SUPABASE_SECRET_KEY/);
     assert.match(realtimePublisherCore, /realtime\/v1\/api\/broadcast/);
+    assert.match(
+      eventCompetitionRealtimePublisherCore,
+      /realtime\/v1\/api\/broadcast/,
+    );
+    assert.match(
+      eventCompetitionRealtimePublisherCore,
+      /eventCompetitionRealtimeBroadcastEventNames\.changed/,
+    );
+    assert.match(
+      eventCompetitionRealtimePublisherCore,
+      /eventCompetitionRealtimeTopic\(parsed\.resource\)/,
+    );
   });
 
   test("direct Broadcast failures expose only non-sensitive diagnostics", () => {
-    assert.match(realtimePublisherCore, /SupabaseRealtimeBroadcastError/);
-    assert.match(realtimePublisherCore, /readonly code:/);
-    assert.match(realtimePublisherCore, /readonly status\?: number/);
-    assert.match(realtimePublisherCore, /status: response\.status/);
-    assert.doesNotMatch(realtimePublisherCore, /response\.text\(/);
-    assert.doesNotMatch(realtimePublisherCore, /response\.json\(/);
-    assert.doesNotMatch(realtimePublisherCore, /endpoint\.toString\(\)/);
+    for (const source of [
+      realtimePublisherCore,
+      eventCompetitionRealtimePublisherCore,
+    ]) {
+      assert.match(source, /BroadcastError/);
+      assert.match(source, /readonly code:/);
+      assert.match(source, /readonly status\?: number/);
+      assert.match(source, /status: response\.status/);
+      assert.doesNotMatch(source, /response\.text\(/);
+      assert.doesNotMatch(source, /response\.json\(/);
+      assert.doesNotMatch(source, /endpoint\.toString\(\)/);
+    }
   });
 
   test("local Kong exposes the Realtime HTTP Broadcast route separately from WebSocket", () => {

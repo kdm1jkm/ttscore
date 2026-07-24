@@ -2,6 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { competitionDocumentSchema } from "@/domain/competition-types";
+import type {
+  EventCompetitionRealtimeEvent,
+  EventCompetitionRealtimeMutation,
+} from "@/domain/event-competition-realtime";
 import {
   compileCompetitionDsl,
   createCompetition,
@@ -9,6 +14,10 @@ import {
   setCompetitionEntries,
   startCompetition,
 } from "@/server/competitions";
+import {
+  SupabaseEventCompetitionRealtimeBroadcastError,
+  supabaseEventCompetitionRealtimePublisher,
+} from "@/server/data/realtime";
 import {
   type CompetitionFormState,
   readDslText,
@@ -68,6 +77,7 @@ export async function saveCompetitionDslAction(
   if (limited) return { message: limited };
   try {
     const record = await saveCompetitionDslDraft({ ...input, dslText });
+    await publishCompetitionRealtime(record, "competition.dsl-saved");
     revalidatePath(`/c/${input.competitionCode}`);
     return {
       message: "초안을 저장했습니다.",
@@ -95,6 +105,7 @@ export async function applyCompetitionDslAction(
   if (limited) return { message: limited };
   try {
     const record = await compileCompetitionDsl({ ...input, dslText });
+    await publishCompetitionRealtime(record, "competition.dsl-applied");
     revalidatePath(`/c/${input.competitionCode}`);
     return {
       message: "실행 가능한 구조로 적용했습니다.",
@@ -122,6 +133,7 @@ export async function saveCompetitionEntriesAction(
   if (limited) return { message: limited };
   try {
     const record = await setCompetitionEntries({ ...input, entries });
+    await publishCompetitionRealtime(record, "competition.entries-saved");
     revalidatePath(`/c/${input.competitionCode}`);
     return { message: "참가자를 등록했습니다.", revision: record.revision };
   } catch (error) {
@@ -145,6 +157,7 @@ export async function startCompetitionAction(
   if (limited) return { message: limited };
   try {
     const record = await startCompetition(input);
+    await publishCompetitionRealtime(record, "competition.started");
     revalidatePath(`/c/${input.competitionCode}`);
     return {
       message: "대회 경기방을 생성했습니다.",
@@ -157,5 +170,48 @@ export async function startCompetitionAction(
       error,
       "경기방을 생성하지 못했습니다. DSL 적용·참가자 수를 확인해 주세요.",
     );
+  }
+}
+
+async function publishCompetitionRealtime(
+  record: { competitionId: string; data: unknown; revision: number },
+  mutation: EventCompetitionRealtimeMutation,
+) {
+  await publishEventCompetitionRealtime({
+    resource: { kind: "competition", code: record.competitionId },
+    revision: record.revision,
+    mutation,
+  });
+
+  const parsed = competitionDocumentSchema.safeParse(record.data);
+  if (
+    parsed.success &&
+    parsed.data.competition.ownership.ownershipMode === "event_owned"
+  ) {
+    await publishEventCompetitionRealtime({
+      resource: {
+        kind: "event",
+        code: parsed.data.competition.ownership.ownerEventId,
+      },
+      revision: record.revision,
+      mutation,
+    });
+  }
+}
+
+async function publishEventCompetitionRealtime(
+  event: EventCompetitionRealtimeEvent,
+) {
+  try {
+    await supabaseEventCompetitionRealtimePublisher.publish(event);
+  } catch (error) {
+    const status =
+      error instanceof SupabaseEventCompetitionRealtimeBroadcastError
+        ? error.status
+        : undefined;
+    console.warn("Event/Competition Realtime Broadcast 전송 실패", {
+      resource: event.resource.kind,
+      status,
+    });
   }
 }

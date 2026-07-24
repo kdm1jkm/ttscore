@@ -41,6 +41,7 @@ export async function loadEventPageModel(code: string) {
   return {
     access: event.access,
     code: event.code,
+    realtimeKey: event.realtimeKey,
     viewCode,
     snapshot,
   };
