@@ -1,6 +1,29 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, test } from "node:test";
+import {
+  eventCompetitionRealtimeBroadcastEventNames,
+  eventCompetitionRealtimeTopic,
+  isEventCompetitionSubscribeFailure,
+  parseEventCompetitionRealtimeEvent,
+  shouldRefreshEventCompetitionSnapshot,
+  type EventCompetitionRealtimeMutation,
+} from "../src/domain/event-competition-realtime.ts";
+
+const eventCode = "EEEEEEEEEEEEEEEEEEEEEE";
+const competitionCode = "CCCCCCCCCCCCCCCCCCCCCC";
+
+const mutations: EventCompetitionRealtimeMutation[] = [
+  "event.name-updated",
+  "event.competition-created",
+  "event.competition-reordered",
+  "competition.dsl-saved",
+  "competition.dsl-applied",
+  "competition.entries-saved",
+  "competition.started",
+  "competition.name-updated",
+  "competition.room-advanced",
+];
 
 describe("event and competition snapshot flow", () => {
   test("resolves public links on the server and passes snapshots down", () => {
@@ -17,6 +40,101 @@ describe("event and competition snapshot flow", () => {
     assert.match(server, /ownerEventViewCode/);
   });
 
+  test("defines a private refresh-trigger realtime envelope", () => {
+    for (const mutation of mutations) {
+      const resource =
+        mutation.startsWith("event.")
+          ? ({ kind: "event", code: eventCode } as const)
+          : ({ kind: "competition", code: competitionCode } as const);
+
+      assert.deepEqual(
+        parseEventCompetitionRealtimeEvent({
+          id: "0190f000-0000-4000-8000-000000000163",
+          resource,
+          revision: 2,
+          mutation,
+        }),
+        { resource, revision: 2, mutation },
+      );
+    }
+
+    assert.equal(
+      eventCompetitionRealtimeBroadcastEventNames.changed,
+      "event-competition:changed",
+    );
+    assert.equal(
+      eventCompetitionRealtimeTopic({ kind: "event", code: eventCode }),
+      `event:${eventCode}`,
+    );
+    assert.equal(
+      eventCompetitionRealtimeTopic({
+        kind: "competition",
+        code: competitionCode,
+      }),
+      `competition:${competitionCode}`,
+    );
+  });
+
+  test("rejects unrelated payload shapes and stale refresh triggers", () => {
+    assert.throws(() =>
+      parseEventCompetitionRealtimeEvent({
+        resource: { kind: "event", code: "short" },
+        revision: 2,
+        mutation: "event.name-updated",
+      }),
+    );
+    assert.throws(() =>
+      parseEventCompetitionRealtimeEvent({
+        resource: { kind: "event", code: eventCode },
+        revision: 2,
+        mutation: "event.unknown",
+      }),
+    );
+    assert.throws(() =>
+      parseEventCompetitionRealtimeEvent({
+        resource: { kind: "event", code: eventCode },
+        revision: 2,
+        mutation: "event.name-updated",
+        snapshot: { event: { name: "leak" } },
+      }),
+    );
+
+    const event = parseEventCompetitionRealtimeEvent({
+      resource: { kind: "competition", code: competitionCode },
+      revision: 3,
+      mutation: "competition.dsl-saved",
+    });
+
+    assert.equal(
+      shouldRefreshEventCompetitionSnapshot({
+        event,
+        current: { kind: "competition", code: competitionCode, revision: 2 },
+      }),
+      true,
+    );
+    assert.equal(
+      shouldRefreshEventCompetitionSnapshot({
+        event,
+        current: { kind: "competition", code: competitionCode, revision: 3 },
+      }),
+      false,
+    );
+    assert.equal(
+      shouldRefreshEventCompetitionSnapshot({
+        event,
+        current: { kind: "event", code: eventCode, revision: 1 },
+      }),
+      false,
+    );
+  });
+
+  test("classifies subscribe failures without treating subscribed as failed", () => {
+    assert.equal(isEventCompetitionSubscribeFailure("CHANNEL_ERROR"), true);
+    assert.equal(isEventCompetitionSubscribeFailure("TIMED_OUT"), true);
+    assert.equal(isEventCompetitionSubscribeFailure("CLOSED"), true);
+    assert.equal(isEventCompetitionSubscribeFailure("SUBSCRIBED"), false);
+  });
+
   test("does not make the room client fetch an event or competition document", () => {
     const roomFiles = [
       "src/app/r/[roomCode]/_room/room-client.tsx",
@@ -29,5 +147,25 @@ describe("event and competition snapshot flow", () => {
         /getEventApplicationService|findEvent|findCompetition/,
       );
     }
+  });
+
+  test("keeps room and event competition realtime boundaries independent", () => {
+    const roomRealtime = readFileSync(
+      "src/app/r/[roomCode]/_live/supabase-room-realtime.ts",
+      "utf8",
+    );
+    const eventCompetitionDomain = readFileSync(
+      "src/domain/event-competition-realtime.ts",
+      "utf8",
+    );
+    const eventCompetitionClient = existsSync(
+      "src/app/_live/event-competition-realtime.tsx",
+    )
+      ? readFileSync("src/app/_live/event-competition-realtime.tsx", "utf8")
+      : "";
+
+    assert.doesNotMatch(roomRealtime, /eventCompetitionRealtime|event-competition|competition:/);
+    assert.doesNotMatch(eventCompetitionDomain, /room-events|RoomRealtime/);
+    assert.doesNotMatch(eventCompetitionClient, /supabase-room-realtime/);
   });
 });
