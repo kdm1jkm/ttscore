@@ -120,6 +120,7 @@ export function EventCompetitionRealtimeRefresh({
       disposed = true;
       clearPollingTimer();
       clearPendingReleaseTimer();
+      refreshPendingRef.current = false;
       window.removeEventListener("visibilitychange", handleVisibilityChange);
       for (const dispose of disposers) dispose();
     };
