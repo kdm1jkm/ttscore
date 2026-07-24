@@ -77,7 +77,7 @@ GitHub Issue: [#163](https://github.com/kdm1jkm/ttscore/issues/163)
 
 ### 후속 작업 후보
 
-- 없음. #163 수용 기준은 Event/Competition two-browser smoke, Room 독립성, failure boundary 분리까지 충족했다.
+- [#169](https://github.com/kdm1jkm/ttscore/issues/169) — Event/Competition Realtime publish·subscribe 실패 시 stale 시간을 제한하는 기본 polling fallback 추가.
 
 ## 작업지시자 승인 요청
 
