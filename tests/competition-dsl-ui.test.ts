@@ -1,11 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { compileCompetitionDsl } from "../src/domain/competition-dsl-compiler.ts";
+import {
+  compileCompetitionDsl,
+  parseCompetitionDslDraft,
+} from "../src/domain/competition-dsl-compiler.ts";
 import { createCompetitionDslPrompt } from "../src/domain/competition-dsl-prompt.ts";
 import {
   competitionDslTemplateKinds,
   createCompetitionDslTemplate,
 } from "../src/domain/competition-dsl-templates.ts";
+import {
+  llmPasteCompetitionDslFixture,
+  llmPasteCompetitionDslJson,
+} from "./fixtures/competition-llm-paste-flow.ts";
 
 describe("competition DSL editor contract", () => {
   test("provides four independent empty drafts and a copyable prompt", () => {
@@ -22,6 +29,25 @@ describe("competition DSL editor contract", () => {
     assert.match(prompt, /JSON object/);
     assert.match(prompt, /16조/);
     assert.doesNotMatch(prompt, /OPENAI_API_KEY|fetch\(/);
+  });
+
+  test("accepts an external LLM JSON paste fixture through draft and executable validation", () => {
+    const pasted = JSON.parse(llmPasteCompetitionDslJson);
+    assert.equal(pasted.root.key, llmPasteCompetitionDslFixture.root.key);
+
+    const draft = parseCompetitionDslDraft(llmPasteCompetitionDslJson);
+    if (!draft.success) assert.fail(`draft rejected: ${draft.issues[0]?.code}`);
+    assert.equal(draft.data.root.key, "finals");
+
+    const compiled = compileCompetitionDsl(llmPasteCompetitionDslJson);
+    if (!compiled.success) {
+      assert.fail(`executable rejected: ${compiled.issues[0]?.code}`);
+    }
+    assert.deepEqual(
+      compiled.data.ir.nodes.map((node) => node.key),
+      ["group-a", "group-b", "finals"],
+    );
+    assert.doesNotMatch(llmPasteCompetitionDslJson, /OPENAI_API_KEY|fetch\(/);
   });
 
   test("rejects oversized and code-like pasted DSL before execution", () => {

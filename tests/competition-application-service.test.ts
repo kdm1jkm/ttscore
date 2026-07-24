@@ -20,11 +20,12 @@ import {
   MemoryCompetitionStore,
   MemoryEventStore,
 } from "./aggregate-test-stores.ts";
+import { llmPasteCompetitionDslJson } from "./fixtures/competition-llm-paste-flow.ts";
 
 const competitionId = "0190f000-0000-7000-8000-000000000010";
 const eventId = "0190f000-0000-7000-8000-000000000001";
 
-test("standalone Competition 생성과 DSL draft/compile은 서버에서 다시 검증한다", async () => {
+test("standalone Competition 생성과 LLM paste DSL draft/compile은 서버에서 다시 검증한다", async () => {
   const store = new MemoryCompetitionStore();
   const service = new CompetitionApplicationService(store, undefined, {
     createCompetitionId: () => competitionId,
@@ -34,19 +35,31 @@ test("standalone Competition 생성과 DSL draft/compile은 서버에서 다시 
   const loaded = await service.findCompetition(created.editCode);
   assert.equal(loaded?.document.status, "draft");
 
-  await service.compileDsl({
+  await service.saveDslDraft({
     competitionCode: created.editCode,
     expectedRevision: 1,
-    dslText: JSON.stringify(createCompetitionDslTemplate("round_robin_only")),
+    dslText: llmPasteCompetitionDslJson,
   });
-  assert.equal(
-    (await service.findCompetition(created.editCode))?.document.status,
-    "compiled",
+  const saved = await service.findCompetition(created.editCode);
+  assert.equal(saved?.record.revision, 2);
+  assert.equal(saved?.document.dsl.root.key, "finals");
+
+  await service.compileDsl({
+    competitionCode: created.editCode,
+    expectedRevision: 2,
+    dslText: llmPasteCompetitionDslJson,
+  });
+  const compiled = await service.findCompetition(created.editCode);
+  assert.equal(compiled?.document.status, "compiled");
+  if (compiled?.document.status !== "compiled") assert.fail("not compiled");
+  assert.deepEqual(
+    compiled.document.ir.nodes.map((node) => node.key),
+    ["group-a", "group-b", "finals"],
   );
   await assert.rejects(
     service.compileDsl({
       competitionCode: created.editCode,
-      expectedRevision: 2,
+      expectedRevision: 3,
       dslText: JSON.stringify({ invalid: true }),
     }),
     CompetitionDslValidationError,
