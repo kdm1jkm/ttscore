@@ -3,8 +3,8 @@ import type {
   RoomRealtimeChange,
   RoomRealtimeSnapshot,
 } from "@/domain/room-events";
+import type { MatchDraftSaveResult } from "@/domain/room-match-results";
 import type { MatchStatus, SetScore } from "@/domain/tournament";
-import type { MatchDraftSaveResult } from "@/server/rooms";
 import type {
   MatchDraft,
   MatchTableMatch,

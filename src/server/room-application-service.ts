@@ -32,6 +32,13 @@ import {
   matchDraftRoomRefreshNeeded,
 } from "../domain/room-match-draft-decision.ts";
 import { createMatchDraftSnapshot } from "../domain/room-match-draft-snapshot.ts";
+import type {
+  ChangeMatchDraftScoreInput,
+  MatchDraftSaveResult,
+  MatchSetServerInput,
+  SaveMatchDraftInput,
+  SelectMatchSetWinnerInput,
+} from "../domain/room-match-results.ts";
 import type { MemberMoveDirection } from "../domain/room-member-order.ts";
 import { roomMessages } from "../domain/room-messages.ts";
 import { roomCreateValues } from "../domain/room-model.ts";
@@ -43,7 +50,6 @@ import {
 import {
   applyDraftScoreChangeResult,
   clampDraftIndex,
-  type DraftScoreChange,
   type DraftSetScore,
   hasDraftSetInput,
   sanitizeDraftSets,
@@ -56,7 +62,6 @@ import {
 } from "../domain/room-tournament.ts";
 import type {
   HandicapSettings,
-  MatchDraftSnapshot,
   RoomPhase,
   RoomShareUrls,
   RoomSnapshot,
@@ -194,26 +199,6 @@ export function createCompetitionRoomRecord(
  * and the competition-owned setup path. The latter still uses the dedicated
  * record factory above so its parent metadata remains immutable.
  */
-export type SaveMatchDraftInput = {
-  activeSetIndex: number;
-  matchId: string;
-  sets: SetScore[];
-};
-
-export type ChangeMatchDraftScoreInput = DraftScoreChange & {
-  matchId: string;
-};
-
-export type SelectMatchSetWinnerInput = {
-  matchId: string;
-  setIndex: number;
-  winner: "A" | "B";
-};
-
-export type MatchSetServerInput = {
-  matchId: string;
-  setIndex: number;
-};
 
 export type RoomMutationResult = {
   changed: boolean;
@@ -232,21 +217,6 @@ export type RoomWriteTarget = {
   realtimeKey: string;
   roomCodes: string[];
 };
-
-export type MatchDraftSaveResult =
-  | {
-      draft: MatchDraftSnapshot;
-      kind: "draft" | "final";
-      matchId: string;
-      refreshRoom: boolean;
-      revision: number;
-    }
-  | {
-      kind: "clear";
-      matchId: string;
-      refreshRoom: boolean;
-      revision: number;
-    };
 
 type MatchDraftSaveValue =
   | Omit<Extract<MatchDraftSaveResult, { kind: "draft" | "final" }>, "revision">
@@ -967,8 +937,10 @@ export class RoomApplicationService {
       },
       preferredMutationId,
     );
+    const realtimeWarning = realtimeDeliveryWarning(result.realtime);
     return {
       ...result.value,
+      ...(realtimeWarning ? { realtimeWarning } : {}),
       revision: result.revision,
     } as MatchDraftSaveResult;
   }
@@ -1593,6 +1565,15 @@ function unchanged<Value>(value: Value): MutationOutcome<Value> {
 const noopRoomRealtimePublisher: RoomRealtimePublisher = {
   async publish() {},
 };
+
+function realtimeDeliveryWarning(
+  delivery: RoomRealtimeDelivery,
+): MatchDraftSaveResult["realtimeWarning"] {
+  return delivery.provisional === "failed" ||
+    delivery.authoritative === "failed"
+    ? "broadcast-delayed"
+    : undefined;
+}
 
 async function publishRoomRealtimeEvent(
   publisher: RoomRealtimePublisher,

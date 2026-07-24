@@ -226,6 +226,26 @@ describe("domain / room / room live model", () => {
     assert.equal(state.snapshot.room.scoreMode, "detailed");
   });
 
+  test("realtime diagnostics are observable and cleared by live events", () => {
+    let state = reduceRoomLiveState(initialRoomLiveState(initialSnapshot()), {
+      diagnostic: { code: "subscribe", status: "CHANNEL_ERROR" },
+      type: "diagnostic-received",
+    });
+    assert.deepEqual(state.realtimeDiagnostic, {
+      code: "subscribe",
+      status: "CHANNEL_ERROR",
+    });
+
+    state = receive(
+      state,
+      provisional("0190f000-0000-7000-8000-000000000099", {
+        kind: "room.score-mode-updated",
+        scoreMode: "winner_only",
+      }),
+    );
+    assert.equal(state.realtimeDiagnostic, null);
+  });
+
   test("local detailed score optimistic event applies before server echo", () => {
     const mutationId = "0190f000-0000-7000-8000-000000000099";
     const state = reduceRoomLiveState(
@@ -427,5 +447,13 @@ describe("domain / room / room live model", () => {
     assert.equal(store.getState().revision, 1);
     assert.equal(store.getState().snapshot.room.scoreMode, "winner_only");
     assert.equal("recoveryRequired" in store.getState(), false);
+  });
+
+  test("Zustand room store records realtime diagnostics", () => {
+    const store = createRoomLiveStore(initialSnapshot());
+    store.getState().receiveDiagnostic({ code: "realtime-auth" });
+    assert.deepEqual(store.getState().realtimeDiagnostic, {
+      code: "realtime-auth",
+    });
   });
 });

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { MatchDraftSaveResult } from "@/domain/room-match-results";
 import type { DraftSetScore } from "@/domain/room-scoring";
 import { createBrowserUuidV7String } from "@/lib/uuid-v7";
 import { useRoomLiveStoreApi } from "../../_live/room-live-state";
@@ -60,13 +61,11 @@ export function useMatchScoreSync({
   }, []);
 
   const runServerMutation = useCallback(
-    (
-      mutation: () => Promise<Awaited<ReturnType<MatchScorePort["saveScore"]>>>,
-    ) => {
+    (mutation: () => Promise<MatchDraftSaveResult>) => {
       setSaveError("");
       setServerPending(true);
       void mutation()
-        .then(() => setSaveError(""))
+        .then((result) => setSaveError(matchDraftSaveWarningMessage(result)))
         .catch(handleSaveError)
         .finally(() => setServerPending(false));
     },
@@ -116,7 +115,7 @@ export function useMatchScoreSync({
 
       void scorePort
         .saveScore(payload)
-        .then(() => setSaveError(""))
+        .then((result) => setSaveError(matchDraftSaveWarningMessage(result)))
         .catch((error: unknown) => {
           if (applyLocalOptimistic) {
             liveStore.getState().rejectLocalMutation(mutationId);
@@ -162,4 +161,10 @@ export function useMatchScoreSync({
     stepDisplaySide,
     swapServer,
   };
+}
+
+function matchDraftSaveWarningMessage(result: MatchDraftSaveResult) {
+  return result.realtimeWarning === "broadcast-delayed"
+    ? "점수는 저장됐지만 실시간 반영이 지연될 수 있습니다. 다른 기기는 새로고침하면 확인할 수 있습니다."
+    : "";
 }
