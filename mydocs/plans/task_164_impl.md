@@ -49,7 +49,7 @@ GitHub Issue: [#164](https://github.com/kdm1jkm/ttscore/issues/164)
 ### 검증
 
 ```bash
-pnpm test -- tests/event-competition-form.test.ts
+node --env-file-if-exists=.env --test tests/event-competition-form.test.ts
 git diff --check
 ```
 
@@ -84,7 +84,7 @@ Task #164 Stage 1: stale revision action 계약 구현
 ### 검증
 
 ```bash
-pnpm test -- tests/event-competition-ui.test.ts
+node --env-file-if-exists=.env --test tests/event-competition-ui.test.ts
 git diff --check
 ```
 
@@ -123,7 +123,7 @@ Task #164 Stage 2: refresh retry UI 경계 구현
 ### 검증
 
 ```bash
-pnpm test -- tests/event-competition-form.test.ts tests/event-competition-ui.test.ts
+node --env-file-if-exists=.env --test tests/event-competition-form.test.ts tests/event-competition-ui.test.ts
 pnpm lint
 # browser/form smoke 또는 동등 smoke 결과 기록
 git diff --check
