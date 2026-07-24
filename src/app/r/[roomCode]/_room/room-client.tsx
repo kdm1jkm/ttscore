@@ -13,6 +13,7 @@ import { canEditRoom } from "@/domain/room-access";
 import { idIndexById } from "@/lib/id-index";
 import { RoomControlPanel } from "../_controls/room-controls";
 import { useRoomLiveState } from "../_live/room-live-state";
+import { roomRealtimeDiagnosticMessage } from "../_live/room-realtime-port";
 import { RoomPageHeader } from "./room-page-header";
 import type { RoomTab } from "./room-tabs";
 import { RoomTabContent } from "./room-view-sections";
@@ -23,7 +24,7 @@ type Props = {
 };
 
 export function RoomClient({ activeTab = "status" }: Props) {
-  const { matchDrafts, snapshot } = useRoomLiveState();
+  const { matchDrafts, realtimeDiagnostic, snapshot } = useRoomLiveState();
   const roomCode = snapshot.room.code;
   const isSetupPhase = snapshot.room.phase === "setup";
   const isCompleted = snapshot.room.phase === "completed";
@@ -51,6 +52,9 @@ export function RoomClient({ activeTab = "status" }: Props) {
       />
       {isCompleted ? (
         <Notice>종료된 경기방입니다. 결과는 보존됩니다.</Notice>
+      ) : null}
+      {realtimeDiagnostic ? (
+        <Notice>{roomRealtimeDiagnosticMessage(realtimeDiagnostic)}</Notice>
       ) : null}
       {isSetupPhase && canEdit ? (
         <RoomControlPanel

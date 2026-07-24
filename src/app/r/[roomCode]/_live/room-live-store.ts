@@ -1,6 +1,7 @@
 import type { StoreApi } from "zustand";
 import { createStore } from "zustand/vanilla";
 import type { RoomRealtimeLiveEvent } from "@/domain/room-events";
+import type { RoomRealtimeDiagnostic } from "./room-realtime-port";
 import type { RoomSnapshot } from "@/domain/room-types";
 import {
   initialRoomLiveState,
@@ -10,6 +11,7 @@ import {
 } from "./room-live-model.ts";
 
 export type RoomLiveStore = RoomLiveState & {
+  receiveDiagnostic: (diagnostic: RoomRealtimeDiagnostic) => void;
   receiveEvent: (event: RoomRealtimeLiveEvent) => void;
   receiveLocalDetailedScoreChange: (
     input: LocalDetailedScoreChangeInput,
@@ -23,6 +25,14 @@ export function createRoomLiveStore(
 ): StoreApi<RoomLiveStore> {
   return createStore<RoomLiveStore>((set, get) => ({
     ...initialRoomLiveState(snapshot),
+    receiveDiagnostic: (diagnostic) => {
+      set(
+        reduceRoomLiveState(get(), {
+          diagnostic,
+          type: "diagnostic-received",
+        }),
+      );
+    },
     receiveEvent: (event) => {
       set(
         reduceRoomLiveState(get(), {

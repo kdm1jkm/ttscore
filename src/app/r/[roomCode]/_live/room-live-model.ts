@@ -5,6 +5,7 @@ import type {
   RoomRealtimeLiveEvent,
   RoomRealtimeSnapshot,
 } from "../../../../domain/room-events.ts";
+import type { RoomRealtimeDiagnostic } from "./room-realtime-port.ts";
 import type { DraftScoreChange } from "../../../../domain/room-scoring.ts";
 import { applyDraftScoreChangeResult } from "../../../../domain/room-scoring.ts";
 import { standingInputsFromEffectiveMatches } from "../../../../domain/room-standings.ts";
@@ -241,6 +242,7 @@ const roomRealtimeProjection: RoomRealtimeProjection<RoomSnapshot> = {
 
 export type RoomLiveState = RoomRealtimeState<RoomSnapshot> & {
   matchDrafts: MatchDrafts;
+  realtimeDiagnostic: RoomRealtimeDiagnostic | null;
 };
 
 export type LocalDetailedScoreChangeInput = DraftScoreChange & {
@@ -249,6 +251,7 @@ export type LocalDetailedScoreChangeInput = DraftScoreChange & {
   roomCode: string;
 };
 export type RoomLiveEvent =
+  | { diagnostic: RoomRealtimeDiagnostic; type: "diagnostic-received" }
   | { event: RoomRealtimeLiveEvent; type: "event-received" }
   | {
       input: LocalDetailedScoreChangeInput;
@@ -271,6 +274,10 @@ export function reduceRoomLiveState(
   state: RoomLiveState,
   event: RoomLiveEvent,
 ): RoomLiveState {
+  if (event.type === "diagnostic-received") {
+    return { ...state, realtimeDiagnostic: event.diagnostic };
+  }
+
   if (event.type === "local-detailed-score-changed") {
     return applyLocalDetailedScoreChange(state, event.input);
   }
@@ -281,7 +288,9 @@ export function reduceRoomLiveState(
       event.mutationId,
       roomRealtimeProjection,
     );
-    return rejected === state ? state : withMatchDrafts(rejected);
+    return rejected === state
+      ? state
+      : withMatchDrafts(rejected, state.realtimeDiagnostic);
   }
 
   if (event.type === "snapshot-replaced") {
@@ -291,6 +300,7 @@ export function reduceRoomLiveState(
         event.snapshot.revision,
         event.snapshot,
       ),
+      null,
     );
   }
 
@@ -299,7 +309,10 @@ export function reduceRoomLiveState(
     event.event,
     roomRealtimeProjection,
   );
-  return received === state ? state : withMatchDrafts(received);
+  if (received === state) {
+    return state.realtimeDiagnostic ? { ...state, realtimeDiagnostic: null } : state;
+  }
+  return withMatchDrafts(received, null);
 }
 
 export function applyLocalDetailedScoreChange(
@@ -319,10 +332,12 @@ export function applyLocalDetailedScoreChange(
 
 function withMatchDrafts(
   state: RoomRealtimeState<RoomSnapshot>,
+  realtimeDiagnostic: RoomRealtimeDiagnostic | null = null,
 ): RoomLiveState {
   return {
     ...state,
     matchDrafts: matchDraftsFromSnapshot(state.snapshot),
+    realtimeDiagnostic,
   };
 }
 
