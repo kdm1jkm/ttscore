@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
+import {
+  isStaleRevisionConflict,
+  staleRevisionConflictMessage,
+  staleRevisionConflictState,
+} from "../src/app/actions/revision-conflict-state.ts";
+import { CompetitionRevisionConflictError } from "../src/server/competition-document-store.ts";
+import { EventRevisionConflictError } from "../src/server/event-document-store.ts";
 
 describe("event and competition form boundaries", () => {
   test("form actions validate names, access codes, revisions, and ownership paths", () => {
@@ -13,6 +20,26 @@ describe("event and competition form boundaries", () => {
     assert.match(events, /createCompetition\(\{ name, eventCode \}\)/);
   });
 
+  test("returns committed revisions from event owner mutations only on success", () => {
+    const form = readFileSync("src/app/actions/event-form.ts", "utf8");
+    const events = readFileSync("src/app/actions/events.ts", "utf8");
+    assert.match(form, /revision\?: number/);
+    assert.match(
+      events,
+      /const record = await updateEventName\(\{ eventCode, expectedRevision, name \}\)/,
+    );
+    assert.match(
+      events,
+      /return \{ message: "행사 이름을 저장했습니다\.", revision: record\.revision \}/,
+    );
+    assert.match(events, /const record = await reorderEventCompetition\(\{/);
+    assert.match(
+      events,
+      /return \{ message: "순서를 저장했습니다\.", revision: record\.revision \}/,
+    );
+    assert.doesNotMatch(events, /return record/);
+  });
+
   test("keeps DSL byte and entry limits at the form boundary", () => {
     const form = readFileSync("src/app/actions/competition-form.ts", "utf8");
     const actions = readFileSync("src/app/actions/competitions.ts", "utf8");
@@ -21,5 +48,57 @@ describe("event and competition form boundaries", () => {
     assert.match(form, /name\.length < 2 \|\| name\.length > 40/);
     assert.match(actions, /saveCompetitionDslDraft/);
     assert.match(actions, /compileCompetitionDsl/);
+  });
+
+  test("classifies stale revision conflicts as refreshable form state", () => {
+    assert.equal(
+      isStaleRevisionConflict(new EventRevisionConflictError()),
+      true,
+    );
+    assert.equal(
+      isStaleRevisionConflict(new CompetitionRevisionConflictError()),
+      true,
+    );
+    assert.deepEqual(staleRevisionConflictState(), {
+      message: staleRevisionConflictMessage,
+      conflict: "stale-revision",
+    });
+
+    const events = readFileSync("src/app/actions/events.ts", "utf8");
+    const competitions = readFileSync(
+      "src/app/actions/competitions.ts",
+      "utf8",
+    );
+    const competitionForm = readFileSync(
+      "src/app/actions/competition-form.ts",
+      "utf8",
+    );
+
+    assert.match(events, /isStaleRevisionConflict\(error\)/);
+    assert.match(competitions, /toIssueState\(\s*error,/);
+    assert.match(competitionForm, /isStaleRevisionConflict\(error\)/);
+  });
+
+  test("competition mutation forms carry expected revisions for recovery", () => {
+    const consoleSource = readFileSync(
+      "src/app/competition-console.tsx",
+      "utf8",
+    );
+    const actions = readFileSync("src/app/actions/competitions.ts", "utf8");
+
+    assert.match(
+      consoleSource,
+      /const \[revision, setRevision\] = useState\(model\.revision\)/,
+    );
+    assert.match(
+      consoleSource,
+      /applyState\.revision \?\? draftState\.revision \?\? entryState\.revision/,
+    );
+    assert.equal(
+      [...consoleSource.matchAll(/name="expectedRevision"/g)].length,
+      4,
+    );
+    assert.match(actions, /const expectedRevision = readExpectedRevision/);
+    assert.match(actions, /startCompetition\(input\)/);
   });
 });

@@ -136,10 +136,11 @@ export async function saveCompetitionEntriesAction(
     await publishCompetitionRealtime(record, "competition.entries-saved");
     revalidatePath(`/c/${input.competitionCode}`);
     return { message: "참가자를 등록했습니다.", revision: record.revision };
-  } catch {
-    return {
-      message: "참가자를 등록하지 못했습니다. 중복·인원·링크를 확인해 주세요.",
-    };
+  } catch (error) {
+    return toIssueState(
+      error,
+      "참가자를 등록하지 못했습니다. 중복·인원·링크를 확인해 주세요.",
+    );
   }
 }
 
@@ -164,11 +165,11 @@ export async function startCompetitionAction(
       status: "compiled",
       started: true,
     };
-  } catch {
-    return {
-      message:
-        "경기방을 생성하지 못했습니다. DSL 적용·참가자 수를 확인해 주세요.",
-    };
+  } catch (error) {
+    return toIssueState(
+      error,
+      "경기방을 생성하지 못했습니다. DSL 적용·참가자 수를 확인해 주세요.",
+    );
   }
 }
 

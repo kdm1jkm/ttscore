@@ -182,12 +182,63 @@ describe("event and competition snapshot flow", () => {
     )
       ? readFileSync("src/app/_live/event-competition-realtime.tsx", "utf8")
       : "";
+    const eventConsole = readFileSync("src/app/event-console.tsx", "utf8");
+    const competitionConsole = readFileSync(
+      "src/app/competition-console.tsx",
+      "utf8",
+    );
+    const roomProvider = readFileSync(
+      "src/app/r/[roomCode]/_live/room-live-provider.tsx",
+      "utf8",
+    );
 
+    assert.match(roomProvider, /realtime\.subscribe/);
     assert.doesNotMatch(
       roomRealtime,
       /eventCompetitionRealtime|event-competition|competition:/,
     );
     assert.doesNotMatch(eventCompetitionDomain, /room-events|RoomRealtime/);
     assert.doesNotMatch(eventCompetitionClient, /supabase-room-realtime/);
+    assert.doesNotMatch(
+      eventConsole,
+      /realtime\.subscribe|supabaseRoomRealtime/,
+    );
+    assert.doesNotMatch(
+      competitionConsole,
+      /realtime\.subscribe|supabaseRoomRealtime/,
+    );
+    assert.match(competitionConsole, /const \[revision, setRevision\]/);
+  });
+
+  test("separates realtime delivery MISS from mutation revision recovery paths", () => {
+    const eventActions = readFileSync("src/app/actions/events.ts", "utf8");
+    const competitionActions = readFileSync(
+      "src/app/actions/competitions.ts",
+      "utf8",
+    );
+    const competitionConsole = readFileSync(
+      "src/app/competition-console.tsx",
+      "utf8",
+    );
+
+    assert.match(eventActions, /revalidatePath\(`\/e\/\$\{eventCode\}`\)/);
+    assert.match(
+      competitionActions,
+      /revalidatePath\(`\/c\/\$\{input\.competitionCode\}`\)/,
+    );
+    assert.equal(
+      [...competitionActions.matchAll(/revision: record\.revision/g)].length,
+      6,
+    );
+    assert.match(
+      competitionConsole,
+      /applyState\.revision \?\? draftState\.revision \?\? entryState\.revision/,
+    );
+    assert.match(competitionConsole, /window\.location\.reload\(\)/);
+    assert.equal(
+      [...eventActions.matchAll(/revision: record\.revision/g)].length,
+      4,
+    );
+    assert.doesNotMatch(competitionConsole, /BroadcastChannel|EventSource/);
   });
 });

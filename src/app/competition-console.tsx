@@ -25,6 +25,7 @@ import {
   saveCompetitionEntriesAction,
   startCompetitionAction,
 } from "./actions/competitions";
+import { StaleRevisionRecovery } from "./stale-revision-recovery";
 
 type CompetitionPageModel = {
   access: "edit" | "view";
@@ -172,6 +173,11 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
     () => [{ kind: "competition", code: model.realtimeKey, revision }],
     [model.realtimeKey, revision],
   );
+  const dslConflict =
+    draftState.conflict === "stale-revision" ||
+    applyState.conflict === "stale-revision";
+  const entryConflict = entryState.conflict === "stale-revision";
+  const startConflict = startState.conflict === "stale-revision";
 
   return (
     <EventCompetitionRealtimeRefresh targets={realtimeTargets}>
@@ -292,6 +298,11 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
                   clientCheck.issues ?? draftState.issues ?? applyState.issues
                 }
               />
+              {dslConflict ? (
+                <StaleRevisionRecovery
+                  onRefresh={() => window.location.reload()}
+                />
+              ) : null}
               {model.access === "edit" && !locked ? (
                 <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
                   <form action={draftAction}>
@@ -344,12 +355,20 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
                   />
                 </Label>
                 <div className="flex items-center justify-between gap-3">
-                  <p
-                    aria-live="polite"
-                    className="m-0 text-sm font-bold text-primary"
-                  >
-                    {entryState.message}
-                  </p>
+                  <div className="grid gap-2">
+                    <p
+                      aria-live="polite"
+                      className="m-0 text-sm font-bold text-primary"
+                    >
+                      {entryState.message}
+                    </p>
+                    {entryConflict ? (
+                      <StaleRevisionRecovery
+                        className="mt-2"
+                        onRefresh={() => window.location.reload()}
+                      />
+                    ) : null}
+                  </div>
                   <form action={entryAction}>
                     <input name="code" type="hidden" value={model.code} />
                     <input
@@ -434,6 +453,11 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
                 >
                   {startState.message}
                 </p>
+                {startConflict ? (
+                  <StaleRevisionRecovery
+                    onRefresh={() => window.location.reload()}
+                  />
+                ) : null}
               </section>
             ) : null}
           </aside>

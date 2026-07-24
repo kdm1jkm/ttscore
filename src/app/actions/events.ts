@@ -23,6 +23,10 @@ import {
   checkResourceCreateRateLimit,
   checkResourceWriteRateLimit,
 } from "./resource-rate-limits";
+import {
+  isStaleRevisionConflict,
+  staleRevisionConflictState,
+} from "./revision-conflict-state";
 
 const failure = "요청을 처리하지 못했습니다. 입력과 공유 링크를 확인해 주세요.";
 
@@ -91,9 +95,11 @@ export async function updateEventNameAction(
       mutation: "event.name-updated",
     });
     revalidatePath(`/e/${eventCode}`);
-    return { message: "행사 이름을 저장했습니다." };
-  } catch {
-    return { message: failure };
+    return { message: "행사 이름을 저장했습니다.", revision: record.revision };
+  } catch (error) {
+    return isStaleRevisionConflict(error)
+      ? staleRevisionConflictState()
+      : { message: failure };
   }
 }
 
@@ -125,9 +131,11 @@ export async function reorderEventCompetitionAction(formData: FormData) {
       mutation: "event.competition-reordered",
     });
     revalidatePath(`/e/${eventCode}`);
-    return { message: "순서를 저장했습니다." };
-  } catch {
-    return { message: failure };
+    return { message: "순서를 저장했습니다.", revision: record.revision };
+  } catch (error) {
+    return isStaleRevisionConflict(error)
+      ? staleRevisionConflictState()
+      : { message: failure };
   }
 }
 

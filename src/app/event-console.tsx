@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useMemo } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 import {
   EventCompetitionRealtimeRefresh,
   type EventCompetitionRealtimeTarget,
@@ -15,6 +15,7 @@ import {
   createEventCompetitionAction,
   updateEventNameAction,
 } from "./actions/events";
+import { StaleRevisionRecovery } from "./stale-revision-recovery";
 
 const initialState: ResourceFormState = { message: "" };
 
@@ -37,16 +38,26 @@ export function EventConsole({
   );
   const [competitionState, competitionAction, competitionPending] =
     useActionState(createEventCompetitionAction, initialState);
+  const [revision, setRevision] = useState(snapshot.revision);
+
+  useEffect(() => {
+    setRevision(snapshot.revision);
+  }, [snapshot.revision]);
+
+  useEffect(() => {
+    if (nameState.revision) setRevision(nameState.revision);
+  }, [nameState.revision]);
+
   const realtimeTargets = useMemo<EventCompetitionRealtimeTarget[]>(
     () => [
-      { kind: "event", code: realtimeKey, revision: snapshot.revision },
+      { kind: "event", code: realtimeKey, revision },
       ...snapshot.competitions.map((competition) => ({
         kind: "competition" as const,
         code: competition.competitionId,
         revision: competition.competitionRevision,
       })),
     ],
-    [realtimeKey, snapshot.competitions, snapshot.revision],
+    [realtimeKey, revision, snapshot.competitions],
   );
 
   return (
@@ -62,8 +73,7 @@ export function EventConsole({
                 {snapshot.event.name}
               </h1>
               <p className="m-0 text-sm font-bold text-muted-foreground">
-                대회 {snapshot.competitions.length}개 · revision{" "}
-                {snapshot.revision}
+                대회 {snapshot.competitions.length}개 · revision {revision}
               </p>
             </div>
             <div className="event-stamp">
@@ -88,11 +98,7 @@ export function EventConsole({
               className="grid gap-2 border-t border-border pt-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
             >
               <input name="code" type="hidden" value={code} />
-              <input
-                name="expectedRevision"
-                type="hidden"
-                value={snapshot.revision}
-              />
+              <input name="expectedRevision" type="hidden" value={revision} />
               <Label className="gap-1 text-xs font-extrabold">
                 행사 이름
                 <Input
@@ -110,6 +116,12 @@ export function EventConsole({
               >
                 {nameState.message}
               </p>
+              {nameState.conflict === "stale-revision" ? (
+                <StaleRevisionRecovery
+                  className="sm:col-span-2"
+                  onRefresh={() => window.location.reload()}
+                />
+              ) : null}
             </form>
           ) : null}
         </header>

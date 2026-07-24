@@ -12,9 +12,15 @@ import {
   readResourceCode,
   readResourceName,
 } from "./event-form";
+import {
+  isStaleRevisionConflict,
+  type StaleRevisionConflictKind,
+  staleRevisionConflictState,
+} from "./revision-conflict-state";
 
 export type CompetitionFormState = {
   message: string;
+  conflict?: StaleRevisionConflictKind;
   issues?: CompetitionDslIssue[];
   revision?: number;
   status?: "draft" | "compiled";
@@ -56,7 +62,13 @@ export function readEntryLines(formData: FormData): CompetitionEntry[] | null {
   return parsed.success ? parsed.data : null;
 }
 
-export function toIssueState(error: unknown): CompetitionFormState {
+export function toIssueState(
+  error: unknown,
+  message = "대회 변경을 저장하지 못했습니다. 입력과 공유 링크를 확인해 주세요.",
+): CompetitionFormState {
+  if (isStaleRevisionConflict(error)) {
+    return staleRevisionConflictState();
+  }
   if (
     error &&
     typeof error === "object" &&
@@ -68,8 +80,5 @@ export function toIssueState(error: unknown): CompetitionFormState {
       issues: error.issues as CompetitionDslIssue[],
     };
   }
-  return {
-    message:
-      "대회 변경을 저장하지 못했습니다. 입력과 공유 링크를 확인해 주세요.",
-  };
+  return { message };
 }
