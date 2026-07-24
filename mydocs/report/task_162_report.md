@@ -51,10 +51,10 @@ GitHub Issue: [#162](https://github.com/kdm1jkm/ttscore/issues/162)
 | Event mutation revision 정책이 Competition과 비교 가능한 형태로 문서화·구현 또는 명시적 미구현 결정된다. | OK — CompetitionConsole의 local revision pattern과 같은 방향으로 Event action state revision 반환과 EventConsole local state 갱신을 구현했다. |
 | 구현 시 Event own mutation 연속 저장에서 stale expectedRevision이 발생하지 않는다. | OK — `EventConsole` hidden `expectedRevision`이 action 성공 `nameState.revision`으로 갱신되는 local `revision` state를 사용한다. |
 | 미구현 결정 시 이유와 대체 recovery 경계가 보고된다. | 해당 없음 — 미구현이 아니라 구현으로 결정했다. |
-| Event action/form targeted tests | OK — `tests/event-competition-form.test.ts`에 Event owner mutation revision 반환 테스트 추가, 통과. |
+| Event action/form targeted tests | OK — `tests/event-competition-form.test.ts`에 Event owner mutation revision 반환 테스트 추가, 통과. `origin/main` merge 후 `tests/event-competition-realtime.test.ts`의 Event revision recovery 경계도 Task #162 정책으로 갱신해 통과. |
 | 필요한 경우 browser/form smoke | OK — 이번 변경은 hidden input/action state 계약이며 source-level targeted tests가 직접 방어한다. `node_modules` 부재와 `pnpm install` lockfile mismatch 때문에 browser smoke는 수행하지 않았다. |
 | `git diff --check` | OK — 공백 오류 출력 없음. |
-| `git status --short` | OK — Stage 4 검증 전 빈 출력 확인. 최종 보고서와 Stage 4 보고서는 이 커밋에 포함한다. |
+| `git status --short` | OK — Stage 4 검증 전 빈 출력 확인. PR 검증 보정과 `origin/main` merge 이후에는 추가 커밋으로 반영한다. |
 
 ### 단계별 검증 결과
 
@@ -62,13 +62,14 @@ GitHub Issue: [#162](https://github.com/kdm1jkm/ttscore/issues/162)
 - Stage 2: [task_162_stage2.md](../working/task_162_stage2.md) — `tests 4`, `pass 4`, `git diff --check` 통과.
 - Stage 3: [task_162_stage3.md](../working/task_162_stage3.md) — `tests 6`, `pass 6`, `git diff --check` 통과.
 - Stage 4: [task_162_stage4.md](../working/task_162_stage4.md) — `tests 6`, `pass 6`, `git diff --check`, `git status --short` 통과.
+- PR 검증 보정: CI Biome formatting 실패 1건을 보정했고, `origin/main` merge 후 `tests/event-competition-form.test.ts`, `tests/event-competition-ui.test.ts`, `tests/event-competition-realtime.test.ts` targeted tests 11개가 통과했다.
 
 ## 잔여 위험과 후속 작업
 
 ### 잔여 위험
 
 - `node_modules`가 없는 상태에서 `pnpm install`이 lockfile overrides mismatch로 실패했다. 이번 targeted tests는 Node 내장 모듈 기반이라 실행 가능했지만, browser/local server smoke는 의존성 설치 상태 복구 없이는 수행하지 않았다.
-- `mydocs/report/task_155_report.md`는 Issue #162 참고에 있었지만 현재 저장소에서 찾지 못했다. 현재 Competition code와 Issue #155 본문을 비교 근거로 사용했다.
+- `mydocs/report/task_155_report.md`는 task 시작 시점에는 저장소에서 찾지 못했다. PR 게시 중 `origin/main` merge로 해당 보고서가 들어왔고, 최종 PR head에는 존재한다.
 
 ### 후속 작업 후보
 
