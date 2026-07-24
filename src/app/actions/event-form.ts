@@ -1,6 +1,6 @@
 import { resourceNameInput } from "@/domain/resource-ownership";
 
-export type ResourceFormState = { message: string };
+export type ResourceFormState = { message: string; revision?: number };
 
 export function readResourceName(formData: FormData) {
   const result = resourceNameInput(formData.get("name"));

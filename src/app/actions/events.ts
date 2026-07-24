@@ -71,9 +71,9 @@ export async function updateEventNameAction(
   const limited = await checkResourceWriteRateLimit("event-write", eventCode);
   if (limited) return { message: limited };
   try {
-    await updateEventName({ eventCode, expectedRevision, name });
+    const record = await updateEventName({ eventCode, expectedRevision, name });
     revalidatePath(`/e/${eventCode}`);
-    return { message: "행사 이름을 저장했습니다." };
+    return { message: "행사 이름을 저장했습니다.", revision: record.revision };
   } catch {
     return { message: failure };
   }
@@ -95,14 +95,14 @@ export async function reorderEventCompetitionAction(formData: FormData) {
   const limited = await checkResourceWriteRateLimit("event-write", eventCode);
   if (limited) return { message: limited };
   try {
-    await reorderEventCompetition({
+    const record = await reorderEventCompetition({
       eventCode,
       expectedRevision,
       competitionId,
       order,
     });
     revalidatePath(`/e/${eventCode}`);
-    return { message: "순서를 저장했습니다." };
+    return { message: "순서를 저장했습니다.", revision: record.revision };
   } catch {
     return { message: failure };
   }
