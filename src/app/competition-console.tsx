@@ -14,6 +14,7 @@ import {
   competitionDslTemplateKinds,
   createCompetitionDslTemplateJson,
 } from "@/domain/competition-dsl-templates";
+import { StaleRevisionRecovery } from "./stale-revision-recovery";
 import type { CompetitionFormState } from "./actions/competition-form";
 import {
   applyCompetitionDslAction,
@@ -148,6 +149,12 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
     applied || model.status === "compiled"
       ? "적용됨"
       : statusLabel(model.status);
+  const dslConflict =
+    draftState.conflict === "stale-revision" ||
+    applyState.conflict === "stale-revision";
+  const entryConflict = entryState.conflict === "stale-revision";
+  const startConflict = startState.conflict === "stale-revision";
+
 
   return (
     <main className="mx-auto grid w-[min(1180px,calc(100%_-_32px))] gap-7 py-10 max-[620px]:w-[min(calc(100%_-_20px),1180px)] max-[620px]:py-5">
@@ -265,6 +272,9 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
                 clientCheck.issues ?? draftState.issues ?? applyState.issues
               }
             />
+            {dslConflict ? (
+              <StaleRevisionRecovery onRefresh={() => window.location.reload()} />
+            ) : null}
             {model.access === "edit" && !locked ? (
               <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
                 <form action={draftAction}>
@@ -323,6 +333,12 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
                 >
                   {entryState.message}
                 </p>
+                {entryConflict ? (
+                  <StaleRevisionRecovery
+                    className="mt-2"
+                    onRefresh={() => window.location.reload()}
+                  />
+                ) : null}
                 <form action={entryAction}>
                   <input name="code" type="hidden" value={model.code} />
                   <input
@@ -403,6 +419,9 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
               >
                 {startState.message}
               </p>
+              {startConflict ? (
+                <StaleRevisionRecovery onRefresh={() => window.location.reload()} />
+              ) : null}
             </section>
           ) : null}
         </aside>

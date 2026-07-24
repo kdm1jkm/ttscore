@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { StaleRevisionRecovery } from "./stale-revision-recovery";
 import type { EventSnapshot } from "@/domain/event-types";
 import type { ResourceFormState } from "./actions/event-form";
 import {
@@ -92,6 +93,12 @@ export function EventConsole({
             >
               {nameState.message}
             </p>
+            {nameState.conflict === "stale-revision" ? (
+              <StaleRevisionRecovery
+                className="sm:col-span-2"
+                onRefresh={() => window.location.reload()}
+              />
+            ) : null}
           </form>
         ) : null}
       </header>
