@@ -43,7 +43,7 @@ GitHub Issue: [#169](https://github.com/kdm1jkm/ttscore/issues/169)
 | jitter | 없음 | 각 tick ±20% |
 | 마지막 수신 성공 timer reset | Realtime refresh trigger의 즉시 refresh만 존재 | Realtime, polling, visibility 복귀 refresh 성공 모두 timer anchor reset |
 | Event/Competition targeted tests | 기존 Realtime boundary 중심 | interval/backoff/jitter/diagnostic/pending cleanup regression 포함 |
-| 전체 test 결과 | 변경 전 미실행 | `tests 478`, `pass 478`, `fail 0` |
+| 전체 test 결과 | 변경 전 미실행 | post-merge `tests 484`, `pass 484`, `fail 0` |
 
 ## 검증 결과
 
@@ -55,17 +55,17 @@ GitHub Issue: [#169](https://github.com/kdm1jkm/ttscore/issues/169)
 | publish/subscribe/auth 실패와 polling refresh 동작을 분리한다. | OK — Realtime codes(`auth-session`, `auth-anonymous`, `realtime-auth`, `subscribe`, `publish`, `payload`, `snapshot-refresh`)와 polling codes(`polling-refresh-error`, `polling-skipped-in-flight`, `polling-visibility-paused`)를 분리 |
 | Event/Competition targeted tests | OK — `node --env-file-if-exists=.env --test tests/event-competition-realtime.test.ts tests/event-competition-ui.test.ts`: `tests 14`, `pass 14`, `fail 0` |
 | Event/Competition two-browser smoke | OK — Event public browser와 Competition public browser 모두 WebSocket 차단 조건에서 polling 갱신 확인 |
-| `pnpm test` | OK — `corepack pnpm test`: `tests 478`, `pass 478`, `fail 0` |
-| `pnpm build` | OK — `corepack pnpm build`: Next.js 16.2.10 production build 성공 |
-| `git diff --check` | OK — Stage 4 검증에서 경고 없음 |
-| `git status --short` | 최종 커밋 직후 재확인 예정 |
+| `pnpm test` | OK — `corepack pnpm test`: post-merge `tests 484`, `pass 484`, `fail 0` |
+| `pnpm build` | OK — `corepack pnpm build`: post-merge Next.js 16.2.10 production build 성공 |
+| `git diff --check` | OK — post-merge 검증에서 경고 없음 |
+| `git status --short` | OK — PR 게시 전 빈 출력 |
 
 ### 단계별 검증 결과
 
 - Stage 1: [단계 보고서](../working/task_169_stage1.md) — Task #163 산출물 확인, `origin/main` merge 사유 기록, Next.js docs 확인, `git diff --check` 통과.
 - Stage 2: [단계 보고서](../working/task_169_stage2.md) — polling fallback 구현, targeted tests `tests 13`, `pass 13`, `fail 0`, `git diff --check` 통과.
 - Stage 3: [단계 보고서](../working/task_169_stage3.md) — diagnostic boundary test 보강, targeted tests `tests 14`, `pass 14`, `fail 0`, `git diff --check` 통과.
-- Stage 4: [단계 보고서](../working/task_169_stage4.md) — browser smoke, `corepack pnpm test`, `corepack pnpm build`, `git diff --check` 통과.
+- Stage 4: [단계 보고서](../working/task_169_stage4.md) — browser smoke, `corepack pnpm test`, `corepack pnpm build`, `git diff --check` 통과. PR 게시 전 `origin/main` 재merge 후 `corepack pnpm test`는 `tests 484`, `pass 484`, `fail 0`, `corepack pnpm build`는 성공.
 
 ## 보안 확인
 
@@ -78,8 +78,9 @@ GitHub Issue: [#169](https://github.com/kdm1jkm/ttscore/issues/169)
 
 - `local/task169` 시작 뒤 `origin/main`이 Task #163 산출물 8커밋을 포함해 전진했다.
 - #169는 #163의 `EventCompetitionRealtimeRefresh` 위에 polling fallback을 추가하는 작업이라 현재 branch의 #163 부재 상태에서는 구현이 불가능했다.
-- `git fetch origin` 후 `git merge origin/main --no-edit`를 수행했다.
-- merge conflict는 없었다.
+- Stage 1에서 `git fetch origin` 후 `git merge origin/main --no-edit`를 수행했다.
+- PR 게시 직전 작업지시자가 “merge origin/main 이후 pr 게시”를 명시해 다시 `git fetch origin` 후 `git merge origin/main --no-edit`를 수행했다. 이 merge에는 Task #171 관련 최신 `origin/main` 변경이 포함됐다.
+- 두 merge 모두 conflict는 없었다.
 
 ## 잔여 위험과 후속 작업
 
