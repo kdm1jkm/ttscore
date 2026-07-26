@@ -5,25 +5,26 @@ GitHub Issue: [#178](https://github.com/kdm1jkm/ttscore/issues/178)
 ## 작업 요약
 
 - 대상 이슈: #178
-- 단계 수: 4
-- 작업 목적: 입력 화면에서 전환하는 전용 점수판에 실제 레퍼런스의 좌우 대형 포인트판·중앙 소형 세트판 배치를 적용하되 기존 TTScore 색감과 정보 체계를 유지한다.
+- 단계 수: 5
+- 작업 목적: 입력 화면에서 전환하는 전용 점수판에 실제 레퍼런스의 카드 배치를 적용하되 기존 TTScore 색감과 화면 방향에 영향받지 않는 고정 비율을 유지한다.
 
-수행계획 피드백에서 대상을 원래 입력 화면이 아닌 `점수판으로 전환` 후 화면으로 바로잡고, 레퍼런스 이미지를 직접 확인해 카드 순서를 `포인트 A | 세트 A | 세트 B | 포인트 B`로 확정했다. 최종보고서 이후 받은 Stage 4 피드백에 따라 레퍼런스에서는 배치와 비율만 유지하고 포인트·세트 카드를 기존 `card`·`muted`·`foreground` 색감으로 복원했다. 접히는 가로선을 포함한 물리 구조는 모두 제거하고, 현재 세트·경기 규칙·세트 이력은 하단에서 읽을 수 있게 보강했다.
+수행계획 피드백에서 대상을 원래 입력 화면이 아닌 `점수판으로 전환` 후 화면으로 바로잡고, 레퍼런스 이미지를 직접 확인해 카드 순서를 `포인트 A | 세트 A | 세트 B | 포인트 B`로 확정했다. Stage 4에서는 레퍼런스의 배치만 유지하고 포인트·세트 카드를 기존 `card`·`muted`·`foreground` 색감으로 복원했으며 접히는 가로선을 포함한 물리 구조를 제거했다. Stage 5에서는 선수명·네 카드·하단 정보를 포함한 점수판 surface를 `3:2`로 고정하고, 세로·가로·정사각형 화면의 남는 공간을 점수판 주변 여백으로 전환했다.
 
 ## 변경 파일 목록과 영향 범위
 
 | 경로 | 변경 요약 | 영향 범위 |
 |---|---|---|
-| `src/app/r/[roomCode]/m/[matchIndex]/match-read-only-screen.tsx` | 좌우 포인트·중앙 세트 4카드, 기존 TTScore 색감, 접힘선 제거, 선수·서브 header와 가시성 높은 경기 정보 rail | 입력에서 여는 점수판, 공유 보기·완료 점수판의 시각 구조 |
-| `tests/ui/detailed-score-ux.test.ts` | 카드 DOM 순서·비율·숫자-only·semantic 색상·접힘선 부재·보조 정보 가시성 검증 | 세부 점수 UI 정적 계약 |
+| `src/app/r/[roomCode]/m/[matchIndex]/match-read-only-screen.tsx` | 좌우 포인트·중앙 세트 4카드, 기존 TTScore 색감, 접힘선 제거, `3:2` 고정 surface와 주변 여백, 좁은 화면의 하단 정보 두 줄 배치 | 입력에서 여는 점수판, 공유 보기·완료 점수판의 시각 구조 |
+| `tests/ui/detailed-score-ux.test.ts` | 카드 DOM·내부 비율·semantic 색상·접힘선 부재·보조 정보·고정 surface 비율 검증 | 세부 점수 UI 정적 계약 |
 | `tests/ui/room-access-ui.test.ts` | 읽기 점수판의 선수명 옆 서브 표식 계약 갱신 | 보기 access UI 회귀 |
 | `mydocs/plans/task_178.md` | 승인된 대상·레퍼런스·비율·제외 범위 | Task #178 수행 범위 |
-| `mydocs/plans/task_178_impl.md` | Stage 1~4 산출물·검증·커밋 계획 | Task #178 실행 절차 |
+| `mydocs/plans/task_178_impl.md` | Stage 1~5 산출물·검증·커밋 계획 | Task #178 실행 절차 |
 | `mydocs/feedback/task_178_feedback.md` | 배치만 참조하고 기존 색감 복원·접힘선 제거·보조 정보 가시성 향상이라는 작업지시자 교정 | Stage 4 복원 기준 |
 | `mydocs/working/task_178_stage1.md` | 기준선·Next.js 문서·targeted test 결과 | Stage 1 복원 근거 |
 | `mydocs/working/task_178_stage2.md` | 카드 구현·회귀 검증 결과 | Stage 2 복원 근거 |
 | `mydocs/working/task_178_stage3.md` | production·browser·theme·viewport 검증 결과 | Stage 3 복원 근거 |
 | `mydocs/working/task_178_stage4.md` | 색감·물리 요소·보조 정보 보정과 전체 재검증 결과 | Stage 4 복원 근거 |
+| `mydocs/working/task_178_stage5.md` | 고정 비율·주변 여백·실제 bounding box와 전체 재검증 결과 | Stage 5 복원 근거 |
 | `mydocs/report/task_178_report.md` | 최종 결과·수용 기준·잔여 위험 | PR 전 장기 보관 보고 |
 
 명시적 무변경:
@@ -41,7 +42,7 @@ GitHub Issue: [#178](https://github.com/kdm1jkm/ttscore/issues/178)
 |---|---|---|---|---|
 | 수행·구현계획서 | `mydocs/plans/` | `mydocs/plans/task_178.md`, `task_178_impl.md` | OK | 수행계획서 문서 위치 판단과 일치 |
 | 작업지시자 피드백 | `mydocs/feedback/` | `task_178_feedback.md` | OK | 재작업 요청 보존 규칙과 일치 |
-| 단계 보고서 | `mydocs/working/` | `task_178_stage1.md`~`task_178_stage4.md` | OK | 구현계획 Stage 산출물과 일치 |
+| 단계 보고서 | `mydocs/working/` | `task_178_stage1.md`~`task_178_stage5.md` | OK | 구현계획 Stage 산출물과 일치 |
 | 최종 결과보고서 | `mydocs/report/` | `task_178_report.md` | OK | 중앙 최종보고서 템플릿과 일치 |
 | 제품 공식 문서 | 해당 없음 | 해당 없음 | OK | 사용자 기능·외부 계약 변경 없음 |
 
@@ -57,8 +58,11 @@ GitHub Issue: [#178](https://github.com/kdm1jkm/ttscore/issues/178)
 | 카드 색감 | 좌우 `card`, 중앙 `muted`의 TTScore semantic 표면 | 포인트 `card`, 세트 `muted`의 기존 semantic 표면 유지 |
 | 카드 접힘선 | 없음 | 없음 — Stage 2 임시 표현을 Stage 4에서 제거 |
 | 보조 정보 | 11px 중심의 낮은 rail | 12~14px meta, 최소 36px 세트 이력 항목 |
+| 점수판 외곽 비율 | viewport의 가용 영역을 가득 채워 방향별로 변동 | 선수명·카드·정보 rail 포함 `3:2` 고정 |
+| 점수판 크기 상한 | `h-full w-full` | `min(100%,150cqh,72rem)` |
+| 실측 비율 | viewport마다 변동 | 세로 1.500033, 가로·정사각형·desktop 1.500000 |
 | 제품 소스 diff | 0 | `match-read-only-screen.tsx` +103/-49 |
-| UI 테스트 diff | 0 | 관련 테스트 합계 +26/-3 |
+| UI 테스트 diff | 0 | 관련 테스트 합계 +34/-3 |
 | 전체 자동 테스트 | 기준선 targeted 26/26 | 전체 491/491 |
 | 검증 viewport | 코드 기반 추정 | Stage 3 대표 viewport 전체 + Stage 4 1280×720·568×320 재확인 |
 
@@ -73,6 +77,9 @@ GitHub Issue: [#178](https://github.com/kdm1jkm/ttscore/issues/178)
 | 색감은 기존 TTScore와 동일하고 레퍼런스에서는 배치만 따른다 | OK — point `card/foreground`, set `muted/foreground`, 공통 `border` token을 정적 테스트와 Stage 4 screenshot에서 확인 |
 | 물리 구조를 모사하지 않는다 | OK — 접힘선·회전축·고리·경첩·받침대·케이스·flip animation 없음 |
 | 선수명·서브·세트 진행이 읽힌다 | OK — 선수 header, non-color 서브 표식, 확대된 현재 세트·규칙·세트별 결과 rail 확인 |
+| 점수판이 화면 방향과 무관하게 자체 비율을 유지한다 | OK — 375×667, 568×320, 768×768, 1280×720에서 surface bounding box가 모두 `3:2`로 측정됨 |
+| 남는 공간이 점수판 주변 여백이 된다 | OK — 세로·정사각형은 상하 98~179.844px, 가로·desktop은 좌우 82.5~145px의 대칭 여백 확인 |
+| 좁은 가로 화면에서도 하단 정보가 보인다 | OK — 568×320에서 하단을 두 줄로 배치하고 세트 이력 width·scrollWidth 367px, S1~S5 전체 표시 확인 |
 | 모바일·landscape·desktop에서 깨지지 않는다 | OK — CDP 실제 320px에서 inner/document 폭 320, 모든 대표 viewport에서 visible overflow 없음 |
 | light·dark·blue·mono 대비가 유지된다 | OK — 기존 `card`·`muted`·`foreground`·`border` semantic token과 Stage 3 theme 검증 유지, raw 색상·`color-mix()` 미사용 |
 | 기존 point·set·serve·fallback이 유지된다 | OK — model·sync·serve·room access targeted test와 전체 test 통과 |
@@ -86,8 +93,9 @@ GitHub Issue: [#178](https://github.com/kdm1jkm/ttscore/issues/178)
 - Stage 2: [task_178_stage2.md](../working/task_178_stage2.md) — 카드 구현, targeted 26 tests·lint·입력 파일 무변경 통과.
 - Stage 3: [task_178_stage3.md](../working/task_178_stage3.md) — 전체 491 tests·lint·build와 실제 viewport·theme·서버 종료 검증 통과.
 - Stage 4: [task_178_stage4.md](../working/task_178_stage4.md) — 기존 색감 복원·접힘선 제거·보조 정보 가시성 보정 후 targeted 26 tests, 전체 491 tests, lint, build와 대표 viewport 재검증 통과.
+- Stage 5: [task_178_stage5.md](../working/task_178_stage5.md) — `3:2` 고정 surface, 주변 여백과 4개 viewport 실제 bounding box 측정 후 targeted 26 tests, 전체 491 tests, lint와 build 통과.
 
-시각 증거는 [Stage 3 보고서](../working/task_178_stage3.md)와 [Stage 4 보고서](../working/task_178_stage4.md)의 절대 경로 목록에 기록했다.
+시각 증거는 [Stage 3 보고서](../working/task_178_stage3.md), [Stage 4 보고서](../working/task_178_stage4.md), [Stage 5 보고서](../working/task_178_stage5.md)의 절대 경로 목록에 기록했다.
 
 ## 잔여 위험과 후속 작업
 
@@ -97,6 +105,7 @@ GitHub Issue: [#178](https://github.com/kdm1jkm/ttscore/issues/178)
 - 실제 Supabase Realtime 연결은 로컬 환경 파일이 없어 브라우저에서 실행하지 않았다. sync·model 전체 test와 정적 preview props로 표시를 검증했다.
 - Stage 4의 브라우저 재확인은 기본 light theme의 1280×720·568×320에 집중했다. 나머지 theme·viewport는 Stage 3 결과와 이번 semantic token 계약으로 방어했다.
 - 앱 내 브라우저는 로컬 kernel asset 경로 오류로 연결되지 않아 Stage 4 시각 확인에는 헤드리스 Edge를 사용했다.
+- `cqh` container query unit을 지원하지 않는 오래된 browser에서는 높이 기반 크기 상한이 적용되지 않을 수 있다. 최신 Edge의 production 화면에서는 네 방향·크기 모두 정상 동작했다.
 - 읽기 전용 진행 point 표시 결함 #137은 승인된 제외 범위로 남아 있다.
 
 ### 후속 작업 후보
@@ -106,5 +115,5 @@ GitHub Issue: [#178](https://github.com/kdm1jkm/ttscore/issues/178)
 
 ## 작업지시자 승인 요청
 
-- 작업지시자가 Task #178의 최종보고서 작성까지 사전 승인했고 Stage 4 보정을 명시했으므로 갱신한 본 보고서를 최종 커밋한다.
+- 작업지시자가 Task #178의 최종보고서 작성까지 사전 승인했고 Stage 5 보정을 명시했으므로 갱신한 본 보고서를 최종 커밋한다.
 - 원격 `publish/task178` push, PR 생성과 merge는 이번 승인 범위에 포함되지 않아 실행하지 않는다.
