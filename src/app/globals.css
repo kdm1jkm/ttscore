@@ -11,7 +11,6 @@
     136px +
     var(--matrix-aggregate-width, 0px)
   );
-  --matrix-min-width: calc(44px + --value(integer) * 72px);
   --matrix-wide-min-width: calc(
     48px +
     --value(integer) *
@@ -22,6 +21,30 @@
 
 @utility matrix-aggregate-columns {
   --matrix-aggregate-width: 304px;
+}
+
+@layer components {
+  .matrix-responsive-layout {
+    table-layout: fixed;
+  }
+
+  .matrix-player-axis-column {
+    width: 3.5rem;
+  }
+
+  @media (min-width: 960px) {
+    .matrix-responsive-layout {
+      table-layout: auto;
+    }
+
+    .matrix-player-axis-column {
+      width: 1px;
+    }
+
+    .matrix-player-column {
+      width: 7rem;
+    }
+  }
 }
 
 @custom-variant dark (&:is(.dark *));

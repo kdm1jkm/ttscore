@@ -234,12 +234,60 @@ production 수동 검증:
 Task #176 Stage 5: matrix 너비를 CSP 안전한 정적 CSS로 전환
 ```
 
+## Stage 6 — 모바일 여백 보존 기준 정정
+
+### 산출물
+
+신규:
+
+- `mydocs/working/task_176_stage6.md`
+
+수정:
+
+- `mydocs/plans/task_176_impl.md`
+- `src/app/globals.css`
+- `src/app/r/[roomCode]/_matrix/room-matrix.tsx`
+- `tests/ui/room-mobile-layout.test.ts`
+- `mydocs/report/task_176_report.md`
+
+### 변경 내용
+
+- Stage 5가 복귀 후 넓어진 table width를 기준으로 세 경로를 맞춘 판단을 무효화한다.
+- 모바일 기준은 `table width === matrix wrapper client width`로 두고 Shell이 제공하는 좌우 gutter가 항상 보이게 한다.
+- 960px 미만 table에서 참가자 수 기반 minimum width를 제거하고 `w-full min-w-0`과 정적 `.matrix-responsive-layout` fixed layout으로 부모 content box 안에 맞춘다.
+- table auto layout과 명시적인 participant column width는 `min-[960px]`에서만 복원한다.
+- 참가자 수 기반 정적 CSS utility는 `min-[960px]` desktop comfort/wide minimum에만 사용해 Task #177의 desktop 의도와 병합 가능한 경계를 유지한다.
+- 모바일 direct·returned·reloaded에서 matrix wrapper와 document의 horizontal overflow가 모두 없어야 한다.
+
+### 검증
+
+```bash
+pnpm exec node --env-file-if-exists=.env --test tests/ui/room-mobile-layout.test.ts tests/ui/room-tabs.test.ts tests/http/content-security-policy.test.ts
+pnpm lint
+pnpm test
+pnpm build
+git diff --check
+```
+
+production 수동 검증:
+
+- `pnpm local:final -- 176`과 5명 detailed 경기방에서 320·390·620·621·667×375·768·1000px를 확인한다.
+- 960px 미만의 direct·returned·reloaded에서 table width와 wrapper client width가 같고 Shell 좌우 gutter가 유지되며 document·wrapper horizontal overflow가 없는지 측정한다.
+- 1000px에서 desktop wide minimum과 aggregate column 표시가 유지되는지 확인한다.
+- 검증 후 앱·Edge session·`ttscore-local-final-176` local Supabase를 종료한다.
+
+### 커밋
+
+```text
+Task #176 Stage 6: 모바일 현황 여백을 일관되게 유지
+```
+
 ## 검증
 
 - 각 Stage 검증 명령은 단계 보고서 작성 전에 실행한다.
 - 실패한 검증은 단계 완료로 처리하지 않는다.
 - 경로별 수용 기준은 동일 viewport에서 `Shell` 좌우 gutter와 matrix wrapper width가 직접 진입·복귀·새로고침 모두 같고 `documentElement.scrollWidth === clientWidth`인 상태다.
-- 참가자가 많아 table이 wrapper보다 넓을 때는 matrix wrapper의 `scrollWidth > clientWidth`를 허용하고 문서 전체 overflow는 허용하지 않는다.
+- 960px 미만에서는 참가자 수와 무관하게 matrix wrapper의 `scrollWidth === clientWidth`를 요구하며, desktop에서만 table이 wrapper보다 넓을 때 내부 overflow를 허용한다.
 - 계획 변경이 필요하면 구현계획서를 먼저 갱신하며, 승인된 수행 범위를 벗어나는 변경은 작업지시자에게 다시 승인받는다.
 
 ## 커밋
@@ -254,6 +302,7 @@ Task #176 Stage 5: matrix 너비를 CSP 안전한 정적 CSS로 전환
 - Stage 3은 Stage 2 수정과 표적 검증이 통과한 뒤 진행한다.
 - Stage 4는 기존 최종보고서 이후 사용자 재검증에서 증상이 지속된다는 피드백을 받아 production CSP 기준으로 원인을 정정한다.
 - Stage 5는 Stage 4에서 확정한 matrix 정적 CSS 경계만 구현하고 전체 수용 기준을 다시 검증한다.
+- Stage 6은 작업지시자 피드백에 따라 Stage 5가 넓어진 복귀 상태를 기준으로 선택한 오류를 정정하고, 모바일 여백이 항상 존재하는 상태를 최종 기준으로 고정한다.
 - 작업지시자가 최종보고서까지 명시 승인했으므로 승인된 범위와 설계 안에서는 Stage 사이를 연속 진행한다.
 - 최종보고서 커밋 이후 PR 게시·push·merge는 별도 명시 승인을 받기 전 수행하지 않는다.
 
@@ -270,4 +319,5 @@ Task #176 Stage 5: matrix 너비를 CSP 안전한 정적 CSS로 전환
 
 - 2026-07-27 작업지시자가 “최종보고서까지 승인”하여 이 구현계획의 Stage 1~3과 최종보고서 작성까지 연속 진행한다.
 - 2026-07-27 작업지시자가 Task #176의 실제 결함 수정을 완료하도록 지시하여 Stage 4~5와 정정 최종보고서까지 연속 진행한다.
+- 2026-07-27 작업지시자가 모바일 여백을 없애는 것이 아니라 일관되게 존재시켜야 한다고 정정하여 Stage 6과 최종보고서 재정정을 진행한다.
 - PR 게시, 원격 push, merge, Issue 종료는 승인 범위에서 제외한다.
