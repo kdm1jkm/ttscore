@@ -1,4 +1,4 @@
-import { MatchSetStrip } from "./match-input-layout";
+import { MatchInputToolbar, MatchSetStrip } from "./match-input-layout";
 import type {
   WinnerOnlyMatchView,
   WinnerOnlyPlayerView,
@@ -16,11 +16,11 @@ export function WinnerOnlyMatchLayout({
   view: WinnerOnlyMatchView;
 }) {
   return (
-    <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground sm:p-3">
-      <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_auto_minmax(0,1fr)]">
+    <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground [padding-bottom:max(.5rem,env(safe-area-inset-bottom))] [padding-left:max(.5rem,env(safe-area-inset-left))] [padding-right:max(.5rem,env(safe-area-inset-right))] [padding-top:max(.5rem,env(safe-area-inset-top))] sm:p-3">
+      <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_auto_auto_minmax(0,1fr)] [@media(max-height:520px)]:gap-1.5">
+        <MatchInputToolbar onBack={onBack} />
         <MatchSetStrip
           activeSetIndex={view.activeSetIndex}
-          onBack={onBack}
           onSelectSet={view.locked ? undefined : onSelectSet}
           sets={view.setRail.map((set) => ({
             hasResult: Boolean(set.winnerName),

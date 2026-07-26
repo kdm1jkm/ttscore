@@ -232,7 +232,11 @@ describe("ui / room access ui", () => {
     );
     assert.match(
       readOnlyScreen,
-      /scoreboardScore \?\? setWinsForDisplay\(sets, scoringRule, swapped\)/,
+      /const setScore = setWinsForDisplay\(sets, scoringRule, swapped\)/,
+    );
+    assert.match(
+      readOnlyScreen,
+      /const mainScore = scoreboardScore \?\? setScore/,
     );
   });
 

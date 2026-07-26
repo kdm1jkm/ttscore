@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, test } from "node:test";
+
+describe("ui / detailed score ux", () => {
+  const route = join(
+    process.cwd(),
+    "src",
+    "app",
+    "r",
+    "[roomCode]",
+    "m",
+    "[matchIndex]",
+  );
+
+  function source(fileName: string) {
+    return readFileSync(join(route, fileName), "utf8");
+  }
+
+  test("input separates navigation, set rail, status, score controls, and actions", () => {
+    const client = source("match-input-client.tsx");
+    const layout = source("match-input-layout.tsx");
+
+    assert.match(
+      client,
+      /grid-template-rows:auto_auto_auto_minmax\(0,1fr\)_auto/,
+    );
+    assert.match(
+      client,
+      /<MatchInputToolbar[\s\S]*<MatchSetStrip[\s\S]*aria-live="polite"[\s\S]*<ScoreSide[\s\S]*<MatchInputActions/,
+    );
+    assert.match(layout, /export function MatchInputToolbar/);
+    assert.match(layout, /export function MatchSetStrip/);
+    assert.match(layout, /<nav aria-label="세트 선택"/);
+    assert.match(layout, /min-w-full overflow-x-auto/);
+    assert.match(layout, /점수판으로 전환/);
+    assert.match(layout, /grid-cols-3/);
+    assert.match(layout, /다음 세트/);
+  });
+
+  test("score controls use compact numeric fields with adjacent step controls", () => {
+    const controls = source("match-score-controls.tsx");
+
+    assert.match(controls, /w-\[min\(100%,7rem\)\]/);
+    assert.match(controls, /h-\[clamp\(4rem,18vmin,7rem\)\]/);
+    assert.match(controls, /<ScoreStepButtons/);
+    assert.match(controls, /grid-cols-2/);
+    assert.match(controls, /점수 수정/);
+    assert.doesNotMatch(controls, /aspect-\[4\/3\]/);
+  });
+
+  test("scoreboard is one board with points, set score, serve, and no edit controls", () => {
+    const scoreboard = source("match-read-only-screen.tsx");
+
+    assert.match(scoreboard, /rounded-2xl border-2 border-border bg-card/);
+    assert.match(scoreboard, /const setScore = setWinsForDisplay/);
+    assert.match(scoreboard, /const mainScore = scoreboardScore \?\? setScore/);
+    assert.match(scoreboard, /현재 서브/);
+    assert.match(scoreboard, />\s*세트\s*</);
+    assert.match(scoreboard, /aria-label="세트별 점수"/);
+    assert.match(scoreboard, /<MatchScoreboardToolbar/);
+    assert.doesNotMatch(
+      scoreboard,
+      /<ScoreSide|MatchInputActions|NumberKeypad/,
+    );
+  });
+
+  test("input, scoreboard, and winner-only canvases reserve safe areas", () => {
+    for (const fileName of [
+      "match-input-client.tsx",
+      "match-read-only-screen.tsx",
+      "winner-only-match-layout.tsx",
+    ]) {
+      const canvas = source(fileName);
+      assert.match(canvas, /env\(safe-area-inset-top\)/);
+      assert.match(canvas, /env\(safe-area-inset-right\)/);
+      assert.match(canvas, /env\(safe-area-inset-bottom\)/);
+      assert.match(canvas, /env\(safe-area-inset-left\)/);
+    }
+  });
+});
