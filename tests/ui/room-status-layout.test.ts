@@ -26,6 +26,10 @@ describe("ui / room status layout", () => {
       matrix,
       /min-\[960px\]:\[min-width:var\(--matrix-wide-min-width\)\]/,
     );
+    assert.match(
+      matrix,
+      /min-\[960px\]:mx-auto min-\[960px\]:w-fit min-\[960px\]:min-w-0/,
+    );
     assert.match(matrix, /"--matrix-comfort-width"/);
     assert.match(matrix, /"--matrix-min-width"/);
     assert.match(matrix, /"--matrix-wide-min-width"/);
