@@ -164,7 +164,7 @@
   }
 
   html {
-    @apply min-w-80 font-sans;
+    @apply font-sans;
   }
 
   body {
