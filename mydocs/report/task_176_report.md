@@ -7,6 +7,7 @@ GitHub Issue: [#176](https://github.com/kdm1jkm/ttscore/issues/176)
 - 대상 이슈: #176
 - 단계 수: 8
 - 작업 목적: 모바일 현황표가 진입 경로와 무관하게 같은 geometry를 유지하고, 참가자 수에 따라 보기 좋은 폭으로 자연스럽게 커지도록 수정한다.
+- 최종 통합 기준: `origin/main`의 Task #177~#181 변경을 merge commit으로 반영한 뒤 Task #176의 모바일 정적 CSS 계약과 Task #177의 데스크톱 표면 계약을 함께 검증한다.
 
 최종 모바일 UI는 다음 세 단계로 동작한다.
 
@@ -34,6 +35,7 @@ GitHub Issue: [#176](https://github.com/kdm1jkm/ttscore/issues/176)
 | `src/app/r/[roomCode]/_matrix/room-matrix.tsx` | inline CSS 제거, mobile preferred width, minimum, 열 너비, 내부 scroll 적용 | 모바일 현황표 geometry·spacing·CSP |
 | `src/app/r/[roomCode]/_matrix/room-matrix-view-data.ts` | runtime UI pixel 계산과 `tableSize` 제거 | matrix view model 책임 축소 |
 | `tests/ui/room-mobile-layout.test.ts` | root·Shell·wrapper·mobile preferred·minimum·621px 전환·CSP-safe CSS 계약 | 모바일 회귀 방어 |
+| `tests/ui/room-status-layout.test.ts` | Task #177의 데스크톱 표면 계약을 Task #176의 정적 CSS·모바일 폭 계약과 결합 | `origin/main` 의미 충돌 회귀 방어 |
 | `tests/domain/room/room-matrix-view-data.test.ts` | 제거된 pixel 계산 assertion 정리 | view data 책임 유지 |
 | `mydocs/plans/task_176.md`, `task_176_impl.md` | 최초 계획과 Stage 1~8 정정 수용 기준 | 내부 계획 |
 | `mydocs/working/task_176_stage1.md` ~ `task_176_stage8.md` | 조사·오진·재진단·UI 재정정의 단계별 근거 | 단계 이력 |
@@ -52,6 +54,15 @@ table 데이터, 정렬, 점수 입력, Realtime, navigation, CSP 정책은 변�
 | desktop comfort | `104px + N × 136px + aggregate` | 621px 이상에서 기존 넓은 화면 배치 |
 
 table width는 모바일에서 `min(100%, mobile preferred)`이고 mobile minimum보다 작아지지 않는다. `mx-auto`가 compact table을 card 가운데 배치한다. 621px 이상에서는 기존 comfort width, 960px 이상에서는 aggregate 포함 wide minimum을 유지한다.
+
+## `origin/main` 통합과 충돌 해결
+
+- 통합 기준: `origin/main` `788a9a30`
+- 통합 커밋: `6e62026b` (`Merge remote-tracking branch 'origin/main' into local/task176`)
+- 텍스트 충돌: 없음
+- 의미 충돌: 1건 — `tests/ui/room-status-layout.test.ts`가 Task #177 당시의 React inline CSS 변수 주입을 계속 요구했다.
+
+Task #177의 960px 이상 muted stage와 `w-fit` 중앙 배치는 유지하고, Task #176의 `matrix-members-{N}` 정적 CSS·모바일 preferred width·CSP 무인라인 스타일 계약을 진실 원천으로 삼았다. 테스트도 두 계약을 동시에 검증하도록 정정했다. 따라서 960px 미만의 모바일 폭 단계는 보존되고, 960px 이상에서만 Task #177의 데스크톱 표면이 추가된다.
 
 ## 문서 위치 검증
 
@@ -77,7 +88,7 @@ table width는 모바일에서 `min(100%, mobile preferred)`이고 mobile minimu
 
 ## 참가자 수별 production 검증
 
-`pnpm local:final -- 176`과 설치된 Edge의 작업공간 밖 격리 profile을 사용했다. 320px·390px에서 2명·3명·5명 경기방을 각각 생성하고 원본 렌더링과 geometry를 비교했다.
+Stage 8에서 `pnpm local:final -- 176`과 설치된 Edge의 작업공간 밖 격리 profile을 사용했다. 320px·390px에서 2명·3명·5명 경기방을 각각 생성하고 원본 렌더링과 geometry를 비교했다. `origin/main` 통합 후에는 모바일 선언이 그대로 유지되고 Task #177 선언이 모두 `min-[960px]`에 한정되는지 대상 테스트와 production build로 다시 확인했다.
 
 | viewport | 참가자 | wrapper client/scroll | table width | card 내부 좌우 여백 | 상태 | 결과 |
 |---|---:|---:|---:|---:|---|---|
@@ -110,24 +121,28 @@ Stage 7에서 확인한 620·621·667×375·768·1000px geometry는 Stage 8의 6
 | 바깥 Shell gutter와 document 폭이 유지된다. | OK — 좌우 10px, document overflow 없음 |
 | strict CSP가 layout 값을 무효화하지 않는다. | OK — inline style 없음, external static CSS 적용 |
 | semantic table·sticky 열·접근 가능한 경기 링크가 유지된다. | OK — 기존 markup·ARIA·focus class 유지 |
-| 전체 자동 검증과 production build가 통과한다. | OK — 표적 8/8, 전체 495/495, lint 304 files, build 성공 |
+| Task #177의 데스크톱 배치와 Task #176의 모바일 정적 폭이 함께 유지된다. | OK — 960px 이상 stage·`w-fit`, 모바일 preferred·minimum·무인라인 스타일 동시 검증 |
+| 전체 자동 검증과 production build가 통과한다. | OK — 병합 후 표적 11/11, 전체 516/516, lint 310 files, build 성공 |
 | 검증 환경을 종료한다. | OK — 포트 10176·9228, Compose container·network 없음 |
 
 최종 실행 결과:
 
-- 표적 테스트: 8/8 통과
-- `pnpm lint`: 304 files checked, 오류 없음
-- `pnpm test`: 495 tests, 83 suites, 495 pass, 0 fail
-- `pnpm local:final -- 176`: Next.js 16.2.10 production build·실제 UI 검증 성공
+- 병합 직후 표적 테스트: 10/11 통과 — Task #177의 이전 inline style 기대 1건을 의미 충돌로 식별
+- 충돌 해결 후 표적 테스트: 11/11 통과
+- `pnpm lint`: 310 files checked, 오류 없음
+- `pnpm test`: 516 tests, 86 suites, 516 pass, 0 fail
+- `pnpm build`: Next.js 16.2.10 production build 성공
+- Stage 8 `pnpm local:final -- 176`: Next.js 16.2.10 production build·실제 모바일 UI 검증 성공
 - `git diff --check`: 경고 없음
 
 ## 잔여 위험과 후속 작업
 
 - 긴 참가자 이름은 intrinsic width에 따라 preferred width보다 table을 넓힐 수 있지만 header 말줄임과 wrapper 내부 scroll로 document gutter를 보호한다.
-- `origin/main`의 Task #177이 같은 matrix desktop 영역을 변경했다. PR 게시 단계에서 의미 기반 충돌 해결이 필요할 수 있다.
+- `origin/main`의 Task #177과 겹친 matrix desktop 영역은 이번 merge에서 의미 기반으로 해결했다. 이후 같은 영역이 다시 변경되면 모바일 정적 CSS와 960px 이상 데스크톱 계약을 함께 확인해야 한다.
 - [Task #182](https://github.com/kdm1jkm/ttscore/issues/182)는 가능한 동적 UI layout 계산을 CSP-safe 정적 CSS로 전환하는 저장소 수준 후속 작업이다.
 
-## 완료 범위
+## 작업지시자 승인 요청
 
-- 승인된 Task #176 소스 수정, 자동·production·시각 검증, Stage 8 보고서와 정정 최종보고서, 로컬 커밋까지 완료한다.
-- 원격 push, `publish/task176` 생성, PR 게시, merge, Issue 종료는 별도 명시 승인 전 수행하지 않는다.
+- 승인된 Task #176 소스 수정, Stage 8 production·시각 검증, `origin/main` merge, 의미 충돌 해결, 병합 후 전체 자동 검증과 최종보고서 재작성까지 완료했다.
+- 다음 단계인 `publish/task176` 원격 push와 PR 게시를 진행하려면 작업지시자 승인이 필요하다.
+- PR merge와 Issue 종료는 별도 merge 승인 전 수행하지 않는다.
