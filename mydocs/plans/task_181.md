@@ -124,10 +124,12 @@ Windows 터미널과 pnpm wrapper를 포함한 실제 CLI 종료는 잔여 위�
     갱신한다.
 - **Stage 5 — Windows 배치 셸 Ctrl-C 프롬프트 제거**
   - 실제 사용자 출력의 `Terminate batch job (Y/N)?`을 Windows `cmd.exe` package-script
-    경계 문제로 확정하고 외부·내부 pnpm 실행의 process tree를 각각 확인한다.
-  - pnpm `shellEmulator`를 프로젝트 설정에 적용하고, 중첩 host 실행에 배치 셸이
-    남으면 Next CLI를 Node로 직접 호출해 단일 Ctrl-C가 cleanup과 최종 종료까지
-    완료되도록 한다.
+    경계 문제로 확정하고 외부 pnpm 런처와 내부 host 실행의 process tree를 각각
+    확인한다.
+  - 저장소에서 제거할 수 없는 외부 pnpm 배치 런처에는 Ctrl-C console event가
+    발생하지 않도록 Windows TTY 입력을 local-up이 직접 처리한다. 내부 host 실행은
+    Next CLI를 Node로 직접 호출해 단일 Ctrl-C가 cleanup과 최종 종료까지 완료되도록
+    한다.
   - dev/prod 실행 계획, 단일 Ctrl-C smoke, Compose·port·process 미잔존과 전체 회귀를
     검증한 뒤 최종 보고서를 다시 갱신한다.
 
@@ -160,8 +162,9 @@ Windows 터미널과 pnpm wrapper를 포함한 실제 CLI 종료는 잔여 위�
 - Stage 5
   - 실행 계획 자동 테스트에서 Windows host dev/build/start가 pnpm batch wrapper를
     거치지 않는지 확인
-  - 실제 `pnpm devup`·`pnpm produp` process tree에서 package-script `cmd.exe` 미잔존 확인
-  - readiness 뒤 Ctrl-C 1회로 down, 완료 출력, 최상위 command 반환 확인
+  - Windows TTY raw Ctrl-C 입력의 signal 변환과 terminal mode 복원 자동 테스트
+  - 실제 `pnpm devup`·`pnpm produp` readiness 뒤 Ctrl-C 키 입력 1회로 down, 완료 출력,
+    최상위 command 반환과 `Terminate batch job` 미출력 확인
   - app port, Compose project/container/network 미잔존 확인
   - `pnpm lint`, `pnpm test`, `pnpm build`, `git diff --check`
 
@@ -192,9 +195,9 @@ Windows 터미널과 pnpm wrapper를 포함한 실제 CLI 종료는 잔여 위�
   timeout을 사용하고, 실제 터미널·Docker smoke는 별도 시나리오로 결과를 기록한다.
 - **로컬 도구 상태**: pnpm 또는 Docker Desktop이 사용할 수 없으면 실패를 성공으로
   기록하지 않고 원인과 미검증 범위를 단계 보고서에 남긴다.
-- **pnpm 설정의 불완전 적용**: `shellEmulator`가 외부 script에만 적용되고 local-up이
-  다시 호출한 pnpm에는 적용되지 않을 수 있으므로 process tree로 확인하고, 남는 경계는
-  Node가 Next CLI를 직접 실행하도록 제거한다.
+- **외부 pnpm 런처 경계**: Scoop/Corepack 설치 형태에서는 저장소 package script보다
+  바깥의 `corepack.cmd`가 남는다. 저장소 설정으로 부모 런처를 바꾸는 대신 Windows TTY의
+  Ctrl-C 키를 local-up이 raw 입력으로 받아 부모에 console event가 발생하지 않게 한다.
 
 ## 승인 요청 사항
 
@@ -207,7 +210,8 @@ Windows 터미널과 pnpm wrapper를 포함한 실제 CLI 종료는 잔여 위�
 - 실사용 피드백에 따라 `interrupted` 분류 여부와 무관하게 cleanup 후 모든 CLI 결과를
   명시 종료하는 Stage 4 보정 범위
 - 두 번째 실사용 피드백에 따라 `Terminate batch job (Y/N)?` 프롬프트를 만드는 Windows
-  배치 셸 경계를 제거하고 Ctrl-C 1회 종료를 검증하는 Stage 5 보정 범위
+  배치 런처에 Ctrl-C console event가 발생하지 않게 하고 Ctrl-C 1회 종료를 검증하는
+  Stage 5 보정 범위
 - standalone Supabase, `local:final`, Compose 순서·구성, 랜덤 port 정책을 제외하는 범위
 
 승인되면 `task_181_impl.md`에서 단계별 산출물, 검증 명령, 커밋 메시지를 구체화한다.

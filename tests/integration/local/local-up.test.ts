@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { EventEmitter } from "node:events";
 import { resolve } from "node:path";
 import { describe, test } from "node:test";
 import {
   buildLocalUpPlan,
+  captureWindowsInterruptInput,
   createRunConfig,
   createRunId,
   createTemporaryRun,
+  NEXT_CLI_PATH,
   parseEnvironmentFile,
   parseUserMode,
   runLocalUp,
@@ -85,7 +88,13 @@ describe("integration / local / local up", () => {
       }),
     );
     assert.equal(devPlan.build, undefined);
-    assert.deepEqual(devPlan.hostStart.args, ["dev", "-p", "3000"]);
+    assert.equal(devPlan.hostStart.command, process.execPath);
+    assert.deepEqual(devPlan.hostStart.args, [
+      NEXT_CLI_PATH,
+      "dev",
+      "-p",
+      "3000",
+    ]);
     assert.deepEqual(devPlan.composeUp.args, [
       "compose",
       "-p",
@@ -107,8 +116,63 @@ describe("integration / local / local up", () => {
         envFile: TEST_ENV_FILE,
       }),
     );
-    assert.deepEqual(prodPlan.build, { command: "pnpm", args: ["build"] });
-    assert.deepEqual(prodPlan.hostStart.args, ["start", "-p", "3001"]);
+    assert.deepEqual(prodPlan.build, {
+      command: process.execPath,
+      args: [NEXT_CLI_PATH, "build"],
+    });
+    assert.deepEqual(prodPlan.hostStart, {
+      command: process.execPath,
+      args: [NEXT_CLI_PATH, "start", "-p", "3001"],
+      environment: { NODE_ENV: "production", PORT: "3001" },
+    });
+  });
+
+  test("converts Windows TTY Ctrl-C input and restores terminal state", () => {
+    class TestInput extends EventEmitter {
+      isTTY = true;
+      isRaw = false;
+      paused = true;
+      rawModes = [];
+
+      setRawMode(mode) {
+        this.isRaw = mode;
+        this.rawModes.push(mode);
+      }
+
+      isPaused() {
+        return this.paused;
+      }
+
+      resume() {
+        this.paused = false;
+      }
+
+      pause() {
+        this.paused = true;
+      }
+    }
+
+    const input = new TestInput();
+    const processObject = new EventEmitter();
+    let interrupts = 0;
+    processObject.on("SIGINT", () => {
+      interrupts += 1;
+    });
+
+    const restore = captureWindowsInterruptInput({
+      platform: "win32",
+      input,
+      processObject,
+    });
+    input.emit("data", Buffer.from([3]));
+
+    assert.equal(interrupts, 1);
+    assert.equal(input.isRaw, true);
+    assert.equal(input.paused, false);
+    restore();
+    assert.deepEqual(input.rawModes, [true, false]);
+    assert.equal(input.paused, true);
+    assert.equal(input.listenerCount("data"), 0);
   });
 
   test("parses generated env files without losing values containing equals", () => {
@@ -179,7 +243,12 @@ describe("integration / local / local up", () => {
       );
 
       const plan = buildLocalUpPlan(execution.config);
-      assert.deepEqual(plan.hostStart.args, ["dev", "-p", "30123"]);
+      assert.deepEqual(plan.hostStart.args, [
+        NEXT_CLI_PATH,
+        "dev",
+        "-p",
+        "30123",
+      ]);
       assert.equal(plan.hostStart.environment.PORT, "30123");
       assert.equal(plan.composeUp.environment.APP_PORT, "30123");
       assert.equal(plan.composeDown.environment.APP_PORT, "30123");
@@ -217,7 +286,7 @@ describe("integration / local / local up", () => {
     assert.deepEqual(
       calls.map(({ command, args }) => [command, args]),
       [
-        ["pnpm", ["build"]],
+        [process.execPath, [NEXT_CLI_PATH, "build"]],
         [
           "docker",
           [
@@ -231,7 +300,7 @@ describe("integration / local / local up", () => {
             "--wait",
           ],
         ],
-        ["pnpm", ["start", "-p", "10096"]],
+        [process.execPath, [NEXT_CLI_PATH, "start", "-p", "10096"]],
         [
           "docker",
           [
@@ -281,7 +350,7 @@ describe("integration / local / local up", () => {
       calls.map(({ command, args }) => [command, args[0], args.at(-1)]),
       [
         ["docker", "compose", "--wait"],
-        ["pnpm", "dev", "3000"],
+        [process.execPath, NEXT_CLI_PATH, "3000"],
         ["docker", "compose", "--remove-orphans"],
       ],
     );
@@ -347,12 +416,12 @@ describe("integration / local / local up", () => {
         }),
         run: async (command, args) => {
           calls.push({ command, args });
-          return command === "pnpm" && args.includes("dev")
+          return command === process.execPath && args.includes("dev")
             ? { status: 17 }
             : { status: 0 };
         },
       }),
-      /Command failed: pnpm dev.*exit 17/,
+      /Command failed: .*next.* dev -p 3000 \(exit 17\)/,
     );
 
     assert.equal(calls.at(-1)?.args.at(-2), "down");
@@ -378,7 +447,7 @@ describe("integration / local / local up", () => {
         },
       }),
       run: async (command, args) =>
-        command === "pnpm" && args.includes("dev")
+        command === process.execPath && args.includes("dev")
           ? { status: 130, signal: "SIGINT" }
           : { status: 0 },
     });
@@ -480,10 +549,12 @@ describe("integration / local / local up", () => {
         },
         interrupted: false,
       }),
+      captureInterrupt: () => () => normalEvents.push(["restore"]),
       writeOutput: (message) => normalEvents.push(["output", message]),
       exitProcess: (code) => normalEvents.push(["exit", code]),
     });
     assert.deepEqual(normalEvents, [
+      ["restore"],
       [
         "output",
         "Local prod run finished for ttscore-prod-0123456789abcdef on port 30001.",

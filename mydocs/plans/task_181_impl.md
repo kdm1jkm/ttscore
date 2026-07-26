@@ -11,7 +11,7 @@ GitHub Issue: [#181](https://github.com/kdm1jkm/ttscore/issues/181)
 | 2 | dev/prod 사용자 흐름과 교차 경로 검증 | 조건부 `package.json`·`README.md`, 사용자 흐름 검증 결과 | `devup`·`produp` Ctrl-C smoke, 전체 test |
 | 3 | 통합 검증과 최종 정합성 확인 | 통합 검증 결과와 Stage 3 보고서 | lint, test, build, port 10181 dev/start, diff check |
 | 4 | 실사용 피드백 기반 모든 CLI 결과 종료 보장 | `scripts/local-up.mjs`, process fixture·integration test, Stage 4 보고서 | 정상 0·인터럽트 130·실패 1 process close, 전체 검증 |
-| 5 | Windows 배치 셸 Ctrl-C 프롬프트 제거 | `pnpm-workspace.yaml`, 조건부 `scripts/local-up.mjs`, integration test, Stage 5 보고서 | process tree의 package-script `cmd.exe` 0개, 단일 Ctrl-C dev/prod smoke, 전체 검증 |
+| 5 | Windows 배치 셸 Ctrl-C 프롬프트 제거 | `scripts/local-up.mjs`, integration test, Stage 5 보고서 | Windows raw Ctrl-C 변환, 내부 pnpm 미사용, 단일 Ctrl-C dev/prod smoke, 전체 검증 |
 
 ## 문서 위치 확인
 
@@ -207,8 +207,7 @@ Task #181 Stage 4: 모든 CLI 결과의 최상위 종료 보장
 
 수정:
 
-- `pnpm-workspace.yaml`
-- `scripts/local-up.mjs` — 설정 적용 후에도 중첩 pnpm의 batch shell이 남을 때
+- `scripts/local-up.mjs`
 - `tests/integration/local/local-up.test.ts`
 - `mydocs/report/task_181_report.md`
 
@@ -217,15 +216,19 @@ Task #181 Stage 4: 모든 CLI 결과의 최상위 종료 보장
 - 사용자 재검증 출력의 `Terminate batch job (Y/N)?`은 cleanup 이후 Node event loop가
   아니라 Windows `cmd.exe` package-script 경계가 첫 Ctrl-C를 대화형 확인으로 가로채는
   문제로 기록한다.
-- 프로젝트의 pnpm script 실행에 `shellEmulator: true`를 적용해 최외곽 `pnpm devup`과
-  `pnpm produp`이 `cmd.exe /d /s /c`를 만들지 않게 한다.
-- 실제 process tree에서 local-up이 실행하는 내부 `pnpm dev/build/start`에 batch shell이
-  남으면 `process.execPath`로 저장소의 Next CLI를 직접 실행한다. Compose 명령, app
-  인수·환경, build/dev/start 순서와 package.json의 직접 사용자 명령은 유지한다.
-- 자동 테스트는 dev와 prod 실행 계획이 동일 Next CLI 경로와 기존 포트 인수를 사용하고
-  Windows package-script wrapper를 재도입하지 않는 계약을 고정한다.
-- 실제 Windows smoke는 readiness 뒤 `CTRL_C_EVENT`를 한 번만 보내고 down·완료 출력,
-  최상위 command 반환, 관련 process·port·Compose 자원 미잔존을 확인한다.
+- 실제 process tree에서 최외곽 `cmd.exe`가 저장소 package script가 아니라 Scoop/Corepack
+  pnpm 런처에 속해 저장소 설정으로 제거할 수 없음을 구분한다.
+- Windows interactive TTY에서는 stdin을 실행 중에 raw mode로 전환해 Ctrl-C 키를
+  local-up이 직접 받고 SIGINT cleanup 신호로 변환한다. 종료 전에 원래 terminal mode와
+  pause 상태를 복원해 부모 `cmd.exe`에는 `CTRL_C_EVENT`가 발생하지 않게 한다.
+- local-up이 실행하는 내부 `pnpm dev/build/start`는 `process.execPath`로 저장소의 Next
+  CLI를 직접 실행한다. Compose 명령, app 인수·환경, build/dev/start 순서와
+  package.json의 직접 사용자 명령은 유지한다.
+- 자동 테스트는 dev와 prod 실행 계획이 동일 Next CLI 경로와 기존 포트 인수를 사용하고,
+  raw Ctrl-C가 SIGINT로 한 번 변환된 뒤 terminal mode가 복원되는 계약을 고정한다.
+- 실제 Windows smoke는 별도 console의 TTY에 Ctrl-C 키 입력을 한 번만 기록하고
+  down·완료 출력, `Terminate batch job` 미출력, 최상위 command 반환, 관련
+  process·port·Compose 자원 미잔존을 확인한다.
 
 ### 검증
 
@@ -296,9 +299,9 @@ Task #181 Stage 5: Windows 단일 Ctrl-C 종료 보장
 - **환경 의존 검증**: node_modules가 없으므로 Stage 검증 전 frozen lockfile 설치가
   필요하다. Docker 또는 pnpm 실패는 성공으로 간주하지 않고 환경 원인과 재시도 결과를
   보고한다.
-- **shellEmulator 적용 경계**: 프로젝트 설정이 외부 script에는 적용돼도 local-up이
-  실행한 중첩 pnpm에 batch shell이 남을 수 있다. 실제 process tree로 두 경계를 각각
-  확인하고, 내부 host 명령에만 Next CLI 직접 실행을 적용한다.
+- **외부 pnpm 런처 경계**: Scoop/Corepack의 `corepack.cmd`는 저장소 설정으로 제거할 수
+  없다. Windows TTY raw input으로 Ctrl-C console event 생성을 막고, 비대화형 stdin에서는
+  기존 SIGINT/SIGTERM signal 경로를 유지한다.
 
 ## 승인 요청 사항
 
@@ -308,8 +311,8 @@ Task #181 Stage 5: Windows 단일 Ctrl-C 종료 보장
 - Stage 2에서 실제 재현 결과가 요구할 때만 `package.json`과 README를 수정하는 조건
 - Stage 3에서 고정 port `10181` dev/start와 전체 검증을 수행하는 범위
 - Stage 4에서 정상·인터럽트·실패 모든 CLI 결과를 cleanup 뒤 명시 종료하는 범위
-- Stage 5에서 pnpm `shellEmulator`와 필요 시 Next CLI 직접 실행으로 Windows batch
-  prompt를 제거하고 단일 Ctrl-C를 실제 검증하는 범위
+- Stage 5에서 Windows TTY raw Ctrl-C 처리와 Next CLI 직접 실행으로 batch prompt를
+  제거하고 단일 Ctrl-C를 실제 검증하는 범위
 - `local:final`, Compose 순서·구성, Next.js 하위 process 종료, 랜덤 port 정책을 변경하지
   않는 제외 범위
 
