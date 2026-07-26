@@ -60,14 +60,19 @@ export function RoomTabContent({
 
   return (
     <div className="grid min-w-0 gap-4">
-      <RoundRobinMatrix
-        canEdit={canEdit}
-        matchDrafts={matchDrafts}
-        memberIndexById={memberIndexById}
-        members={snapshot.members}
-        sortMode={statusSortMode}
-        snapshot={snapshot}
-      />
+      <div
+        className="min-w-0 min-[960px]:rounded-2xl min-[960px]:border min-[960px]:border-border/65 min-[960px]:bg-muted/55 min-[960px]:p-3 min-[1280px]:p-5"
+        data-slot="status-table-stage"
+      >
+        <RoundRobinMatrix
+          canEdit={canEdit}
+          matchDrafts={matchDrafts}
+          memberIndexById={memberIndexById}
+          members={snapshot.members}
+          sortMode={statusSortMode}
+          snapshot={snapshot}
+        />
+      </div>
       <div className="min-[960px]:hidden">
         <RoundRobinSummary
           matches={snapshot.matches}
