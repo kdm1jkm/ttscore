@@ -387,10 +387,10 @@ describe("integration / local / local up", () => {
     assert.equal(cleaned, true);
   });
 
-  test("exits the CLI after interrupted cleanup even when a handle remains active", async () => {
+  async function runProcessFixture(outcome) {
     const child = spawn(
       process.execPath,
-      [resolve("tests/fixtures/local-up-process-fixture.mjs")],
+      [resolve("tests/fixtures/local-up-process-fixture.mjs"), outcome],
       {
         stdio: ["ignore", "pipe", "pipe"],
       },
@@ -410,7 +410,7 @@ describe("integration / local / local up", () => {
       const timeout = setTimeout(() => {
         child.kill();
         reject(
-          new Error("Interrupted local-up CLI did not exit after cleanup."),
+          new Error(`${outcome} local-up CLI did not exit after cleanup.`),
         );
       }, 2_000);
       child.once("error", (error) => {
@@ -423,14 +423,52 @@ describe("integration / local / local up", () => {
       });
     });
 
-    assert.deepEqual(result, { status: 130, signal: null });
-    assert.match(stdout, /fixture:cleanup-complete/);
-    assert.match(stdout, /Local dev run finished/);
-    assert.doesNotMatch(stdout, /fixture:unexpected-continuation/);
-    assert.equal(stderr, "");
+    return { ...result, stdout, stderr };
+  }
+
+  test("exits successful and interrupted CLIs after cleanup despite active handles", async () => {
+    const normal = await runProcessFixture("normal");
+    assert.deepEqual(
+      { status: normal.status, signal: normal.signal },
+      { status: 0, signal: null },
+    );
+    assert.match(normal.stdout, /fixture:cleanup-complete/);
+    assert.match(normal.stdout, /Local dev run finished/);
+    assert.ok(
+      normal.stdout.indexOf("fixture:cleanup-complete") <
+        normal.stdout.indexOf("Local dev run finished"),
+    );
+    assert.doesNotMatch(normal.stdout, /fixture:unexpected-continuation/);
+    assert.equal(normal.stderr, "");
+
+    const interrupted = await runProcessFixture("interrupted");
+    assert.deepEqual(
+      { status: interrupted.status, signal: interrupted.signal },
+      { status: 130, signal: null },
+    );
+    assert.match(interrupted.stdout, /fixture:cleanup-complete/);
+    assert.match(interrupted.stdout, /Local dev run finished/);
+    assert.ok(
+      interrupted.stdout.indexOf("fixture:cleanup-complete") <
+        interrupted.stdout.indexOf("Local dev run finished"),
+    );
+    assert.doesNotMatch(interrupted.stdout, /fixture:unexpected-continuation/);
+    assert.equal(interrupted.stderr, "");
   });
 
-  test("keeps normal CLI completion natural and reports CLI failures", async () => {
+  test("exits failed CLIs after reporting errors despite active handles", async () => {
+    const failure = await runProcessFixture("failure");
+    assert.deepEqual(
+      { status: failure.status, signal: failure.signal },
+      { status: 1, signal: null },
+    );
+    assert.match(failure.stdout, /fixture:cleanup-complete/);
+    assert.doesNotMatch(failure.stdout, /Local dev run finished/);
+    assert.doesNotMatch(failure.stdout, /fixture:unexpected-continuation/);
+    assert.match(failure.stderr, /fixture:run-failed/);
+  });
+
+  test("maps normal and failed CLI results to explicit exit codes", async () => {
     const normalEvents = [];
     await runLocalUpCli({
       args: ["prod"],
@@ -450,17 +488,18 @@ describe("integration / local / local up", () => {
         "output",
         "Local prod run finished for ttscore-prod-0123456789abcdef on port 30001.",
       ],
+      ["exit", 0],
     ]);
 
     const failureEvents = [];
     await runLocalUpCli({
       args: ["unsupported"],
-      reportError: (message) => failureEvents.push(["error", message]),
-      setExitCode: (code) => failureEvents.push(["exitCode", code]),
+      writeError: (message) => failureEvents.push(["error", message]),
+      exitProcess: (code) => failureEvents.push(["exit", code]),
     });
     assert.deepEqual(failureEvents, [
       ["error", "Usage: pnpm devup | pnpm produp"],
-      ["exitCode", 1],
+      ["exit", 1],
     ]);
   });
 });

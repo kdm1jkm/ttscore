@@ -288,11 +288,8 @@ export async function runLocalUpCli({
   args = process.argv.slice(2),
   runLocalUpImpl = runLocalUp,
   writeOutput = (message) => writeSync(process.stdout.fd, `${message}\n`),
-  reportError = console.error,
+  writeError = (message) => writeSync(process.stderr.fd, `${message}\n`),
   exitProcess = (code) => process.exit(code),
-  setExitCode = (code) => {
-    process.exitCode = code;
-  },
 } = {}) {
   try {
     const mode = parseUserMode(args);
@@ -300,10 +297,10 @@ export async function runLocalUpCli({
     writeOutput(
       `Local ${config.mode} run finished for ${config.projectName} on port ${config.appPort}.`,
     );
-    if (interrupted) exitProcess(130);
+    exitProcess(interrupted ? 130 : 0);
   } catch (error) {
-    reportError(error instanceof Error ? error.message : String(error));
-    setExitCode(1);
+    writeError(error instanceof Error ? error.message : String(error));
+    exitProcess(1);
   }
 }
 
