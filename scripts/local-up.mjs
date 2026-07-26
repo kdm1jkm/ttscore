@@ -1,6 +1,8 @@
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { writeSync } from "node:fs";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -11,6 +13,8 @@ const MODES = new Set(["dev", "prod"]);
 const RUN_ID_PATTERN = /^[a-f0-9]{16}$/;
 const PORT_MIN = 1;
 const PORT_MAX = 65_535;
+const requireFromHere = createRequire(import.meta.url);
+export const NEXT_CLI_PATH = requireFromHere.resolve("next/dist/bin/next");
 
 export function parseUserMode(args) {
   if (args.length !== 1 || !MODES.has(args[0])) {
@@ -73,15 +77,17 @@ export function buildLocalUpPlan(config) {
 
   return {
     build:
-      config.mode === "prod" ? { command: "pnpm", args: ["build"] } : undefined,
+      config.mode === "prod"
+        ? { command: process.execPath, args: [NEXT_CLI_PATH, "build"] }
+        : undefined,
     composeUp: {
       command: "docker",
       args: [...composePrefix, "up", "-d", "--wait"],
       environment: { APP_PORT: String(config.appPort) },
     },
     hostStart: {
-      command: "pnpm",
-      args: [appCommand, "-p", String(config.appPort)],
+      command: process.execPath,
+      args: [NEXT_CLI_PATH, appCommand, "-p", String(config.appPort)],
       environment: appEnvironment,
     },
     composeDown: {
@@ -283,6 +289,79 @@ export function runCommand(
   });
 }
 
+export function captureWindowsInterruptInput({
+  platform = process.platform,
+  input = process.stdin,
+  processObject = process,
+} = {}) {
+  if (
+    platform !== "win32" ||
+    input?.isTTY !== true ||
+    typeof input.setRawMode !== "function"
+  ) {
+    return () => {};
+  }
+
+  const wasRaw = input.isRaw === true;
+  const wasPaused = input.isPaused?.() === true;
+  let restored = false;
+  const onData = (chunk) => {
+    const inputBytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    if (inputBytes.includes(3)) {
+      processObject.emit("SIGINT");
+    }
+  };
+
+  try {
+    input.setRawMode(true);
+    input.on("data", onData);
+    input.resume();
+  } catch {
+    try {
+      input.setRawMode(wasRaw);
+    } catch {
+      // Keep the existing signal path when the terminal mode cannot be changed.
+    }
+    return () => {};
+  }
+
+  return () => {
+    if (restored) return;
+    restored = true;
+    input.removeListener("data", onData);
+    try {
+      input.setRawMode(wasRaw);
+      if (wasPaused) input.pause();
+    } catch {
+      // Process exit also restores the console mode if the handle disappeared.
+    }
+  };
+}
+
+export async function runLocalUpCli({
+  args = process.argv.slice(2),
+  runLocalUpImpl = runLocalUp,
+  captureInterrupt = captureWindowsInterruptInput,
+  writeOutput = (message) => writeSync(process.stdout.fd, `${message}\n`),
+  writeError = (message) => writeSync(process.stderr.fd, `${message}\n`),
+  exitProcess = (code) => process.exit(code),
+} = {}) {
+  const restoreInterruptInput = captureInterrupt();
+  try {
+    const mode = parseUserMode(args);
+    const { config } = await runLocalUpImpl({ mode });
+    restoreInterruptInput();
+    writeOutput(
+      `Local ${config.mode} run finished for ${config.projectName} on port ${config.appPort}.`,
+    );
+    exitProcess(0);
+  } catch (error) {
+    restoreInterruptInput();
+    writeError(error instanceof Error ? error.message : String(error));
+    exitProcess(1);
+  }
+}
+
 function assertMode(mode) {
   if (!MODES.has(mode)) {
     throw new Error(`Unsupported local run mode: ${mode}`);
@@ -320,17 +399,5 @@ function isMainModule() {
 }
 
 if (isMainModule()) {
-  Promise.resolve()
-    .then(() => parseUserMode(process.argv.slice(2)))
-    .then((mode) => runLocalUp({ mode }))
-    .then(({ config, interrupted }) => {
-      console.log(
-        `Local ${config.mode} run finished for ${config.projectName} on port ${config.appPort}.`,
-      );
-      if (interrupted) process.exitCode = 130;
-    })
-    .catch((error) => {
-      console.error(error instanceof Error ? error.message : String(error));
-      process.exitCode = 1;
-    });
+  void runLocalUpCli();
 }
