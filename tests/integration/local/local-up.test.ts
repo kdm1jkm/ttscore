@@ -409,7 +409,9 @@ describe("integration / local / local up", () => {
     const result = await new Promise((resolveResult, reject) => {
       const timeout = setTimeout(() => {
         child.kill();
-        reject(new Error("Interrupted local-up CLI did not exit after cleanup."));
+        reject(
+          new Error("Interrupted local-up CLI did not exit after cleanup."),
+        );
       }, 2_000);
       child.once("error", (error) => {
         clearTimeout(timeout);
@@ -440,12 +442,12 @@ describe("integration / local / local up", () => {
         },
         interrupted: false,
       }),
-      log: (message) => normalEvents.push(["log", message]),
+      writeOutput: (message) => normalEvents.push(["output", message]),
       exitProcess: (code) => normalEvents.push(["exit", code]),
     });
     assert.deepEqual(normalEvents, [
       [
-        "log",
+        "output",
         "Local prod run finished for ttscore-prod-0123456789abcdef on port 30001.",
       ],
     ]);

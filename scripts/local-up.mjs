@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { writeSync } from "node:fs";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -286,7 +287,7 @@ export function runCommand(
 export async function runLocalUpCli({
   args = process.argv.slice(2),
   runLocalUpImpl = runLocalUp,
-  log = console.log,
+  writeOutput = (message) => writeSync(process.stdout.fd, `${message}\n`),
   reportError = console.error,
   exitProcess = (code) => process.exit(code),
   setExitCode = (code) => {
@@ -296,7 +297,7 @@ export async function runLocalUpCli({
   try {
     const mode = parseUserMode(args);
     const { config, interrupted } = await runLocalUpImpl({ mode });
-    log(
+    writeOutput(
       `Local ${config.mode} run finished for ${config.projectName} on port ${config.appPort}.`,
     );
     if (interrupted) exitProcess(130);
