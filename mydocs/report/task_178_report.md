@@ -1,0 +1,100 @@
+# Task #178 최종 결과보고서 — 레퍼런스 경기판 점수 배열 구현
+
+GitHub Issue: [#178](https://github.com/kdm1jkm/ttscore/issues/178)
+
+## 작업 요약
+
+- 대상 이슈: #178
+- 단계 수: 3
+- 작업 목적: 입력 화면에서 전환하는 전용 점수판을 실제 레퍼런스의 좌우 대형 포인트판·중앙 소형 세트판 배열로 재설계한다.
+
+수행계획 피드백에서 대상을 원래 입력 화면이 아닌 `점수판으로 전환` 후 화면으로 바로잡고, 레퍼런스 이미지를 직접 확인해 카드 순서를 `포인트 A | 세트 A | 세트 B | 포인트 B`로 확정했다. 회전축·받침대 같은 물리 구조는 제외하고 점수 카드의 순서·비율·색상 대비만 구현했다.
+
+## 변경 파일 목록과 영향 범위
+
+| 경로 | 변경 요약 | 영향 범위 |
+|---|---|---|
+| `src/app/r/[roomCode]/m/[matchIndex]/match-read-only-screen.tsx` | 좌우 포인트·중앙 세트 4카드, 선수·서브 header, 경기 정보 rail, 320px 축소 보강 | 입력에서 여는 점수판, 공유 보기·완료 점수판의 시각 구조 |
+| `tests/ui/detailed-score-ux.test.ts` | 카드 DOM 순서·비율·숫자-only·편집 control 부재 검증 | 세부 점수 UI 정적 계약 |
+| `tests/ui/room-access-ui.test.ts` | 읽기 점수판의 선수명 옆 서브 표식 계약 갱신 | 보기 access UI 회귀 |
+| `mydocs/plans/task_178.md` | 승인된 대상·레퍼런스·비율·제외 범위 | Task #178 수행 범위 |
+| `mydocs/plans/task_178_impl.md` | Stage 1~3 산출물·검증·커밋 계획 | Task #178 실행 절차 |
+| `mydocs/working/task_178_stage1.md` | 기준선·Next.js 문서·targeted test 결과 | Stage 1 복원 근거 |
+| `mydocs/working/task_178_stage2.md` | 카드 구현·회귀 검증 결과 | Stage 2 복원 근거 |
+| `mydocs/working/task_178_stage3.md` | production·browser·theme·viewport 검증 결과 | Stage 3 복원 근거 |
+| `mydocs/report/task_178_report.md` | 최종 결과·수용 기준·잔여 위험 | PR 전 장기 보관 보고 |
+
+명시적 무변경:
+
+- `src/app/r/[roomCode]/m/[matchIndex]/match-score-controls.tsx`
+- `src/app/r/[roomCode]/m/[matchIndex]/match-input-client.tsx`
+- `src/app/r/[roomCode]/m/[matchIndex]/match-read-only-model.ts`
+- 점수·세트 규칙, 저장, Server Action, Realtime protocol
+
+## 문서 위치 검증
+
+제품·사용자·기여자·외부 통합·API·아키텍처·로드맵 공식 문서는 변경하지 않았다. Issue별 계획·단계·결과 문서만 `mydocs/` 표준 위치에 생성했다.
+
+| 파일 | 계획된 위치 | 실제 위치 | 결과 | 근거 |
+|---|---|---|---|---|
+| 수행·구현계획서 | `mydocs/plans/` | `mydocs/plans/task_178.md`, `task_178_impl.md` | OK | 수행계획서 문서 위치 판단과 일치 |
+| 단계 보고서 | `mydocs/working/` | `task_178_stage1.md`~`task_178_stage3.md` | OK | 구현계획 Stage 산출물과 일치 |
+| 최종 결과보고서 | `mydocs/report/` | `task_178_report.md` | OK | 중앙 최종보고서 템플릿과 일치 |
+| 제품 공식 문서 | 해당 없음 | 해당 없음 | OK | 사용자 기능·외부 계약 변경 없음 |
+
+## 변경 전·후 정량 비교
+
+| 지표 | 변경 전 | 변경 후 |
+|---|---|---|
+| 주 점수 카드 배열 | 대형 point 2장 + 넓은 중앙 정보 column | 대형 point 2장 + 중앙 소형 set 2장 |
+| DOM 순서 | `point A | center | point B` | `point A | set A | set B | point B` |
+| 카드 열 비율 | `1fr | clamp(2.75rem,8vw,6rem) | 1fr` | `1fr | 0.6fr | 0.6fr | 1fr` |
+| 세트 카드 높이 | 별도 숫자 카드 없음 | 포인트 카드의 `2/3` |
+| 숫자 크기 | point 최대 180px, 중앙 콜론 최대 56px | point 최대 180px, set 최대 90px |
+| 제품 소스 diff | 0 | `match-read-only-screen.tsx` +108/-46 |
+| UI 테스트 diff | 0 | 관련 테스트 합계 +17/-3 |
+| 전체 자동 테스트 | 기준선 targeted 26/26 | 전체 491/491 |
+| 검증 viewport | 코드 기반 추정 | 320×568, 568×320, 768×1024, 1280×720, 640 CSS px 확대 등가 |
+
+## 검증 결과
+
+| 수용 기준 | 결과 |
+|---|---|
+| 대상이 입력 화면이 아니라 `점수판으로 전환` 후 화면이다 | OK — `MatchReadOnlyScreen`만 제품 소스로 수정하고 입력 control 파일 무변경 확인 |
+| 레퍼런스와 같은 포인트–세트–세트–포인트 배열이다 | OK — DOM 순서 테스트와 4개 viewport screenshot 확인 |
+| 중앙 세트 카드가 포인트 카드보다 작다 | OK — 각 열 0.6fr, 높이 2/3, 숫자 clamp 50% 수준으로 고정 |
+| 카드 면에는 숫자만 표시한다 | OK — visible 숫자 + `aria-hidden`, 종류·선수·값은 `sr-only`로 제공 |
+| 물리 구조를 모사하지 않는다 | OK — 회전축·고리·경첩·받침대·케이스·flip animation 없음 |
+| 선수명·서브·세트 진행이 읽힌다 | OK — 선수 header, non-color 서브 표식, 현재 세트·규칙·세트별 결과 rail 확인 |
+| 모바일·landscape·desktop에서 깨지지 않는다 | OK — CDP 실제 320px에서 inner/document 폭 320, 모든 대표 viewport에서 visible overflow 없음 |
+| light·dark·blue·mono 대비가 유지된다 | OK — semantic token·`color-mix()` 계산값과 theme screenshot 확인 |
+| 기존 point·set·serve·fallback이 유지된다 | OK — model·sync·serve·room access targeted test와 전체 test 통과 |
+| 입력 조작·fullscreen hook이 회귀하지 않는다 | OK — 입력 파일 무변경, detailed UX·fullscreen test 통과 |
+| 전체 정적·빌드 검증을 통과한다 | OK — 491 tests, lint 303 files, Next.js 16.2.10 build 성공, `git diff --check` 통과 |
+| 검증 서버가 남지 않는다 | OK — 포트 10178 parent·listener 종료와 listener 부재 확인 |
+
+### 단계별 검증 결과
+
+- Stage 1: [task_178_stage1.md](../working/task_178_stage1.md) — 의존성·Next.js 문서·baseline 26 tests·lint 통과.
+- Stage 2: [task_178_stage2.md](../working/task_178_stage2.md) — 카드 구현, targeted 26 tests·lint·입력 파일 무변경 통과.
+- Stage 3: [task_178_stage3.md](../working/task_178_stage3.md) — 전체 491 tests·lint·build와 실제 viewport·theme·서버 종료 검증 통과.
+
+시각 증거는 [Stage 3 보고서](../working/task_178_stage3.md)의 절대 경로 목록에 기록했다.
+
+## 잔여 위험과 후속 작업
+
+### 잔여 위험
+
+- native Fullscreen API의 실제 진입·해제는 자동 screenshot 환경에서 사용자 gesture로 실행하지 못했다. 기존 hook test, toolbar 표시와 관련 코드 무변경으로 방어했다.
+- 실제 Supabase Realtime 연결은 로컬 환경 파일이 없어 브라우저에서 실행하지 않았다. sync·model 전체 test와 정적 preview props로 표시를 검증했다.
+- 읽기 전용 진행 point 표시 결함 #137은 승인된 제외 범위로 남아 있다.
+
+### 후속 작업 후보
+
+- #137 — 읽기 전용 상세 점수판의 진행 중 point 표시 결함을 별도 task에서 처리한다.
+- 실제 기기에서 native fullscreen 진입·해제와 네트워크 연결 상태의 smoke 검증을 추가할 수 있다.
+
+## 작업지시자 승인 요청
+
+- 작업지시자가 Task #178의 최종보고서 작성까지 사전 승인했으므로 본 보고서를 최종 커밋한다.
+- 원격 `publish/task178` push, PR 생성과 merge는 이번 승인 범위에 포함되지 않아 실행하지 않는다.
