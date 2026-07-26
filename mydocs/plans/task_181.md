@@ -116,6 +116,12 @@ Windows 터미널과 pnpm wrapper를 포함한 실제 CLI 종료는 잔여 위�
 - **Stage 3 — 통합 검증과 최종 정합성 확인**
   - 전체 lint/test/build와 직접 Next.js dev/start 종료 검증을 수행한다.
   - 변경 diff, 문서 정합성, clean working tree를 확인하고 최종 보고서를 작성한다.
+- **Stage 4 — 실사용 피드백 기반 모든 CLI 결과 종료 보장**
+  - Ctrl-C가 Next.js에만 전달되어 부모가 일반 종료로 판정하는 경로를 재현한다.
+  - cleanup 완료 뒤 성공은 code 0, 인터럽트는 code 130, 실패는 code 1로 최상위 CLI를
+    모두 명시 종료한다.
+  - 활성 handle이 남은 정상·실패 process fixture와 전체 회귀 검증 후 최종 보고서를
+    갱신한다.
 
 ## 검증 계획
 
@@ -138,6 +144,11 @@ Windows 터미널과 pnpm wrapper를 포함한 실제 CLI 종료는 잔여 위�
   - `pnpm dev -p 10181` HTTP 응답과 Ctrl-C 종료 후 port 해제 확인
   - `pnpm start -p 10181` HTTP 응답과 Ctrl-C 종료 후 port 해제 확인
   - `git diff --check`
+- Stage 4
+  - 실제 child process fixture에서 정상 종료가 활성 handle과 무관하게 code 0으로
+    닫히는지 확인
+  - 인터럽트 code 130과 실패 code 1 명시 종료 회귀 확인
+  - `pnpm lint`, `pnpm test`, `pnpm build`, `git diff --check`
 
 ### 통합 검증
 
@@ -175,6 +186,8 @@ Windows 터미널과 pnpm wrapper를 포함한 실제 CLI 종료는 잔여 위�
 - 실제 프로세스 단위 자동 테스트와 Windows Docker Ctrl-C smoke를 포함하는 검증 범위
 - `package.json`과 README는 원인 또는 사용자-visible 계약 변화가 확인될 때만 수정하는
   조건부 범위
+- 실사용 피드백에 따라 `interrupted` 분류 여부와 무관하게 cleanup 후 모든 CLI 결과를
+  명시 종료하는 Stage 4 보정 범위
 - standalone Supabase, `local:final`, Compose 순서·구성, 랜덤 port 정책을 제외하는 범위
 
 승인되면 `task_181_impl.md`에서 단계별 산출물, 검증 명령, 커밋 메시지를 구체화한다.
