@@ -223,6 +223,49 @@ git diff --check
 Task #178 Stage 4: 원래 색감과 보조 정보 가시성 보정
 ```
 
+## Stage 5 — 점수판 고정 비율과 주변 여백
+
+### 산출물
+
+수정:
+
+- `src/app/r/[roomCode]/m/[matchIndex]/match-read-only-screen.tsx`
+- `tests/ui/detailed-score-ux.test.ts`
+- `mydocs/feedback/task_178_feedback.md`
+- `mydocs/plans/task_178.md`
+- `mydocs/plans/task_178_impl.md`
+
+신규:
+
+- `mydocs/working/task_178_stage5.md`
+
+### 변경 내용
+
+- `ReadOnlyMatchResult` section을 size container로 만들고 점수판 surface에 `aspect-ratio: 3 / 2`를 고정한다.
+- surface 너비는 `min(100%, 150cqh, 72rem)`으로 산출한다. 가용 너비보다 넓어지지 않고 가용 높이보다 높아지지 않으며 큰 화면에서도 최대 폭을 넘지 않는다.
+- viewport와 점수판 비율 차이에서 생긴 공간은 section의 `place-items-center` 정렬로 점수판 주변에 균등 배치한다.
+- 기존 네 카드의 `1:0.6:0.6:1` 열 비율, 세트 카드 2/3 높이, semantic 색상, 접힘선 부재, 하단 정보 rail은 유지한다.
+- 정적 UI 테스트에서 size container, `3:2`, 너비 산식과 viewport 전체 확장 class 제거를 고정한다.
+
+### 검증
+
+```bash
+node --env-file-if-exists=.env --test tests/domain/match/match-read-only-model.test.ts tests/domain/match/match-score-sync-model.test.ts tests/match-serve-display.test.ts tests/ui/detailed-score-ux.test.ts tests/ui/room-access-ui.test.ts tests/ui/scoreboard-fullscreen.test.ts
+pnpm test
+pnpm lint
+pnpm build
+git diff --exit-code 5d0658df -- ':(literal)src/app/r/[roomCode]/m/[matchIndex]/match-score-controls.tsx'
+git diff --check
+```
+
+브라우저에서 375×667, 568×320, 768×768, 1280×720의 점수판 bounding box가 `3:2`이고 viewport 비율 차이가 주변 여백으로 나타나는지 확인한다.
+
+### 커밋
+
+```text
+Task #178 Stage 5: 점수판 고정 비율과 주변 여백 적용
+```
+
 ## 검증
 
 - 각 Stage 검증 명령은 단계 보고서 작성 전에 실행한다.
@@ -231,6 +274,7 @@ Task #178 Stage 4: 원래 색감과 보조 정보 가시성 보정
 - Stage 2에서는 자동 테스트와 함께 레퍼런스 배열·비율·숫자-only 카드 면을 수동 확인한다.
 - Stage 3에서는 자동 통합 검증과 실제 브라우저 시나리오를 모두 완료한다.
 - Stage 4에서는 사용자 피드백에 따른 색상·접힘선·보조 정보 계약을 자동 검증하고 전체 회귀 검증을 완료한다.
+- Stage 5에서는 세로·가로·정사각형 viewport에서 점수판 surface의 고정 비율과 여백을 자동·시각 검증한다.
 - 서버는 포트 10178만 사용하고 검증 후 종료 결과를 기록한다.
 - 계획 변경이 필요하면 구현계획서를 먼저 갱신하고 작업지시자 승인을 받는다.
 - 문서 위치가 수행계획서 판단과 달라지면 구현 전에 수행계획서 또는 구현계획서를 갱신하고 작업지시자 승인을 받는다.
@@ -241,6 +285,7 @@ Task #178 Stage 4: 원래 색감과 보조 정보 가시성 보정
 - Stage 2: `Task #178 Stage 2: 경기판 카드 배열 구현`
 - Stage 3: `Task #178 Stage 3: 점수판 반응형 통합 검증`
 - Stage 4: `Task #178 Stage 4: 원래 색감과 보조 정보 가시성 보정`
+- Stage 5: `Task #178 Stage 5: 점수판 고정 비율과 주변 여백 적용`
 - 각 단계 커밋은 단계 산출물과 `mydocs/working/task_178_stage{N}.md`를 함께 묶는다.
 
 ## 단계 의존성
@@ -249,7 +294,8 @@ Task #178 Stage 4: 원래 색감과 보조 정보 가시성 보정
 - Stage 2는 Stage 1의 검증·보고서 승인 후 진행한다.
 - Stage 3은 Stage 2의 소스·테스트 검증과 보고서 승인 후 진행한다.
 - Stage 4는 최종보고서 이후 받은 작업지시자 피드백을 승인으로 간주해 진행한다.
-- 최종 결과 보고서는 Stage 4 검증·보고서 완료 뒤 갱신한다.
+- Stage 5는 갱신된 최종보고서 이후 받은 작업지시자 피드백을 승인으로 간주해 진행한다.
+- 최종 결과 보고서는 Stage 5 검증·보고서 완료 뒤 다시 갱신한다.
 
 ## 위험과 대응
 
@@ -265,7 +311,7 @@ Task #178 Stage 4: 원래 색감과 보조 정보 가시성 보정
 
 ## 승인 요청 사항
 
-- Stage 1~4 분할과 단계별 산출물·커밋 메시지
+- Stage 1~5 분할과 단계별 산출물·커밋 메시지
 - Stage 2의 주 수정 파일을 `match-read-only-screen.tsx`와 `tests/ui/detailed-score-ux.test.ts`로 제한하는 방향
 - `포인트 A | 세트 A | 세트 B | 포인트 B` DOM 순서와 세트 카드 폭 55~62%·높이 60~70%·숫자 45~60% 상한
 - 숫자-only 카드 면, 중앙 콜론·설명 column 부재, 접힘선을 포함한 물리 구조 표현 제외 기준

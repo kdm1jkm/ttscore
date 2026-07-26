@@ -54,6 +54,10 @@ describe("ui / detailed score ux", () => {
     const scoreboard = source("match-read-only-screen.tsx");
 
     assert.match(scoreboard, /rounded-2xl border-2 border-border bg-card/);
+    assert.match(scoreboard, /\[container-type:size\]/);
+    assert.match(scoreboard, /aspect-\[3\/2\]/);
+    assert.match(scoreboard, /w-\[min\(100%,150cqh,72rem\)\]/);
+    assert.doesNotMatch(scoreboard, /grid h-full w-full min-w-0 max-w-full/);
     assert.match(scoreboard, /const setScore = setWinsForDisplay/);
     assert.match(scoreboard, /const mainScore = scoreboardScore \?\? setScore/);
     assert.match(
@@ -79,6 +83,10 @@ describe("ui / detailed score ux", () => {
     assert.match(scoreboard, /aria-label="세트별 점수"/);
     assert.match(scoreboard, /rounded-lg bg-muted px-2 py-1\.5 text-xs/);
     assert.match(scoreboard, /min-h-9 min-w-12/);
+    assert.doesNotMatch(
+      scoreboard,
+      /\[@media\(max-height:520px\)\]:grid-cols-\[auto_minmax\(0,1fr\)\]/,
+    );
     assert.match(scoreboard, /<MatchScoreboardToolbar/);
     assert.doesNotMatch(scoreboard, /bg-night|text-chalk|bg-score|color-mix/);
     assert.doesNotMatch(scoreboard, /top-1\/2 border-t/);
