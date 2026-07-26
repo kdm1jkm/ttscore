@@ -141,7 +141,8 @@ describe("ui / room access ui", () => {
     assert.match(scoreControls, /현재 서브/);
     assert.match(scoreControls, /absolute left-1\/2/);
     assert.match(readOnlyScreen, /현재 서브/);
-    assert.match(readOnlyScreen, /absolute left-1\/2/);
+    assert.match(readOnlyScreen, /inline-flex shrink-0/);
+    assert.match(readOnlyScreen, /size-2 rounded-full bg-primary/);
     assert.doesNotMatch(matchInput, /ServerSwapButton|서브 교환/);
     assert.doesNotMatch(winnerInput, /ensureServer|서브 바꾸기/);
     assert.doesNotMatch(winnerInput, /playerAScore: 1|playerBScore: 1/);
@@ -180,8 +181,9 @@ describe("ui / room access ui", () => {
     assert.doesNotMatch(winnerInput, /subscribe\(/);
   });
 
-  test("live reconnect never triggers database recovery or replay", () => {
+  test("realtime retry and database polling stay in separate boundaries", () => {
     const liveState = source("_live", "room-live-state.ts");
+    const provider = source("_live", "room-live-provider.tsx");
     const realtime = source("_live", "supabase-room-realtime.ts");
 
     assert.doesNotMatch(liveState, /router\.refresh|recoveryRequired|recover/);
@@ -190,6 +192,9 @@ describe("ui / room access ui", () => {
       /router\.refresh|replay|room:changed|onReconnect/,
     );
     assert.match(realtime, /roomRealtimeBroadcastEventNames\.authoritative/);
+    assert.match(provider, /createRoomPollingController/);
+    assert.match(provider, /refresh: \(\) => router\.refresh\(\)/);
+    assert.match(provider, /onConnectionState/);
   });
 
   test("detailed score edit toggles a local scoreboard without changing access", () => {
