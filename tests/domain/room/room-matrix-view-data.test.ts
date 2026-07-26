@@ -34,7 +34,6 @@ describe("domain / room / room matrix view data", () => {
         ["a", 1],
       ]),
       members,
-      showAggregateColumns: true,
       snapshot: {
         matches: [firstMatch],
         members,
@@ -52,10 +51,5 @@ describe("domain / room / room matrix view data", () => {
       ["a", "b"],
     );
     assert.equal(result.findMatch("b", "a"), firstMatch);
-    assert.deepEqual(result.tableSize, {
-      comfortWidth: 680,
-      minWidth: 188,
-      wideMinWidth: 576,
-    });
   });
 });

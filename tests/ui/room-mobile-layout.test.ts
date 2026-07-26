@@ -36,10 +36,19 @@ describe("ui / room mobile layout", () => {
       roomMatrix,
       /w-0 min-w-full max-w-full overflow-x-auto overflow-y-hidden/,
     );
-    assert.match(
-      roomMatrix,
-      /table\.round-robin-grid|className="round-robin-grid/,
-    );
+    assert.match(roomMatrix, /<table[\s\S]*className=\{`round-robin-grid/);
     assert.match(roomMatrix, /\[min-width:var\(--matrix-min-width\)\]/);
+  });
+
+  test("matrix widths come from CSP-safe generated CSS utilities", () => {
+    assert.match(globals, /@source inline\("matrix-members-\{1\.\.64\}"\)/);
+    assert.match(globals, /@utility matrix-members-\*/);
+    assert.match(globals, /--matrix-comfort-width: calc\(/);
+    assert.match(globals, /--matrix-min-width: calc\(/);
+    assert.match(globals, /--matrix-wide-min-width: calc\(/);
+    assert.match(roomMatrix, /matrix-members-\$\{members\.length\}/);
+    assert.match(roomMatrix, /matrix-aggregate-columns/);
+    assert.doesNotMatch(roomMatrix, /style=\{matrixTableStyle/);
+    assert.doesNotMatch(roomMatrix, /CSSProperties/);
   });
 });

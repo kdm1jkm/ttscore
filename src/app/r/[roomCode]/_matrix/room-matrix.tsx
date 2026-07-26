@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import type { MemberSnapshot } from "@/domain/room-types";
 import type { AggregateSortMode } from "@/lib/room-sort-modes";
 import {
@@ -26,8 +25,6 @@ import { type MatrixSnapshot, matrixViewData } from "./room-matrix-view-data";
 
 const desktopAggregateCellClass =
   "hidden bg-card px-2 text-center min-[960px]:table-cell";
-
-type MatrixTableSize = ReturnType<typeof matrixViewData>["tableSize"];
 
 export function RoundRobinMatrix({
   canEdit,
@@ -60,12 +57,10 @@ export function RoundRobinMatrix({
     setTotals,
     sortedMembers,
     standingsByMemberId,
-    tableSize,
   } = matrixViewData({
     matchDrafts,
     members,
     memberIndexById,
-    showAggregateColumns,
     snapshot,
     sortMode,
   });
@@ -73,8 +68,9 @@ export function RoundRobinMatrix({
   return (
     <div className="w-0 min-w-full max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-xl border border-border/70 bg-card shadow-sm [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
       <table
-        className="round-robin-grid mx-auto w-[min(100%,var(--matrix-comfort-width))] table-auto border-separate border-spacing-0 bg-transparent text-sm [min-width:var(--matrix-min-width)] max-[620px]:text-xs min-[960px]:[min-width:var(--matrix-wide-min-width)]"
-        style={matrixTableStyle(tableSize)}
+        className={`round-robin-grid matrix-members-${members.length} mx-auto w-[min(100%,var(--matrix-comfort-width))] table-auto border-separate border-spacing-0 bg-transparent text-sm [min-width:var(--matrix-min-width)] max-[620px]:text-xs min-[960px]:[min-width:var(--matrix-wide-min-width)] ${
+          showAggregateColumns ? "matrix-aggregate-columns" : ""
+        }`}
       >
         <RoundRobinMatrixColGroup
           detailedScoreEnabled={snapshot.room.scoreMode === "detailed"}
@@ -295,12 +291,4 @@ function RoundRobinAggregateCells({
       ) : null}
     </>
   );
-}
-
-function matrixTableStyle(tableSize: MatrixTableSize) {
-  return {
-    "--matrix-comfort-width": `${tableSize.comfortWidth}px`,
-    "--matrix-min-width": `${tableSize.minWidth}px`,
-    "--matrix-wide-min-width": `${tableSize.wideMinWidth}px`,
-  } as CSSProperties;
 }
