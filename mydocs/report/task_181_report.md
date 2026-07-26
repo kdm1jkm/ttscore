@@ -5,47 +5,51 @@ GitHub Issue: [#181](https://github.com/kdm1jkm/ttscore/issues/181)
 ## 작업 요약
 
 - 대상 이슈: #181
-- 단계 수: 4
-- 작업 목적: `devup`·`produp`에서 Ctrl-C cleanup이 끝난 뒤 최상위 local-up/pnpm
-  실행이 남지 않고 터미널 제어가 반환되도록 보장한다.
+- 단계 수: 5
+- 작업 목적: `pnpm devup`·`pnpm produp`에서 Ctrl-C 한 번으로 Next.js와 Compose를
+  정리하고, 배치 확인 프롬프트나 lifecycle 오류 없이 정상 종료한다.
 
-기존 최상위 진입점은 인터럽트 후 `process.exitCode = 130`만 설정했다. Compose down과
-임시 환경 삭제가 끝나도 event-loop handle이 남아 있으면 Node CLI가 계속 생존할 수
-있었다. 최상위 lifecycle을 `runLocalUpCli`로 분리해 cleanup 완료 뒤 명시 종료하도록
-변경했다.
+초기 문제는 Next.js와 Compose가 남는 것이 아니라 cleanup 후 최상위 local-up 또는
+외부 pnpm 실행 경계가 종료되지 않는 것이었다. Stage 1~4에서 최상위 lifecycle을
+`runLocalUpCli`로 분리하고, cleanup 완료 뒤 모든 결과를 명시 종료하며 완료·오류 출력을
+동기 기록하도록 보정했다.
 
-최초 수정은 부모 local-up도 Ctrl-C를 받아 `interrupted: true`가 된 경로만 code
-130으로 종료했다. 최초 최종보고서 이후 사용자가 실제 환경에서 실패를 보고해 다시
-확인한 결과, Next.js는 Ctrl-C로 종료돼도 부모가 host 결과를 일반 종료로 받을 수
-있고 이때 `interrupted: false`라 명시 종료가 호출되지 않는 누락 경로가 있었다.
-Stage 4에서 성공 code 0, 인터럽트 code 130, 실패 code 1의 모든 결과를 cleanup 뒤
-명시 종료하도록 정정했다. 완료·오류 메시지는 stdout/stderr file descriptor에 동기
-기록해 명시적 종료 전에 보존한다.
+사용자의 재검증에서 `Terminate batch job (Y/N)?` 때문에 Ctrl-C가 두 번 필요하다는
+실제 원인이 추가로 드러났다. 프로세스 트리 조사 결과 해당 배치 경계는 저장소 내부가
+아니라 Scoop pnpm shim이 Corepack의 `corepack.cmd`를 실행하는 외부 런처였다. Stage 5는
+Windows interactive TTY의 Ctrl-C 키를 raw input으로 직접 받아 기존 SIGINT cleanup
+경로로 변환한다. 내부 production build와 dev/start는 중첩 pnpm package script 대신
+설치된 Next CLI를 Node로 직접 실행한다.
+
+마지막 사용자 피드백에 따라 cleanup이 성공한 Ctrl-C는 오류가 아닌 의도된 완료로
+정의했다. `devup`·`produp`은 code 0으로 정상 종료하고, 실제 실행 또는 cleanup 실패만
+code 1을 반환한다.
 
 ## 변경 파일 목록과 영향 범위
 
 | 경로 | 변경 요약 | 영향 범위 |
 |---|---|---|
-| `scripts/local-up.mjs` | `runLocalUpCli`를 추가해 정상·실패·인터럽트 최상위 lifecycle을 분리하고, cleanup 완료 후 인터럽트만 명시 종료하며 완료 메시지를 동기 출력한다. | `pnpm devup`, `pnpm produp` 최상위 종료 |
-| `tests/fixtures/local-up-process-fixture.mjs` | cleanup 뒤 활성 interval handle을 의도적으로 남기는 독립 process fixture를 추가했다. | 실제 process `close`·종료 코드 회귀 검증 |
-| `tests/integration/local/local-up.test.ts` | 별도 child process가 bounded timeout 안에 코드 130으로 종료되는지, cleanup과 완료 출력이 종료보다 앞서는지, 정상·실패 CLI 계약이 유지되는지 검증한다. | local-up 자동 회귀 테스트 |
-| `mydocs/plans/task_181.md` | 문제 정의, 범위, 설계 방향, 문서 위치, 검증 계획을 기록했다. | Task 수행 기준 |
-| `mydocs/plans/task_181_impl.md` | 3개 Stage 산출물·검증·커밋 계획을 기록했다. | Task 구현 기준 |
-| `mydocs/working/task_181_stage1.md` | CLI 종료 구현과 targeted 검증 결과를 기록했다. | Stage 1 추적 |
-| `mydocs/working/task_181_stage2.md` | 실제 Windows console dev/prod Ctrl-C smoke와 전체 테스트 결과를 기록했다. | Stage 2 추적 |
-| `mydocs/working/task_181_stage3.md` | lint/test/build와 port 10181 dev/start 검증 결과를 기록했다. | Stage 3 추적 |
-| `mydocs/working/task_181_stage4.md` | 실사용 실패 원인과 성공·인터럽트·실패 전체 종료 보정 및 재검증 결과를 기록했다. | Stage 4 추적 |
+| `scripts/local-up.mjs` | 최상위 CLI lifecycle과 동기 출력을 분리하고, Windows TTY raw Ctrl-C를 SIGINT로 변환한 뒤 terminal 상태를 복원한다. build/dev/start는 설치된 Next CLI를 `process.execPath`로 직접 실행하며 cleanup 성공은 code 0, 실제 실패는 code 1로 종료한다. | `pnpm devup`, `pnpm produp` 실행·종료 |
+| `tests/fixtures/local-up-process-fixture.mjs` | cleanup 뒤 활성 interval handle을 남기는 normal·interrupted·failure 독립 process fixture를 제공한다. | 실제 process `close`, 출력 순서와 종료 code 회귀 검증 |
+| `tests/integration/local/local-up.test.ts` | Next 직접 실행 계획, Windows raw Ctrl-C 변환과 terminal 복원, cleanup, 정상 code 0·실패 code 1을 검증한다. | local-up 자동 회귀 테스트 |
+| `mydocs/plans/task_181.md` | 문제 정의, 범위, 설계 방향, 문서 위치와 5개 Stage 검증 계획을 기록했다. | Task 수행 기준 |
+| `mydocs/plans/task_181_impl.md` | 5개 Stage 산출물·검증·커밋 계획과 최종 Windows TTY/종료 의미를 기록했다. | Task 구현 기준 |
+| `mydocs/working/task_181_stage1.md` | 활성 handle이 있는 CLI의 명시 종료 구현과 targeted 검증을 기록했다. | Stage 1 추적 |
+| `mydocs/working/task_181_stage2.md` | Windows console dev/prod Ctrl-C smoke와 전체 테스트를 기록했다. | Stage 2 추적 |
+| `mydocs/working/task_181_stage3.md` | lint/test/build와 port 10181 dev/start 검증을 기록했다. | Stage 3 추적 |
+| `mydocs/working/task_181_stage4.md` | 모든 CLI 결과의 명시 종료 보정과 재검증을 기록했다. | Stage 4 추적 |
+| `mydocs/working/task_181_stage5.md` | 외부 pnpm 배치 런처 원인, raw TTY 처리, Next 직접 실행, 단일 Ctrl-C와 code 0 재검증을 기록했다. | Stage 5 추적 |
 
-`package.json`, README, Compose 설정, port 선택, Next.js 하위 process 종료 구현은
+`package.json`, README, Compose 설정, 랜덤 port·project 정책과 `local:final` 구현은
 변경하지 않았다.
 
 ## 문서 위치 검증
 
 | 파일 | 계획된 위치 | 실제 위치 | 결과 | 근거 |
 |---|---|---|---|---|
-| `README.md` (조건부) | 저장소 루트 | 변경 없음 | OK | 사용자 명령과 cleanup 의미가 바뀌지 않아 수행계획서의 조건부 수정 기준에 해당하지 않았다. |
+| `README.md` (조건부) | 저장소 루트 | 변경 없음 | OK | 사용자 명령과 기존 Ctrl-C cleanup 안내는 유지되며 별도 사용법 추가가 필요하지 않았다. |
 | Task 계획서 | `mydocs/plans/` | `mydocs/plans/task_181.md`, `task_181_impl.md` | OK | 특정 Issue의 수행·구현 계획 표준 위치를 사용했다. |
-| Stage 보고서 | `mydocs/working/` | `mydocs/working/task_181_stage1.md`~`stage4.md` | OK | 단계별 검증과 판단 기록의 표준 위치를 사용했다. |
+| Stage 보고서 | `mydocs/working/` | `mydocs/working/task_181_stage1.md`~`stage5.md` | OK | 단계별 구현·검증 기록의 표준 위치를 사용했다. |
 | 최종 결과보고서 | `mydocs/report/` | `mydocs/report/task_181_report.md` | OK | 장기 보관 최종 보고서 표준 위치를 사용했다. |
 
 새 공식 제품 문서나 `mydocs/manual` 문서는 생성하지 않았다.
@@ -54,63 +58,67 @@ Stage 4에서 성공 code 0, 인터럽트 code 130, 실패 code 1의 모든 결�
 
 | 지표 | 변경 전 | 변경 후 |
 |---|---|---|
-| local-up integration tests | 11 tests | 14 tests |
-| 실제 process 종료 회귀 테스트 | 없음 | cleanup 뒤 활성 handle이 있어도 정상 0·인터럽트 130·실패 1로 2초 이내 `close` |
-| Windows console 사용자 흐름 smoke | 내부 cleanup 모의 검증만 존재 | 실제 `devup`·`produp` 2개 흐름에서 readiness→Ctrl-C→down→outer pnpm 종료 확인 |
-| 전체 테스트 | Task 시작 전 기준선 미실행 | 498 tests, 498 pass, 0 fail |
-| production build | Task 시작 전 기준선 미실행 | Next.js 16.2.10 build·TypeScript·정적 page 생성 통과 |
-| production source/test diff | 해당 없음 | `local-up.mjs` +22/-13, process fixture +28, local-up test +118 |
+| local-up integration tests | 11 tests | 15 tests |
+| 실제 process 종료 회귀 | 없음 | 활성 handle이 남아도 완료 결과 code 0·실패 code 1로 2초 이내 `close` |
+| Windows 사용자 흐름 | Ctrl-C 두 번 및 `Terminate batch job (Y/N)?` 재현 | Ctrl-C 키 1회, batch prompt·`ELIFECYCLE` 없이 code 0 종료 |
+| 실제 dev/prod smoke | 내부 cleanup 모의 중심 | `devup`·`produp` readiness→Ctrl-C 키 1회→down→process/port/project 미잔존 |
+| 전체 테스트 | Task 시작 전 기준선 미실행 | 499 tests, 499 pass, 0 fail |
+| production build | Task 시작 전 기준선 미실행 | Next.js 16.2.10 build·TypeScript·정적 page 6개 생성 통과 |
+| production source/test diff | 해당 없음 | `local-up.mjs` +83/-16, process fixture +28, local-up test +199/-10 |
 
 ## 검증 결과
 
 | 수용 기준 | 결과 |
 |---|---|
-| `devup`·`produp` host 실행 중 Ctrl-C 후 Compose down 완료 | OK — 실제 Windows console `CTRL_C_EVENT` smoke에서 dev project `ttscore-dev-4f4a65682dd4295d`, prod project `ttscore-prod-c8aecf9441787508` network 제거를 확인했다. |
-| cleanup 완료 뒤 제한 시간 안에 터미널 제어 반환 | 자동 검증 OK / 사용자 재확인 필요 — 부모가 `interrupted: false`인 정상 결과에서도 활성 handle과 무관하게 code 0으로 process가 닫히는 Stage 4 회귀 테스트를 통과했다. 최초 자동 smoke가 실제 실패 경로를 놓쳤으므로 사용자 터미널 재확인을 남긴다. |
-| local-up 및 외부 pnpm process 미잔존 | local-up 자동 검증 OK / 외부 pnpm 사용자 재확인 필요 — 정상·인터럽트·실패 local-up child는 모두 `close`를 확인했다. 실제 터미널의 최외곽 pnpm prompt 반환은 Stage 4 수정본으로 사용자가 다시 확인한다. |
-| 모든 최상위 결과의 종료 의미 | OK — cleanup·출력 뒤 성공 code 0, 인터럽트 code 130, 실패 code 1로 명시 종료한다. Windows 외부 pnpm wrapper는 console Ctrl-C를 code 1로 정규화하지만 명령은 완전히 종료된다. |
-| 앱 port, Compose project, container/network, 임시 환경 미잔존 | OK — dev port `33435`, prod port `23783`, 직접 검증 port `10181`의 listener 해제와 Task #181 project 미잔존을 확인했다. 다른 worktree 자원은 Docker label로 구분해 보존했다. |
-| 정상·실패 cleanup 회귀 없음 | OK — local-up 14 tests와 공유 runner의 local-final 9 tests가 통과했다. |
-| 전체 정적·자동 검증 | OK — lint 305 files, test 498/498, production build, `git diff --check` 통과. |
-| 직접 Next.js dev/start 종료 | OK — port `10181`에서 dev와 start 모두 HTTP 200, 실제 console Ctrl-C, process 종료와 port 해제를 확인했다. |
+| `devup`·`produp` host 실행 중 Ctrl-C 후 Compose down 완료 | OK — 별도 Windows TTY에서 readiness 뒤 Ctrl-C key down/up 한 쌍만 기록했고 두 흐름 모두 down과 완료 메시지를 확인했다. |
+| Ctrl-C 한 번으로 최상위 pnpm 정상 종료 | OK — dev project `ttscore-dev-e719e729d34854e2`와 prod project `ttscore-prod-d4535f3e6674e398` 모두 최상위 code 0으로 종료됐다. 두 번째 Ctrl-C나 `Y/N` 응답은 보내지 않았다. |
+| 배치 확인·lifecycle 오류 미출력 | OK — 실제 dev/prod 출력에 `Terminate batch job`과 `[ELIFECYCLE]`이 모두 없었다. |
+| local-up 및 외부 pnpm process 미잔존 | OK — 두 smoke 모두 종료 후 해당 root의 descendant process tree가 비었음을 확인했다. |
+| 앱 port와 Task Compose 자원 미잔존 | OK — dev port `51612`, prod port `4428` listener가 해제됐고 해당 project/container/network가 남지 않았다. 다른 worktree project는 보존했다. |
+| 최상위 종료 의미 | OK — cleanup이 성공한 정상·Ctrl-C 완료는 code 0, 입력·실행·cleanup 실패는 code 1이다. 내부 child의 interrupt 분류는 cleanup 제어에만 사용한다. |
+| 활성 handle과 출력 순서 회귀 | OK — process fixture가 cleanup 표식→완료/오류 출력→`close` 순서를 확인하고 예상치 못한 후속 실행이 없음을 검증했다. |
+| 정상·실패 cleanup 회귀 없음 | OK — local-up 15 tests와 공유 runner의 local-final 9 tests가 통과했다. |
+| 전체 정적·자동 검증 | OK — lint 305 files, test 499/499, production build와 `git diff --check`가 통과했다. |
+| 직접 Next.js dev/start 종료 | OK — Stage 3에서 port `10181`의 dev와 start 모두 HTTP 200, 실제 console Ctrl-C, process 종료와 port 해제를 확인했다. |
 
 ### 단계별 검증 결과
 
-- Stage 1: [`task_181_stage1.md`](../working/task_181_stage1.md) —
-  `runLocalUpCli`와 실제 child process fixture를 추가하고 local-up 13 tests,
-  local-final 9 tests, diff check를 통과했다.
-- Stage 2: [`task_181_stage2.md`](../working/task_181_stage2.md) — 실제 Windows console에서
-  `devup`·`produp` readiness, Ctrl-C, Compose down, 완료 출력, outer pnpm 종료, port와
-  process 미잔존을 확인하고 전체 497 tests를 통과했다.
-- Stage 3: [`task_181_stage3.md`](../working/task_181_stage3.md) — lint 305 files,
-  497 tests, production build, port `10181` dev/start HTTP 200·Ctrl-C 종료·port 해제를
+- Stage 1: [`task_181_stage1.md`](../working/task_181_stage1.md) — `runLocalUpCli`와 실제
+  child process fixture를 추가하고 local-up 13 tests, local-final 9 tests와 diff check를
   통과했다.
-- Stage 4: [`task_181_stage4.md`](../working/task_181_stage4.md) — 실사용 실패 피드백을
-  반영해 부모가 일반 종료로 판정하는 누락 경로를 수정했다. 활성 handle이 남은 실제
-  child process에서 정상 0·인터럽트 130·실패 1 종료를 확인하고 lint 305 files,
-  498 tests, production build를 다시 통과했다.
+- Stage 2: [`task_181_stage2.md`](../working/task_181_stage2.md) — 실제 Windows console의
+  `devup`·`produp` readiness, Ctrl-C, Compose down, 완료 출력, process·port 미잔존과
+  전체 497 tests를 확인했다.
+- Stage 3: [`task_181_stage3.md`](../working/task_181_stage3.md) — lint 305 files,
+  497 tests, production build, port `10181` dev/start HTTP 200과 종료 후 port 해제를
+  확인했다.
+- Stage 4: [`task_181_stage4.md`](../working/task_181_stage4.md) — 부모의 interrupt 분류와
+  무관하게 모든 CLI 결과를 명시 종료하도록 보정하고 local-up 14 tests, 전체 498 tests,
+  lint와 build를 통과했다.
+- Stage 5: [`task_181_stage5.md`](../working/task_181_stage5.md) — 외부 Scoop/Corepack
+  배치 런처를 확인하고 Windows raw TTY Ctrl-C와 Next CLI 직접 실행을 구현했다. 실제
+  `devup`·`produp`은 Ctrl-C 키 1회 뒤 code 0, batch prompt·`ELIFECYCLE` 미출력,
+  process·port·project 미잔존을 충족했으며 local-up 15 tests, 전체 499 tests, lint와
+  build를 통과했다.
 
 ## 잔여 위험과 후속 작업
 
 ### 잔여 위험
 
-- Windows 외부 pnpm wrapper는 console Ctrl-C를 code 1로 반환하며, 부모 local-up이
-  Ctrl-C를 직접 감지하는지 여부도 shell에 따라 다를 수 있다. Stage 4는 분류 결과와
-  무관하게 모든 결과를 명시 종료하므로 이 차이가 process 잔존으로 이어지지 않는다.
-- 자동화 shell이 interactive Ctrl-C를 직접 전송하지 못해 실제 사용자 흐름은 검증
-  전용 숨김 Windows console helper로 `CTRL_C_EVENT`를 전달했다. helper와 로그는 검증
-  후 제거했으며 production 코드에 test-only 분기를 넣지 않았다.
+- Windows interactive TTY가 아닌 redirect·CI 환경에서는 raw input을 활성화하지 않고
+  기존 SIGINT/SIGTERM 경로를 사용한다. 이 경로는 process fixture와 통합 테스트로
+  검증했다.
+- Scoop/Corepack 외 pnpm 설치 방식은 외부 process tree 모양이 다를 수 있다. 구현은
+  특정 부모 PID나 launcher 이름에 의존하지 않고 Windows TTY Ctrl-C 입력 자체를
+  처리한다.
+- 내부 Next CLI 직접 실행은 다른 package script와 마찬가지로 lockfile 의존성이 먼저
+  설치돼 있어야 한다.
 
 ### 후속 작업 후보
 
-- 사용자가 실제 터미널에서 Stage 4 수정본을 다시 실행해 `down`과 완료 메시지 뒤
-  prompt가 반환되는지 확인한다. 자동화 process-level 검증은 통과했지만, 최초 검증이
-  실제 실패 경로를 놓친 이력이 있어 사용자 재확인을 완료 근거에 추가한다.
-- pnpm wrapper의 외부 종료 code를 별도 사용자 계약으로 130에 맞춰야 한다는 요구가
-  생기면 독립 이슈로 다룬다.
+- 없음. 새로운 터미널 종류에서 같은 증상이 재현될 경우 해당 console input 조건과
+  process tree를 별도 이슈에서 추가 검증한다.
 
 ## 작업지시자 승인 요청
 
-- 사용자가 승인한 Stage 4 보정 결과에 따라 본 최종보고서 정정본을 커밋한다.
-- 원격 push와 PR 생성은 이번 승인 범위에 포함되지 않았으므로 수행하지 않는다. PR
-  게시를 원하면 별도 지시 후 `task-final-report`의 최초 게시 절차를 이어서 진행한다.
+- 최종 보고서와 수용 기준 검증 결과를 승인하면 PR 게시 절차로 진행한다.
