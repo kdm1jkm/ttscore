@@ -62,7 +62,7 @@ code 1을 반환한다.
 | 실제 process 종료 회귀 | 없음 | 활성 handle이 남아도 완료 결과 code 0·실패 code 1로 2초 이내 `close` |
 | Windows 사용자 흐름 | Ctrl-C 두 번 및 `Terminate batch job (Y/N)?` 재현 | Ctrl-C 키 1회, batch prompt·`ELIFECYCLE` 없이 code 0 종료 |
 | 실제 dev/prod smoke | 내부 cleanup 모의 중심 | `devup`·`produp` readiness→Ctrl-C 키 1회→down→process/port/project 미잔존 |
-| 전체 테스트 | Task 시작 전 기준선 미실행 | 499 tests, 499 pass, 0 fail |
+| 전체 테스트 | Task 시작 전 기준선 미실행 | 최신 `origin/main` merge 후 512 tests, 512 pass, 0 fail |
 | production build | Task 시작 전 기준선 미실행 | Next.js 16.2.10 build·TypeScript·정적 page 6개 생성 통과 |
 | production source/test diff | 해당 없음 | `local-up.mjs` +83/-16, process fixture +28, local-up test +199/-10 |
 
@@ -71,14 +71,14 @@ code 1을 반환한다.
 | 수용 기준 | 결과 |
 |---|---|
 | `devup`·`produp` host 실행 중 Ctrl-C 후 Compose down 완료 | OK — 별도 Windows TTY에서 readiness 뒤 Ctrl-C key down/up 한 쌍만 기록했고 두 흐름 모두 down과 완료 메시지를 확인했다. |
-| Ctrl-C 한 번으로 최상위 pnpm 정상 종료 | OK — dev project `ttscore-dev-e719e729d34854e2`와 prod project `ttscore-prod-d4535f3e6674e398` 모두 최상위 code 0으로 종료됐다. 두 번째 Ctrl-C나 `Y/N` 응답은 보내지 않았다. |
+| Ctrl-C 한 번으로 최상위 pnpm 정상 종료 | OK — 최신 `origin/main` merge 후 dev project `ttscore-dev-c811b5b5826cb1a0`과 prod project `ttscore-prod-e14b0250ad994035` 모두 최상위 code 0으로 종료됐다. 두 번째 Ctrl-C나 `Y/N` 응답은 보내지 않았다. |
 | 배치 확인·lifecycle 오류 미출력 | OK — 실제 dev/prod 출력에 `Terminate batch job`과 `[ELIFECYCLE]`이 모두 없었다. |
 | local-up 및 외부 pnpm process 미잔존 | OK — 두 smoke 모두 종료 후 해당 root의 descendant process tree가 비었음을 확인했다. |
-| 앱 port와 Task Compose 자원 미잔존 | OK — dev port `51612`, prod port `4428` listener가 해제됐고 해당 project/container/network가 남지 않았다. 다른 worktree project는 보존했다. |
+| 앱 port와 Task Compose 자원 미잔존 | OK — 최신 `origin/main` merge 후 dev port `53927`, prod port `37441` listener가 해제됐고 해당 project/container/network가 남지 않았다. 다른 worktree project는 보존했다. |
 | 최상위 종료 의미 | OK — cleanup이 성공한 정상·Ctrl-C 완료는 code 0, 입력·실행·cleanup 실패는 code 1이다. 내부 child의 interrupt 분류는 cleanup 제어에만 사용한다. |
 | 활성 handle과 출력 순서 회귀 | OK — process fixture가 cleanup 표식→완료/오류 출력→`close` 순서를 확인하고 예상치 못한 후속 실행이 없음을 검증했다. |
 | 정상·실패 cleanup 회귀 없음 | OK — local-up 15 tests와 공유 runner의 local-final 9 tests가 통과했다. |
-| 전체 정적·자동 검증 | OK — lint 305 files, test 499/499, production build와 `git diff --check`가 통과했다. |
+| 전체 정적·자동 검증 | OK — 최신 `origin/main` merge 후 lint 309 files, test 512/512, production build와 `git diff --check`가 통과했다. |
 | 직접 Next.js dev/start 종료 | OK — Stage 3에서 port `10181`의 dev와 start 모두 HTTP 200, 실제 console Ctrl-C, process 종료와 port 해제를 확인했다. |
 
 ### 단계별 검증 결과
