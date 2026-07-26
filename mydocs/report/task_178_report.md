@@ -63,7 +63,7 @@ GitHub Issue: [#178](https://github.com/kdm1jkm/ttscore/issues/178)
 | 실측 비율 | viewport마다 변동 | 세로 1.500033, 가로·정사각형·desktop 1.500000 |
 | 제품 소스 diff | 0 | `match-read-only-screen.tsx` +103/-49 |
 | UI 테스트 diff | 0 | 관련 테스트 합계 +34/-3 |
-| 전체 자동 테스트 | 기준선 targeted 26/26 | 전체 491/491 |
+| 전체 자동 테스트 | 기준선 targeted 26/26 | origin/main 통합 후 전체 508/508 |
 | 검증 viewport | 코드 기반 추정 | Stage 3 대표 viewport 전체 + Stage 4 1280×720·568×320 재확인 |
 
 ## 검증 결과
@@ -84,7 +84,7 @@ GitHub Issue: [#178](https://github.com/kdm1jkm/ttscore/issues/178)
 | light·dark·blue·mono 대비가 유지된다 | OK — 기존 `card`·`muted`·`foreground`·`border` semantic token과 Stage 3 theme 검증 유지, raw 색상·`color-mix()` 미사용 |
 | 기존 point·set·serve·fallback이 유지된다 | OK — model·sync·serve·room access targeted test와 전체 test 통과 |
 | 입력 조작·fullscreen hook이 회귀하지 않는다 | OK — 입력 파일 무변경, detailed UX·fullscreen test 통과 |
-| 전체 정적·빌드 검증을 통과한다 | OK — 491 tests, lint 303 files, Next.js 16.2.10 build 성공, `git diff --check` 통과 |
+| 전체 정적·빌드 검증을 통과한다 | OK — origin/main 통합 후 508 tests, lint 308 files, Next.js 16.2.10 build 성공, `git diff --check` 통과 |
 | 검증 서버가 남지 않는다 | OK — 포트 10178 parent·listener 종료와 listener 부재 확인 |
 
 ### 단계별 검증 결과
@@ -96,6 +96,12 @@ GitHub Issue: [#178](https://github.com/kdm1jkm/ttscore/issues/178)
 - Stage 5: [task_178_stage5.md](../working/task_178_stage5.md) — `3:2` 고정 surface, 주변 여백과 4개 viewport 실제 bounding box 측정 후 targeted 26 tests, 전체 491 tests, lint와 build 통과.
 
 시각 증거는 [Stage 3 보고서](../working/task_178_stage3.md), [Stage 4 보고서](../working/task_178_stage4.md), [Stage 5 보고서](../working/task_178_stage5.md)의 절대 경로 목록에 기록했다.
+
+### origin/main 통합 검증
+
+- GitHub branch protection이 최신 main 포함을 요구해 작업지시자 승인 후 `origin/main`의 `5b4cf988`을 merge commit `35bd52af`로 통합했다.
+- 실제 conflict는 없었다. 자동 병합이 겹친 `tests/ui/room-access-ui.test.ts`에는 Task #178의 선수명 옆 서브 표식 계약과 최신 main의 Realtime retry·database polling 경계 계약이 모두 보존됐다.
+- 통합 후 targeted 26/26, 전체 508/508 tests, lint 308개 파일, Next.js 16.2.10 production build와 `git diff --check`가 통과했다.
 
 ## 잔여 위험과 후속 작업
 
@@ -115,5 +121,5 @@ GitHub Issue: [#178](https://github.com/kdm1jkm/ttscore/issues/178)
 
 ## 작업지시자 승인 요청
 
-- 작업지시자가 Task #178의 최종보고서 작성까지 사전 승인했고 Stage 5 보정을 명시했으므로 갱신한 본 보고서를 최종 커밋한다.
-- 원격 `publish/task178` push, PR 생성과 merge는 이번 승인 범위에 포함되지 않아 실행하지 않는다.
+- PR #184의 최초 head `c41f27fe`는 검증을 통과했지만 GitHub의 최신 main 포함 규칙으로 merge가 거부됐다.
+- 작업지시자 승인에 따라 `origin/main`을 merge하고 전체 재검증한 결과를 본 보고서에 반영한다. 갱신한 `publish/task178`의 새 head에 대해 merge 승인을 다시 요청한다.
