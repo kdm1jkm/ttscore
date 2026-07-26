@@ -102,19 +102,29 @@ UI UX Pro Max 검색은 실시간 운영 화면에 대해 상태 가독성, 모�
 ## 잠정 단계
 
 - **Stage 1 — 화면별 UI 계약 감사와 구현 사양 확정**
-  - Task #120 기준으로 route별 주 역할, primary action, 상태, overflow, touch, 접근성 계약을 기록하고 구현계획서를 확정한다.
+  - `/`, `/r/[roomCode]`, `/r/[roomCode]/matches`, `/r/[roomCode]/m/[matchIndex]`, `/e/[eventCode]`, `/c/[competitionCode]`별 현재 구조와 상태를 감사한다.
+  - 각 화면에서 변경할 컴포넌트, 유지할 동작 계약, 구현할 반응형 구조, primary action, 상태 feedback, overflow, touch, 접근성 사양을 구현계획서에 화면별로 고정한다.
   - 관련 기존 테스트와 대표 로컬 시나리오를 연결해 동작 보존 경계를 고정한다.
 - **Stage 2 — 홈·경기방 현황·경기 목록 정돈**
-  - 홈의 진입 계층과 경기방 shell/header, 현황표, 경기 목록의 반응형·데이터 계층을 정돈한다.
-  - 긴 이름·많은 참가자·완료/진행/대기 상태와 문서 overflow를 검증한다.
+  - **홈 `/` 구현**: TTScore 소개, 경기방 만들기 form, 이벤트·대회 진입의 정보 우선순위를 다시 구성하고 경기방 만들기를 유일한 primary action으로 정돈한다. 모바일에서 label·input·pending/error·버튼 순서와 폭을 고정한다.
+  - **경기방 공통 shell/header 구현**: `/r/[roomCode]` 하위 화면의 방 이름, 접근 권한, 실시간 상태, 공유, 설정, 화면 navigation을 동일한 chrome으로 정돈하고 좁은 화면에서 제목과 조작이 충돌하지 않게 재배치한다.
+  - **경기방 현황 `/r/[roomCode]` 구현**: 선수·순위 전환, 요약, matrix의 읽기 순서와 상태 표현을 정돈한다. 긴 선수명과 많은 참가자는 문서가 아니라 matrix 내부에서만 안전하게 overflow를 처리한다.
+  - **경기 목록 `/r/[roomCode]/matches` 구현**: 경기 번호·선수·진행 상태·세트 결과·입력 동작의 열 우선순위를 정리하고, 모바일에서도 다음에 입력할 경기와 완료·진행·대기 상태가 문구로 구분되게 구현한다.
+  - 홈 진입, 긴 이름, 많은 참가자, 완료·진행·대기 상태와 문서 overflow를 화면별로 검증한다.
 - **Stage 3 — 운영 control·점수 입력 정돈**
-  - 경기방 준비·운영 설정과 상세 점수·승자 선택 입력을 공통 form·상태 계층에 맞춘다.
-  - touch target, pending, stale/error, read-only, safe-area와 저장 회귀를 검증한다.
+  - **경기방 운영 설정 구현**: `/r/[roomCode]`의 참가자 관리, 경기 방식, 상세 점수, 핸디, 대진, 셔플, 경기 시작·완료 control을 section·field·helper·action 계층으로 재구성한다. 현재 phase에 따른 disabled·destructive·pending 상태를 의미와 시각으로 함께 표현한다.
+  - **상세 점수 입력 `/r/[roomCode]/m/[matchIndex]` 구현**: 선수명, 현재 세트, 점수 조작, 서브·좌우 교체, 저장·다음 세트 동작의 우선순위를 정돈하고 휴대전화 portrait·landscape·fullscreen에서 44px 이상 조작 영역과 safe-area를 보장한다.
+  - **승자 선택 입력 `/r/[roomCode]/m/[matchIndex]` 구현**: 세트별 승자 target과 현재 결과, 저장·다음 세트, read-only 상태를 상세 점수 입력과 같은 어휘·feedback 규칙으로 구현한다.
+  - 두 입력 방식의 pending, stale/error 회복, read-only, 저장 후 이동·실시간 반영 계약을 각각 검증한다.
 - **Stage 4 — 이벤트·대회 콘솔 정돈**
-  - 콘솔 header, edit/view access, form, 연결 단위, pending·stale/error 상태를 같은 제품 규칙으로 맞춘다.
-  - 이벤트·대회 저장·연결 계약과 모바일 편집 흐름을 검증한다.
+  - **이벤트 콘솔 `/e/[eventCode]` 구현**: 이벤트 제목과 edit/view access, 이름 편집, 연결된 대회 목록, 대회 생성 동작을 intro·section·status·action 계층으로 정돈한다. 모바일에서 편집 form과 연결 항목이 문서 폭을 넘지 않게 구현한다.
+  - **대회 콘솔 `/c/[competitionCode]` 구현**: 대회 제목과 edit/view access, DSL·참가자·실행 설정, 저장, runtime 결과 영역을 작업 순서대로 재구성한다. 긴 DSL·참가자 목록은 해당 편집 영역 안에서만 overflow를 처리한다.
+  - 두 콘솔의 pending, stale revision, validation/error, read-only와 저장·연결 계약을 같은 상태 feedback 규칙으로 구현하고 검증한다.
 - **Stage 5 — 전체 화면 통합 UI 검증**
-  - 대상 route를 지정 viewport·테마·키보드·200% 확대·reduced-motion 조건에서 확인하고 승인 범위 안에서 최소 보정한다.
+  - **홈·경기방 shell·현황·경기 목록**을 지정 viewport·테마·키보드·200% 확대·reduced-motion 조건에서 확인하고 page-level overflow와 action hierarchy를 최소 보정한다.
+  - **운영 설정·상세 점수·승자 선택 입력**을 portrait·landscape·fullscreen 조건에서 확인하고 touch target, safe-area, pending·read-only 표현을 최소 보정한다.
+  - **이벤트·대회 콘솔**을 edit/view·pending·stale/error와 긴 편집 데이터 조건에서 확인하고 form 폭·상태 회복 경로를 최소 보정한다.
+  - `/create`는 공통 UI 변경에 따른 Task #120 레이아웃과 경기방 생성 진입 회귀만 확인한다.
   - 전체 자동 검증과 로컬 사용자 시나리오를 완료한다.
 
 ## 검증 계획
