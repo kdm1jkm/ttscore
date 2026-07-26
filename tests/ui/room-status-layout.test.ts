@@ -41,6 +41,23 @@ describe("ui / room status layout", () => {
     assert.match(matrix, /min-\[960px\]:table-column/);
   });
 
+  test("desktop status gives the matrix an intentional secondary surface", () => {
+    const sections = source("_room", "room-view-sections.tsx");
+
+    assert.match(sections, /data-slot="status-table-stage"/);
+    assert.match(
+      sections,
+      /min-\[960px\]:rounded-2xl min-\[960px\]:border min-\[960px\]:border-border\/65/,
+    );
+    assert.match(sections, /min-\[960px\]:bg-muted\/55/);
+    assert.match(sections, /min-\[960px\]:p-3/);
+    assert.match(sections, /min-\[1280px\]:p-5/);
+    assert.doesNotMatch(
+      sections,
+      /className="[^"\n]*(?:^|\s)(?:bg-muted\/55|p-3|rounded-2xl)(?:\s|$)/,
+    );
+  });
+
   test("matrix keeps table semantics and sticky participant headers", () => {
     const matrix = source("_matrix", "room-matrix.tsx");
 
