@@ -330,6 +330,54 @@ production 수동 검증:
 Task #176 Stage 7: 모바일 현황표의 여백과 가독성을 복원
 ```
 
+## Stage 8 — 참가자 수에 맞춘 모바일 표 비례 폭
+
+### 산출물
+
+신규:
+
+- `mydocs/working/task_176_stage8.md`
+
+수정:
+
+- `mydocs/plans/task_176_impl.md`
+- `src/app/globals.css`
+- `src/app/r/[roomCode]/_matrix/room-matrix.tsx`
+- `tests/ui/room-mobile-layout.test.ts`
+- `mydocs/report/task_176_report.md`
+
+### 변경 내용
+
+- Stage 7이 모든 참가자 수에서 desktop comfort width를 사용해 2명 표도 모바일 card 대부분을 채운 문제를 정정한다.
+- 참가자 수 기반 mobile preferred width를 정적 CSS utility에 별도로 정의한다.
+- 620px 이하에서는 table width를 `min(100%, mobile preferred width)`로 두고 최소 셀 폭보다 작아지지 않게 한다.
+- 390px에서 2명 표는 약 `244px`, 3명 표는 약 `328px`로 가운데 정렬하고, 5명 표는 최소 `404px`로 wrapper 내부 scroll을 유지한다.
+- 320px에서는 2명 표가 가운데 축소되고, 3명 표는 사용 가능한 폭을 채우며, 4명 이상은 최소 셀 폭에 따라 내부 scroll로 전환한다.
+- 621px 이상에서는 기존 comfort width와 desktop aggregate minimum을 유지한다.
+- React runtime 계산이나 inline style을 추가하지 않고 `matrix-members-{N}` 정적 CSS만 사용한다.
+
+### 검증
+
+```bash
+pnpm exec node --env-file-if-exists=.env --test tests/ui/room-mobile-layout.test.ts tests/ui/room-tabs.test.ts tests/http/content-security-policy.test.ts
+pnpm lint
+pnpm test
+pnpm build
+git diff --check
+```
+
+production 수동 검증:
+
+- 320px·390px에서 2명·3명·5명 detailed 경기방을 각각 생성해 table·wrapper·Shell geometry를 비교한다.
+- 2명은 compact centered, 3명은 medium centered/full, 5명은 readable minimum과 내부 scroll로 단계적으로 전환되는지 원본 screenshot으로 확인한다.
+- 5명 방의 direct·returned·reloaded geometry가 동일하고 document overflow가 없는지 재검증한다.
+
+### 커밋
+
+```text
+Task #176 Stage 8: 참가자 수에 맞춰 모바일 현황표 폭을 조정
+```
+
 ## 검증
 
 - 각 Stage 검증 명령은 단계 보고서 작성 전에 실행한다.
@@ -352,6 +400,7 @@ Task #176 Stage 7: 모바일 현황표의 여백과 가독성을 복원
 - Stage 5는 Stage 4에서 확정한 matrix 정적 CSS 경계만 구현하고 전체 수용 기준을 다시 검증한다.
 - Stage 6은 작업지시자 피드백에 따라 Stage 5가 넓어진 복귀 상태를 기준으로 선택한 오류를 정정하고, 모바일 여백이 항상 존재하는 상태를 최종 기준으로 고정한다.
 - Stage 7은 Stage 6이 “여백 존재”를 바깥 gutter만으로 해석해 표 내부 공간을 압축한 오류를 정정하고, 바깥 gutter와 읽기 좋은 table minimum을 함께 보존한다.
+- Stage 8은 Stage 7이 참가자 수가 적을 때도 큰 desktop comfort width를 사용한 오류를 정정하고, 모바일 표가 참가자 수에 비례해 자연스럽게 커지도록 한다.
 - 작업지시자가 최종보고서까지 명시 승인했으므로 승인된 범위와 설계 안에서는 Stage 사이를 연속 진행한다.
 - 최종보고서 커밋 이후 PR 게시·push·merge는 별도 명시 승인을 받기 전 수행하지 않는다.
 
@@ -370,4 +419,5 @@ Task #176 Stage 7: 모바일 현황표의 여백과 가독성을 복원
 - 2026-07-27 작업지시자가 Task #176의 실제 결함 수정을 완료하도록 지시하여 Stage 4~5와 정정 최종보고서까지 연속 진행한다.
 - 2026-07-27 작업지시자가 모바일 여백을 없애는 것이 아니라 일관되게 존재시켜야 한다고 정정하여 Stage 6과 최종보고서 재정정을 진행한다.
 - 2026-07-27 작업지시자가 UI 표의 여백이 실제로 존재하고 보기 좋아야 한다고 재정정하여 `ui-styling` 기준의 Stage 7과 최종보고서 재정정을 진행한다.
+- 2026-07-27 작업지시자가 모바일 현황표는 참가자가 적으면 적절히 줄어야 한다고 명시하여 `ui-styling` 기준의 Stage 8과 최종보고서 재정정을 진행한다.
 - PR 게시, 원격 push, merge, Issue 종료는 승인 범위에서 제외한다.

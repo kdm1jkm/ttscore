@@ -5,6 +5,7 @@
 @source inline("matrix-members-{1..64}");
 
 @utility matrix-members-* {
+  --matrix-mobile-width: calc(76px + --value(integer) * 84px);
   --matrix-comfort-width: calc(
     104px +
     --value(integer) *
