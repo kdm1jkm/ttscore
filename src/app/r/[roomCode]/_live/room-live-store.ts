@@ -8,10 +8,10 @@ import {
   type RoomLiveState,
   reduceRoomLiveState,
 } from "./room-live-model.ts";
-import type { RoomRealtimeDiagnostic } from "./room-realtime-port";
+import type { RoomRealtimeConnectionState } from "./room-sync-policy";
 
 export type RoomLiveStore = RoomLiveState & {
-  receiveDiagnostic: (diagnostic: RoomRealtimeDiagnostic) => void;
+  receiveConnectionState: (state: RoomRealtimeConnectionState) => void;
   receiveEvent: (event: RoomRealtimeLiveEvent) => void;
   receiveLocalDetailedScoreChange: (
     input: LocalDetailedScoreChangeInput,
@@ -25,11 +25,11 @@ export function createRoomLiveStore(
 ): StoreApi<RoomLiveStore> {
   return createStore<RoomLiveStore>((set, get) => ({
     ...initialRoomLiveState(snapshot),
-    receiveDiagnostic: (diagnostic) => {
+    receiveConnectionState: (connectionState) => {
       set(
         reduceRoomLiveState(get(), {
-          diagnostic,
-          type: "diagnostic-received",
+          connectionState,
+          type: "connection-state-received",
         }),
       );
     },

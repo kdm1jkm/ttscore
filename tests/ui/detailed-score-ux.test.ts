@@ -50,16 +50,46 @@ describe("ui / detailed score ux", () => {
     assert.doesNotMatch(controls, /aspect-\[4\/3\]/);
   });
 
-  test("scoreboard is one board with points, set score, serve, and no edit controls", () => {
+  test("scoreboard follows the reference point-set-set-point card layout", () => {
     const scoreboard = source("match-read-only-screen.tsx");
 
     assert.match(scoreboard, /rounded-2xl border-2 border-border bg-card/);
+    assert.match(scoreboard, /\[container-type:size\]/);
+    assert.match(scoreboard, /aspect-\[3\/2\]/);
+    assert.match(scoreboard, /w-\[min\(100%,150cqh,72rem\)\]/);
+    assert.doesNotMatch(scoreboard, /grid h-full w-full min-w-0 max-w-full/);
     assert.match(scoreboard, /const setScore = setWinsForDisplay/);
     assert.match(scoreboard, /const mainScore = scoreboardScore \?\? setScore/);
+    assert.match(
+      scoreboard,
+      /<PointScoreCard[\s\S]*<SetScoreCard[\s\S]*<SetScoreCard[\s\S]*<PointScoreCard/,
+    );
+    assert.match(
+      scoreboard,
+      /grid-template-columns:minmax\(0,1fr\)_minmax\(0,0\.6fr\)_minmax\(0,0\.6fr\)_minmax\(0,1fr\)/,
+    );
+    assert.match(scoreboard, /className="grid h-2\/3/);
+    assert.match(scoreboard, /text-\[clamp\(32px,12vmin,90px\)\]/);
+    assert.match(scoreboard, /border-border bg-card px-1 text-foreground/);
+    assert.match(
+      scoreboard,
+      /border-border bg-muted\/55 px-0\.5 text-foreground/,
+    );
+    assert.match(scoreboard, /<span className="sr-only">[\s\S]*세트/);
+    assert.match(scoreboard, /aria-hidden="true"/);
     assert.match(scoreboard, /현재 서브/);
-    assert.match(scoreboard, />\s*세트\s*</);
+    assert.match(scoreboard, /scoringRule\.targetPoints/);
+    assert.match(scoreboard, /scoringRule\.winBy/);
     assert.match(scoreboard, /aria-label="세트별 점수"/);
+    assert.match(scoreboard, /rounded-lg bg-muted px-2 py-1\.5 text-xs/);
+    assert.match(scoreboard, /min-h-9 min-w-12/);
+    assert.doesNotMatch(
+      scoreboard,
+      /\[@media\(max-height:520px\)\]:grid-cols-\[auto_minmax\(0,1fr\)\]/,
+    );
     assert.match(scoreboard, /<MatchScoreboardToolbar/);
+    assert.doesNotMatch(scoreboard, /bg-night|text-chalk|bg-score|color-mix/);
+    assert.doesNotMatch(scoreboard, /top-1\/2 border-t/);
     assert.doesNotMatch(
       scoreboard,
       /<ScoreSide|MatchInputActions|NumberKeypad/,
