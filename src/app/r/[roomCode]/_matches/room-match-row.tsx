@@ -72,7 +72,7 @@ export function MatchRow({
         <td className="sticky right-0 z-[60] border-l border-border bg-card px-1.5 py-2 text-center align-middle group-hover:bg-card">
           <Button
             asChild
-            className="h-7 shrink-0 px-2 text-[12px]"
+            className="min-h-11 min-w-11 shrink-0 px-3 text-[12px]"
             size="sm"
             variant={display.isDone ? "outline" : "default"}
           >
@@ -122,7 +122,7 @@ function MatchSetMiniCards({
   sets: Array<DraftSetScore & { index: number }>;
 }) {
   return (
-    <div className="flex min-w-max flex-nowrap gap-0.5">
+    <div className="flex min-w-max flex-nowrap gap-1">
       {sets.map((set) => (
         <MatchSetMiniCard
           canEdit={canEdit}
@@ -150,7 +150,7 @@ function MatchSetMiniCard({
     separator: "-",
   });
   const label = set.winner ? `${set.winner} 승` : display.label;
-  const className = `rounded-md px-1 py-0.5 font-mono text-[11px] font-extrabold ${
+  const className = `inline-flex min-h-9 min-w-9 items-center justify-center rounded-md px-1 font-mono text-[11px] font-extrabold ${
     display.hasScore
       ? "bg-muted text-muted-foreground"
       : "bg-muted/55 text-muted-foreground/60"

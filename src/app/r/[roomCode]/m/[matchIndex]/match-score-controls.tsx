@@ -51,7 +51,7 @@ export function ScoreSide({
 
   return (
     <div
-      className={`relative grid min-h-0 min-w-0 self-center gap-2 rounded-lg border p-2 text-foreground [grid-template-rows:auto_auto_auto] sm:p-3 [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:p-1.5 ${
+      className={`relative mx-auto grid min-h-0 w-full max-w-sm min-w-0 self-center gap-2 rounded-xl border p-2 text-foreground [grid-template-rows:auto_auto_auto] [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:p-1.5 ${
         serving
           ? "border-primary/65 bg-primary/5 shadow-md"
           : "border-border bg-card"
@@ -63,20 +63,20 @@ export function ScoreSide({
         </span>
       ) : null}
       <div className="flex min-w-0 items-center justify-center gap-1.5">
-        <strong className="min-w-0 truncate text-center text-lg font-extrabold sm:text-xl [@media(max-height:520px)]:text-sm">
+        <strong className="min-w-0 truncate text-center text-base font-extrabold sm:text-lg [@media(max-height:520px)]:text-sm">
           {label}
         </strong>
       </div>
       <button
         aria-label={`${label} 점수 수정, ${score === undefined ? "현재 입력 안 됨" : `현재 ${score}점`}`}
-        className="grid aspect-[4/3] min-h-0 w-full cursor-pointer grid-rows-[minmax(0,1fr)_auto] place-items-center rounded-md border border-border bg-background px-2 py-1.5 text-center text-foreground outline-none transition-colors hover:border-primary/45 hover:bg-accent/55 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-ring/25"
+        className="mx-auto grid h-[clamp(4rem,18vmin,7rem)] w-[min(100%,7rem)] cursor-pointer grid-rows-[minmax(0,1fr)_auto] place-items-center rounded-lg border border-border bg-background px-2 py-1 text-center text-foreground outline-none transition-colors hover:border-primary/45 hover:bg-accent/55 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-ring/25 [@media(max-height:520px)]:h-14"
         onClick={openKeypad}
         type="button"
       >
-        <span className="self-center font-mono text-[clamp(48px,18vmin,124px)] font-black leading-none">
+        <span className="self-center font-mono text-[clamp(40px,13vmin,72px)] font-black leading-none [@media(max-height:520px)]:text-5xl">
           {displayScore}
         </span>
-        <span className="text-xs font-extrabold text-muted-foreground [@media(max-height:520px)]:text-[11px]">
+        <span className="text-[11px] font-extrabold text-muted-foreground">
           점수 수정
         </span>
       </button>
@@ -111,7 +111,7 @@ function ScoreStepButton({
   return (
     <button
       aria-label={`${label} ${action}`}
-      className={`grid h-12 min-w-0 grid-rows-[auto_auto] place-content-center items-center gap-0 rounded-md border bg-card px-1 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20 sm:grid-cols-[auto_auto] sm:grid-rows-none sm:gap-1 ${
+      className={`grid h-11 min-w-0 grid-cols-[auto_auto] place-content-center items-center gap-1 rounded-lg border bg-card px-1 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20 [@media(max-height:520px)]:h-10 ${
         sign === "+"
           ? "border-primary/45 text-primary"
           : "border-border text-muted-foreground"

@@ -54,7 +54,7 @@ export function RoundRobinCell({
       aria-label={`M${matchIndex}, ${display.accessibilityLabel}`}
       className={`${matrixCellSizeClass} align-middle ${tone.toneClass}`}
     >
-      <div className="relative grid h-full place-items-center">
+      <div className="group relative grid h-full place-items-center">
         <span className="absolute right-0 top-0 font-mono text-[11px] font-extrabold leading-none text-muted-foreground/65 max-[620px]:text-[8px]">
           M{matchIndex}
         </span>
@@ -67,10 +67,12 @@ export function RoundRobinCell({
         {showMatchDetail ? (
           <Link
             aria-label={`M${matchIndex} 경기 결과 ${canEdit ? "입력" : "보기"}`}
-            className="absolute right-0 bottom-0 rounded-sm border border-border/70 bg-background/55 px-1 font-bold text-[10px] leading-4 text-muted-foreground transition hover:border-primary/40 hover:bg-background/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 max-[620px]:text-[8px] max-[620px]:leading-3.5"
+            className="absolute inset-0 rounded-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40"
             href={roomMatchHref({ matchIndex, roomCode })}
           >
-            {canEdit ? "결과 입력" : "결과 보기"}
+            <span className="absolute right-0 bottom-0 rounded-sm border border-border/70 bg-background/70 px-1 font-bold text-[10px] leading-4 text-muted-foreground transition group-hover:border-primary/40 group-hover:bg-background group-hover:text-primary max-[620px]:text-[8px] max-[620px]:leading-3.5">
+              {canEdit ? "결과 입력" : "결과 보기"}
+            </span>
           </Link>
         ) : null}
       </div>

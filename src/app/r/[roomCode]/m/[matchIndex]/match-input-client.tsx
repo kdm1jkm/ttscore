@@ -10,7 +10,11 @@ import {
 } from "../../_matches/room-match-utils";
 import { roomHref } from "../../_room/room-tabs";
 import { matchInputDisplay } from "./match-input-draft";
-import { MatchInputActions, MatchSetStrip } from "./match-input-layout";
+import {
+  MatchInputActions,
+  MatchInputToolbar,
+  MatchSetStrip,
+} from "./match-input-layout";
 import { nextMatchInputSetIndex } from "./match-input-sets-model";
 import { matchInputGuidance } from "./match-input-validation";
 import { scoreboardPointScore } from "./match-read-only-model";
@@ -201,16 +205,20 @@ export function MatchInputClient({
   }
 
   return (
-    <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground sm:p-3">
-      <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_auto_minmax(0,1fr)_auto]">
+    <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground [padding-bottom:max(.5rem,env(safe-area-inset-bottom))] [padding-left:max(.5rem,env(safe-area-inset-left))] [padding-right:max(.5rem,env(safe-area-inset-right))] [padding-top:max(.5rem,env(safe-area-inset-top))] sm:p-3">
+      <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_auto_auto_minmax(0,1fr)_auto] [@media(max-height:520px)]:gap-1.5">
+        <MatchInputToolbar
+          onBack={goBackToPreviousView}
+          onShowScoreboard={() => setViewMode("scoreboard")}
+        />
         <MatchSetStrip
           activeSetIndex={activeSetIndex}
           onSelectSet={goToSet}
-          onShowScoreboard={() => setViewMode("scoreboard")}
           sets={display.setCards}
         />
 
         <p
+          aria-live="polite"
           className={`m-0 min-h-5 overflow-hidden text-ellipsis whitespace-nowrap px-1 text-[13px] font-extrabold text-foreground [@media(max-height:520px)]:min-h-4 [@media(max-height:520px)]:text-xs ${
             statusMessage ? "" : "invisible"
           }`}
@@ -218,7 +226,7 @@ export function MatchInputClient({
           {statusMessage || "안내"}
         </p>
 
-        <section className="grid min-h-0 items-center gap-2 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <section className="grid min-h-0 items-center gap-1.5 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3">
           <ScoreSide
             label={display.leftName}
             score={display.leftScore}

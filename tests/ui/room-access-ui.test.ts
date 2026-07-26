@@ -147,6 +147,8 @@ describe("ui / room access ui", () => {
     assert.doesNotMatch(winnerInput, /playerAScore: 1|playerBScore: 1/);
     assert.match(matchRow, /\{canEdit \? "결과 입력" : "결과 보기"\}/);
     assert.match(matrixCell, /\{canEdit \? "결과 입력" : "결과 보기"\}/);
+    assert.match(matrixCell, /className="absolute inset-0/);
+    assert.match(matchRow, /className="min-h-11 min-w-11/);
   });
 
   test("room routes share one provider subscription", () => {
@@ -230,7 +232,11 @@ describe("ui / room access ui", () => {
     );
     assert.match(
       readOnlyScreen,
-      /scoreboardScore \?\? setWinsForDisplay\(sets, scoringRule, swapped\)/,
+      /const setScore = setWinsForDisplay\(sets, scoringRule, swapped\)/,
+    );
+    assert.match(
+      readOnlyScreen,
+      /const mainScore = scoreboardScore \?\? setScore/,
     );
   });
 

@@ -71,7 +71,7 @@ export function RoundRobinMatrix({
   });
 
   return (
-    <div className="w-0 min-w-full max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain bg-transparent [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
+    <div className="w-0 min-w-full max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-xl border border-border/70 bg-card shadow-sm [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
       <table
         className="round-robin-grid mx-auto w-[min(100%,var(--matrix-comfort-width))] table-auto border-separate border-spacing-0 bg-transparent text-sm [min-width:var(--matrix-min-width)] max-[620px]:text-xs min-[960px]:[min-width:var(--matrix-wide-min-width)]"
         style={matrixTableStyle(tableSize)}
@@ -152,9 +152,9 @@ function RoundRobinMatrixHeader({
   sortedMembers: MemberSnapshot[];
 }) {
   return (
-    <thead className="bg-muted text-muted-foreground">
+    <thead className="bg-muted/80 text-muted-foreground">
       <tr>
-        <th className="sticky left-0 z-20 whitespace-nowrap bg-muted px-1 py-1 text-center text-[10px] font-extrabold min-[621px]:px-1.5 min-[621px]:py-2 min-[621px]:text-xs">
+        <th className="sticky left-0 z-20 whitespace-nowrap bg-muted px-1 py-1 text-center text-[10px] font-extrabold shadow-[1px_0_0_var(--border)] min-[621px]:px-1.5 min-[621px]:py-2 min-[621px]:text-xs">
           선수
         </th>
         {sortedMembers.map((member) => (
@@ -214,7 +214,7 @@ function RoundRobinMatrixRow({
 }) {
   return (
     <tr>
-      <th className="sticky left-0 z-10 whitespace-nowrap bg-muted px-1 py-1 text-left text-[11px] font-black text-foreground min-[621px]:px-1.5 min-[621px]:py-1.5 min-[621px]:text-sm">
+      <th className="sticky left-0 z-10 whitespace-nowrap bg-muted px-1 py-1 text-left text-[11px] font-black text-foreground shadow-[1px_0_0_var(--border)] min-[621px]:px-1.5 min-[621px]:py-1.5 min-[621px]:text-sm">
         <RoomMemberLabel
           index={memberIndexById.get(rowMember.id)}
           indexClassName="font-mono text-[10px] text-primary min-[621px]:text-[11px]"

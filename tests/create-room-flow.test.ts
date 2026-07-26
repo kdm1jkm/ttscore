@@ -29,7 +29,10 @@ test("create route keeps the draft flow independent from room codes", () => {
   assert.match(page, /CreateRoomSetup/);
   assert.match(page, /robots: \{ index: false, follow: false \}/);
   assert.doesNotMatch(page, /roomCode/);
-  assert.match(setup, /방 번호와 공유 링크는 경기 시작 후 생성됩니다/);
+  assert.match(setup, /경기를 시작하면 방 번호와 공유 링크가 만들어집니다/);
+  assert.doesNotMatch(page, /설정을 마칠 때까지 방 번호와 공유 링크/);
+  assert.doesNotMatch(setup, /지금 입력한 설정은 이 화면에서만 유지됩니다/);
+  assert.equal((page + setup).match(/방 번호와 공유 링크/g)?.length, 1);
   assert.match(
     setup,
     /참가자를 5명 이상 추가하면 여러 경기 순서를 비교할 수 있습니다/,
