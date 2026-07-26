@@ -127,7 +127,7 @@ function ReadOnlyMatchResult({
           </div>
         </div>
 
-        <div className="grid min-w-0 gap-1.5 border-t-2 border-border bg-background/90 p-1.5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-3 sm:p-2 [@media(max-height:520px)]:grid-cols-[auto_minmax(0,1fr)] [@media(max-height:520px)]:items-center [@media(max-height:520px)]:py-1">
+        <div className="grid min-w-0 gap-2 border-t-2 border-border bg-background/70 p-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-3 sm:p-3 [@media(max-height:520px)]:grid-cols-[auto_minmax(0,1fr)] [@media(max-height:520px)]:items-center [@media(max-height:520px)]:gap-2 [@media(max-height:520px)]:py-1.5">
           <ScoreboardMatchMeta
             activeSetIndex={activeSetIndex}
             scoringRule={scoringRule}
@@ -174,7 +174,7 @@ function PointScoreCard({
   score: number;
 }) {
   return (
-    <div className="relative grid h-full min-h-0 min-w-0 place-items-center overflow-hidden rounded-lg border border-line-strong bg-night px-1 text-chalk shadow-sm">
+    <div className="grid h-full min-h-0 min-w-0 place-items-center overflow-hidden rounded-lg border border-border bg-card px-1 text-foreground shadow-sm">
       <span className="sr-only">
         {name} {kind} {score}
       </span>
@@ -184,17 +184,13 @@ function PointScoreCard({
       >
         {score}
       </span>
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-chalk/15"
-      />
     </div>
   );
 }
 
 function SetScoreCard({ name, score }: { name: string; score: number }) {
   return (
-    <div className="relative grid h-2/3 min-h-0 min-w-0 place-items-center overflow-hidden rounded-md border border-score/65 bg-score px-0.5 text-[color-mix(in_oklch,var(--score),black_85%)] shadow-sm">
+    <div className="grid h-2/3 min-h-0 min-w-0 place-items-center overflow-hidden rounded-md border border-border bg-muted/55 px-0.5 text-foreground shadow-sm">
       <span className="sr-only">
         {name} 세트 {score}
       </span>
@@ -204,10 +200,6 @@ function SetScoreCard({ name, score }: { name: string; score: number }) {
       >
         {score}
       </span>
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-night/15"
-      />
     </div>
   );
 }
@@ -220,7 +212,7 @@ function ScoreboardMatchMeta({
   scoringRule?: ScoringRule;
 }) {
   return (
-    <div className="flex items-center justify-center gap-1.5 whitespace-nowrap text-[10px] font-extrabold text-muted-foreground sm:text-xs">
+    <div className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-muted px-2 py-1.5 text-xs font-extrabold text-muted-foreground sm:text-sm [@media(max-height:520px)]:py-1">
       <strong className="text-foreground">{activeSetIndex + 1}세트</strong>
       {scoringRule ? (
         <>
@@ -244,18 +236,18 @@ function ScoreboardSetSummary({
   return (
     <ol
       aria-label="세트별 점수"
-      className="flex min-w-0 list-none justify-center gap-1 overflow-x-auto p-0 sm:justify-end"
+      className="flex min-w-0 list-none justify-center gap-1.5 overflow-x-auto p-0 sm:justify-end"
     >
       {setCards.map((set) => (
         <li
-          className={`flex min-w-12 items-center justify-center gap-1 rounded-md border px-1.5 py-1 font-mono text-[11px] font-extrabold ${
+          className={`flex min-h-9 min-w-12 items-center justify-center gap-1 rounded-md border px-2 py-1 font-mono text-xs font-extrabold ${
             set.index === activeSetIndex
               ? "border-primary bg-accent text-foreground"
               : "border-border bg-card text-muted-foreground"
           }`}
           key={set.index}
         >
-          <span className="font-sans text-[10px]">S{set.index + 1}</span>
+          <span className="font-sans text-[11px]">S{set.index + 1}</span>
           <span>
             {set.leftScore ?? "-"}:{set.rightScore ?? "-"}
           </span>

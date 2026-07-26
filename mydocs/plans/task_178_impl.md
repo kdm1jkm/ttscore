@@ -96,7 +96,7 @@ Task #178 Stage 1: 점수판 레퍼런스 계약 고정
 - 네 카드 면에는 숫자만 표시한다. 포인트·세트 구분과 선수명은 `aria-label`, screen reader text, 카드 위 선수 정보 행으로 제공한다.
 - 선수 A 정보는 `point A + set A`, 선수 B 정보는 `set B + point B` 영역에 맞춰 정렬하고 현재 서브는 visible text와 비색상 표식을 함께 사용한다.
 - 현재 세트, 세트별 결과, `targetPoints`·`winBy`는 카드 아래의 낮은 정보 rail에 배치한다. 중앙 세트 카드 사이에는 콜론·badge·설명문을 넣지 않는다.
-- 카드의 얇은 접힘선은 점수 면 내부 구분으로만 사용하고 회전축·고리·경첩·받침대·외장 케이스·gradient·flip animation을 추가하지 않는다.
+- Stage 2에서는 카드 배열 확인을 위해 얇은 접힘선을 사용했으나, Stage 4 사용자 피드백에 따라 최종 결과에서는 제거한다.
 - 기존 semantic token과 Pretendard/`font-mono` 역할만 사용하며 새 전역 token·font·UI dependency를 추가하지 않는다.
 - toolbar, safe-area, 입력 복귀, 뒤로가기, fullscreen disabled·active 상태를 유지한다.
 - `tests/ui/detailed-score-ux.test.ts`는 네 카드의 DOM 순서, 중앙 세트 카드 쌍, 숫자-only 면, 비율 class·style 경계, 편집 control 부재를 확인하도록 갱신한다.
@@ -181,6 +181,48 @@ git status --short
 Task #178 Stage 3: 점수판 반응형 통합 검증
 ```
 
+## Stage 4 — 원래 색감과 보조 정보 가시성 보정
+
+### 산출물
+
+수정:
+
+- `src/app/r/[roomCode]/m/[matchIndex]/match-read-only-screen.tsx`
+- `tests/ui/detailed-score-ux.test.ts`
+- `mydocs/plans/task_178.md`
+- `mydocs/plans/task_178_impl.md`
+
+신규:
+
+- `mydocs/feedback/task_178_feedback.md`
+- `mydocs/working/task_178_stage4.md`
+
+### 변경 내용
+
+- `포인트 A | 세트 A | 세트 B | 포인트 B` 배열과 1:0.6:0.6:1 열 비율, 세트 카드 2/3 높이는 유지한다.
+- 레퍼런스의 색상은 복제하지 않고 포인트 카드에 `card`·`foreground`, 세트 카드에 `muted`·`foreground`, 공통 경계에 `border` token을 적용해 Task #178 이전 색감으로 복원한다.
+- 포인트·세트 카드 중앙의 접힘선을 삭제하고 회전축·받침대 등 다른 물리 구조도 추가하지 않는다.
+- 하단 현재 세트·목표 점수·승리 점수 차와 세트별 결과의 글자 크기, 대비, 여백, 최소 높이를 한 단계 높인다.
+- 입력 control, 점수·세트 계산, 실시간 동기화, fullscreen·복귀 동작은 변경하지 않는다.
+- 정적 UI 테스트에서 기존 semantic 색상, 접힘선 부재와 보조 정보 가시성 class를 고정한다.
+
+### 검증
+
+```bash
+node --env-file-if-exists=.env --test tests/domain/match/match-read-only-model.test.ts tests/domain/match/match-score-sync-model.test.ts tests/match-serve-display.test.ts tests/ui/detailed-score-ux.test.ts tests/ui/room-access-ui.test.ts tests/ui/scoreboard-fullscreen.test.ts
+pnpm test
+pnpm lint
+pnpm build
+git diff --exit-code 5d0658df...HEAD -- ':(literal)src/app/r/[roomCode]/m/[matchIndex]/match-score-controls.tsx'
+git diff --check
+```
+
+### 커밋
+
+```text
+Task #178 Stage 4: 원래 색감과 보조 정보 가시성 보정
+```
+
 ## 검증
 
 - 각 Stage 검증 명령은 단계 보고서 작성 전에 실행한다.
@@ -188,6 +230,7 @@ Task #178 Stage 3: 점수판 반응형 통합 검증
 - Stage 1 시작 전에 lockfile을 유지한 의존성 복원과 설치된 Next.js 문서 확인을 완료한다.
 - Stage 2에서는 자동 테스트와 함께 레퍼런스 배열·비율·숫자-only 카드 면을 수동 확인한다.
 - Stage 3에서는 자동 통합 검증과 실제 브라우저 시나리오를 모두 완료한다.
+- Stage 4에서는 사용자 피드백에 따른 색상·접힘선·보조 정보 계약을 자동 검증하고 전체 회귀 검증을 완료한다.
 - 서버는 포트 10178만 사용하고 검증 후 종료 결과를 기록한다.
 - 계획 변경이 필요하면 구현계획서를 먼저 갱신하고 작업지시자 승인을 받는다.
 - 문서 위치가 수행계획서 판단과 달라지면 구현 전에 수행계획서 또는 구현계획서를 갱신하고 작업지시자 승인을 받는다.
@@ -197,6 +240,7 @@ Task #178 Stage 3: 점수판 반응형 통합 검증
 - Stage 1: `Task #178 Stage 1: 점수판 레퍼런스 계약 고정`
 - Stage 2: `Task #178 Stage 2: 경기판 카드 배열 구현`
 - Stage 3: `Task #178 Stage 3: 점수판 반응형 통합 검증`
+- Stage 4: `Task #178 Stage 4: 원래 색감과 보조 정보 가시성 보정`
 - 각 단계 커밋은 단계 산출물과 `mydocs/working/task_178_stage{N}.md`를 함께 묶는다.
 
 ## 단계 의존성
@@ -204,15 +248,16 @@ Task #178 Stage 3: 점수판 반응형 통합 검증
 - Stage 1은 승인된 수행계획과 현재 동작의 기준선을 고정한다.
 - Stage 2는 Stage 1의 검증·보고서 승인 후 진행한다.
 - Stage 3은 Stage 2의 소스·테스트 검증과 보고서 승인 후 진행한다.
-- 최종 결과 보고와 PR 게시 절차는 Stage 3 보고서 승인 뒤에만 진행한다.
+- Stage 4는 최종보고서 이후 받은 작업지시자 피드백을 승인으로 간주해 진행한다.
+- 최종 결과 보고서는 Stage 4 검증·보고서 완료 뒤 갱신한다.
 
 ## 위험과 대응
 
 - **중앙 세트판 과대 표현**: GEWO 규격 기반 폭·높이·숫자 비율 상한을 구현과 테스트에 함께 고정한다.
 - **제품별 배열 혼합**: JOOLA Result·Butterfly Mini·STIGA Court의 중앙 세트형 배열만 기준으로 사용하고 Cornilleau 외곽 세트형 배열은 도입하지 않는다.
-- **물리 구조 과잉 모사**: 카드 면과 얇은 접힘선 외 회전축·고리·경첩·받침대·케이스를 추가하지 않는다.
+- **물리 구조 과잉 모사**: 접힘선을 포함한 회전축·고리·경첩·받침대·케이스를 모두 제외한다.
 - **공유 렌더러 회귀**: 입력 점수판, 보기 접근, 완료 경기의 `MatchReadOnlyScreen` 호출을 targeted test와 브라우저로 모두 확인한다.
-- **입력 화면 범위 누출**: `match-score-controls.tsx`를 명시적 무변경 파일로 두고 Task #178 분기 기준 commit `5d0658df`부터의 diff를 Stage 2·3에서 검사한다.
+- **입력 화면 범위 누출**: `match-score-controls.tsx`를 명시적 무변경 파일로 두고 Task #178 분기 기준 commit `5d0658df`부터의 diff를 Stage 2~4에서 검사한다.
 - **#137 혼입**: 진행 중 읽기 전용 point 선택 로직은 수정하지 않고 기존 test 계약을 유지한다.
 - **작은 화면 과밀화**: 네 카드 순서는 유지하고 gap·padding·보조 rail만 줄여 point와 set 숫자의 상대 비율을 보존한다.
 - **테마 대비 저하**: 기존 semantic token만 사용하고 네 테마에서 WCAG AA 대비를 확인한다.
@@ -220,10 +265,10 @@ Task #178 Stage 3: 점수판 반응형 통합 검증
 
 ## 승인 요청 사항
 
-- Stage 1~3 분할과 단계별 산출물·커밋 메시지
+- Stage 1~4 분할과 단계별 산출물·커밋 메시지
 - Stage 2의 주 수정 파일을 `match-read-only-screen.tsx`와 `tests/ui/detailed-score-ux.test.ts`로 제한하는 방향
 - `포인트 A | 세트 A | 세트 B | 포인트 B` DOM 순서와 세트 카드 폭 55~62%·높이 60~70%·숫자 45~60% 상한
-- 숫자-only 카드 면, 중앙 콜론·설명 column 부재, 물리 구조 표현 제외 기준
+- 숫자-only 카드 면, 중앙 콜론·설명 column 부재, 접힘선을 포함한 물리 구조 표현 제외 기준
 - 입력 화면 파일·#137·도메인·저장·Realtime·공식 문서를 변경하지 않는 경계
 - Stage 3의 실제 viewport·테마·zoom·fullscreen 검증과 포트 10178 사용·종료 절차
 
