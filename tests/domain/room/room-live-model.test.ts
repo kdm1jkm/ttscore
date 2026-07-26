@@ -226,15 +226,12 @@ describe("domain / room / room live model", () => {
     assert.equal(state.snapshot.room.scoreMode, "detailed");
   });
 
-  test("realtime diagnostics are observable and cleared by live events", () => {
+  test("realtime connection states are observable and preserved by live events", () => {
     let state = reduceRoomLiveState(initialRoomLiveState(initialSnapshot()), {
-      diagnostic: { code: "subscribe", status: "CHANNEL_ERROR" },
-      type: "diagnostic-received",
+      connectionState: "retrying",
+      type: "connection-state-received",
     });
-    assert.deepEqual(state.realtimeDiagnostic, {
-      code: "subscribe",
-      status: "CHANNEL_ERROR",
-    });
+    assert.equal(state.realtimeConnectionState, "retrying");
 
     state = receive(
       state,
@@ -243,7 +240,7 @@ describe("domain / room / room live model", () => {
         scoreMode: "winner_only",
       }),
     );
-    assert.equal(state.realtimeDiagnostic, null);
+    assert.equal(state.realtimeConnectionState, "retrying");
   });
 
   test("local detailed score optimistic event applies before server echo", () => {
@@ -484,11 +481,10 @@ describe("domain / room / room live model", () => {
     assert.equal("recoveryRequired" in store.getState(), false);
   });
 
-  test("Zustand room store records realtime diagnostics", () => {
+  test("Zustand room store records realtime connection states", () => {
     const store = createRoomLiveStore(initialSnapshot());
-    store.getState().receiveDiagnostic({ code: "realtime-auth" });
-    assert.deepEqual(store.getState().realtimeDiagnostic, {
-      code: "realtime-auth",
-    });
+    assert.equal(store.getState().realtimeConnectionState, "connecting");
+    store.getState().receiveConnectionState("retrying");
+    assert.equal(store.getState().realtimeConnectionState, "retrying");
   });
 });

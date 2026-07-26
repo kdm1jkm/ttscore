@@ -18,7 +18,7 @@ import {
   matchDraftsFromSnapshot,
   roomDocumentMatchToSnapshot,
 } from "../_matches/room-match-utils.ts";
-import type { RoomRealtimeDiagnostic } from "./room-realtime-port.ts";
+import type { RoomRealtimeConnectionState } from "./room-sync-policy.ts";
 
 export type RoomRealtimeProjection<Snapshot> = {
   applyChange: (
@@ -242,7 +242,7 @@ const roomRealtimeProjection: RoomRealtimeProjection<RoomSnapshot> = {
 
 export type RoomLiveState = RoomRealtimeState<RoomSnapshot> & {
   matchDrafts: MatchDrafts;
-  realtimeDiagnostic: RoomRealtimeDiagnostic | null;
+  realtimeConnectionState: RoomRealtimeConnectionState;
 };
 
 export type LocalDetailedScoreChangeInput = DraftScoreChange & {
@@ -251,7 +251,10 @@ export type LocalDetailedScoreChangeInput = DraftScoreChange & {
   roomCode: string;
 };
 export type RoomLiveEvent =
-  | { diagnostic: RoomRealtimeDiagnostic; type: "diagnostic-received" }
+  | {
+      connectionState: RoomRealtimeConnectionState;
+      type: "connection-state-received";
+    }
   | { event: RoomRealtimeLiveEvent; type: "event-received" }
   | {
       input: LocalDetailedScoreChangeInput;
@@ -267,6 +270,7 @@ export function initialRoomLiveState(snapshot: RoomSnapshot): RoomLiveState {
       snapshot.revision,
       snapshot,
     ),
+    "connecting",
   );
 }
 
@@ -274,8 +278,10 @@ export function reduceRoomLiveState(
   state: RoomLiveState,
   event: RoomLiveEvent,
 ): RoomLiveState {
-  if (event.type === "diagnostic-received") {
-    return { ...state, realtimeDiagnostic: event.diagnostic };
+  if (event.type === "connection-state-received") {
+    return state.realtimeConnectionState === event.connectionState
+      ? state
+      : { ...state, realtimeConnectionState: event.connectionState };
   }
 
   if (event.type === "local-detailed-score-changed") {
@@ -290,7 +296,7 @@ export function reduceRoomLiveState(
     );
     return rejected === state
       ? state
-      : withMatchDrafts(rejected, state.realtimeDiagnostic);
+      : withMatchDrafts(rejected, state.realtimeConnectionState);
   }
 
   if (event.type === "snapshot-replaced") {
@@ -306,7 +312,7 @@ export function reduceRoomLiveState(
         event.snapshot.revision,
         event.snapshot,
       ),
-      null,
+      state.realtimeConnectionState,
     );
   }
 
@@ -315,12 +321,9 @@ export function reduceRoomLiveState(
     event.event,
     roomRealtimeProjection,
   );
-  if (received === state) {
-    return state.realtimeDiagnostic
-      ? { ...state, realtimeDiagnostic: null }
-      : state;
-  }
-  return withMatchDrafts(received, null);
+  return received === state
+    ? state
+    : withMatchDrafts(received, state.realtimeConnectionState);
 }
 
 export function applyLocalDetailedScoreChange(
@@ -335,17 +338,19 @@ export function applyLocalDetailedScoreChange(
     event,
     roomRealtimeProjection,
   );
-  return received === state ? state : withMatchDrafts(received);
+  return received === state
+    ? state
+    : withMatchDrafts(received, state.realtimeConnectionState);
 }
 
 function withMatchDrafts(
   state: RoomRealtimeState<RoomSnapshot>,
-  realtimeDiagnostic: RoomRealtimeDiagnostic | null = null,
+  realtimeConnectionState: RoomRealtimeConnectionState,
 ): RoomLiveState {
   return {
     ...state,
     matchDrafts: matchDraftsFromSnapshot(state.snapshot),
-    realtimeDiagnostic,
+    realtimeConnectionState,
   };
 }
 

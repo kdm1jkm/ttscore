@@ -13,7 +13,7 @@ import { canEditRoom } from "@/domain/room-access";
 import { idIndexById } from "@/lib/id-index";
 import { RoomControlPanel } from "../_controls/room-controls";
 import { useRoomLiveState } from "../_live/room-live-state";
-import { roomRealtimeDiagnosticMessage } from "../_live/room-realtime-port";
+import { roomRealtimeConnectionMessage } from "../_live/room-sync-policy";
 import { RoomPageHeader } from "./room-page-header";
 import type { RoomTab } from "./room-tabs";
 import { RoomTabContent } from "./room-view-sections";
@@ -24,7 +24,7 @@ type Props = {
 };
 
 export function RoomClient({ activeTab = "status" }: Props) {
-  const { matchDrafts, realtimeDiagnostic, snapshot } = useRoomLiveState();
+  const { matchDrafts, realtimeConnectionState, snapshot } = useRoomLiveState();
   const roomCode = snapshot.room.code;
   const isSetupPhase = snapshot.room.phase === "setup";
   const isCompleted = snapshot.room.phase === "completed";
@@ -33,6 +33,9 @@ export function RoomClient({ activeTab = "status" }: Props) {
   const canEdit = canEditRoom(snapshot.room.access);
   const members = snapshot.members;
   const memberIndexById = useMemo(() => idIndexById(members), [members]);
+  const connectionMessage = roomRealtimeConnectionMessage(
+    realtimeConnectionState,
+  );
 
   return (
     <>
@@ -53,9 +56,7 @@ export function RoomClient({ activeTab = "status" }: Props) {
       {isCompleted ? (
         <Notice>종료된 경기방입니다. 결과는 보존됩니다.</Notice>
       ) : null}
-      {realtimeDiagnostic ? (
-        <Notice>{roomRealtimeDiagnosticMessage(realtimeDiagnostic)}</Notice>
-      ) : null}
+      {connectionMessage ? <Notice>{connectionMessage}</Notice> : null}
       {isSetupPhase && canEdit ? (
         <RoomControlPanel
           hasMatches={snapshot.matches.length > 0}

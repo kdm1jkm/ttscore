@@ -12,6 +12,7 @@ describe("domain / room / room sync policy", () => {
   test("polling uses a ten second interval with bounded jitter", () => {
     assert.equal(roomSyncPolicy.pollingIntervalMs, 10_000);
     assert.equal(roomSyncPolicy.pollingJitterRatio, 0.2);
+    assert.equal(roomSyncPolicy.pollingPendingReleaseMs, 5_000);
     assert.equal(roomPollingDelayMs(-1), 8_000);
     assert.equal(roomPollingDelayMs(0), 8_000);
     assert.equal(roomPollingDelayMs(0.5), 10_000);

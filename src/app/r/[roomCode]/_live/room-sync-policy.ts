@@ -7,6 +7,7 @@ export type RoomRealtimeConnectionState =
 export const roomSyncPolicy = {
   pollingIntervalMs: 10_000,
   pollingJitterRatio: 0.2,
+  pollingPendingReleaseMs: 5_000,
   realtimeRetryBaseMs: 1_000,
   realtimeRetryJitterRatio: 0.2,
   realtimeRetryMaxDelayMs: 30_000,
