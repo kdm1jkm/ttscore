@@ -1,6 +1,6 @@
 # Task #174 구현계획서 — 홈·현황·경기·세부입력 UIUX 정돈
 
-수행계획서: [task_174.md](task_174.md)  
+수행계획서: [task_174.md](task_174.md)
 GitHub Issue: [#174](https://github.com/kdm1jkm/ttscore/issues/174)
 
 ## 구현 기준
