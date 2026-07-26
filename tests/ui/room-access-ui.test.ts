@@ -141,7 +141,8 @@ describe("ui / room access ui", () => {
     assert.match(scoreControls, /현재 서브/);
     assert.match(scoreControls, /absolute left-1\/2/);
     assert.match(readOnlyScreen, /현재 서브/);
-    assert.match(readOnlyScreen, /absolute left-1\/2/);
+    assert.match(readOnlyScreen, /inline-flex shrink-0/);
+    assert.match(readOnlyScreen, /size-2 rounded-full bg-primary/);
     assert.doesNotMatch(matchInput, /ServerSwapButton|서브 교환/);
     assert.doesNotMatch(winnerInput, /ensureServer|서브 바꾸기/);
     assert.doesNotMatch(winnerInput, /playerAScore: 1|playerBScore: 1/);
