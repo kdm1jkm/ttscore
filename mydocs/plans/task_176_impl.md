@@ -150,6 +150,90 @@ production 수동 검증:
 Task #176 Stage 3: 모바일 현황 복귀 회귀 검증 완료
 ```
 
+## Stage 4 — production CSP 기준 재진단과 계획 정정
+
+### 산출물
+
+신규:
+
+- `mydocs/working/task_176_stage4.md`
+
+수정:
+
+- `mydocs/plans/task_176_impl.md`
+
+### 변경 내용
+
+- 기존 Stage 1~3의 `html min-width` 원인 판정이 사용자 환경의 실제 증상을 해결하지 못했음을 기록한다.
+- production CSP가 서버 렌더링된 matrix 인라인 CSS 변수를 차단하지만 client navigation에서는 React가 같은 변수를 다시 적용하는 차이를 직접 진입·복귀·새로고침으로 분리 측정한다.
+- Task #176은 matrix 너비 불일치의 직접 수정까지만 수행하고, 저장소 전체 동적 UI 계산 규칙과 competition console 정리는 후속 Task #182로 분리한다.
+- CSP를 완화하지 않고 matrix의 참가자 수 기반 너비만 정적 CSS/Tailwind functional utility로 옮기는 수정 경계를 확정한다.
+
+### 검증
+
+```bash
+pnpm exec node --env-file-if-exists=.env --test tests/ui/room-mobile-layout.test.ts tests/http/content-security-policy.test.ts
+git diff --check
+```
+
+수동 검증:
+
+- production `local:final`에서 5명 경기방을 생성하고 390px 모바일 조건의 직접 진입·세부 입력 복귀·새로고침 table computed width와 CSS 변수를 비교한다.
+- 검증 후 포트 `10176`과 `ttscore-local-final-176` 컨테이너를 정리한다.
+
+### 커밋
+
+```text
+Task #176 Stage 4: production CSP 기준 원인 정정
+```
+
+## Stage 5 — CSP 안전한 matrix 너비 전환과 최종 재검증
+
+### 산출물
+
+신규:
+
+- `mydocs/working/task_176_stage5.md`
+
+수정:
+
+- `src/app/globals.css`
+- `src/app/r/[roomCode]/_matrix/room-matrix.tsx`
+- `src/app/r/[roomCode]/_matrix/room-matrix-view-data.ts`
+- `tests/ui/room-mobile-layout.test.ts`
+- `tests/domain/room/room-matrix-view-data.test.ts`
+- `mydocs/report/task_176_report.md`
+
+### 변경 내용
+
+- React `style` 속성으로 주입하던 matrix 너비 CSS 변수를 제거한다.
+- 참가자 수를 유한한 Tailwind functional utility class로 전달하고, 기존 comfort/min/wide 공식을 정적 stylesheet에서 계산한다.
+- matrix 내부 overflow, sticky 선수 열, 기존 mobile/desktop 너비 공식과 table semantics를 유지한다.
+- production CSP를 변경하거나 `unsafe-inline` 계열을 추가하지 않는다.
+- 기존 최종보고서의 오진 결론과 수용 기준 결과를 실제 원인·수정·재검증 값으로 교체하고 Task #182를 일반화 후속 작업으로 연결한다.
+
+### 검증
+
+```bash
+pnpm exec node --env-file-if-exists=.env --test tests/ui/room-mobile-layout.test.ts tests/ui/room-tabs.test.ts tests/domain/room/room-matrix-view-data.test.ts tests/http/content-security-policy.test.ts
+pnpm lint
+pnpm test
+pnpm build
+git diff --check
+```
+
+production 수동 검증:
+
+- `pnpm local:final -- 176`으로 production 서버와 격리된 local Supabase를 기동한다.
+- 5명 detailed 경기방에서 직접 진입·세부 입력 복귀·새로고침의 table width, CSS 변수, wrapper 내부 scroll, document width를 비교한다.
+- 대표 portrait·landscape와 620px/621px 경계를 확인하고 서버·컨테이너를 종료한다.
+
+### 커밋
+
+```text
+Task #176 Stage 5: matrix 너비를 CSP 안전한 정적 CSS로 전환
+```
+
 ## 검증
 
 - 각 Stage 검증 명령은 단계 보고서 작성 전에 실행한다.
@@ -168,6 +252,8 @@ Task #176 Stage 3: 모바일 현황 복귀 회귀 검증 완료
 
 - Stage 2는 Stage 1에서 최초 차이 레이어와 회귀 계약을 확정한 뒤 진행한다.
 - Stage 3은 Stage 2 수정과 표적 검증이 통과한 뒤 진행한다.
+- Stage 4는 기존 최종보고서 이후 사용자 재검증에서 증상이 지속된다는 피드백을 받아 production CSP 기준으로 원인을 정정한다.
+- Stage 5는 Stage 4에서 확정한 matrix 정적 CSS 경계만 구현하고 전체 수용 기준을 다시 검증한다.
 - 작업지시자가 최종보고서까지 명시 승인했으므로 승인된 범위와 설계 안에서는 Stage 사이를 연속 진행한다.
 - 최종보고서 커밋 이후 PR 게시·push·merge는 별도 명시 승인을 받기 전 수행하지 않는다.
 
@@ -178,8 +264,10 @@ Task #176 Stage 3: 모바일 현황 복귀 회귀 검증 완료
 - **정적 class 테스트의 한계**: 자동 테스트는 너비 소유권 계약을 방어하고 실제 geometry는 브라우저 시나리오로 교차 검증한다.
 - **공통 shell 회귀**: `Shell` 자체 변경은 필요한 경우에만 수행하고 전체 사용처를 확인한다.
 - **서버 잔류**: 개발·production 검증 종료 후 포트와 Compose project 상태를 확인한다.
+- **후속 규칙 범위 확장**: 저장소 전체 인라인 UI 계산과 competition console은 Task #182로 분리해 Task #176의 결함 수정 범위를 넘기지 않는다.
 
 ## 승인 기록
 
 - 2026-07-27 작업지시자가 “최종보고서까지 승인”하여 이 구현계획의 Stage 1~3과 최종보고서 작성까지 연속 진행한다.
+- 2026-07-27 작업지시자가 Task #176의 실제 결함 수정을 완료하도록 지시하여 Stage 4~5와 정정 최종보고서까지 연속 진행한다.
 - PR 게시, 원격 push, merge, Issue 종료는 승인 범위에서 제외한다.
