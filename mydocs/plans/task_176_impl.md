@@ -282,12 +282,60 @@ production 수동 검증:
 Task #176 Stage 6: 모바일 현황 여백을 일관되게 유지
 ```
 
+## Stage 7 — 바깥 여백과 표 내부 여백을 함께 보존
+
+### 산출물
+
+신규:
+
+- `mydocs/working/task_176_stage7.md`
+
+수정:
+
+- `mydocs/plans/task_176_impl.md`
+- `src/app/globals.css`
+- `src/app/r/[roomCode]/_matrix/room-matrix.tsx`
+- `tests/ui/room-mobile-layout.test.ts`
+- `mydocs/report/task_176_report.md`
+
+### 변경 내용
+
+- Stage 6이 table을 wrapper 폭으로 강제 압축해 셀 내부 여백과 가독성을 없앤 결론을 무효화한다.
+- `Shell`의 바깥 좌우 gutter는 모든 경로에서 유지한다.
+- matrix table은 참가자 수 기반 mobile minimum width와 참가자 열 너비를 정적 CSS로 복원해 이름·점수 셀이 답답하게 눌리지 않게 한다.
+- viewport보다 넓은 table은 문서가 아니라 matrix wrapper만 `overflow-x-auto`로 스크롤한다.
+- 긴 참가자 이름은 지정된 열 안에서 말줄임하되 table semantics, sticky 선수 열, 실제 경기 입력 링크와 focus 표시를 유지한다.
+- 직접 진입·복귀·새로고침의 Shell gutter, wrapper client width, table width, wrapper scroll width가 상태별로 같아야 한다.
+
+### 검증
+
+```bash
+pnpm exec node --env-file-if-exists=.env --test tests/ui/room-mobile-layout.test.ts tests/ui/room-tabs.test.ts tests/http/content-security-policy.test.ts
+pnpm lint
+pnpm test
+pnpm build
+git diff --check
+```
+
+production 수동 검증:
+
+- 5명 detailed 경기방에서 320·390·620·621·667×375·768·1000px의 direct·returned·reloaded를 비교한다.
+- 320·390px에서 Shell 좌우 gutter가 유지되고 table이 최소 `404px`를 확보하며 wrapper 내부 scroll만 존재하는지 확인한다.
+- 620px 이상에서 사용 가능한 폭에 따라 table이 자연스럽게 확장되고 desktop aggregate 열이 유지되는지 확인한다.
+- 이름·점수·입력 링크가 압축형 Stage 6보다 읽기 좋고 focus·sticky·table semantics가 유지되는지 실제 렌더링으로 확인한다.
+
+### 커밋
+
+```text
+Task #176 Stage 7: 모바일 현황표의 여백과 가독성을 복원
+```
+
 ## 검증
 
 - 각 Stage 검증 명령은 단계 보고서 작성 전에 실행한다.
 - 실패한 검증은 단계 완료로 처리하지 않는다.
 - 경로별 수용 기준은 동일 viewport에서 `Shell` 좌우 gutter와 matrix wrapper width가 직접 진입·복귀·새로고침 모두 같고 `documentElement.scrollWidth === clientWidth`인 상태다.
-- 960px 미만에서는 참가자 수와 무관하게 matrix wrapper의 `scrollWidth === clientWidth`를 요구하며, desktop에서만 table이 wrapper보다 넓을 때 내부 overflow를 허용한다.
+- `Shell` gutter는 모든 폭에서 유지하고, table이 wrapper보다 넓을 때는 matrix wrapper만 `scrollWidth > clientWidth`를 허용하며 문서 전체 overflow는 허용하지 않는다.
 - 계획 변경이 필요하면 구현계획서를 먼저 갱신하며, 승인된 수행 범위를 벗어나는 변경은 작업지시자에게 다시 승인받는다.
 
 ## 커밋
@@ -303,6 +351,7 @@ Task #176 Stage 6: 모바일 현황 여백을 일관되게 유지
 - Stage 4는 기존 최종보고서 이후 사용자 재검증에서 증상이 지속된다는 피드백을 받아 production CSP 기준으로 원인을 정정한다.
 - Stage 5는 Stage 4에서 확정한 matrix 정적 CSS 경계만 구현하고 전체 수용 기준을 다시 검증한다.
 - Stage 6은 작업지시자 피드백에 따라 Stage 5가 넓어진 복귀 상태를 기준으로 선택한 오류를 정정하고, 모바일 여백이 항상 존재하는 상태를 최종 기준으로 고정한다.
+- Stage 7은 Stage 6이 “여백 존재”를 바깥 gutter만으로 해석해 표 내부 공간을 압축한 오류를 정정하고, 바깥 gutter와 읽기 좋은 table minimum을 함께 보존한다.
 - 작업지시자가 최종보고서까지 명시 승인했으므로 승인된 범위와 설계 안에서는 Stage 사이를 연속 진행한다.
 - 최종보고서 커밋 이후 PR 게시·push·merge는 별도 명시 승인을 받기 전 수행하지 않는다.
 
@@ -320,4 +369,5 @@ Task #176 Stage 6: 모바일 현황 여백을 일관되게 유지
 - 2026-07-27 작업지시자가 “최종보고서까지 승인”하여 이 구현계획의 Stage 1~3과 최종보고서 작성까지 연속 진행한다.
 - 2026-07-27 작업지시자가 Task #176의 실제 결함 수정을 완료하도록 지시하여 Stage 4~5와 정정 최종보고서까지 연속 진행한다.
 - 2026-07-27 작업지시자가 모바일 여백을 없애는 것이 아니라 일관되게 존재시켜야 한다고 정정하여 Stage 6과 최종보고서 재정정을 진행한다.
+- 2026-07-27 작업지시자가 UI 표의 여백이 실제로 존재하고 보기 좋아야 한다고 재정정하여 `ui-styling` 기준의 Stage 7과 최종보고서 재정정을 진행한다.
 - PR 게시, 원격 push, merge, Issue 종료는 승인 범위에서 제외한다.

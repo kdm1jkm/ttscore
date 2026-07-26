@@ -31,42 +31,24 @@ describe("ui / room mobile layout", () => {
     assert.match(roomPage, /<Shell[\s\S]*<RoomClient/);
   });
 
-  test("the mobile matrix stays inside the shell gutter", () => {
+  test("the matrix keeps readable cell spacing inside its scroll wrapper", () => {
     assert.match(
       roomMatrix,
       /w-0 min-w-full max-w-full overflow-x-auto overflow-y-hidden/,
     );
     assert.match(roomMatrix, /<table[\s\S]*className=\{`round-robin-grid/);
-    assert.match(
-      roomMatrix,
-      /matrix-responsive-layout[\s\S]*mx-auto w-full min-w-0/,
-    );
-    assert.doesNotMatch(roomMatrix, /min-\[621px\]:table-auto/);
-    assert.doesNotMatch(roomMatrix, /min-\[960px\]:table-auto/);
-    assert.match(roomMatrix, /<col className="matrix-player-axis-column"/);
-    assert.match(roomMatrix, /<col className="matrix-player-column"/);
-    assert.match(
-      globals,
-      /\.matrix-responsive-layout\s*{\s*table-layout: fixed;/,
-    );
-    assert.match(globals, /@media \(min-width: 960px\)/);
-    assert.match(
-      globals,
-      /@media \(min-width: 960px\)[\s\S]*\.matrix-responsive-layout\s*{\s*table-layout: auto;/,
-    );
-    assert.match(
-      roomMatrix,
-      /min-\[960px\]:w-\[min\(100%,var\(--matrix-comfort-width\)\)\]/,
-    );
-    assert.doesNotMatch(roomMatrix, /--matrix-min-width/);
+    assert.match(roomMatrix, /w-\[min\(100%,var\(--matrix-comfort-width\)\)\]/);
+    assert.match(roomMatrix, /\[min-width:var\(--matrix-min-width\)\]/);
+    assert.match(roomMatrix, /<col className="w-px"/);
+    assert.match(roomMatrix, /w-\[72px\] min-\[621px\]:w-28/);
   });
 
   test("matrix widths come from CSP-safe generated CSS utilities", () => {
     assert.match(globals, /@source inline\("matrix-members-\{1\.\.64\}"\)/);
     assert.match(globals, /@utility matrix-members-\*/);
     assert.match(globals, /--matrix-comfort-width: calc\(/);
+    assert.match(globals, /--matrix-min-width: calc\(/);
     assert.match(globals, /--matrix-wide-min-width: calc\(/);
-    assert.doesNotMatch(globals, /--matrix-min-width/);
     assert.match(roomMatrix, /matrix-members-\$\{members\.length\}/);
     assert.match(roomMatrix, /matrix-aggregate-columns/);
     assert.doesNotMatch(roomMatrix, /style=\{matrixTableStyle/);

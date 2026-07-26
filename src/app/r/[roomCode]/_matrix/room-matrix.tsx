@@ -68,7 +68,7 @@ export function RoundRobinMatrix({
   return (
     <div className="w-0 min-w-full max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-xl border border-border/70 bg-card shadow-sm [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
       <table
-        className={`round-robin-grid matrix-responsive-layout matrix-members-${members.length} mx-auto w-full min-w-0 border-separate border-spacing-0 bg-transparent text-sm max-[620px]:text-xs min-[960px]:w-[min(100%,var(--matrix-comfort-width))] min-[960px]:[min-width:var(--matrix-wide-min-width)] ${
+        className={`round-robin-grid matrix-members-${members.length} mx-auto w-[min(100%,var(--matrix-comfort-width))] table-auto border-separate border-spacing-0 bg-transparent text-sm [min-width:var(--matrix-min-width)] max-[620px]:text-xs min-[960px]:[min-width:var(--matrix-wide-min-width)] ${
           showAggregateColumns ? "matrix-aggregate-columns" : ""
         }`}
       >
@@ -118,9 +118,9 @@ function RoundRobinMatrixColGroup({
 }) {
   return (
     <colgroup>
-      <col className="matrix-player-axis-column" />
+      <col className="w-px" />
       {sortedMembers.map((member) => (
-        <col className="matrix-player-column" key={member.id} />
+        <col className="w-[72px] min-[621px]:w-28" key={member.id} />
       ))}
       {showAggregateColumns ? (
         <>
@@ -159,11 +159,11 @@ function RoundRobinMatrixHeader({
             key={member.id}
           >
             <RoomMemberLabel
-              className="flex w-full min-w-0 items-baseline justify-center gap-1 whitespace-nowrap"
+              className="inline-flex max-w-full items-baseline justify-center gap-1 whitespace-nowrap"
               index={memberIndexById.get(member.id)}
-              indexClassName="shrink-0 font-mono text-primary"
+              indexClassName="font-mono text-primary"
               name={member.displayName}
-              nameClassName="min-w-0 truncate"
+              nameClassName="truncate"
             />
           </th>
         ))}
@@ -210,13 +210,11 @@ function RoundRobinMatrixRow({
 }) {
   return (
     <tr>
-      <th className="sticky left-0 z-10 overflow-hidden whitespace-nowrap bg-muted px-1 py-1 text-left text-[11px] font-black text-foreground shadow-[1px_0_0_var(--border)] min-[621px]:px-1.5 min-[621px]:py-1.5 min-[621px]:text-sm">
+      <th className="sticky left-0 z-10 whitespace-nowrap bg-muted px-1 py-1 text-left text-[11px] font-black text-foreground shadow-[1px_0_0_var(--border)] min-[621px]:px-1.5 min-[621px]:py-1.5 min-[621px]:text-sm">
         <RoomMemberLabel
-          className="flex min-w-0 items-baseline gap-1 whitespace-nowrap"
           index={memberIndexById.get(rowMember.id)}
-          indexClassName="shrink-0 font-mono text-[10px] text-primary min-[621px]:text-[11px]"
+          indexClassName="font-mono text-[10px] text-primary min-[621px]:text-[11px]"
           name={rowMember.displayName}
-          nameClassName="min-w-0 truncate"
         />
       </th>
       {sortedMembers.map((columnMember) => {
