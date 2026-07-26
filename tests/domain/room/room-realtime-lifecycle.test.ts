@@ -92,6 +92,55 @@ class MockRealtimeClient {
   }
 }
 
+class FakeLifecycle {
+  currentTime = 0;
+  randomValue = 0.5;
+  private nextTimerId = 1;
+  private readonly timers = new Map<
+    number,
+    { at: number; callback: () => void }
+  >();
+
+  readonly dependencies = {
+    clearTimeout: (timer: unknown) => {
+      this.timers.delete(timer as number);
+    },
+    now: () => this.currentTime,
+    random: () => this.randomValue,
+    setTimeout: (callback: () => void, delayMs: number) => {
+      const timer = this.nextTimerId;
+      this.nextTimerId += 1;
+      this.timers.set(timer, {
+        at: this.currentTime + delayMs,
+        callback,
+      });
+      return timer;
+    },
+  };
+
+  advance(delayMs: number) {
+    const target = this.currentTime + delayMs;
+    for (;;) {
+      const next = [...this.timers.entries()]
+        .filter(([, timer]) => timer.at <= target)
+        .sort((left, right) => left[1].at - right[1].at)[0];
+      if (!next) break;
+
+      const [timerId, timer] = next;
+      this.currentTime = timer.at;
+      this.timers.delete(timerId);
+      timer.callback();
+    }
+    this.currentTime = target;
+  }
+
+  pendingDelays() {
+    return [...this.timers.values()]
+      .map((timer) => timer.at - this.currentTime)
+      .sort((left, right) => left - right);
+  }
+}
+
 describe("domain / room / room realtime lifecycle", () => {
   test("runtime parsing subscribes to three private events without replay", async () => {
     const client = new MockRealtimeClient();
@@ -203,7 +252,9 @@ describe("domain / room / room realtime lifecycle", () => {
       return { data: { session: null }, error: new Error("disabled") };
     };
     const anonymousDiagnostics: unknown[] = [];
-    createSupabaseRoomRealtime(() => anonymousFailure).subscribe(roomCode, {
+    const unsubscribeAnonymous = createSupabaseRoomRealtime(
+      () => anonymousFailure,
+    ).subscribe(roomCode, {
       onDiagnostic: (diagnostic) => anonymousDiagnostics.push(diagnostic),
       onEvent: () => {},
     });
@@ -211,13 +262,16 @@ describe("domain / room / room realtime lifecycle", () => {
 
     assert.deepEqual(anonymousDiagnostics, [{ code: "auth-anonymous" }]);
     assert.equal(anonymousFailure.channels.length, 0);
+    unsubscribeAnonymous();
 
     const realtimeAuthFailure = new MockRealtimeClient();
     realtimeAuthFailure.realtime.setAuth = async () => {
       throw new Error("bad token");
     };
     const realtimeAuthDiagnostics: unknown[] = [];
-    createSupabaseRoomRealtime(() => realtimeAuthFailure).subscribe(roomCode, {
+    const unsubscribeRealtimeAuth = createSupabaseRoomRealtime(
+      () => realtimeAuthFailure,
+    ).subscribe(roomCode, {
       onDiagnostic: (diagnostic) => realtimeAuthDiagnostics.push(diagnostic),
       onEvent: () => {},
     });
@@ -225,10 +279,13 @@ describe("domain / room / room realtime lifecycle", () => {
 
     assert.deepEqual(realtimeAuthDiagnostics, [{ code: "realtime-auth" }]);
     assert.equal(realtimeAuthFailure.channels.length, 0);
+    unsubscribeRealtimeAuth();
 
     const subscribeFailure = new MockRealtimeClient();
     const subscribeDiagnostics: unknown[] = [];
-    createSupabaseRoomRealtime(() => subscribeFailure).subscribe(roomCode, {
+    const unsubscribeSubscribe = createSupabaseRoomRealtime(
+      () => subscribeFailure,
+    ).subscribe(roomCode, {
       onDiagnostic: (diagnostic) => subscribeDiagnostics.push(diagnostic),
       onEvent: () => {},
     });
@@ -238,6 +295,145 @@ describe("domain / room / room realtime lifecycle", () => {
     assert.deepEqual(subscribeDiagnostics, [
       { code: "subscribe", status: "CHANNEL_ERROR" },
     ]);
+    unsubscribeSubscribe();
+  });
+
+  test("channel failures retry once, clean up, and reset after success", async () => {
+    const client = new MockRealtimeClient();
+    const lifecycle = new FakeLifecycle();
+    const states: string[] = [];
+    const diagnostics: unknown[] = [];
+    const unsubscribe = createSupabaseRoomRealtime(
+      () => client,
+      lifecycle.dependencies,
+    ).subscribe(roomCode, {
+      onConnectionState: (state) => states.push(state),
+      onDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
+      onEvent: () => {},
+    });
+    await flushPromises();
+
+    const firstChannel = client.channels[0];
+    assert.ok(firstChannel);
+    firstChannel.emitStatus("SUBSCRIBED");
+    firstChannel.emitStatus("CHANNEL_ERROR");
+    firstChannel.emitStatus("CLOSED");
+    await flushPromises();
+
+    assert.deepEqual(states, ["connecting", "connected", "retrying"]);
+    assert.deepEqual(diagnostics, [
+      { code: "subscribe", status: "CHANNEL_ERROR" },
+    ]);
+    assert.deepEqual(client.removed, [firstChannel]);
+    assert.deepEqual(lifecycle.pendingDelays(), [1_000, 120_000]);
+
+    lifecycle.advance(1_000);
+    await flushPromises();
+    const secondChannel = client.channels[1];
+    assert.ok(secondChannel);
+    secondChannel.emitStatus("SUBSCRIBED");
+
+    assert.deepEqual(states, [
+      "connecting",
+      "connected",
+      "retrying",
+      "connected",
+    ]);
+    assert.deepEqual(lifecycle.pendingDelays(), []);
+
+    secondChannel.emitStatus("TIMED_OUT");
+    assert.deepEqual(lifecycle.pendingDelays(), [1_000, 120_000]);
+    unsubscribe();
+    assert.deepEqual(lifecycle.pendingDelays(), []);
+  });
+
+  test("anonymous authentication failures use the same retry lifecycle", async () => {
+    const client = new MockRealtimeClient();
+    client.getSessionImpl = async () => ({
+      data: { session: null },
+      error: null,
+    });
+    client.auth.signInAnonymously = async () => {
+      client.anonymousCalls += 1;
+      return { data: { session: null }, error: new Error("disabled") };
+    };
+    const lifecycle = new FakeLifecycle();
+    const states: string[] = [];
+    const diagnostics: unknown[] = [];
+    const unsubscribe = createSupabaseRoomRealtime(
+      () => client,
+      lifecycle.dependencies,
+    ).subscribe(roomCode, {
+      onConnectionState: (state) => states.push(state),
+      onDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
+      onEvent: () => {},
+    });
+    await flushPromises();
+
+    assert.deepEqual(states, ["connecting", "retrying"]);
+    assert.deepEqual(diagnostics, [{ code: "auth-anonymous" }]);
+    assert.equal(client.anonymousCalls, 1);
+    assert.deepEqual(lifecycle.pendingDelays(), [1_000, 120_000]);
+
+    lifecycle.advance(1_000);
+    await flushPromises();
+    assert.equal(client.anonymousCalls, 2);
+    assert.deepEqual(diagnostics, [
+      { code: "auth-anonymous" },
+      { code: "auth-anonymous" },
+    ]);
+    assert.deepEqual(lifecycle.pendingDelays(), [2_000, 119_000]);
+    unsubscribe();
+  });
+
+  test("retries use exponential delays capped at thirty seconds", async () => {
+    const client = new MockRealtimeClient();
+    const lifecycle = new FakeLifecycle();
+    const unsubscribe = createSupabaseRoomRealtime(
+      () => client,
+      lifecycle.dependencies,
+    ).subscribe(roomCode, { onEvent: () => {} });
+    await flushPromises();
+
+    const expectedDelays = [1_000, 2_000, 4_000, 8_000, 16_000, 30_000];
+    for (const expectedDelay of expectedDelays) {
+      const channel = client.channels.at(-1);
+      assert.ok(channel);
+      channel.emitStatus("CHANNEL_ERROR");
+      assert.equal(lifecycle.pendingDelays()[0], expectedDelay);
+      lifecycle.advance(expectedDelay);
+      await flushPromises();
+    }
+
+    assert.equal(client.channels.length, expectedDelays.length + 1);
+    assert.equal(client.removed.length, expectedDelays.length);
+    unsubscribe();
+  });
+
+  test("the retry budget expires even while a new attempt is pending", async () => {
+    const client = new MockRealtimeClient();
+    const lifecycle = new FakeLifecycle();
+    const states: string[] = [];
+    const unsubscribe = createSupabaseRoomRealtime(
+      () => client,
+      lifecycle.dependencies,
+    ).subscribe(roomCode, {
+      onConnectionState: (state) => states.push(state),
+      onEvent: () => {},
+    });
+    await flushPromises();
+
+    client.channels[0]?.emitStatus("CHANNEL_ERROR");
+    lifecycle.advance(1_000);
+    await flushPromises();
+    assert.equal(client.channels.length, 2);
+
+    lifecycle.advance(119_000);
+    await flushPromises();
+    assert.equal(states.at(-1), "exhausted");
+    assert.deepEqual(client.removed, client.channels);
+    assert.deepEqual(lifecycle.pendingDelays(), []);
+    unsubscribe();
   });
 
   function deferred<Value>() {
