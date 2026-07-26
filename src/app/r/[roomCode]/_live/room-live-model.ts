@@ -294,6 +294,12 @@ export function reduceRoomLiveState(
   }
 
   if (event.type === "snapshot-replaced") {
+    if (
+      event.snapshot.room.realtimeKey !== state.roomCode ||
+      event.snapshot.revision <= state.revision
+    ) {
+      return state;
+    }
     return withMatchDrafts(
       replaceRoomRealtimeStateSnapshot(
         state,

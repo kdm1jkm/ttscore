@@ -1,4 +1,5 @@
 import type { RoomRealtimeLiveEvent } from "@/domain/room-events";
+import type { RoomRealtimeConnectionState } from "./room-sync-policy";
 
 export type RoomRealtimeDiagnostic = {
   code: "auth-anonymous" | "auth-session" | "realtime-auth" | "subscribe";
@@ -23,6 +24,7 @@ export function roomRealtimeDiagnosticMessage(
 }
 
 export type RoomRealtimeHandlers = {
+  onConnectionState?: (state: RoomRealtimeConnectionState) => void;
   onDiagnostic?: (diagnostic: RoomRealtimeDiagnostic) => void;
   onEvent: (event: RoomRealtimeLiveEvent) => void;
 };

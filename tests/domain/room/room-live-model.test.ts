@@ -436,6 +436,41 @@ describe("domain / room / room live model", () => {
     assert.deepEqual(state.snapshot.members, [memberA, memberB]);
   });
 
+  test("same, stale, and unrelated polling snapshots preserve optimistic state", () => {
+    const pending = receive(
+      initialRoomLiveState(initialSnapshot()),
+      provisional("0190f000-0000-7000-8000-000000000099", {
+        kind: "member.added",
+        member: memberB,
+      }),
+    );
+    const sameRevision = reduceRoomLiveState(pending, {
+      snapshot: { ...initialSnapshot(), members: [] },
+      type: "snapshot-replaced",
+    });
+    const staleRevision = reduceRoomLiveState(pending, {
+      snapshot: { ...initialSnapshot(), revision: 0, members: [] },
+      type: "snapshot-replaced",
+    });
+    const unrelated = reduceRoomLiveState(pending, {
+      snapshot: {
+        ...initialSnapshot(),
+        revision: 3,
+        room: {
+          ...initialSnapshot().room,
+          realtimeKey: "0190f000-0000-7000-8000-000000000099",
+        },
+      },
+      type: "snapshot-replaced",
+    });
+
+    assert.equal(sameRevision, pending);
+    assert.equal(staleRevision, pending);
+    assert.equal(unrelated, pending);
+    assert.equal(pending.pendingMutations.size, 1);
+    assert.deepEqual(pending.snapshot.members, [memberA, memberB]);
+  });
+
   test("Zustand room store applies live events without reconnect recovery", () => {
     const store = createRoomLiveStore(initialSnapshot());
     store.getState().receiveEvent(
