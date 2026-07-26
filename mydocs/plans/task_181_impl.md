@@ -227,8 +227,9 @@ Task #181 Stage 4: 모든 CLI 결과의 최상위 종료 보장
 - 자동 테스트는 dev와 prod 실행 계획이 동일 Next CLI 경로와 기존 포트 인수를 사용하고,
   raw Ctrl-C가 SIGINT로 한 번 변환된 뒤 terminal mode가 복원되는 계약을 고정한다.
 - 실제 Windows smoke는 별도 console의 TTY에 Ctrl-C 키 입력을 한 번만 기록하고
-  down·완료 출력, `Terminate batch job` 미출력, 최상위 command 반환, 관련
-  process·port·Compose 자원 미잔존을 확인한다.
+  down·완료 출력, 정상 code 0, `Terminate batch job`·`ELIFECYCLE` 미출력, 최상위
+  command 반환, 관련 process·port·Compose 자원 미잔존을 확인한다. 실제 실행 또는
+  cleanup 실패만 code 1로 반환한다.
 
 ### 검증
 

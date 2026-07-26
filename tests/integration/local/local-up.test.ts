@@ -495,7 +495,7 @@ describe("integration / local / local up", () => {
     return { ...result, stdout, stderr };
   }
 
-  test("exits successful and interrupted CLIs after cleanup despite active handles", async () => {
+  test("exits completed CLIs normally after cleanup despite active handles", async () => {
     const normal = await runProcessFixture("normal");
     assert.deepEqual(
       { status: normal.status, signal: normal.signal },
@@ -513,7 +513,7 @@ describe("integration / local / local up", () => {
     const interrupted = await runProcessFixture("interrupted");
     assert.deepEqual(
       { status: interrupted.status, signal: interrupted.signal },
-      { status: 130, signal: null },
+      { status: 0, signal: null },
     );
     assert.match(interrupted.stdout, /fixture:cleanup-complete/);
     assert.match(interrupted.stdout, /Local dev run finished/);

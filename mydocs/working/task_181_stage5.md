@@ -21,7 +21,7 @@ SIGINT cleanup 경로로 변환한다. 내부 host build/dev/start는 중첩 pnp
 | 파일 | 변경 요약 |
 |---|---|
 | `scripts/local-up.mjs` | 설치된 Next CLI 경로를 해석해 production build와 dev/start를 `process.execPath`로 직접 실행한다. Windows interactive TTY에서는 raw Ctrl-C 입력을 SIGINT로 변환하고 CLI 종료 전에 원래 raw/pause 상태를 복원한다. |
-| `tests/integration/local/local-up.test.ts` | dev/prod Next 직접 실행 계획, Windows raw Ctrl-C 변환, terminal 상태 복원과 기존 cleanup·종료 code 회귀를 검증한다. |
+| `tests/integration/local/local-up.test.ts` | dev/prod Next 직접 실행 계획, Windows raw Ctrl-C 변환, terminal 상태 복원, cleanup 성공 시 정상 code 0과 실제 실패 code 1을 검증한다. |
 | `mydocs/plans/task_181.md` | 실제 외부 pnpm 런처 경계와 raw TTY 처리 방향에 맞게 Stage 5 계획·위험을 보정했다. |
 | `mydocs/plans/task_181_impl.md` | Stage 5 산출물·검증을 Windows raw input과 Next CLI 직접 실행 계약으로 구체화했다. |
 | `mydocs/working/task_181_stage5.md` | 원인, 구현과 단일 Ctrl-C 실사용 검증 결과를 기록했다. |
@@ -36,6 +36,9 @@ README, Compose 설정과 `local:final`은 변경하지 않았다.
 event가 되기 전에 local-up의 SIGINT로 변환되고, local-up 내부 build/dev/start가 pnpm
 script 대신 동일한 Next CLI를 Node로 직접 실행한다는 점이다. POSIX와 비대화식 stdin은
 기존 signal 경로를 유지한다.
+
+사용자 피드백에 따라 cleanup이 성공한 Ctrl-C는 인터럽트 오류가 아니라 의도된 실행
+완료로 처리해 code 0을 반환한다. 실제 실행 또는 cleanup 실패는 기존처럼 code 1이다.
 
 ## 검증 결과
 
@@ -64,14 +67,14 @@ Ctrl-C 키 down/up 레코드를 각각 한 번 기록했다. 두 번째 Ctrl-C�
   CLI를 `process.execPath`로 직접 호출하고, raw byte `0x03`이 SIGINT 1회로 변환된 뒤
   terminal raw/pause 상태가 복원됨을 확인했다.
 - OK — `local-final.test.ts`: 9 tests, 9 pass, 0 fail.
-- OK — 실제 `pnpm devup`: project `ttscore-dev-d11b5399e17c3104`, app port `42299`에서
-  readiness 후 Ctrl-C 키 1회로 exit code 130과 완료 메시지를 반환했다.
+- OK — 보정 후 실제 `pnpm devup`: project `ttscore-dev-e719e729d34854e2`, app port
+  `51612`에서 readiness 후 Ctrl-C 키 1회로 code 0과 완료 메시지를 반환했다.
   `Terminate batch job` 출력은 없었고 process tree, listener와 해당 Compose project가
-  모두 사라졌다.
-- OK — 실제 `pnpm produp`: project `ttscore-prod-f3ad4b458b290f3c`, app port `56924`에서
-  build와 readiness 후 Ctrl-C 키 1회로 exit code 130과 완료 메시지를 반환했다.
+  모두 사라졌으며 `[ELIFECYCLE]`도 출력되지 않았다.
+- OK — 보정 후 실제 `pnpm produp`: project `ttscore-prod-d4535f3e6674e398`, app port
+  `4428`에서 build와 readiness 후 Ctrl-C 키 1회로 code 0과 완료 메시지를 반환했다.
   `Terminate batch job` 출력은 없었고 process tree, listener와 해당 Compose project가
-  모두 사라졌다.
+  모두 사라졌으며 `[ELIFECYCLE]`도 출력되지 않았다.
 - OK — 두 smoke 모두 중단 전 process tree에 Scoop/Corepack 외부 `cmd.exe`가 실제로
   존재했지만, 키 입력 후 추가 응답 없이 전체 tree가 종료됐다.
 - OK — `corepack pnpm lint`: 305 files, 오류·수정 없음.
@@ -80,7 +83,7 @@ Ctrl-C 키 down/up 레코드를 각각 한 번 기록했다. 두 번째 Ctrl-C�
   정적 page 6개 생성을 통과했다.
 - OK — `git diff --check`: 경고 없이 통과했다.
 - OK — Task #181의 dev/prod Compose project는 남지 않았다. 최종 전체 조회에 표시된
-  `ttscore-local-final-176`은 다른 worktree 소유라 중단하거나 변경하지 않았다.
+  `ttscore-dev-13c49fba117f5082`는 다른 worktree 소유라 중단하거나 변경하지 않았다.
 
 ## 잔여 위험
 

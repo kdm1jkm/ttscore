@@ -349,12 +349,12 @@ export async function runLocalUpCli({
   const restoreInterruptInput = captureInterrupt();
   try {
     const mode = parseUserMode(args);
-    const { config, interrupted } = await runLocalUpImpl({ mode });
+    const { config } = await runLocalUpImpl({ mode });
     restoreInterruptInput();
     writeOutput(
       `Local ${config.mode} run finished for ${config.projectName} on port ${config.appPort}.`,
     );
-    exitProcess(interrupted ? 130 : 0);
+    exitProcess(0);
   } catch (error) {
     restoreInterruptInput();
     writeError(error instanceof Error ? error.message : String(error));

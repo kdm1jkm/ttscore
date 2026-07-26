@@ -164,7 +164,7 @@ Windows 터미널과 pnpm wrapper를 포함한 실제 CLI 종료는 잔여 위�
     거치지 않는지 확인
   - Windows TTY raw Ctrl-C 입력의 signal 변환과 terminal mode 복원 자동 테스트
   - 실제 `pnpm devup`·`pnpm produp` readiness 뒤 Ctrl-C 키 입력 1회로 down, 완료 출력,
-    최상위 command 반환과 `Terminate batch job` 미출력 확인
+    정상 code 0 반환과 `Terminate batch job`·`ELIFECYCLE` 미출력 확인
   - app port, Compose project/container/network 미잔존 확인
   - `pnpm lint`, `pnpm test`, `pnpm build`, `git diff --check`
 
@@ -212,6 +212,8 @@ Windows 터미널과 pnpm wrapper를 포함한 실제 CLI 종료는 잔여 위�
 - 두 번째 실사용 피드백에 따라 `Terminate batch job (Y/N)?` 프롬프트를 만드는 Windows
   배치 런처에 Ctrl-C console event가 발생하지 않게 하고 Ctrl-C 1회 종료를 검증하는
   Stage 5 보정 범위
+- cleanup이 성공한 사용자 Ctrl-C는 의도된 완료로 보고 code 0을 반환하며, 실제 실행
+  또는 cleanup 실패만 code 1로 반환하는 종료 의미
 - standalone Supabase, `local:final`, Compose 순서·구성, 랜덤 port 정책을 제외하는 범위
 
 승인되면 `task_181_impl.md`에서 단계별 산출물, 검증 명령, 커밋 메시지를 구체화한다.
