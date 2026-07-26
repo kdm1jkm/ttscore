@@ -50,14 +50,27 @@ describe("ui / detailed score ux", () => {
     assert.doesNotMatch(controls, /aspect-\[4\/3\]/);
   });
 
-  test("scoreboard is one board with points, set score, serve, and no edit controls", () => {
+  test("scoreboard follows the reference point-set-set-point card layout", () => {
     const scoreboard = source("match-read-only-screen.tsx");
 
     assert.match(scoreboard, /rounded-2xl border-2 border-border bg-card/);
     assert.match(scoreboard, /const setScore = setWinsForDisplay/);
     assert.match(scoreboard, /const mainScore = scoreboardScore \?\? setScore/);
+    assert.match(
+      scoreboard,
+      /<PointScoreCard[\s\S]*<SetScoreCard[\s\S]*<SetScoreCard[\s\S]*<PointScoreCard/,
+    );
+    assert.match(
+      scoreboard,
+      /grid-template-columns:minmax\(0,1fr\)_minmax\(0,0\.6fr\)_minmax\(0,0\.6fr\)_minmax\(0,1fr\)/,
+    );
+    assert.match(scoreboard, /className="relative grid h-2\/3/);
+    assert.match(scoreboard, /text-\[clamp\(32px,12vmin,90px\)\]/);
+    assert.match(scoreboard, /<span className="sr-only">[\s\S]*세트/);
+    assert.match(scoreboard, /aria-hidden="true"/);
     assert.match(scoreboard, /현재 서브/);
-    assert.match(scoreboard, />\s*세트\s*</);
+    assert.match(scoreboard, /scoringRule\.targetPoints/);
+    assert.match(scoreboard, /scoringRule\.winBy/);
     assert.match(scoreboard, /aria-label="세트별 점수"/);
     assert.match(scoreboard, /<MatchScoreboardToolbar/);
     assert.doesNotMatch(
