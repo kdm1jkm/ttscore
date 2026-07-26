@@ -181,8 +181,9 @@ describe("ui / room access ui", () => {
     assert.doesNotMatch(winnerInput, /subscribe\(/);
   });
 
-  test("live reconnect never triggers database recovery or replay", () => {
+  test("realtime retry and database polling stay in separate boundaries", () => {
     const liveState = source("_live", "room-live-state.ts");
+    const provider = source("_live", "room-live-provider.tsx");
     const realtime = source("_live", "supabase-room-realtime.ts");
 
     assert.doesNotMatch(liveState, /router\.refresh|recoveryRequired|recover/);
@@ -191,6 +192,9 @@ describe("ui / room access ui", () => {
       /router\.refresh|replay|room:changed|onReconnect/,
     );
     assert.match(realtime, /roomRealtimeBroadcastEventNames\.authoritative/);
+    assert.match(provider, /createRoomPollingController/);
+    assert.match(provider, /refresh: \(\) => router\.refresh\(\)/);
+    assert.match(provider, /onConnectionState/);
   });
 
   test("detailed score edit toggles a local scoreboard without changing access", () => {
