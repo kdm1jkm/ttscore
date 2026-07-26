@@ -27,9 +27,6 @@ export default async function CreatePage({
           <h1 className="m-0 text-[clamp(28px,5vw,44px)] font-black leading-[1.1] text-foreground [word-break:keep-all]">
             경기방을 설정하세요
           </h1>
-          <p className="m-0 max-w-[38rem] text-sm font-semibold leading-6 text-muted-foreground">
-            설정을 마칠 때까지 방 번호와 공유 링크를 만들지 않습니다.
-          </p>
         </div>
         <CreateRoomSetup initialName={initialName} />
       </section>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,41 +23,36 @@ export function ResourceLauncher() {
     useActionState(createStandaloneCompetitionAction, competitionInitialState);
 
   return (
-    <section className="grid gap-4 border-t border-primary/70 pt-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="m-0 font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-primary">
-            운영 단위
-          </p>
-          <h2 className="m-0 mt-1 text-xl font-black tracking-[-0.02em]">
-            무엇을 만들까요?
-          </h2>
-        </div>
-        <span className="font-mono text-xs font-bold text-muted-foreground">
-          독립 생성 · 연결 불변
+    <details className="group border-t border-border pt-4">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-md px-1 text-sm font-extrabold text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/25 [&::-webkit-details-marker]:hidden">
+        <span className="flex min-w-0 items-center gap-2">
+          <ChevronRight
+            aria-hidden="true"
+            className="size-4 shrink-0 transition-transform group-open:rotate-90"
+          />
+          <span>행사·대회 만들기</span>
         </span>
-      </div>
-      <div className="grid gap-3 min-[680px]:grid-cols-2">
+        <span className="shrink-0 font-mono text-[11px] font-bold">
+          개발 중
+        </span>
+      </summary>
+      <div className="grid gap-3 pt-3 min-[680px]:grid-cols-2">
         <ResourceForm
           action={eventAction}
           label="행사"
           pending={eventPending}
           state={eventState}
-          submitLabel="행사 열기"
+          submitLabel="행사 만들기"
         />
         <ResourceForm
           action={competitionAction}
-          label="독립 대회"
+          label="대회"
           pending={competitionPending}
           state={competitionState}
-          submitLabel="대회 열기"
+          submitLabel="대회 만들기"
         />
       </div>
-      <p className="m-0 text-xs font-semibold leading-5 text-muted-foreground">
-        경기방은 기존 만들기에서 독립으로 만들 수 있습니다. 행사의 자식 대회와
-        대회의 경기방은 해당 상위 단위 안에서만 생성됩니다.
-      </p>
-    </section>
+    </details>
   );
 }
 

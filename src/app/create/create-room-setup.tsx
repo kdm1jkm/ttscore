@@ -208,10 +208,7 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
           </div>
         </section>
         <div className="grid min-w-0 gap-2">
-          <Notice>
-            방 번호와 공유 링크는 경기 시작 후 생성됩니다. 지금 입력한 설정은 이
-            화면에서만 유지됩니다.
-          </Notice>
+          <Notice>경기를 시작하면 방 번호와 공유 링크가 만들어집니다.</Notice>
           {state.message ? (
             <p
               aria-live="polite"
