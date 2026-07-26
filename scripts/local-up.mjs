@@ -283,6 +283,29 @@ export function runCommand(
   });
 }
 
+export async function runLocalUpCli({
+  args = process.argv.slice(2),
+  runLocalUpImpl = runLocalUp,
+  log = console.log,
+  reportError = console.error,
+  exitProcess = (code) => process.exit(code),
+  setExitCode = (code) => {
+    process.exitCode = code;
+  },
+} = {}) {
+  try {
+    const mode = parseUserMode(args);
+    const { config, interrupted } = await runLocalUpImpl({ mode });
+    log(
+      `Local ${config.mode} run finished for ${config.projectName} on port ${config.appPort}.`,
+    );
+    if (interrupted) exitProcess(130);
+  } catch (error) {
+    reportError(error instanceof Error ? error.message : String(error));
+    setExitCode(1);
+  }
+}
+
 function assertMode(mode) {
   if (!MODES.has(mode)) {
     throw new Error(`Unsupported local run mode: ${mode}`);
@@ -320,17 +343,5 @@ function isMainModule() {
 }
 
 if (isMainModule()) {
-  Promise.resolve()
-    .then(() => parseUserMode(process.argv.slice(2)))
-    .then((mode) => runLocalUp({ mode }))
-    .then(({ config, interrupted }) => {
-      console.log(
-        `Local ${config.mode} run finished for ${config.projectName} on port ${config.appPort}.`,
-      );
-      if (interrupted) process.exitCode = 130;
-    })
-    .catch((error) => {
-      console.error(error instanceof Error ? error.message : String(error));
-      process.exitCode = 1;
-    });
+  void runLocalUpCli();
 }

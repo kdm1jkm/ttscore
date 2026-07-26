@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { describe, test } from "node:test";
 import {
@@ -9,6 +10,7 @@ import {
   parseEnvironmentFile,
   parseUserMode,
   runLocalUp,
+  runLocalUpCli,
 } from "../../../scripts/local-up.mjs";
 
 describe("integration / local / local up", () => {
@@ -383,5 +385,80 @@ describe("integration / local / local up", () => {
 
     assert.equal(result.interrupted, true);
     assert.equal(cleaned, true);
+  });
+
+  test("exits the CLI after interrupted cleanup even when a handle remains active", async () => {
+    const child = spawn(
+      process.execPath,
+      [resolve("tests/fixtures/local-up-process-fixture.mjs")],
+      {
+        stdio: ["ignore", "pipe", "pipe"],
+      },
+    );
+    let stdout = "";
+    let stderr = "";
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
+
+    const result = await new Promise((resolveResult, reject) => {
+      const timeout = setTimeout(() => {
+        child.kill();
+        reject(new Error("Interrupted local-up CLI did not exit after cleanup."));
+      }, 2_000);
+      child.once("error", (error) => {
+        clearTimeout(timeout);
+        reject(error);
+      });
+      child.once("close", (status, signal) => {
+        clearTimeout(timeout);
+        resolveResult({ status, signal });
+      });
+    });
+
+    assert.deepEqual(result, { status: 130, signal: null });
+    assert.match(stdout, /fixture:cleanup-complete/);
+    assert.match(stdout, /Local dev run finished/);
+    assert.doesNotMatch(stdout, /fixture:unexpected-continuation/);
+    assert.equal(stderr, "");
+  });
+
+  test("keeps normal CLI completion natural and reports CLI failures", async () => {
+    const normalEvents = [];
+    await runLocalUpCli({
+      args: ["prod"],
+      runLocalUpImpl: async ({ mode }) => ({
+        config: {
+          mode,
+          projectName: "ttscore-prod-0123456789abcdef",
+          appPort: 30_001,
+        },
+        interrupted: false,
+      }),
+      log: (message) => normalEvents.push(["log", message]),
+      exitProcess: (code) => normalEvents.push(["exit", code]),
+    });
+    assert.deepEqual(normalEvents, [
+      [
+        "log",
+        "Local prod run finished for ttscore-prod-0123456789abcdef on port 30001.",
+      ],
+    ]);
+
+    const failureEvents = [];
+    await runLocalUpCli({
+      args: ["unsupported"],
+      reportError: (message) => failureEvents.push(["error", message]),
+      setExitCode: (code) => failureEvents.push(["exitCode", code]),
+    });
+    assert.deepEqual(failureEvents, [
+      ["error", "Usage: pnpm devup | pnpm produp"],
+      ["exitCode", 1],
+    ]);
   });
 });
