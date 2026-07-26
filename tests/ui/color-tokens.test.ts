@@ -26,4 +26,14 @@ describe("ui / color tokens", () => {
     assert.match(globals, /--color-overlay:\s*var\(--ui-overlay\)/);
     assert.match(globals, /--color-qr-background:\s*var\(--ui-qr-background\)/);
   });
+
+  test("theme variants and reduced motion keep explicit CSS contracts", () => {
+    assert.match(globals, /\[data-theme="blue"\]\s*\{/);
+    assert.match(globals, /\[data-theme="mono"\]\s*\{/);
+    assert.match(globals, /\.dark\s*\{/);
+    assert.match(globals, /@media \(prefers-reduced-motion: reduce\)/);
+    assert.match(globals, /transition-duration:\s*0\.01ms/);
+    assert.match(globals, /animation-duration:\s*0\.01ms/);
+    assert.match(globals, /animation-iteration-count:\s*1/);
+  });
 });
