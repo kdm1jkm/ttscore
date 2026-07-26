@@ -1,0 +1,185 @@
+# Task #176 구현계획서 — 모바일 현황 테이블의 복귀 후 너비 불일치 수정
+
+수행계획서: [`task_176.md`](task_176.md)
+GitHub Issue: [#176](https://github.com/kdm1jkm/ttscore/issues/176)
+
+## 단계 개요
+
+| Stage | 제목 | 주요 산출 | 검증 |
+|---|---|---|---|
+| 1 | 경로별 재현과 너비 계약 확정 | 경로별 geometry·scroll 비교, 원인과 최소 수정 경계 | 직접 진입·복귀·새로고침 브라우저 비교, 관련 UI 테스트 |
+| 2 | 최소 수정과 표적 회귀 방어 | 원인 레이어 수정, 모바일 너비 계약 테스트 | 표적 테스트, `pnpm lint`, 브라우저 회귀 |
+| 3 | 모바일 통합 검증과 최소 보정 | 대표 viewport 통합 확인, 전체 회귀 검증 | `pnpm lint`, `pnpm test`, `pnpm build`, production 시나리오 |
+
+## 문서 위치 확인
+
+| 파일 | 수행계획서상 선택 위치 | Stage 산출물 경로 | 일치 여부 | 비고 |
+|---|---|---|---|---|
+| 수행·구현계획서 | `mydocs/plans/` | `mydocs/plans/task_176.md`, `mydocs/plans/task_176_impl.md` | OK | 구현 전 승인 범위와 단계 계약이다. |
+| 단계 보고서 | `mydocs/working/` | `mydocs/working/task_176_stage1.md` ~ `task_176_stage3.md` | OK | 단계별 원인·변경·검증 근거다. |
+| 최종 보고서 | `mydocs/report/` | `mydocs/report/task_176_report.md` | OK | 전체 수용 기준과 잔여 위험 기록이다. |
+| 제품 공식 문서 | 해당 없음 | 해당 없음 | OK | 국소 UI 결함 수정으로 공식 제품 문서를 변경하지 않는다. |
+
+## Stage 1 — 경로별 재현과 너비 계약 확정
+
+### 산출물
+
+신규:
+
+- `mydocs/working/task_176_stage1.md`
+
+확인 대상:
+
+- `src/app/r/[roomCode]/_room/room-page.tsx`
+- `src/app/r/[roomCode]/_room/room-client.tsx`
+- `src/app/r/[roomCode]/_room/room-view-sections.tsx`
+- `src/app/r/[roomCode]/_matrix/room-matrix.tsx`
+- `src/app/r/[roomCode]/m/[matchIndex]/match-input-client.tsx`
+- `src/app/r/[roomCode]/m/[matchIndex]/winner-only-match-input.tsx`
+- `node_modules/next/dist/docs/`의 App Router navigation·Client Component 문서
+
+### 변경 내용
+
+- 동일한 경기방 fixture에서 현황 직접 진입, matrix의 세부 입력 진입 후 `history.back()` 복귀, 새로고침을 순서대로 실행한다.
+- 각 경로에서 viewport·document·`Shell`·panel body·tab content·matrix wrapper·table의 `left`, `right`, `width`, computed `min-width`/`max-width`, `scrollWidth`를 기록한다.
+- 320px·375px·390px portrait, 620px/621px 경계, 대표 휴대전화 landscape에서 최초로 달라지는 레이어를 식별한다.
+- 문서 가로 overflow, 브라우저 scroll restoration, fixed match 화면의 unmount 후 상태를 구분한다.
+- 원인과 최소 수정 파일, 표적 회귀 테스트의 관찰 가능한 계약을 Stage 1 보고서에 고정한다.
+
+### 검증
+
+```bash
+pnpm exec node --env-file-if-exists=.env --test tests/ui/room-tabs.test.ts
+git diff --check
+```
+
+수동 검증:
+
+- 개발 서버는 `pnpm dev -p 10176`으로 실행한다.
+- 직접 진입 → 세부 입력 → 돌아가기 → 새로고침의 geometry와 document scroll width를 비교한다.
+- 검증 후 개발 서버와 local Supabase를 종료하고 결과를 기록한다.
+
+### 커밋
+
+```text
+Task #176 Stage 1: 모바일 현황 너비 불일치 원인 확정
+```
+
+## Stage 2 — 최소 수정과 표적 회귀 방어
+
+### 산출물
+
+신규:
+
+- `mydocs/working/task_176_stage2.md`
+- 필요 시 `tests/ui/room-mobile-layout.test.ts`
+
+수정 후보:
+
+- Stage 1에서 최초 차이 레이어로 확인된 `src/app/r/[roomCode]/_room/room-page.tsx`, `room-client.tsx`, `room-view-sections.tsx`, `src/app/r/[roomCode]/_matrix/room-matrix.tsx` 중 최소 파일
+- 복귀 lifecycle이 원인으로 확인된 경우에만 `src/app/r/[roomCode]/m/[matchIndex]/match-input-client.tsx`, `winner-only-match-input.tsx`
+- 관련 기존 `tests/ui/` 테스트
+
+### 변경 내용
+
+- 경기방 `Shell`의 모바일 바깥 gutter와 matrix wrapper의 내부 가로 overflow 책임이 모든 진입 경로에서 동일하도록 원인 레이어만 수정한다.
+- grid/flex 자식의 intrinsic minimum이 원인이면 필요한 상위 경계에 `min-w-0` 또는 동등한 명시적 너비 계약을 배치한다.
+- route 복원 상태가 원인이면 기존 이전 화면 복귀 의미를 보존하면서 layout 또는 scroll 상태 lifecycle만 교정한다.
+- 전역 `body` overflow 차단, table 데이터 너비 강제 축소, 경로별 viewport 상수는 사용하지 않는다.
+- 직접 진입·복귀·새로고침에 동일한 class·너비 소유권이 적용되는 관찰 가능한 계약을 테스트한다.
+
+### 검증
+
+```bash
+pnpm exec node --env-file-if-exists=.env --test tests/ui/room-tabs.test.ts tests/ui/room-mobile-layout.test.ts
+pnpm lint
+git diff --check
+```
+
+수동 검증:
+
+- `pnpm dev -p 10176`에서 Stage 1과 동일한 경로·viewport geometry를 다시 측정한다.
+- matrix 내부 가로 스크롤, sticky 선수 열, keyboard focus, detailed·winner-only 복귀를 확인한다.
+- 검증 후 서버를 종료한다.
+
+### 커밋
+
+```text
+Task #176 Stage 2: 모바일 현황 너비 계약 일관화
+```
+
+## Stage 3 — 모바일 통합 검증과 최소 보정
+
+### 산출물
+
+신규:
+
+- `mydocs/working/task_176_stage3.md`
+
+수정:
+
+- Stage 2 변경 파일 중 대표 viewport 통합 검증에서 승인된 수용 기준을 벗어나는 경우에만 최소 보정
+- 필요한 경우 관련 `tests/ui/` 테스트의 경계값 보강
+
+### 변경 내용
+
+- 320px·375px·390px portrait, 620px/621px 경계, 667×375 및 동급 landscape, 768px, 200% 확대에서 직접 진입·복귀·새로고침을 비교한다.
+- 바깥 gutter, matrix wrapper 너비, document horizontal overflow, matrix internal scroll, sticky 선수 열을 확인한다.
+- detailed·winner-only 입력의 돌아가기와 기존 점수 저장·Realtime·table semantics가 회귀하지 않았는지 확인한다.
+- 전체 자동 검증과 production 서버 시나리오를 수행하고 서버·local Supabase 종료를 기록한다.
+
+### 검증
+
+```bash
+pnpm lint
+pnpm test
+pnpm build
+git diff --check
+```
+
+production 수동 검증:
+
+- `pnpm local:final -- 176`으로 build 후 `pnpm start -p 10176` 흐름을 실행한다.
+- Stage 1의 직접 진입·복귀·새로고침 시나리오를 대표 portrait·landscape에서 확인한다.
+- 검증 후 앱과 `ttscore-local-final-176` local Supabase가 종료되었는지 확인한다.
+- 포트 `10176`이 점유 중이면 다른 포트로 전환하지 않는다.
+
+### 커밋
+
+```text
+Task #176 Stage 3: 모바일 현황 복귀 회귀 검증 완료
+```
+
+## 검증
+
+- 각 Stage 검증 명령은 단계 보고서 작성 전에 실행한다.
+- 실패한 검증은 단계 완료로 처리하지 않는다.
+- 경로별 수용 기준은 동일 viewport에서 `Shell` 좌우 gutter와 matrix wrapper width가 직접 진입·복귀·새로고침 모두 같고 `documentElement.scrollWidth === clientWidth`인 상태다.
+- 참가자가 많아 table이 wrapper보다 넓을 때는 matrix wrapper의 `scrollWidth > clientWidth`를 허용하고 문서 전체 overflow는 허용하지 않는다.
+- 계획 변경이 필요하면 구현계획서를 먼저 갱신하며, 승인된 수행 범위를 벗어나는 변경은 작업지시자에게 다시 승인받는다.
+
+## 커밋
+
+- 단계 커밋은 단계 산출물과 `mydocs/working/task_176_stage{N}.md`를 함께 묶는다.
+- 커밋 메시지는 `Task #176 Stage {N}: {핵심 내용 요약}` 형식을 따른다.
+- 최종보고서는 모든 Stage 커밋과 통합 검증 후 별도 `Task #176: 최종 보고서 작성` 커밋으로 기록한다.
+
+## 단계 의존성
+
+- Stage 2는 Stage 1에서 최초 차이 레이어와 회귀 계약을 확정한 뒤 진행한다.
+- Stage 3은 Stage 2 수정과 표적 검증이 통과한 뒤 진행한다.
+- 작업지시자가 최종보고서까지 명시 승인했으므로 승인된 범위와 설계 안에서는 Stage 사이를 연속 진행한다.
+- 최종보고서 커밋 이후 PR 게시·push·merge는 별도 명시 승인을 받기 전 수행하지 않는다.
+
+## 위험과 대응
+
+- **재현 fixture 부족**: local Supabase에 대표 경기방을 생성하고 같은 데이터로 모든 경로를 비교한다.
+- **브라우저 history 차이**: 직접 URL 진입과 실제 click/back을 모두 수행해 route cache와 새 문서 로드를 구분한다.
+- **정적 class 테스트의 한계**: 자동 테스트는 너비 소유권 계약을 방어하고 실제 geometry는 브라우저 시나리오로 교차 검증한다.
+- **공통 shell 회귀**: `Shell` 자체 변경은 필요한 경우에만 수행하고 전체 사용처를 확인한다.
+- **서버 잔류**: 개발·production 검증 종료 후 포트와 Compose project 상태를 확인한다.
+
+## 승인 기록
+
+- 2026-07-27 작업지시자가 “최종보고서까지 승인”하여 이 구현계획의 Stage 1~3과 최종보고서 작성까지 연속 진행한다.
+- PR 게시, 원격 push, merge, Issue 종료는 승인 범위에서 제외한다.
