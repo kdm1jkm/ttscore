@@ -120,8 +120,8 @@ const roomRealtimeMatchIdentity = {
   sequence_index: z.number().int().positive(),
   player_a_member_id: uuidV7Schema,
   player_b_member_id: uuidV7Schema,
-  player_a_name: z.string().min(2).max(40),
-  player_b_name: z.string().min(2).max(40),
+  player_a_name: z.string().min(1),
+  player_b_name: z.string().min(1),
 };
 
 const roomRealtimeMatchSnapshotSchema = z.discriminatedUnion("status", [

@@ -52,6 +52,21 @@ type CompetitionPageModel = {
 
 const initialState: CompetitionFormState = { message: "" };
 
+const competitionNodeDepthClasses = [
+  "competition-node-depth-0",
+  "competition-node-depth-1",
+  "competition-node-depth-2",
+  "competition-node-depth-3",
+  "competition-node-depth-4",
+  "competition-node-depth-5",
+  "competition-node-depth-6",
+] as const;
+
+function competitionNodeDepthClass(depth: number) {
+  const depthIndex = Math.min(Math.max(depth - 1, 0), 6);
+  return competitionNodeDepthClasses[depthIndex];
+}
+
 export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
   const [dsl, setDsl] = useState(model.dslText);
   const [entries, setEntries] = useState(model.entriesText);
@@ -492,11 +507,8 @@ function CompetitionTree({ model }: { model: CompetitionPageModel }) {
             )
             .map((node) => (
               <li
-                className="competition-node"
+                className={`competition-node ${competitionNodeDepthClass(node.depth)}`}
                 key={node.nodeKey}
-                style={{
-                  marginInlineStart: `${Math.min(node.depth - 1, 6) * 1.2}rem`,
-                }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-3">
                   <div className="flex min-w-0 items-center gap-3">
