@@ -46,7 +46,7 @@ GitHub Issue: [#182](https://github.com/kdm1jkm/ttscore/issues/182)
 | competition depth 정적 class | 0 | 7 |
 | 지원 들여쓰기 범위 | runtime 계산 0~7.2rem | external CSS 0~7.2rem |
 | CSP-safe layout 자동 테스트 | 0 | 4 |
-| 전체 자동 테스트 | 516개(Task #176 기준) | 520개, 전부 통과 |
+| 전체 자동 테스트 | 516개(Task #176 기준) | 521개, 전부 통과 |
 
 ## 검증 결과
 
@@ -57,14 +57,14 @@ GitHub Issue: [#182](https://github.com/kdm1jkm/ttscore/issues/182)
 | production CSP 위반으로 핵심 레이아웃 값이 무효화되지 않는다. | OK — 두 대상 모두 style attribute 없음, 브라우저 error·warning 로그 0건 |
 | 가능한 UI 계산에 React inline `style`을 사용하지 않는다. | OK — `src/app`, `src/components` 전수 검사 결과 0개 |
 | CSP 정책은 현재 강도를 유지한다. | OK — nonce `style-src` 유지, `unsafe-inline`·`style-src-attr` 없음 |
-| 관련 자동 테스트와 production 브라우저 시나리오가 통과한다. | OK — 520/520 test, lint, build, port 10182 시나리오 통과 |
+| 관련 자동 테스트와 production 브라우저 시나리오가 통과한다. | OK — origin/main 통합 후 521/521 test, lint, build 통과; port 10182 시나리오 통과 |
 | 대표 모바일·데스크톱 viewport에서 레이아웃을 확인한다. | OK — 390×844와 1280×900 확인 |
 | 검증 환경을 종료한다. | OK — `PORT_10182_FREE`, `NO_TASK182_CONTAINERS` |
 
 자동 검증:
 
 - `pnpm lint`: 311 files, 오류 없음
-- `pnpm test`: 87 suites, 520 tests, 520 pass, 0 fail
+- `pnpm test`: origin/main 통합 후 87 suites, 521 tests, 521 pass, 0 fail
 - `pnpm build`: Next.js 16.2.10 Turbopack production build 성공
 - `git diff --check`: 경고 없음
 - production CSS: depth class 0~6과 0·1.2·2.4·3.6·4.8·6·7.2rem 모두 생성
@@ -80,6 +80,20 @@ GitHub Issue: [#182](https://github.com/kdm1jkm/ttscore/issues/182)
 - Stage 1: [task_182_stage1.md](../working/task_182_stage1.md) — 유일한 inline style을 식별하고 matrix·CSP 계약을 9/9 표적 테스트로 고정
 - Stage 2: [task_182_stage2.md](../working/task_182_stage2.md) — competition depth 정적 CSS 전환, 14/14 표적 테스트와 lint 통과
 - Stage 3: [task_182_stage3.md](../working/task_182_stage3.md) — 520/520 전체 테스트, build, production geometry·CSP·종료 검증 통과
+
+## `origin/main` 통합과 충돌 검토
+
+GitHub branch protection이 PR #192의 최신 base 반영을 요구해 승인된 merge가 거부되었으므로, 진행 불가능 조건에 따라 최신 `origin/main`을 merge commit으로 통합했다.
+
+- 통합 기준: `origin/main` `f16f98f2`
+- 통합 커밋: `bd6a091a` (`Merge remote-tracking branch 'origin/main' into local/task182`)
+- 텍스트 충돌: 없음
+- 변경 inventory: Task #187의 경기방 참가자 이름 입력·검증 코드, 테스트와 작업 문서
+- 의미 충돌: 없음 — Task #182의 competition/CSP 변경 파일과 Task #187의 제품 코드 변경 파일이 겹치지 않았다.
+- targeted 검증: CSP-safe layout·competition UI·matrix mobile layout·HTTP CSP 14/14 통과
+- 통합 검증: lint 311 files, 521/521 tests, Next.js 16.2.10 production build, `git diff --check` 통과
+
+Task #187이 전체 테스트 1개를 추가해 최초 게시 전 520개에서 통합 후 521개로 증가했다. Task #182의 production 브라우저 geometry 결과와 정적 CSS 계약은 변경되지 않았다.
 
 ## 잔여 위험과 후속 작업
 
