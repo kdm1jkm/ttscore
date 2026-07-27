@@ -44,6 +44,8 @@ describe("ui / color tokens", () => {
     assert.match(globals, /\[data-theme="mono"\]\s*\{\s*color-scheme:\s*light/);
     assert.match(globals, /\.dark\s*\{\s*color-scheme:\s*dark/);
     assert.match(globals, /\.dark\s*\{[\s\S]*--ui-accent:\s*#60a5fa/);
+    assert.match(globals, /\.dark\s*\{[\s\S]*--ui-page:\s*#111315/);
+    assert.doesNotMatch(globals, /\.dark\s*\{[\s\S]*--ui-page:\s*#0f172a/);
     assert.doesNotMatch(globals, /\.dark\s*\{[\s\S]*--ui-accent:\s*#34d399/);
     assert.match(globals, /@media \(prefers-reduced-motion: reduce\)/);
     assert.match(globals, /transition-duration:\s*0\.01ms/);

@@ -14,15 +14,17 @@ Stage: 3
 
 | 파일 | 변경 요약 |
 |---|---|
-| `src/app/globals.css` | 기본 primary 위 흰색 글자의 WCAG AA 대비를 확보하도록 초록 포인트를 `#0f7f5b`로 조정 |
-| `src/components/ttscore/theme-selector.tsx` | light 선택 원의 포인트 색을 실제 기본 토큰과 일치시킴 |
-| `tests/ui/color-tokens.test.ts` | light·blue·mono·dark의 본문·보조문구·primary control 대비 4.5:1 이상 자동 검사 추가 |
+| `src/app/globals.css` | 기본 primary 위 흰색 글자의 WCAG AA 대비를 확보하도록 초록 포인트를 `#0f7f5b`로 조정하고, dark 배경을 중립 흑연색 체계로 보정 |
+| `src/components/ttscore/theme-selector.tsx` | light·dark 선택 원의 표면색을 실제 테마 토큰과 일치시킴 |
+| `tests/ui/color-tokens.test.ts` | light·blue·mono·dark의 본문·보조문구·primary control 대비 4.5:1 이상 및 dark 배경 회귀 검사 추가 |
 
 ## 본문 변경 정도 / 본문 무손실 여부
 
 코드 작업이므로 문서 본문 무손실 여부는 해당 없다. 기존 테마 상태·저장·DOM 적용 API와
 선택 UI 구조는 보존했다. 기본 초록은 시각적 계열을 유지한 채 접근성 기준을 충족하도록
-명도만 낮췄으며, blue·mono·dark 토큰은 변경하지 않았다.
+명도만 낮췄으며, blue·mono 토큰은 변경하지 않았다. 사용자 피드백에 따라 dark는 네이비
+색조를 제거하고 page `#111315`, panel `#181b1f`, muted panel `#22262b`의 중립 흑연색
+체계로 변경했으며 블루는 accent에만 남겼다.
 
 ## 검증 결과
 
@@ -62,6 +64,9 @@ netstat -ano | Select-String -Pattern ':10189\s+.*LISTENING'
 - OK — 홈과 경기방 설정 화면에서 선택기가 노출되고 선택 테마가 유지됐다. 경기 입력·
   점수판은 Stage 2에서 전체 화면 조작부 보호를 위해 선택기만 숨기는 계약을 자동 검증한다.
 - OK — 운영 브라우저의 CSP, nonce hydration, 테마 전환 과정에서 warning/error가 0건이었다.
+- OK — 사용자 피드백 보정 후 개발 브라우저에서 dark의 계산값이 page `#111315`, panel
+  `#181b1f`, muted panel `#22262b`임을 확인하고 화면을 시각 검수했다. warning/error는
+  0건이었다.
 - 참고 — `local:final`은 host `next start`를 foreground로 유지하므로 실행 도구의 240초
   제한으로 wrapper가 종료됐다. 남은 PID가 이 worktree의 `next start -p 10189`임을 확인해
   종료하고 `docker compose -p ttscore-local-final-189 down --remove-orphans`를 실행했다.

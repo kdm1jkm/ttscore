@@ -349,16 +349,16 @@
 
 .dark {
   color-scheme: dark;
-  --ui-page: #0f172a;
-  --ui-panel: #111827;
-  --ui-panel-muted: #1f2937;
-  --ui-border: #334155;
-  --ui-border-strong: #475569;
-  --ui-text: #f8fafc;
-  --ui-muted: #94a3b8;
+  --ui-page: #111315;
+  --ui-panel: #181b1f;
+  --ui-panel-muted: #22262b;
+  --ui-border: #343a40;
+  --ui-border-strong: #4b535d;
+  --ui-text: #f5f7fa;
+  --ui-muted: #a6afb9;
   --ui-accent: #60a5fa;
   --ui-accent-strong: #93c5fd;
-  --ui-accent-soft: #172554;
+  --ui-accent-soft: #17253a;
   --ui-danger: #fb7185;
   --ui-danger-soft: #3f1720;
   --ui-warning: #fbbf24;
