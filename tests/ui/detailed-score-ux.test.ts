@@ -22,10 +22,7 @@ describe("ui / detailed score ux", () => {
     const client = source("match-input-client.tsx");
     const layout = source("match-input-layout.tsx");
 
-    assert.match(
-      client,
-      /grid-template-rows:auto_auto_auto_minmax\(0,1fr\)_auto/,
-    );
+    assert.match(client, /grid-template-rows:auto_minmax\(0,1fr\)_auto/);
     assert.match(
       client,
       /<MatchInputToolbar[\s\S]*<MatchSetStrip[\s\S]*aria-live="polite"[\s\S]*<ScoreSide[\s\S]*<MatchInputActions/,
@@ -39,6 +36,46 @@ describe("ui / detailed score ux", () => {
     assert.match(layout, /다음 세트/);
   });
 
+  test("desktop input groups context, scoring, and actions on a bounded work surface", () => {
+    const client = source("match-input-client.tsx");
+
+    assert.match(client, /lg:max-w-6xl/);
+    assert.match(client, /lg:grid-cols-\[minmax\(0,1fr\)_20rem\]/);
+    assert.match(client, /lg:grid-rows-\[auto_minmax\(0,1fr\)\]/);
+    assert.match(client, /lg:col-start-2 lg:row-span-2 lg:row-start-1/);
+    assert.match(client, /rounded-2xl border[\s\S]*lg:rounded-3xl/);
+    assert.match(client, /rounded-xl border[\s\S]*lg:rounded-2xl/);
+  });
+
+  test("mobile input reuses the desktop panel hierarchy in one column", () => {
+    const client = source("match-input-client.tsx");
+
+    assert.match(
+      client,
+      /rounded-2xl border border-border bg-card\/45 p-2 shadow-sm/,
+    );
+    assert.match(
+      client,
+      /rounded-xl border border-border bg-background\/75 p-2/,
+    );
+    assert.match(client, /grid-template-rows:auto_minmax\(0,1fr\)_auto/);
+    assert.match(client, /lg:grid-cols-\[minmax\(0,1fr\)_20rem\]/);
+  });
+
+  test("back navigation and every set share the context panel first row", () => {
+    const client = source("match-input-client.tsx");
+
+    assert.match(
+      client,
+      /grid-cols-\[auto_minmax\(0,1fr\)\] items-center gap-x-2 gap-y-1\.5/,
+    );
+    assert.match(
+      client,
+      /<MatchInputToolbar[\s\S]*<MatchSetStrip[\s\S]*aria-live="polite"/,
+    );
+    assert.match(client, /className={`col-span-2 m-0 min-h-5/);
+  });
+
   test("score controls use compact numeric fields with adjacent step controls", () => {
     const controls = source("match-score-controls.tsx");
 
@@ -48,6 +85,45 @@ describe("ui / detailed score ux", () => {
     assert.match(controls, /grid-cols-2/);
     assert.match(controls, /점수 수정/);
     assert.doesNotMatch(controls, /aspect-\[4\/3\]/);
+  });
+
+  test("score actions stay grouped without a visible title or description", () => {
+    const client = source("match-input-client.tsx");
+    const layout = source("match-input-layout.tsx");
+    const controls = source("match-score-controls.tsx");
+
+    assert.match(layout, /<section[\s\S]*aria-label="점수 입력 조작"/);
+    assert.doesNotMatch(layout, />입력 도구<\/p>/);
+    assert.doesNotMatch(
+      layout,
+      /좌우 배치와 서브를 바꾸고, 점수판을 열 수 있습니다\./,
+    );
+    assert.match(layout, /aria-label="점수판으로 전환"/);
+    assert.match(layout, />점수판으로 전환<\/span>/);
+    assert.match(
+      layout,
+      /sm:grid-cols-\[minmax\(0,1fr\)_minmax\(8rem,0\.45fr\)\] lg:grid-cols-1/,
+    );
+    assert.doesNotMatch(
+      layout,
+      /export function MatchInputActions\(\{[\s\S]{0,160}onBack/,
+    );
+    assert.doesNotMatch(client, /<MatchInputActions[\s\S]*onBack=/);
+    assert.match(
+      client,
+      /<MatchInputToolbar onBack=\{goBackToPreviousView\} \/>/,
+    );
+    assert.match(
+      client,
+      /<MatchInputActions[\s\S]*onShowScoreboard=\{\(\) => setViewMode\("scoreboard"\)\}/,
+    );
+    assert.match(layout, /lg:flex lg:h-full lg:items-end/);
+    assert.match(layout, /lg:grid-cols-1 lg:gap-2/);
+    assert.match(layout, /lg:w-20 lg:px-2/);
+    assert.match(controls, /lg:max-w-md lg:gap-3 lg:rounded-2xl lg:p-4/);
+    assert.match(controls, /lg:h-\[clamp\(7rem,24vh,11rem\)\] lg:w-40/);
+    assert.match(controls, /focus-visible:ring-3/);
+    assert.match(controls, /lg:h-12/);
   });
 
   test("scoreboard follows the reference point-set-set-point card layout", () => {
