@@ -91,7 +91,7 @@ const winnerOnlyDraftSchema = z
 export const roomDocumentMemberSchema = z
   .object({
     id: uuidV7Schema,
-    displayName: z.string().min(2).max(40),
+    displayName: z.string().min(1),
     skillLevel: z.number().int().min(1).max(10),
     affiliation: z.string().min(1).max(40).optional(),
   })
@@ -115,7 +115,7 @@ export type RoomEliminationState = z.infer<typeof roomEliminationStateSchema>;
 const playerSnapshotSchema = z
   .object({
     memberId: uuidV7Schema,
-    displayName: z.string().min(2).max(40),
+    displayName: z.string().min(1),
     skillLevel: z.number().int().min(1).max(10),
   })
   .strict();
