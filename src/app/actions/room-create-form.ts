@@ -4,7 +4,6 @@ import {
   roomDocumentHandicapSchema,
 } from "../../domain/room-document.ts";
 import { normalizeHandicapSettings } from "../../domain/room-handicap.ts";
-import { roomMessages } from "../../domain/room-messages.ts";
 import {
   displayNameInput,
   scheduleMemberCountMessage,
@@ -15,7 +14,7 @@ import { sanitizeRoomName } from "./room-form.ts";
 
 const memberSchema = z
   .object({
-    displayName: z.string().max(100),
+    displayName: z.string(),
     skillLevel: z.number().int().min(1).max(10),
   })
   .strip();
@@ -58,16 +57,11 @@ export function readCreateRoomDraft(formData: FormData): CreateRoomDraftResult {
     displayName: string;
     skillLevel: number;
   }>;
-  const memberNames = new Set<string>();
   for (const member of parsed.data.members) {
     const input = displayNameInput(member.displayName);
     if (!input.ok) {
       return { message: input.message, ok: false };
     }
-    if (memberNames.has(input.displayName)) {
-      return { message: roomMessages.duplicateMemberName, ok: false };
-    }
-    memberNames.add(input.displayName);
     normalizedMembers.push({
       displayName: input.displayName,
       skillLevel: member.skillLevel,
