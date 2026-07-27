@@ -28,6 +28,8 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  color-scheme: light;
+
   /* Public design parameters: override these to recolor the application. */
   --ui-page: #f6f7f9;
   --ui-panel: #ffffff;
@@ -36,7 +38,7 @@
   --ui-border-strong: #a9b4c2;
   --ui-text: #111827;
   --ui-muted: #667085;
-  --ui-accent: #14936b;
+  --ui-accent: #0f7f5b;
   --ui-accent-strong: #0f6b51;
   --ui-accent-soft: #e8f5f0;
   --ui-danger: #d94d4d;
@@ -96,6 +98,7 @@
 }
 
 [data-theme="blue"] {
+  color-scheme: light;
   --ui-accent: #2563eb;
   --ui-accent-strong: #1d4ed8;
   --ui-accent-soft: #eff6ff;
@@ -104,6 +107,7 @@
 }
 
 [data-theme="mono"] {
+  color-scheme: light;
   --ui-accent: #334155;
   --ui-accent-strong: #0f172a;
   --ui-accent-soft: #f1f5f9;
@@ -372,21 +376,22 @@
 }
 
 .dark {
-  --ui-page: #0f172a;
-  --ui-panel: #111827;
-  --ui-panel-muted: #1f2937;
-  --ui-border: #334155;
-  --ui-border-strong: #475569;
-  --ui-text: #f8fafc;
-  --ui-muted: #94a3b8;
-  --ui-accent: #34d399;
-  --ui-accent-strong: #6ee7b7;
-  --ui-accent-soft: #132f2a;
+  color-scheme: dark;
+  --ui-page: #111315;
+  --ui-panel: #181b1f;
+  --ui-panel-muted: #22262b;
+  --ui-border: #343a40;
+  --ui-border-strong: #4b535d;
+  --ui-text: #f5f7fa;
+  --ui-muted: #a6afb9;
+  --ui-accent: #60a5fa;
+  --ui-accent-strong: #93c5fd;
+  --ui-accent-soft: #17253a;
   --ui-danger: #fb7185;
   --ui-danger-soft: #3f1720;
   --ui-warning: #fbbf24;
   --ui-warning-soft: #352712;
-  --ui-on-accent: #06281f;
+  --ui-on-accent: #08111f;
   --ui-overlay: rgb(2 6 23 / 62%);
   --ui-shadow-modal: 0 24px 70px rgb(0 0 0 / 45%);
 }

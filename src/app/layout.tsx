@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { headers } from "next/headers";
+import { Suspense } from "react";
+import { ThemeSelector } from "@/components/ttscore/theme-selector";
+import { THEME_INITIALIZATION_SCRIPT } from "@/lib/theme-preferences";
 import "./globals.css";
 
 const pretendard = localFont({
@@ -20,8 +24,35 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ko" className={`${pretendard.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html
+      lang="ko"
+      className={`${pretendard.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
+      <Suspense fallback={null}>
+        <RequestDocument>{children}</RequestDocument>
+      </Suspense>
     </html>
+  );
+}
+
+async function RequestDocument({ children }: { children: React.ReactNode }) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+
+  return (
+    <>
+      <head>
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: This static first-party initializer is protected by the request CSP nonce.
+          dangerouslySetInnerHTML={{ __html: THEME_INITIALIZATION_SCRIPT }}
+          nonce={nonce}
+          suppressHydrationWarning
+        />
+      </head>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <ThemeSelector />
+      </body>
+    </>
   );
 }
