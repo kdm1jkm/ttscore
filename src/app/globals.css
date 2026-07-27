@@ -326,6 +326,34 @@
     position: relative;
   }
 
+  .competition-node-depth-0 {
+    margin-inline-start: 0;
+  }
+
+  .competition-node-depth-1 {
+    margin-inline-start: 1.2rem;
+  }
+
+  .competition-node-depth-2 {
+    margin-inline-start: 2.4rem;
+  }
+
+  .competition-node-depth-3 {
+    margin-inline-start: 3.6rem;
+  }
+
+  .competition-node-depth-4 {
+    margin-inline-start: 4.8rem;
+  }
+
+  .competition-node-depth-5 {
+    margin-inline-start: 6rem;
+  }
+
+  .competition-node-depth-6 {
+    margin-inline-start: 7.2rem;
+  }
+
   .competition-node::before {
     position: absolute;
     top: 50%;

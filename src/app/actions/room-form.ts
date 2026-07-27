@@ -3,10 +3,7 @@ import {
   isHandicapFormula,
   normalizeHandicapSettings,
 } from "../../domain/room-handicap.ts";
-import {
-  affiliationInput,
-  maximumDisplayNameLength,
-} from "../../domain/room-rules.ts";
+import { affiliationInput } from "../../domain/room-rules.ts";
 import {
   type MatchFormat,
   scoringRuleForFormat,
@@ -39,10 +36,7 @@ export function sanitizeRoomName(value: unknown) {
 }
 
 export function readDisplayName(formData: FormData) {
-  return sanitizeShortText(
-    formData.get("displayName"),
-    maximumDisplayNameLength,
-  );
+  return sanitizeText(formData.get("displayName"));
 }
 
 export function readAffiliation(formData: FormData) {
@@ -94,12 +88,15 @@ export function readShuffleEnabled(formData: FormData) {
 }
 
 function sanitizeShortText(value: unknown, maxLength: number) {
+  return sanitizeText(value).slice(0, maxLength);
+}
+
+function sanitizeText(value: unknown) {
   return String(value ?? "")
     .split("")
     .filter(isAllowedShortTextChar)
     .join("")
-    .trim()
-    .slice(0, maxLength);
+    .trim();
 }
 
 function isAllowedShortTextChar(char: string) {

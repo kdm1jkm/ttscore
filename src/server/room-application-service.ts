@@ -265,7 +265,6 @@ export class RoomApplicationService {
 
   async createRoom(input: RoomCreationInput) {
     const matchFormat = input.matchFormat ?? "FT2";
-    const memberNames = new Set<string>();
     const members =
       input.members === undefined
         ? []
@@ -274,10 +273,6 @@ export class RoomApplicationService {
             if (!inputName.ok) {
               throw new Error(inputName.message);
             }
-            if (memberNames.has(inputName.displayName)) {
-              throw new Error(roomMessages.duplicateMemberName);
-            }
-            memberNames.add(inputName.displayName);
             return {
               id: this.createUuid(),
               displayName: inputName.displayName,
