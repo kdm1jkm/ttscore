@@ -23,10 +23,7 @@ import { ChoiceGroup } from "@/components/ui/choice-group";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { clampSkillLevel } from "@/domain/room-handicap";
-import {
-  displayNameInput,
-  minimumDisplayNameLength,
-} from "@/domain/room-rules";
+import { displayNameInput } from "@/domain/room-rules";
 import type { MatchFormat } from "@/domain/tournament";
 import {
   type CreateRoomDraft,
@@ -270,11 +267,6 @@ function CreateParticipantsControl({
       return;
     }
 
-    if (members.some((member) => member.displayName === input.displayName)) {
-      setMessage("이미 참가 중인 이름입니다.");
-      return;
-    }
-
     onChange([
       ...members,
       {
@@ -324,7 +316,6 @@ function CreateParticipantsControl({
           참가자 추가
           <Input
             autoComplete="off"
-            minLength={minimumDisplayNameLength}
             onChange={(event) => setDisplayName(event.target.value)}
             placeholder="이름 입력 후 Enter"
             required

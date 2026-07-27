@@ -27,6 +27,7 @@ GitHub Issue: [#187](https://github.com/kdm1jkm/ttscore/issues/187)
 
 - `src/domain/room-rules.ts`
 - `src/app/actions/room-form.ts`
+- `src/app/actions/room-create-form.ts`
 - `src/app/create/create-room-setup.tsx`
 - `src/app/r/[roomCode]/_controls/room-add-member-form.tsx`
 - `tests/domain/room/room-rules.test.ts`

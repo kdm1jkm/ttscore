@@ -10,12 +10,12 @@ import {
 } from "../../../src/app/actions/room-form.ts";
 
 describe("domain / room / room form", () => {
-  test("room form text readers trim control characters and length", () => {
+  test("room form text readers trim control characters while preserving long participant names", () => {
     const roomForm = new FormData();
     roomForm.set("name", ` \u0000 ${"A".repeat(90)}\u007f `);
 
     const displayForm = new FormData();
-    displayForm.set("displayName", " \u0000 A\u007fBCD ");
+    displayForm.set("displayName", ` \u0000 ${"A".repeat(120)}\u007f `);
 
     const affiliationForm = new FormData();
     affiliationForm.set("affiliation", " \u0000 North\u007f ");
@@ -24,7 +24,7 @@ describe("domain / room / room form", () => {
     longAffiliationForm.set("affiliation", "A".repeat(50));
 
     assert.equal(readRoomName(roomForm), "A".repeat(80));
-    assert.equal(readDisplayName(displayForm), "ABCD");
+    assert.equal(readDisplayName(displayForm), "A".repeat(120));
     assert.equal(readAffiliation(affiliationForm), "North");
     assert.equal(readAffiliation(new FormData()), "");
     assert.equal(readAffiliation(longAffiliationForm), "A".repeat(40));
@@ -79,6 +79,36 @@ describe("domain / room / room form", () => {
       { displayName: "Alpha", skillLevel: 8 },
       { displayName: "Beta", skillLevel: 5 },
     ]);
+  });
+
+  test("create draft parser accepts duplicate and long member names", () => {
+    const formData = new FormData();
+    const longName = "A".repeat(120);
+    formData.set(
+      "draft",
+      JSON.stringify({
+        name: "League",
+        matchFormat: "FT2",
+        detailedScoreEnabled: false,
+        handicap: { enabled: false },
+        members: [
+          { displayName: longName, skillLevel: 8 },
+          { displayName: longName, skillLevel: 5 },
+        ],
+        scheduleVariant: 0,
+        shuffleEnabled: false,
+      }),
+    );
+
+    const result = readCreateRoomDraft(formData);
+
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.deepEqual(
+        result.input.members.map((member) => member.displayName),
+        [longName, longName],
+      );
+    }
   });
 
   test("create draft parser rejects room-code injection", () => {
