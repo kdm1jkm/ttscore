@@ -63,6 +63,8 @@ Task #187 Stage 1: 참가자 이름 길이 제한 해제
 - `src/app/actions/room-create-form.ts`
 - `src/server/room-application-service.ts`
 - `src/domain/room-messages.ts`
+- `src/domain/room-document.ts`
+- `src/domain/room-events.ts`
 - `tests/domain/room/room-application-service.test.ts`
 - `tests/room-application-service.test.ts`
 - 생성 액션 관련 테스트 파일

@@ -140,14 +140,15 @@ describe("domain / room / room application service", () => {
   test("final room creation inserts members and schedule in one write", async () => {
     const store = new MockRoomDocumentStore();
     const service = serviceWith(store);
+    const longName = "동명이인".repeat(20);
     const roomCode = await service.createRoom({
       name: "League",
       matchFormat: "FT2",
       detailedScoreEnabled: false,
       handicap: { enabled: true, formula: "1+1", maxHandicap: 4 },
       members: [
-        { displayName: " Alpha ", skillLevel: 8 },
-        { displayName: "Beta", skillLevel: 5 },
+        { displayName: ` ${longName} `, skillLevel: 8 },
+        { displayName: longName, skillLevel: 5 },
       ],
       scheduleVariant: 0,
       shuffleEnabled: false,
@@ -164,8 +165,17 @@ describe("domain / room / room application service", () => {
     assert.equal(document.room.scoreMode, "winner_only");
     assert.equal(document.room.handicap.enabled, true);
     assert.equal(document.members.length, 2);
-    assert.equal(document.members[0]?.displayName, "Alpha");
+    assert.equal(document.members[0]?.displayName, longName);
+    assert.equal(document.members[1]?.displayName, longName);
+    assert.notEqual(document.members[0]?.id, document.members[1]?.id);
     assert.equal(document.matches.length, 1);
+    assert.deepEqual(
+      [
+        document.matches[0]?.playerA.memberId,
+        document.matches[0]?.playerB.memberId,
+      ].sort(),
+      document.members.map((member) => member.id).sort(),
+    );
     assert.equal(document.matches[0]?.status, "scheduled");
     assert.equal(store.accessCodes.size, 2);
     assert.equal(roomCode, editCode);
