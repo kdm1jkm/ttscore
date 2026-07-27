@@ -57,7 +57,15 @@ describe("app rendering strategy", () => {
 
   test("enables Cache Components for static shells and partial prerendering", () => {
     const config = readSource("next.config.ts");
+    const rootLayout = readSource("src/app/layout.tsx");
 
     assert.match(config, /cacheComponents:\s*true/);
+    assert.match(rootLayout, /<Suspense fallback=\{null\}>/);
+    assert.match(
+      rootLayout,
+      /<RequestDocument>\{children\}<\/RequestDocument>/,
+    );
+    assert.match(rootLayout, /async function RequestDocument/);
+    assert.match(rootLayout, /await headers\(\)/);
   });
 });

@@ -14,13 +14,14 @@ GitHub Issue: [#189](https://github.com/kdm1jkm/ttscore/issues/189)
 | 경로 | 변경 요약 | 영향 범위 |
 |---|---|---|
 | `src/lib/theme-preferences.ts` | system·light·dark·blue·mono 상태, 저장, DOM 적용, 초기화 스크립트 정의 | 전역 테마 상태와 새로고침 지속성 |
-| `src/app/layout.tsx` | CSP nonce를 사용하는 hydration 전 초기화와 전역 선택기 배치 | 모든 App Router 화면의 첫 paint와 테마 접근 |
+| `src/app/layout.tsx` | CSP nonce를 사용하는 hydration 전 초기화, 전역 선택기, Cache Components용 request-time Suspense 경계 배치 | 모든 App Router 화면의 첫 paint와 테마 접근 |
 | `src/app/globals.css` | 테마별 의미 색상, color-scheme, 대비 및 중립 흑연색 dark 토큰 정의 | 배경·패널·텍스트·경계·강조 색상 |
 | `src/components/ttscore/theme-selector.tsx` | 텍스트 없는 5개 radio 선택 메뉴와 system 모니터 아이콘 구현 | 전역 테마 조작 UI와 저장 동기화 |
 | `src/components/ui/dropdown-menu.tsx` | Radix RadioGroup·RadioItem 래퍼 추가 | 단일 선택 의미, 키보드와 포커스 동작 |
 | `tests/ui/theme-preferences.test.ts` | 값 파싱, 시스템 해석, DOM 정규화, 저장 실패, nonce 초기화 검사 | 상태·초기 적용 회귀 방지 |
 | `tests/ui/theme-selector.test.ts` | 전역 배치, 5개 선택지, radio 의미, safe-area 계약 검사 | 선택 UI 회귀 방지 |
 | `tests/ui/color-tokens.test.ts` | 테마별 WCAG AA 대비와 dark 배경값 검사 | 색상·대비 회귀 방지 |
+| `tests/rendering-strategy.test.ts` | nonce request-time 경계와 Cache Components 결합 계약 검사 | 최신 main과의 정적·동적 렌더링 통합 회귀 방지 |
 | `mydocs/plans/task_189.md`, `mydocs/plans/task_189_impl.md` | 작업 범위, 단계, 검증, 문서 위치 판단 기록 | Task 수행 근거 |
 | `mydocs/working/task_189_stage1.md`~`task_189_stage3.md` | 단계별 구현·검증·사용자 피드백 보정 기록 | 단계 승인 이력 |
 
@@ -43,8 +44,8 @@ GitHub Issue: [#189](https://github.com/kdm1jkm/ttscore/issues/189)
 | 사용자가 선택할 수 있는 전역 테마 | 0개 | 5개(system·light·dark·blue·mono) |
 | 테마 선택 저장 계약 | 없음 | `ttscore:theme:v1` 1개 |
 | 테마 전용 자동 테스트 파일 | 0개 | 2개, 색상 토큰 검사 1개 확장 |
-| 최신 전체 테스트 결과 | 해당 없음 | 527개 통과, 실패 0개 |
-| Task 변경량(최종 보고서 작성 전) | 0 | 13개 파일, +1,216/-15줄 |
+| 최신 전체 테스트 결과 | 해당 없음 | 541개 통과, 실패 0개 |
+| Task 변경량 | 0 | 15개 파일 변경(최신 `origin/main` 기준) |
 | 브라우저 warning/error | nonce hydration 경고 1건 재현 | production 최종 시나리오 0건 |
 
 ## 검증 결과
@@ -52,13 +53,13 @@ GitHub Issue: [#189](https://github.com/kdm1jkm/ttscore/issues/189)
 | 수용 기준 | 결과 |
 |---|---|
 | 다섯 선택값의 파싱·저장·시스템 해석 | OK — 전체 테스트에서 값 복구, matchMedia 해석, listener 계약 통과 |
-| 첫 paint 전 테마 적용과 CSP nonce 유지 | OK — native nonce 초기화 계약·CSP 테스트·production 브라우저 경고 0건 |
+| 첫 paint 전 테마 적용과 CSP nonce 유지 | OK — native nonce 초기화 계약·CSP 테스트·production 브라우저 경고 0건, 최신 통합 HTML의 CSP·script nonce 일치 |
 | 전역 단일 선택 UI와 접근성 | OK — Radix radio menu 5개, 키보드·포커스·44px·safe-area 자동 및 수동 검증 통과 |
 | 명시 선택 새로고침 지속성 | OK — production에서 mono 선택 후 새로고침에도 preference·palette 유지 |
 | 테마 전환 시 DOM 조합 정규화 | OK — `.dark`, `data-theme`, `data-theme-preference` 전환 행렬 검사 통과 |
 | 색상 대비와 dark 시각 보정 | OK — 지원 팔레트 핵심 조합 4.5:1 이상, dark page `#111315`·panel `#181b1f` 확인 |
 | 주요 화면 전역 적용 | OK — `/`와 `/create`에서 선택기와 system dark 유지, 몰입형 경기 경로 숨김 계약 통과 |
-| 정적·통합 검증 | OK — Biome 314개 파일, 전체 527개 테스트, TypeScript, Next.js 16.2.10 build 통과 |
+| 정적·통합 검증 | OK — Biome 316개 파일, 전체 541개 테스트, coverage 기준, TypeScript, Next.js 16.2.10 Cache Components build 통과 |
 | 운영 환경과 종료 정리 | OK — `pnpm local:final -- 189`, 포트 10189 응답, Task Compose 정상 기동 후 잔여 없음 |
 
 ### 단계별 검증 결과
@@ -69,6 +70,18 @@ GitHub Issue: [#189](https://github.com/kdm1jkm/ttscore/issues/189)
   분할 원, system 모니터 아이콘, desktop·mobile safe-area 검증을 완료했다.
 - Stage 3: [`task_189_stage3.md`](../working/task_189_stage3.md) — WCAG AA 대비, production
   지속성·CSP·주요 화면, 중립 흑연색 dark 배경 보정을 완료했다.
+
+### PR 통합 보정
+
+- 최초 PR의 merge-ref에서 최신 main의 Cache Components와 Root Layout `headers()` 호출이
+  결합되어 request-time API가 Suspense 밖에 있다는 build 실패를 확인했다.
+- 진행 불가능 조건에 따라 `origin/main`을 merge하고, Next.js 16 공식 Cache Components·CSP
+  가이드의 Root Layout 패턴대로 `headers()`와 nonce script·body를 `Suspense fallback={null}`
+  내부의 async `RequestDocument`로 이동했다. nonce 기반 CSP가 요구하는 동적 문서 렌더링은
+  유지하면서 다른 route의 PPR 경계를 보존했다.
+- 보정 후 CI와 동일한 `pnpm verify`에서 90 suites·541 tests, 전체·핵심 coverage 기준,
+  Cache Components production build가 통과했다. `pnpm local:final -- 189`의 `/`·`/create`·
+  `/health` 200 응답과 CSP nonce·테마 script nonce 일치, 종료 후 잔여 없음도 재확인했다.
 
 ## 잔여 위험과 후속 작업
 

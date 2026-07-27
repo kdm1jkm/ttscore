@@ -101,6 +101,9 @@ describe("ui / theme preferences", () => {
   test("root layout uses the request nonce before hydration", () => {
     const layout = readFileSync("src/app/layout.tsx", "utf8");
 
+    assert.match(layout, /<Suspense fallback=\{null\}>/);
+    assert.match(layout, /<RequestDocument>\{children\}<\/RequestDocument>/);
+    assert.match(layout, /async function RequestDocument/);
     assert.match(layout, /headers\(\)/);
     assert.match(layout, /get\("x-nonce"\)/);
     assert.match(layout, /<script/);
