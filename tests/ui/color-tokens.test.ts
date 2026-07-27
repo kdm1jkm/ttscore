@@ -31,6 +31,10 @@ describe("ui / color tokens", () => {
     assert.match(globals, /\[data-theme="blue"\]\s*\{/);
     assert.match(globals, /\[data-theme="mono"\]\s*\{/);
     assert.match(globals, /\.dark\s*\{/);
+    assert.match(globals, /:root\s*\{\s*color-scheme:\s*light/);
+    assert.match(globals, /\[data-theme="blue"\]\s*\{\s*color-scheme:\s*light/);
+    assert.match(globals, /\[data-theme="mono"\]\s*\{\s*color-scheme:\s*light/);
+    assert.match(globals, /\.dark\s*\{\s*color-scheme:\s*dark/);
     assert.match(globals, /@media \(prefers-reduced-motion: reduce\)/);
     assert.match(globals, /transition-duration:\s*0\.01ms/);
     assert.match(globals, /animation-duration:\s*0\.01ms/);

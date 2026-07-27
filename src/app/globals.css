@@ -28,6 +28,8 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  color-scheme: light;
+
   /* Public design parameters: override these to recolor the application. */
   --ui-page: #f6f7f9;
   --ui-panel: #ffffff;
@@ -96,6 +98,7 @@
 }
 
 [data-theme="blue"] {
+  color-scheme: light;
   --ui-accent: #2563eb;
   --ui-accent-strong: #1d4ed8;
   --ui-accent-soft: #eff6ff;
@@ -104,6 +107,7 @@
 }
 
 [data-theme="mono"] {
+  color-scheme: light;
   --ui-accent: #334155;
   --ui-accent-strong: #0f172a;
   --ui-accent-soft: #f1f5f9;
@@ -344,6 +348,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --ui-page: #0f172a;
   --ui-panel: #111827;
   --ui-panel-muted: #1f2937;
