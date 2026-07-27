@@ -10,6 +10,7 @@ GitHub Issue: [#190](https://github.com/kdm1jkm/ttscore/issues/190)
 | 1 | 데스크톱 입력 골격 재구성 | `match-input-client.tsx`, Stage 1 보고서 | 상위 레이아웃·상태 안내·모바일 흐름 보존 테스트 |
 | 2 | 점수·보조 조작 밀도 개선 | `match-input-layout.tsx`, `match-score-controls.tsx`, Stage 2 보고서 | 터치 대상·ARIA·반응형 그룹화 테스트 |
 | 3 | UI 회귀 검증과 실제 화면 확인 | `detailed-score-ux.test.ts`, 필요한 최소 보정, Stage 3 보고서 | lint·test·build·데스크톱/반응형 수동 확인 |
+| 4 | 작업지시자 피드백 기반 모바일·조작 통합 보정 | `match-input-client.tsx`, `match-input-layout.tsx`, UI 테스트, Stage 4 보고서 | 모바일 패널·단일 뒤로가기·점수판 이동·문구·viewport 검증 |
 
 ## 문서 위치 확인
 
@@ -19,7 +20,7 @@ GitHub Issue: [#190](https://github.com/kdm1jkm/ttscore/issues/190)
 |---|---|---|---|---|
 | 구현계획서 | `mydocs/plans/` | `mydocs/plans/task_190_impl.md` | OK | 승인된 수행계획을 단계 단위로 구체화한다. |
 | 단계 완료 보고 | `mydocs/working/` | `mydocs/working/task_190_stage{N}.md` | OK | 해당 Stage의 코드·검증과 함께 커밋한다. |
-| 최종 결과 보고 | `mydocs/report/` | `mydocs/report/task_190_report.md` | OK | Stage 3 완료 후 작성한다. |
+| 최종 결과 보고 | `mydocs/report/` | `mydocs/report/task_190_report.md` | OK | Stage 4 피드백 반영 후 최종 검증 결과로 갱신한다. |
 
 ## Stage 1 — 데스크톱 입력 골격 재구성
 
@@ -128,6 +129,51 @@ git status --short
 Task #190 Stage 3: 세부입력 UI 회귀와 실제 화면 검증
 ```
 
+## Stage 4 — 작업지시자 피드백 기반 모바일·조작 통합 보정
+
+### 산출물
+
+신규:
+
+- `mydocs/feedback/task_190_feedback.md`
+- `mydocs/working/task_190_stage4.md`
+
+수정:
+
+- `src/app/r/[roomCode]/m/[matchIndex]/match-input-client.tsx`
+- `src/app/r/[roomCode]/m/[matchIndex]/match-input-layout.tsx`
+- `tests/ui/detailed-score-ux.test.ts`
+- `mydocs/report/task_190_report.md`
+
+### 변경 내용
+
+- 모바일에서도 세트·상태, 점수, 입력 도구에 같은 카드형 패널 경계와 간격을 적용하되 한 열 흐름을 유지한다.
+- 입력 화면의 뒤로가기는 상단 toolbar 하나만 남기고 입력 도구의 중복 버튼을 제거한다.
+- `점수판으로 전환`을 toolbar에서 입력 도구 section으로 이동한다.
+- 조작 영역 이름을 `입력 도구`로 바꾸고 설명을 좌우 배치·서브·점수판 기능 중심으로 자연스럽게 다듬는다.
+- 모바일·데스크톱 레이아웃과 접근성 버튼 수·section 소속을 회귀 테스트로 고정한다.
+
+### 검증
+
+```powershell
+pnpm lint
+pnpm test -- tests/ui/detailed-score-ux.test.ts tests/ui/room-access-ui.test.ts
+pnpm build
+pnpm dev -p 10190
+git diff --check
+git status --short
+```
+
+- 390×844, 768×900, 1024×768, 1024×520에서 패널 계층·조작 밀도·잘림을 확인한다.
+- 실제 DOM에서 `돌아가기`가 1개이고 `점수판으로 전환`이 `입력 도구` section 안에 있는지 확인한다.
+- 화면 확인 후 포트 `10190`과 로컬 Supabase 프로젝트의 종료 상태를 기록한다.
+
+### 커밋
+
+```text
+Task #190 Stage 4: 모바일 패널과 입력 도구 통합 보정
+```
+
 ## 검증
 
 - 각 Stage 검증은 단계 보고서 작성 전에 실행한다.
@@ -146,7 +192,8 @@ Task #190 Stage 3: 세부입력 UI 회귀와 실제 화면 검증
 
 - Stage 2는 Stage 1의 상위 데스크톱 골격과 모바일 기본 흐름이 검증된 뒤 진행한다.
 - Stage 3은 Stage 2의 조작 영역과 접근성 계약이 검증된 뒤 진행한다.
-- Stage 3 보고서 완료 후 최종 결과보고서를 작성하며, PR 게시에는 별도 승인을 받는다.
+- Stage 4는 최종 보고 후 작업지시자가 남긴 UI 피드백을 기준으로 진행한다.
+- Stage 4 보고서 완료 후 최종 결과보고서를 갱신하며, PR 게시에는 별도 승인을 받는다.
 
 ## 위험과 대응
 
