@@ -37,8 +37,10 @@ describe("event and competition snapshot flow", () => {
     );
     const server = readFileSync("src/server/competitions.ts", "utf8");
 
-    assert.match(eventPage, /export const dynamic = "force-dynamic"/);
-    assert.match(competitionPage, /export const dynamic = "force-dynamic"/);
+    assert.doesNotMatch(eventPage, /export const dynamic/);
+    assert.doesNotMatch(competitionPage, /export const dynamic/);
+    assert.match(eventPage, /<Suspense/);
+    assert.match(competitionPage, /<Suspense/);
     const eventServer = readFileSync("src/server/events.ts", "utf8");
     assert.match(server, /findByCompetitionId/);
     assert.match(server, /ownerEventViewCode/);
