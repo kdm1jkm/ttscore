@@ -57,6 +57,7 @@ Next.js 16.2.10 설치본 가이드와 실제 빌드 진단을 기준으로 기�
 | 캐시 의미가 최신 데이터 계층으로 확장되지 않는다 | OK — 캐시 API 검색 0건, 동적 HTTP 응답은 모두 `no-store/private` |
 | 기존 사용자 기능과 데이터 최신성이 유지된다 | OK — `/create` 쿼리 초기값 확인, 경기방·행사·대회 revision 1→2 변경 직후 같은 URL에서 최신 값 확인 |
 | 관련 자동 테스트와 품질 검사가 통과한다 | OK — lint 311개 파일, 전체 테스트 521개, Next.js 프로덕션 빌드 통과 |
+| 저장소 표준 통합 검증을 통과한다 | OK — `pnpm verify`로 lint, 전체 coverage, 핵심 coverage, production build 연속 통과 |
 | 타스크 검증 서버와 로컬 자원이 정리된다 | OK — 포트 `10188` 리스너 0개, Task Compose 컨테이너 0개, 네트워크·임시 `.env.local` 제거 |
 | 문서·diff 형식이 유효하다 | OK — `git diff --check` 경고 없음 |
 
