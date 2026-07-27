@@ -4,6 +4,10 @@ import { join } from "node:path";
 import { describe, test } from "node:test";
 
 const roomRouteDirectory = join(process.cwd(), "src", "app", "r", "[roomCode]");
+const globals = readFileSync(
+  join(process.cwd(), "src", "app", "globals.css"),
+  "utf8",
+);
 
 function source(...segments: string[]) {
   return readFileSync(join(roomRouteDirectory, ...segments), "utf8");
@@ -17,9 +21,10 @@ describe("ui / room status layout", () => {
       matrix,
       /w-0 min-w-full max-w-full overflow-x-auto overflow-y-hidden/,
     );
+    assert.match(matrix, /w-\[min\(100%,var\(--matrix-mobile-width\)\)\]/);
     assert.match(
       matrix,
-      /round-robin-grid mx-auto w-\[min\(100%,var\(--matrix-comfort-width\)\)\]/,
+      /min-\[621px\]:w-\[min\(100%,var\(--matrix-comfort-width\)\)\]/,
     );
     assert.match(matrix, /\[min-width:var\(--matrix-min-width\)\]/);
     assert.match(
@@ -30,9 +35,15 @@ describe("ui / room status layout", () => {
       matrix,
       /min-\[960px\]:mx-auto min-\[960px\]:w-fit min-\[960px\]:min-w-0/,
     );
-    assert.match(matrix, /"--matrix-comfort-width"/);
-    assert.match(matrix, /"--matrix-min-width"/);
-    assert.match(matrix, /"--matrix-wide-min-width"/);
+    assert.match(matrix, /matrix-members-\$\{members\.length\}/);
+    assert.match(matrix, /matrix-aggregate-columns/);
+    assert.match(globals, /@utility matrix-members-\*/);
+    assert.match(globals, /--matrix-mobile-width:/);
+    assert.match(globals, /--matrix-comfort-width:/);
+    assert.match(globals, /--matrix-min-width:/);
+    assert.match(globals, /--matrix-wide-min-width:/);
+    assert.doesNotMatch(matrix, /style=\{matrixTableStyle/);
+    assert.doesNotMatch(matrix, /CSSProperties/);
   });
 
   test("status switches summary and aggregate columns at the existing boundary", () => {

@@ -2,6 +2,29 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+@source inline("matrix-members-{1..64}");
+
+@utility matrix-members-* {
+  --matrix-mobile-width: calc(76px + --value(integer) * 84px);
+  --matrix-comfort-width: calc(
+    104px +
+    --value(integer) *
+    136px +
+    var(--matrix-aggregate-width, 0px)
+  );
+  --matrix-min-width: calc(44px + --value(integer) * 72px);
+  --matrix-wide-min-width: calc(
+    48px +
+    --value(integer) *
+    112px +
+    var(--matrix-aggregate-width, 0px)
+  );
+}
+
+@utility matrix-aggregate-columns {
+  --matrix-aggregate-width: 304px;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 :root {
@@ -164,7 +187,7 @@
   }
 
   html {
-    @apply min-w-80 font-sans;
+    @apply font-sans;
   }
 
   body {
