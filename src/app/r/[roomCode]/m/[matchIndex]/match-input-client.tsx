@@ -206,10 +206,10 @@ export function MatchInputClient({
 
   return (
     <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground [padding-bottom:max(.5rem,env(safe-area-inset-bottom))] [padding-left:max(.5rem,env(safe-area-inset-left))] [padding-right:max(.5rem,env(safe-area-inset-right))] [padding-top:max(.5rem,env(safe-area-inset-top))] sm:p-3 lg:p-5">
-      <div className="mx-auto grid h-full min-h-0 w-full gap-2 rounded-2xl border border-border bg-card/45 p-2 shadow-sm [grid-template-rows:auto_minmax(0,1fr)] [@media(max-height:520px)]:gap-1.5 lg:max-w-6xl lg:rounded-3xl lg:p-4">
-        <MatchInputToolbar onBack={goBackToPreviousView} />
-        <div className="grid min-h-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)_auto] [@media(max-height:520px)]:gap-1.5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-3">
-          <div className="grid gap-2 rounded-xl border border-border bg-background/75 p-2 lg:rounded-2xl lg:p-3">
+      <div className="mx-auto h-full min-h-0 w-full rounded-2xl border border-border bg-card/45 p-2 shadow-sm lg:max-w-6xl lg:rounded-3xl lg:p-4">
+        <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)_auto] [@media(max-height:520px)]:gap-1.5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-3">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5 rounded-xl border border-border bg-background/75 p-2 lg:rounded-2xl lg:p-3">
+            <MatchInputToolbar onBack={goBackToPreviousView} />
             <MatchSetStrip
               activeSetIndex={activeSetIndex}
               onSelectSet={goToSet}
@@ -218,7 +218,7 @@ export function MatchInputClient({
 
             <p
               aria-live="polite"
-              className={`m-0 min-h-5 overflow-hidden text-ellipsis whitespace-nowrap px-1 text-[13px] font-extrabold text-foreground [@media(max-height:520px)]:min-h-4 [@media(max-height:520px)]:text-xs ${
+              className={`col-span-2 m-0 min-h-5 overflow-hidden text-ellipsis whitespace-nowrap px-1 text-[13px] font-extrabold text-foreground [@media(max-height:520px)]:min-h-4 [@media(max-height:520px)]:text-xs ${
                 statusMessage ? "" : "invisible"
               }`}
             >

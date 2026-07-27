@@ -166,16 +166,10 @@ export function MatchInputActions({
 
   return (
     <section
-      aria-label="입력 도구"
-      className="flex w-full flex-col gap-2 lg:h-full lg:gap-3"
+      aria-label="점수 입력 조작"
+      className="w-full lg:flex lg:h-full lg:items-end"
     >
-      <div>
-        <p className="text-sm font-black text-foreground">입력 도구</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground [@media(max-height:520px)]:hidden">
-          좌우 배치와 서브를 바꾸고, 점수판을 열 수 있습니다.
-        </p>
-      </div>
-      <div className="grid gap-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(8rem,0.45fr)] lg:mt-auto lg:grid-cols-1 lg:gap-2">
+      <div className="grid w-full gap-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(8rem,0.45fr)] lg:grid-cols-1 lg:gap-2">
         <div className="grid grid-cols-3 gap-1.5 lg:grid-cols-1 lg:gap-2">
           <Button
             className={utilityButtonClassName}
