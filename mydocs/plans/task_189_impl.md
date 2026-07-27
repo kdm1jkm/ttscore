@@ -50,9 +50,10 @@ GitHub Issue: [#189](https://github.com/kdm1jkm/ttscore/issues/189)
 - 기존 CSS 의미 토큰 구조를 유지하면서 각 지원 테마의 토큰 계약과
   `color-scheme`을 명시한다. `blue`·`mono`는 라이트 표면의 색상 변형으로 정의하고,
   다크 표면은 `dark` 하나로 제공한다.
-- 현재 `proxy.ts`가 전달하는 `x-nonce`를 Root Layout에서 읽어 nonce가 있는
-  `next/script`의 `beforeInteractive` 초기화 스크립트를 배치한다. hydration 전에
-  저장값·시스템 설정을 적용하고 `html`에는 `suppressHydrationWarning`을 사용한다.
+- 현재 `proxy.ts`가 전달하는 `x-nonce`를 Root Layout에서 읽어 nonce가 있는 native
+  inline script를 `<head>`에 배치한다. hydration 전에 저장값·시스템 설정을 적용하고,
+  `html`과 script에는 `suppressHydrationWarning`을 사용한다. script 자체에 경고 억제
+  범위를 두는 이유는 브라우저가 nonce HTML 속성값을 빈 문자열로 숨기기 때문이다.
   CSP 정책 자체는 완화하지 않는다.
 - 구현 직전 설치된 Next.js 16의 `node_modules/next/dist/docs/`에서 Script·CSP·nonce
   가이드를 다시 확인하고, 문서와 다른 API가 확인되면 구현 전에 계획 변경 승인을 받는다.
@@ -180,7 +181,7 @@ Task #189 Stage 3: 테마 지속성과 접근성 검증 완료
 
 ## 위험과 대응
 
-- **초기 색상 깜빡임**: nonce 기반 `beforeInteractive` 초기화로 hydration 전에 적용하고
+- **초기 색상 깜빡임**: nonce 기반 inline 초기화로 hydration 전에 적용하고
   운영 CSP에서 실제 실행 여부를 확인한다.
 - **CSP 회귀**: 기존 nonce와 `strict-dynamic`을 유지하고 CSP 테스트·운영 브라우저 콘솔을
   확인한다. `unsafe-inline` 추가는 허용하지 않는다.

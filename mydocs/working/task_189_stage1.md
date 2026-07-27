@@ -15,7 +15,7 @@ Stage: 1
 | 파일 | 변경 요약 |
 |---|---|
 | `src/lib/theme-preferences.ts` | 82줄 신규. 5개 선택값, 저장 키, 파싱·해석·DOM 적용·저장 함수와 초기화 스크립트 정의 |
-| `src/app/layout.tsx` | 기존 CSP `x-nonce`를 읽어 `beforeInteractive` 테마 초기화 스크립트를 전역 배치하고 hydration 경고 범위 지정 |
+| `src/app/layout.tsx` | 기존 CSP `x-nonce`를 읽어 native 테마 초기화 스크립트를 `<head>`에 배치하고 nonce 속성까지 hydration 경고 범위 지정 |
 | `src/app/globals.css` | 기본·blue·mono에 light, dark에 dark `color-scheme` 계약 추가 |
 | `tests/ui/theme-preferences.test.ts` | 141줄 신규. 값 검증, 시스템 해석, 전환 정규화, 저장 실패, 초기 스크립트, Root Layout nonce 계약 검증 |
 | `tests/ui/color-tokens.test.ts` | 각 지원 팔레트의 `color-scheme` 회귀 검사 추가 |
@@ -46,6 +46,13 @@ git diff --check
 - OK — `git diff --check`가 경고 없이 통과했다.
 - 참고 — 로컬 `node_modules`가 없어 `pnpm install --frozen-lockfile`로 lockfile과 일치하는
   Next.js 16.2.10 의존성을 복원한 뒤, 패키지 내부 Script·CSP·hydration 가이드를 확인했다.
+- OK — 최초 보고 뒤 개발 브라우저에서 발견된 nonce 속성 hydration 경고를 재현했다.
+  브라우저가 nonce HTML 속성값을 빈 문자열로 숨기는 동작과 React prop 비교가 원인이어서,
+  Next.js hydration 가이드의 native inline script 방식으로 바꾸고 script 자체에
+  `suppressHydrationWarning`을 적용했다. CSP nonce와 hydration 전 실행은 유지했다.
+- OK — `pnpm dev -p 10189`에서 최초 진입과 새로고침 후 브라우저 warning/error가 모두
+  0건임을 확인했다. 초기화 script가 `system`과 시스템 dark 상태를 적용했으며, 검증 후
+  남은 Next child process를 작업 경로와 port로 확인해 종료하고 port 10189 해제를 확인했다.
 
 ## 잔여 위험
 

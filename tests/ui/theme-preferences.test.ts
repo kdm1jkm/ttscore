@@ -103,10 +103,14 @@ describe("ui / theme preferences", () => {
 
     assert.match(layout, /headers\(\)/);
     assert.match(layout, /get\("x-nonce"\)/);
-    assert.match(layout, /suppressHydrationWarning/);
-    assert.match(layout, /strategy="beforeInteractive"/);
-    assert.match(layout, /nonce=\{nonce\}/);
+    assert.match(layout, /<script/);
+    assert.match(layout, /dangerouslySetInnerHTML/);
+    assert.match(
+      layout,
+      /<script[\s\S]*nonce=\{nonce\}[\s\S]*suppressHydrationWarning[\s\S]*\/>/,
+    );
     assert.match(layout, /THEME_INITIALIZATION_SCRIPT/);
+    assert.doesNotMatch(layout, /from "next\/script"/);
   });
 });
 

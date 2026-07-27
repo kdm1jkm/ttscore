@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { headers } from "next/headers";
-import Script from "next/script";
 import { THEME_INITIALIZATION_SCRIPT } from "@/lib/theme-preferences";
 import "./globals.css";
 
@@ -30,16 +29,15 @@ export default async function RootLayout({
       className={`${pretendard.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col">
-        {children}
-        <Script
-          id="ttscore-theme-initializer"
+      <head>
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: This static first-party initializer is protected by the request CSP nonce.
+          dangerouslySetInnerHTML={{ __html: THEME_INITIALIZATION_SCRIPT }}
           nonce={nonce}
-          strategy="beforeInteractive"
-        >
-          {THEME_INITIALIZATION_SCRIPT}
-        </Script>
-      </body>
+          suppressHydrationWarning
+        />
+      </head>
+      <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
 }
