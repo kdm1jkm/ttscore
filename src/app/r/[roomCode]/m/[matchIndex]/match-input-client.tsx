@@ -206,13 +206,10 @@ export function MatchInputClient({
 
   return (
     <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground [padding-bottom:max(.5rem,env(safe-area-inset-bottom))] [padding-left:max(.5rem,env(safe-area-inset-left))] [padding-right:max(.5rem,env(safe-area-inset-right))] [padding-top:max(.5rem,env(safe-area-inset-top))] sm:p-3 lg:p-5">
-      <div className="mx-auto grid h-full min-h-0 w-full gap-2 [grid-template-rows:auto_minmax(0,1fr)] [@media(max-height:520px)]:gap-1.5 lg:max-w-6xl lg:rounded-3xl lg:border lg:border-border lg:bg-card/45 lg:p-4 lg:shadow-sm">
-        <MatchInputToolbar
-          onBack={goBackToPreviousView}
-          onShowScoreboard={() => setViewMode("scoreboard")}
-        />
+      <div className="mx-auto grid h-full min-h-0 w-full gap-2 rounded-2xl border border-border bg-card/45 p-2 shadow-sm [grid-template-rows:auto_minmax(0,1fr)] [@media(max-height:520px)]:gap-1.5 lg:max-w-6xl lg:rounded-3xl lg:p-4">
+        <MatchInputToolbar onBack={goBackToPreviousView} />
         <div className="grid min-h-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)_auto] [@media(max-height:520px)]:gap-1.5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-3">
-          <div className="grid gap-2 lg:rounded-2xl lg:border lg:border-border lg:bg-background/75 lg:p-3">
+          <div className="grid gap-2 rounded-xl border border-border bg-background/75 p-2 lg:rounded-2xl lg:p-3">
             <MatchSetStrip
               activeSetIndex={activeSetIndex}
               onSelectSet={goToSet}
@@ -229,7 +226,7 @@ export function MatchInputClient({
             </p>
           </div>
 
-          <section className="grid min-h-0 items-center gap-1.5 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3 lg:rounded-2xl lg:border lg:border-border lg:bg-background/75 lg:p-4">
+          <section className="grid min-h-0 items-center gap-1.5 rounded-xl border border-border bg-background/75 p-2 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3 lg:rounded-2xl lg:p-4">
             <ScoreSide
               label={display.leftName}
               score={display.leftScore}
@@ -253,12 +250,12 @@ export function MatchInputClient({
             />
           </section>
 
-          <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:min-h-0 lg:items-end lg:rounded-2xl lg:border lg:border-border lg:bg-background/75 lg:p-3">
+          <div className="rounded-xl border border-border bg-background/75 p-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:min-h-0 lg:items-end lg:rounded-2xl lg:p-3">
             <MatchInputActions
               nextSetIndex={nextSetIndex}
-              onBack={goBackToPreviousView}
               onSelectSet={goToSet}
               onServerSwap={serveDisplay ? swapServer : undefined}
+              onShowScoreboard={() => setViewMode("scoreboard")}
               onSwap={() => setSwapped((current) => !current)}
               serverSwapDisabled={serverPending}
             />

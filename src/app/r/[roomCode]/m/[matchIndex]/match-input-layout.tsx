@@ -72,15 +72,9 @@ export function MatchSetStrip({
   );
 }
 
-export function MatchInputToolbar({
-  onBack,
-  onShowScoreboard,
-}: {
-  onBack: () => void;
-  onShowScoreboard?: () => void;
-}) {
+export function MatchInputToolbar({ onBack }: { onBack: () => void }) {
   return (
-    <div className="flex min-w-0 items-center justify-between gap-2">
+    <div className="flex min-w-0 items-center gap-2">
       <Button
         aria-label="돌아가기"
         className="size-11 [@media(max-height:520px)]:size-10"
@@ -92,17 +86,6 @@ export function MatchInputToolbar({
       >
         <CornerUpLeft />
       </Button>
-      {onShowScoreboard ? (
-        <Button
-          className="h-11 px-3 [@media(max-height:520px)]:h-10"
-          onClick={onShowScoreboard}
-          type="button"
-          variant="outline"
-        >
-          <MonitorUp />
-          점수판으로 전환
-        </Button>
-      ) : null}
     </div>
   );
 }
@@ -165,16 +148,16 @@ export function MatchScoreboardToolbar({
 
 export function MatchInputActions({
   nextSetIndex,
-  onBack,
   onSelectSet,
   onServerSwap,
+  onShowScoreboard,
   onSwap,
   serverSwapDisabled = false,
 }: {
   nextSetIndex: number | null;
-  onBack: () => void;
   onSelectSet: (index: number) => void;
   onServerSwap?: () => void;
+  onShowScoreboard: () => void;
   onSwap: () => void;
   serverSwapDisabled?: boolean;
 }) {
@@ -183,59 +166,64 @@ export function MatchInputActions({
 
   return (
     <section
-      aria-label="경기 조작"
-      className="grid w-full gap-1.5 [@media(min-width:500px)]:grid-cols-[minmax(0,1fr)_minmax(8rem,0.45fr)] lg:flex lg:h-full lg:flex-col lg:gap-3"
+      aria-label="입력 도구"
+      className="flex w-full flex-col gap-2 lg:h-full lg:gap-3"
     >
-      <div className="hidden lg:block">
-        <p className="text-sm font-black text-foreground">경기 조작</p>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          점수 입력에 필요한 도구를 한곳에서 관리합니다.
+      <div>
+        <p className="text-sm font-black text-foreground">입력 도구</p>
+        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground [@media(max-height:520px)]:hidden">
+          좌우 배치와 서브를 바꾸고, 점수판을 열 수 있습니다.
         </p>
       </div>
-      <div className="grid grid-cols-3 gap-1.5 lg:mt-auto lg:grid-cols-1 lg:gap-2">
+      <div className="grid gap-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(8rem,0.45fr)] lg:mt-auto lg:grid-cols-1 lg:gap-2">
+        <div className="grid grid-cols-3 gap-1.5 lg:grid-cols-1 lg:gap-2">
+          <Button
+            className={utilityButtonClassName}
+            onClick={onSwap}
+            type="button"
+            variant="outline"
+          >
+            <ArrowLeftRight />
+            <span>좌우 교체</span>
+          </Button>
+          <Button
+            aria-label="서브 바꾸기"
+            className={`${utilityButtonClassName} border-primary/45 text-primary`}
+            disabled={!onServerSwap || serverSwapDisabled}
+            onClick={onServerSwap}
+            type="button"
+            variant="outline"
+          >
+            <Repeat2 />
+            <span>서브 바꾸기</span>
+          </Button>
+          <Button
+            aria-label="점수판으로 전환"
+            className={utilityButtonClassName}
+            onClick={onShowScoreboard}
+            type="button"
+            variant="outline"
+          >
+            <MonitorUp />
+            <span>점수판으로 전환</span>
+          </Button>
+        </div>
         <Button
-          className={utilityButtonClassName}
-          onClick={onSwap}
+          aria-label={
+            nextSetIndex === null
+              ? "다음 세트"
+              : `${nextSetIndex + 1}세트로 이동`
+          }
+          className="h-11 w-full [@media(max-height:520px)]:h-10 lg:h-12 disabled:border-border disabled:bg-card disabled:text-muted-foreground disabled:opacity-100"
+          disabled={nextSetIndex === null}
+          onClick={() => {
+            if (nextSetIndex !== null) onSelectSet(nextSetIndex);
+          }}
           type="button"
-          variant="outline"
         >
-          <ArrowLeftRight />
-          <span>좌우 교체</span>
-        </Button>
-        <Button
-          aria-label="서브 바꾸기"
-          className={`${utilityButtonClassName} border-primary/45 text-primary`}
-          disabled={!onServerSwap || serverSwapDisabled}
-          onClick={onServerSwap}
-          type="button"
-          variant="outline"
-        >
-          <Repeat2 />
-          <span>서브 바꾸기</span>
-        </Button>
-        <Button
-          className={utilityButtonClassName}
-          onClick={onBack}
-          type="button"
-          variant="outline"
-        >
-          <CornerUpLeft />
-          <span>돌아가기</span>
+          다음 세트
         </Button>
       </div>
-      <Button
-        aria-label={
-          nextSetIndex === null ? "다음 세트" : `${nextSetIndex + 1}세트로 이동`
-        }
-        className="h-11 w-full [@media(max-height:520px)]:h-10 lg:h-12 disabled:border-border disabled:bg-card disabled:text-muted-foreground disabled:opacity-100"
-        disabled={nextSetIndex === null}
-        onClick={() => {
-          if (nextSetIndex !== null) onSelectSet(nextSetIndex);
-        }}
-        type="button"
-      >
-        다음 세트
-      </Button>
     </section>
   );
 }

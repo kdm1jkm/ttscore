@@ -43,8 +43,23 @@ describe("ui / detailed score ux", () => {
     assert.match(client, /lg:grid-cols-\[minmax\(0,1fr\)_20rem\]/);
     assert.match(client, /lg:grid-rows-\[auto_minmax\(0,1fr\)\]/);
     assert.match(client, /lg:col-start-2 lg:row-span-2 lg:row-start-1/);
-    assert.match(client, /lg:rounded-3xl lg:border/);
-    assert.match(client, /lg:rounded-2xl lg:border/);
+    assert.match(client, /rounded-2xl border[\s\S]*lg:rounded-3xl/);
+    assert.match(client, /rounded-xl border[\s\S]*lg:rounded-2xl/);
+  });
+
+  test("mobile input reuses the desktop panel hierarchy in one column", () => {
+    const client = source("match-input-client.tsx");
+
+    assert.match(
+      client,
+      /rounded-2xl border border-border bg-card\/45 p-2 shadow-sm/,
+    );
+    assert.match(
+      client,
+      /rounded-xl border border-border bg-background\/75 p-2/,
+    );
+    assert.match(client, /grid-template-rows:auto_minmax\(0,1fr\)_auto/);
+    assert.match(client, /lg:grid-cols-\[minmax\(0,1fr\)_20rem\]/);
   });
 
   test("score controls use compact numeric fields with adjacent step controls", () => {
@@ -58,12 +73,37 @@ describe("ui / detailed score ux", () => {
     assert.doesNotMatch(controls, /aspect-\[4\/3\]/);
   });
 
-  test("desktop controls keep score editing and match tools in cohesive panels", () => {
+  test("input tools consolidate scoreboard and remove the redundant back action", () => {
+    const client = source("match-input-client.tsx");
     const layout = source("match-input-layout.tsx");
     const controls = source("match-score-controls.tsx");
 
-    assert.match(layout, /<section[\s\S]*aria-label="경기 조작"/);
-    assert.match(layout, /lg:flex lg:h-full lg:flex-col/);
+    assert.match(layout, /<section[\s\S]*aria-label="입력 도구"/);
+    assert.match(layout, />입력 도구<\/p>/);
+    assert.match(
+      layout,
+      /좌우 배치와 서브를 바꾸고, 점수판을 열 수 있습니다\./,
+    );
+    assert.match(layout, /aria-label="점수판으로 전환"/);
+    assert.match(layout, />점수판으로 전환<\/span>/);
+    assert.match(
+      layout,
+      /sm:grid-cols-\[minmax\(0,1fr\)_minmax\(8rem,0\.45fr\)\] lg:mt-auto lg:grid-cols-1/,
+    );
+    assert.doesNotMatch(
+      layout,
+      /export function MatchInputActions\(\{[\s\S]{0,160}onBack/,
+    );
+    assert.doesNotMatch(client, /<MatchInputActions[\s\S]*onBack=/);
+    assert.match(
+      client,
+      /<MatchInputToolbar onBack=\{goBackToPreviousView\} \/>/,
+    );
+    assert.match(
+      client,
+      /<MatchInputActions[\s\S]*onShowScoreboard=\{\(\) => setViewMode\("scoreboard"\)\}/,
+    );
+    assert.match(layout, /lg:h-full lg:gap-3/);
     assert.match(layout, /lg:mt-auto lg:grid-cols-1/);
     assert.match(layout, /lg:w-20 lg:px-2/);
     assert.match(controls, /lg:max-w-md lg:gap-3 lg:rounded-2xl lg:p-4/);
