@@ -68,6 +68,10 @@ pnpm dev -p 10189
 - OK — 보정 후 desktop·390×844 mobile에서 menu에 반분 원만 보이는지 확인했다. dark의
   `--ui-accent: #60a5fa`, `--ui-accent-strong: #93c5fd` 적용과 browser warning/error 0건을
   확인하고 port 10189 개발 서버를 종료했다.
+- 사용자 피드백 보정 — system(auto) 항목은 색상 원 조합 대신 단순 모니터 아이콘으로
+  교체하고, 명시 테마 4개에만 반분 원을 사용한다.
+- OK — desktop dark 화면에서 첫 항목이 모니터 아이콘으로 표시되고 나머지 네 항목만
+  반분 원으로 남은 것을 확인했다. browser warning/error는 0건이며 port 10189를 종료했다.
 
 ## 잔여 위험
 

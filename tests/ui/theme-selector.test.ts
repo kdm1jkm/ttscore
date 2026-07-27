@@ -31,6 +31,12 @@ describe("ui / theme selector", () => {
     assert.doesNotMatch(selector, /description:/);
     assert.doesNotMatch(selector, /화면 테마|이 브라우저에 선택을 저장합니다/);
     assert.doesNotMatch(selector, /<span>테마<\/span>/);
+    assert.match(selector, /import \{ Monitor \} from "lucide-react"/);
+    assert.match(selector, /option\.value === "system"/);
+    assert.match(
+      selector,
+      /<Monitor aria-hidden="true" className="size-5" \/>/,
+    );
     assert.match(dropdown, /DropdownMenuPrimitive\.RadioGroup/);
     assert.match(dropdown, /DropdownMenuPrimitive\.RadioItem/);
     assert.match(dropdown, /DropdownMenuPrimitive\.ItemIndicator/);

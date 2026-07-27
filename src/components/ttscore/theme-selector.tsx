@@ -1,5 +1,6 @@
 "use client";
 
+import { Monitor } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -25,13 +26,11 @@ const themeOptions: ReadonlyArray<{
   accentClass?: string;
   label: string;
   surfaceClass?: string;
-  system?: boolean;
   value: ThemePreference;
 }> = [
   {
     value: "system",
     label: "시스템 설정",
-    system: true,
   },
   {
     value: "light",
@@ -130,11 +129,14 @@ export function ThemeSelector() {
                 key={option.value}
                 value={option.value}
               >
-                <ThemeDisc
-                  accentClass={option.accentClass}
-                  surfaceClass={option.surfaceClass}
-                  system={option.system}
-                />
+                {option.value === "system" ? (
+                  <Monitor aria-hidden="true" className="size-5" />
+                ) : (
+                  <ThemeDisc
+                    accentClass={option.accentClass}
+                    surfaceClass={option.surfaceClass}
+                  />
+                )}
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
@@ -147,40 +149,27 @@ export function ThemeSelector() {
 function ThemeDisc({
   accentClass,
   surfaceClass,
-  system = false,
 }: {
   accentClass?: string;
   surfaceClass?: string;
-  system?: boolean;
 }) {
   return (
     <span
       aria-hidden="true"
       className="relative size-5 overflow-hidden rounded-full border border-foreground/25 bg-background"
     >
-      {system ? (
-        <>
-          <span className="absolute left-0 top-0 h-1/2 w-1/2 bg-[#f6f7f9]" />
-          <span className="absolute bottom-0 left-0 h-1/2 w-1/2 bg-[#0f172a]" />
-          <span className="absolute right-0 top-0 h-1/2 w-1/2 bg-[#14936b]" />
-          <span className="absolute bottom-0 right-0 h-1/2 w-1/2 bg-[#60a5fa]" />
-        </>
-      ) : (
-        <>
-          <span
-            className={cn(
-              "absolute inset-y-0 left-0 w-1/2 bg-background",
-              surfaceClass,
-            )}
-          />
-          <span
-            className={cn(
-              "absolute inset-y-0 right-0 w-1/2 bg-primary",
-              accentClass,
-            )}
-          />
-        </>
-      )}
+      <span
+        className={cn(
+          "absolute inset-y-0 left-0 w-1/2 bg-background",
+          surfaceClass,
+        )}
+      />
+      <span
+        className={cn(
+          "absolute inset-y-0 right-0 w-1/2 bg-primary",
+          accentClass,
+        )}
+      />
     </span>
   );
 }
