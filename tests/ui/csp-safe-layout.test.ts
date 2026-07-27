@@ -17,23 +17,53 @@ function reactSourceFiles(root: string): string[] {
 function sourceMatches(pattern: RegExp) {
   return sourceRoots.flatMap(reactSourceFiles).flatMap((path) => {
     const source = readFileSync(path, "utf8");
-    return pattern.test(source) ? [relative(".", path).replaceAll("\\", "/")] : [];
+    return pattern.test(source)
+      ? [relative(".", path).replaceAll("\\", "/")]
+      : [];
   });
 }
 
 describe("ui / CSP-safe layout", () => {
-  test("tracks the only remaining React inline layout style", () => {
-    assert.deepEqual(sourceMatches(/\bstyle\s*=\s*\{/), [
-      "src/app/competition-console.tsx",
-    ]);
+  test("keeps React layout free of inline style attributes", () => {
+    assert.deepEqual(sourceMatches(/\bstyle\s*=\s*\{/), []);
     assert.deepEqual(sourceMatches(/\bCSSProperties\b/), []);
+  });
 
+  test("maps competition depth to finite static CSS classes", () => {
     const competitionConsole = readFileSync(
       "src/app/competition-console.tsx",
       "utf8",
     );
-    assert.match(competitionConsole, /marginInlineStart:/);
-    assert.match(competitionConsole, /Math\.min\(node\.depth - 1, 6\)/);
+    const globals = readFileSync("src/app/globals.css", "utf8");
+
+    assert.match(competitionConsole, /competitionNodeDepthClasses/);
+    assert.match(
+      competitionConsole,
+      /Math\.min\(Math\.max\(depth - 1, 0\), 6\)/,
+    );
+    assert.match(
+      competitionConsole,
+      /competitionNodeDepthClass\(node\.depth\)/,
+    );
+    assert.doesNotMatch(competitionConsole, /marginInlineStart/);
+
+    const expectedMargins = [
+      "0",
+      "1.2rem",
+      "2.4rem",
+      "3.6rem",
+      "4.8rem",
+      "6rem",
+      "7.2rem",
+    ];
+    for (const [depth, margin] of expectedMargins.entries()) {
+      assert.match(
+        globals,
+        new RegExp(
+          `\\.competition-node-depth-${depth}\\s*\\{[^}]*margin-inline-start:\\s*${margin.replace(".", "\\.")}`,
+        ),
+      );
+    }
   });
 
   test("keeps matrix sizing in generated static CSS", () => {
