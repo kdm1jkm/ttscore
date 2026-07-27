@@ -26,7 +26,7 @@ export function MatchSetStrip({
 }) {
   return (
     <nav aria-label="세트 선택" className="w-0 min-w-full overflow-x-auto">
-      <div className="flex min-w-max gap-1 pb-0.5">
+      <div className="flex min-w-max gap-1 pb-0.5 lg:gap-1.5">
         {sets.map((set) => {
           const active = set.index === activeSetIndex;
           const score = setScoreDisplay({
@@ -41,7 +41,7 @@ export function MatchSetStrip({
             <button
               aria-current={active ? "step" : undefined}
               aria-pressed={active}
-              className={`min-h-11 w-16 rounded-lg border px-1.5 py-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 [@media(max-height:520px)]:min-h-10 ${
+              className={`min-h-11 w-16 rounded-lg border px-1.5 py-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 [@media(max-height:520px)]:min-h-10 lg:w-20 lg:px-2 ${
                 active
                   ? "border-primary bg-accent text-foreground"
                   : hasResult
@@ -179,11 +179,20 @@ export function MatchInputActions({
   serverSwapDisabled?: boolean;
 }) {
   const utilityButtonClassName =
-    "h-11 min-w-0 gap-1 px-1 text-[11px] leading-none [@media(max-height:520px)]:h-10 lg:px-2 lg:text-sm";
+    "h-11 min-w-0 gap-1 px-1 text-[11px] leading-none [@media(max-height:520px)]:h-10 lg:h-12 lg:justify-start lg:gap-2 lg:px-3 lg:text-sm";
 
   return (
-    <div className="grid gap-1.5 [@media(min-width:500px)]:grid-cols-[minmax(0,1fr)_minmax(8rem,0.45fr)]">
-      <div className="grid grid-cols-3 gap-1.5">
+    <section
+      aria-label="경기 조작"
+      className="grid w-full gap-1.5 [@media(min-width:500px)]:grid-cols-[minmax(0,1fr)_minmax(8rem,0.45fr)] lg:flex lg:h-full lg:flex-col lg:gap-3"
+    >
+      <div className="hidden lg:block">
+        <p className="text-sm font-black text-foreground">경기 조작</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+          점수 입력에 필요한 도구를 한곳에서 관리합니다.
+        </p>
+      </div>
+      <div className="grid grid-cols-3 gap-1.5 lg:mt-auto lg:grid-cols-1 lg:gap-2">
         <Button
           className={utilityButtonClassName}
           onClick={onSwap}
@@ -218,7 +227,7 @@ export function MatchInputActions({
         aria-label={
           nextSetIndex === null ? "다음 세트" : `${nextSetIndex + 1}세트로 이동`
         }
-        className="h-11 w-full [@media(max-height:520px)]:h-10 disabled:border-border disabled:bg-card disabled:text-muted-foreground disabled:opacity-100"
+        className="h-11 w-full [@media(max-height:520px)]:h-10 lg:h-12 disabled:border-border disabled:bg-card disabled:text-muted-foreground disabled:opacity-100"
         disabled={nextSetIndex === null}
         onClick={() => {
           if (nextSetIndex !== null) onSelectSet(nextSetIndex);
@@ -227,6 +236,6 @@ export function MatchInputActions({
       >
         다음 세트
       </Button>
-    </div>
+    </section>
   );
 }

@@ -58,6 +58,20 @@ describe("ui / detailed score ux", () => {
     assert.doesNotMatch(controls, /aspect-\[4\/3\]/);
   });
 
+  test("desktop controls keep score editing and match tools in cohesive panels", () => {
+    const layout = source("match-input-layout.tsx");
+    const controls = source("match-score-controls.tsx");
+
+    assert.match(layout, /<section[\s\S]*aria-label="경기 조작"/);
+    assert.match(layout, /lg:flex lg:h-full lg:flex-col/);
+    assert.match(layout, /lg:mt-auto lg:grid-cols-1/);
+    assert.match(layout, /lg:w-20 lg:px-2/);
+    assert.match(controls, /lg:max-w-md lg:gap-3 lg:rounded-2xl lg:p-4/);
+    assert.match(controls, /lg:h-\[clamp\(7rem,24vh,11rem\)\] lg:w-40/);
+    assert.match(controls, /focus-visible:ring-3/);
+    assert.match(controls, /lg:h-12/);
+  });
+
   test("scoreboard follows the reference point-set-set-point card layout", () => {
     const scoreboard = source("match-read-only-screen.tsx");
 
