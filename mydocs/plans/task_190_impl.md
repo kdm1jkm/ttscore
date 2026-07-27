@@ -11,6 +11,7 @@ GitHub Issue: [#190](https://github.com/kdm1jkm/ttscore/issues/190)
 | 2 | 점수·보조 조작 밀도 개선 | `match-input-layout.tsx`, `match-score-controls.tsx`, Stage 2 보고서 | 터치 대상·ARIA·반응형 그룹화 테스트 |
 | 3 | UI 회귀 검증과 실제 화면 확인 | `detailed-score-ux.test.ts`, 필요한 최소 보정, Stage 3 보고서 | lint·test·build·데스크톱/반응형 수동 확인 |
 | 4 | 작업지시자 피드백 기반 모바일·조작 통합 보정 | `match-input-client.tsx`, `match-input-layout.tsx`, UI 테스트, Stage 4 보고서 | 모바일 패널·단일 뒤로가기·점수판 이동·문구·viewport 검증 |
+| 5 | 제목 제거와 뒤로가기·세트 행 통합 | `match-input-client.tsx`, `match-input-layout.tsx`, UI 테스트, Stage 5 보고서 | 가시 문구 제거·단일 행·세트 스크롤·접근성 검증 |
 
 ## 문서 위치 확인
 
@@ -20,7 +21,7 @@ GitHub Issue: [#190](https://github.com/kdm1jkm/ttscore/issues/190)
 |---|---|---|---|---|
 | 구현계획서 | `mydocs/plans/` | `mydocs/plans/task_190_impl.md` | OK | 승인된 수행계획을 단계 단위로 구체화한다. |
 | 단계 완료 보고 | `mydocs/working/` | `mydocs/working/task_190_stage{N}.md` | OK | 해당 Stage의 코드·검증과 함께 커밋한다. |
-| 최종 결과 보고 | `mydocs/report/` | `mydocs/report/task_190_report.md` | OK | Stage 4 피드백 반영 후 최종 검증 결과로 갱신한다. |
+| 최종 결과 보고 | `mydocs/report/` | `mydocs/report/task_190_report.md` | OK | Stage 5의 2차 피드백 반영 후 최종 검증 결과로 갱신한다. |
 
 ## Stage 1 — 데스크톱 입력 골격 재구성
 
@@ -174,6 +175,51 @@ git status --short
 Task #190 Stage 4: 모바일 패널과 입력 도구 통합 보정
 ```
 
+## Stage 5 — 제목 제거와 뒤로가기·세트 행 통합
+
+### 산출물
+
+신규:
+
+- `mydocs/working/task_190_stage5.md`
+
+수정:
+
+- `mydocs/feedback/task_190_feedback.md`
+- `src/app/r/[roomCode]/m/[matchIndex]/match-input-client.tsx`
+- `src/app/r/[roomCode]/m/[matchIndex]/match-input-layout.tsx`
+- `tests/ui/detailed-score-ux.test.ts`
+- `mydocs/report/task_190_report.md`
+
+### 변경 내용
+
+- `MatchInputActions`에서 보이는 `입력 도구` 제목과 설명 문단을 제거한다.
+- 조작 버튼 묶음의 semantic section은 `aria-label="점수 입력 조작"`으로 유지한다.
+- `MatchInputToolbar`와 `MatchSetStrip`을 같은 컨텍스트 패널의 첫 행에 배치한다.
+- 세트 navigation은 남은 폭을 사용하고, 세트가 많을 때 기존 가로 스크롤을 유지한다.
+- 상태 안내는 같은 패널의 두 번째 행 전체 폭에 유지한다.
+
+### 검증
+
+```powershell
+pnpm lint
+pnpm test -- tests/ui/detailed-score-ux.test.ts tests/ui/room-access-ui.test.ts
+pnpm build
+pnpm dev -p 10190
+git diff --check
+git status --short
+```
+
+- 실제 DOM에서 보이는 `입력 도구` 제목·설명이 없고 `점수 입력 조작` region은 존재하는지 확인한다.
+- 390×844, 1024×768, 1024×520에서 뒤로가기와 세트 navigation이 한 행을 공유하는지 확인한다.
+- 화면 확인 후 포트 `10190`과 로컬 Supabase 프로젝트의 종료 상태를 기록한다.
+
+### 커밋
+
+```text
+Task #190 Stage 5: 뒤로가기와 세트 선택 행 통합
+```
+
 ## 검증
 
 - 각 Stage 검증은 단계 보고서 작성 전에 실행한다.
@@ -193,7 +239,8 @@ Task #190 Stage 4: 모바일 패널과 입력 도구 통합 보정
 - Stage 2는 Stage 1의 상위 데스크톱 골격과 모바일 기본 흐름이 검증된 뒤 진행한다.
 - Stage 3은 Stage 2의 조작 영역과 접근성 계약이 검증된 뒤 진행한다.
 - Stage 4는 최종 보고 후 작업지시자가 남긴 UI 피드백을 기준으로 진행한다.
-- Stage 4 보고서 완료 후 최종 결과보고서를 갱신하며, PR 게시에는 별도 승인을 받는다.
+- Stage 5는 Stage 4 확인 후 작업지시자가 남긴 2차 UI 피드백을 기준으로 진행한다.
+- Stage 5 보고서 완료 후 최종 결과보고서를 갱신하며, PR 게시에는 별도 승인을 받는다.
 
 ## 위험과 대응
 
