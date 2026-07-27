@@ -36,7 +36,7 @@ const themeOptions: ReadonlyArray<{
     value: "light",
     label: "밝게",
     surfaceClass: "bg-[#f6f7f9]",
-    accentClass: "bg-[#14936b]",
+    accentClass: "bg-[#0f7f5b]",
   },
   {
     value: "dark",

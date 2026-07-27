@@ -4,6 +4,14 @@ import { describe, test } from "node:test";
 
 const globals = readFileSync("src/app/globals.css", "utf8");
 
+const baseTheme = themeVariables(":root");
+const themes = {
+  light: baseTheme,
+  blue: { ...baseTheme, ...themeVariables('[data-theme="blue"]') },
+  mono: { ...baseTheme, ...themeVariables('[data-theme="mono"]') },
+  dark: { ...baseTheme, ...themeVariables(".dark") },
+};
+
 describe("ui / color tokens", () => {
   test("semantic colors derive from public UI parameters", () => {
     const expectedAliases = [
@@ -42,4 +50,69 @@ describe("ui / color tokens", () => {
     assert.match(globals, /animation-duration:\s*0\.01ms/);
     assert.match(globals, /animation-iteration-count:\s*1/);
   });
+
+  test("supported themes keep text and controls at WCAG AA contrast", () => {
+    for (const [name, theme] of Object.entries(themes)) {
+      assertContrast(name, "page text", theme["--ui-page"], theme["--ui-text"]);
+      assertContrast(
+        name,
+        "muted text",
+        theme["--ui-page"],
+        theme["--ui-muted"],
+      );
+      assertContrast(
+        name,
+        "primary control",
+        theme["--ui-accent"],
+        theme["--ui-on-accent"],
+      );
+    }
+  });
 });
+
+function themeVariables(selector: string) {
+  const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const block = globals.match(
+    new RegExp(`${escapedSelector}\\s*\\{([\\s\\S]*?)\\}`),
+  );
+  assert.ok(block, `${selector} theme block must exist`);
+
+  return Object.fromEntries(
+    [...block[1].matchAll(/(--ui-[\w-]+):\s*(#[\da-fA-F]{6})\s*;/g)].map(
+      ([, property, value]) => [property, value],
+    ),
+  );
+}
+
+function assertContrast(
+  theme: string,
+  pair: string,
+  background: string | undefined,
+  foreground: string | undefined,
+) {
+  assert.ok(background, `${theme} ${pair} background must be a hex color`);
+  assert.ok(foreground, `${theme} ${pair} foreground must be a hex color`);
+  assert.ok(
+    contrastRatio(background, foreground) >= 4.5,
+    `${theme} ${pair} must meet WCAG AA contrast`,
+  );
+}
+
+function contrastRatio(first: string, second: string) {
+  const lighter = Math.max(luminance(first), luminance(second));
+  const darker = Math.min(luminance(first), luminance(second));
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function luminance(hex: string) {
+  const channels = hex
+    .slice(1)
+    .match(/.{2}/g)
+    ?.map((value) => Number.parseInt(value, 16) / 255);
+  assert.ok(channels, `${hex} must be a six-digit hex color`);
+
+  const [red, green, blue] = channels.map((channel) =>
+    channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+  );
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
