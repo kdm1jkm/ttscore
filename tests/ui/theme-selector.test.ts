@@ -17,16 +17,20 @@ describe("ui / theme selector", () => {
     assert.match(selector, /return null/);
   });
 
-  test("exposes five themes through an accessible radio menu", () => {
+  test("exposes five text-free themes through an accessible radio menu", () => {
     assert.match(selector, /aria-label="테마 선택"/);
     assert.match(selector, /<DropdownMenuRadioGroup/);
     assert.match(selector, /<DropdownMenuRadioItem/);
     for (const label of ["시스템 설정", "밝게", "어둡게", "블루", "모노"]) {
       assert.ok(
-        selector.includes(label),
-        `${label} option must remain visible`,
+        selector.includes("aria-label={option.label}") &&
+          selector.includes(`label: "${label}"`),
+        `${label} option must keep an accessible name`,
       );
     }
+    assert.doesNotMatch(selector, /description:/);
+    assert.doesNotMatch(selector, /화면 테마|이 브라우저에 선택을 저장합니다/);
+    assert.doesNotMatch(selector, /<span>테마<\/span>/);
     assert.match(dropdown, /DropdownMenuPrimitive\.RadioGroup/);
     assert.match(dropdown, /DropdownMenuPrimitive\.RadioItem/);
     assert.match(dropdown, /DropdownMenuPrimitive\.ItemIndicator/);
@@ -44,7 +48,9 @@ describe("ui / theme selector", () => {
   test("keeps the floating trigger inside the viewport safe area", () => {
     assert.match(selector, /safe-area-inset-bottom/);
     assert.match(selector, /safe-area-inset-right/);
-    assert.match(selector, /h-11 rounded-full/);
-    assert.match(selector, /<RacketMark \/>/);
+    assert.match(selector, /size-11 rounded-full/);
+    assert.match(selector, /<ThemeDisc \/>/);
+    assert.match(selector, /left-0 w-1\/2/);
+    assert.match(selector, /right-0 w-1\/2/);
   });
 });

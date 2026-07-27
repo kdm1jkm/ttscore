@@ -356,14 +356,14 @@
   --ui-border-strong: #475569;
   --ui-text: #f8fafc;
   --ui-muted: #94a3b8;
-  --ui-accent: #34d399;
-  --ui-accent-strong: #6ee7b7;
-  --ui-accent-soft: #132f2a;
+  --ui-accent: #60a5fa;
+  --ui-accent-strong: #93c5fd;
+  --ui-accent-soft: #172554;
   --ui-danger: #fb7185;
   --ui-danger-soft: #3f1720;
   --ui-warning: #fbbf24;
   --ui-warning-soft: #352712;
-  --ui-on-accent: #06281f;
+  --ui-on-accent: #08111f;
   --ui-overlay: rgb(2 6 23 / 62%);
   --ui-shadow-modal: 0 24px 70px rgb(0 0 0 / 45%);
 }

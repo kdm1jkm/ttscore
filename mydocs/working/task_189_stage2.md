@@ -62,6 +62,12 @@ pnpm dev -p 10189
   hydration 경고가 재발하지 않았다.
 - OK — 검증 후 Next child process를 작업 경로와 port로 확인해 종료하고 port 10189 해제를
   확인했다.
+- 사용자 피드백 보정 — dark의 초록 포인트를 블루 계열로 교체하고, trigger·menu의 모든
+  표시 문구와 설명을 제거했다. 선택 UI는 왼쪽 표면색·오른쪽 포인트색의 반분 원 5개로
+  단순화하며 Radix radio와 `aria-label`은 유지한다.
+- OK — 보정 후 desktop·390×844 mobile에서 menu에 반분 원만 보이는지 확인했다. dark의
+  `--ui-accent: #60a5fa`, `--ui-accent-strong: #93c5fd` 적용과 browser warning/error 0건을
+  확인하고 port 10189 개발 서버를 종료했다.
 
 ## 잔여 위험
 

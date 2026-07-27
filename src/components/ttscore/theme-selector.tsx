@@ -1,6 +1,5 @@
 "use client";
 
-import { Monitor, Moon, Sun } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -18,44 +17,45 @@ import {
   type ThemePreference,
   writeThemePreference,
 } from "@/lib/theme-preferences";
+import { cn } from "@/lib/utils";
 
 const SYSTEM_DARK_QUERY = "(prefers-color-scheme: dark)";
 
 const themeOptions: ReadonlyArray<{
-  description: string;
-  icon: "system" | "light" | "dark" | "blue" | "mono";
+  accentClass?: string;
   label: string;
+  surfaceClass?: string;
+  system?: boolean;
   value: ThemePreference;
 }> = [
   {
     value: "system",
     label: "시스템 설정",
-    description: "기기의 밝기 설정을 따라갑니다",
-    icon: "system",
+    system: true,
   },
   {
     value: "light",
     label: "밝게",
-    description: "초록색 탁구대 색상의 밝은 화면",
-    icon: "light",
+    surfaceClass: "bg-[#f6f7f9]",
+    accentClass: "bg-[#14936b]",
   },
   {
     value: "dark",
     label: "어둡게",
-    description: "눈부심을 줄인 어두운 화면",
-    icon: "dark",
+    surfaceClass: "bg-[#0f172a]",
+    accentClass: "bg-[#60a5fa]",
   },
   {
     value: "blue",
     label: "블루",
-    description: "파란색 탁구대 포인트",
-    icon: "blue",
+    surfaceClass: "bg-[#f6f7f9]",
+    accentClass: "bg-[#2563eb]",
   },
   {
     value: "mono",
     label: "모노",
-    description: "차분한 무채색 포인트",
-    icon: "mono",
+    surfaceClass: "bg-[#f6f7f9]",
+    accentClass: "bg-[#334155]",
   },
 ];
 
@@ -104,35 +104,37 @@ export function ThemeSelector() {
         <DropdownMenuTrigger asChild>
           <Button
             aria-label="테마 선택"
-            className="h-11 rounded-full border-border/80 bg-card/95 px-3 shadow-[0_8px_28px_rgb(17_24_39_/_16%)] backdrop-blur-sm hover:border-primary/45"
-            title="테마 선택"
+            className="size-11 rounded-full border-border/80 bg-card/95 p-0 shadow-[0_8px_28px_rgb(17_24_39_/_16%)] backdrop-blur-sm hover:border-primary/45"
             type="button"
             variant="outline"
           >
-            <RacketMark />
-            <span>테마</span>
+            <ThemeDisc />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-64" side="top">
-          <div className="px-2.5 pb-1.5 pt-2">
-            <p className="m-0 text-xs font-black text-foreground">화면 테마</p>
-            <p className="m-0 mt-0.5 text-[11px] font-semibold text-muted-foreground">
-              이 브라우저에 선택을 저장합니다
-            </p>
-          </div>
+        <DropdownMenuContent
+          align="end"
+          aria-label="테마 선택"
+          className="min-w-0 p-1.5"
+          side="top"
+        >
           <DropdownMenuRadioGroup
+            className="flex items-center gap-1"
             onValueChange={selectTheme}
             value={preference}
           >
             {themeOptions.map((option) => (
-              <DropdownMenuRadioItem key={option.value} value={option.value}>
-                <ThemeOptionIcon icon={option.icon} />
-                <span className="grid min-w-0 gap-0.5">
-                  <span>{option.label}</span>
-                  <span className="text-[11px] font-semibold leading-tight text-muted-foreground">
-                    {option.description}
-                  </span>
-                </span>
+              <DropdownMenuRadioItem
+                aria-label={option.label}
+                className="size-10 justify-center p-0 data-[state=checked]:bg-accent data-[state=checked]:ring-2 data-[state=checked]:ring-primary/45 data-[highlighted]:bg-muted"
+                indicator={false}
+                key={option.value}
+                value={option.value}
+              >
+                <ThemeDisc
+                  accentClass={option.accentClass}
+                  surfaceClass={option.surfaceClass}
+                  system={option.system}
+                />
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
@@ -142,33 +144,43 @@ export function ThemeSelector() {
   );
 }
 
-function RacketMark() {
-  return (
-    <span
-      aria-hidden="true"
-      className="relative size-4 overflow-hidden rounded-full border border-foreground/20 bg-foreground"
-    >
-      <span className="absolute inset-y-0 left-0 w-1/2 bg-destructive" />
-      <span className="absolute inset-y-0 right-0 w-1/2 bg-night" />
-    </span>
-  );
-}
-
-function ThemeOptionIcon({
-  icon,
+function ThemeDisc({
+  accentClass,
+  surfaceClass,
+  system = false,
 }: {
-  icon: (typeof themeOptions)[number]["icon"];
+  accentClass?: string;
+  surfaceClass?: string;
+  system?: boolean;
 }) {
-  if (icon === "system") return <Monitor aria-hidden="true" />;
-  if (icon === "light") return <Sun aria-hidden="true" />;
-  if (icon === "dark") return <Moon aria-hidden="true" />;
-
   return (
     <span
       aria-hidden="true"
-      className={`size-4 rounded-full border border-foreground/15 ${
-        icon === "blue" ? "bg-[#2563eb]" : "bg-[#334155]"
-      }`}
-    />
+      className="relative size-5 overflow-hidden rounded-full border border-foreground/25 bg-background"
+    >
+      {system ? (
+        <>
+          <span className="absolute left-0 top-0 h-1/2 w-1/2 bg-[#f6f7f9]" />
+          <span className="absolute bottom-0 left-0 h-1/2 w-1/2 bg-[#0f172a]" />
+          <span className="absolute right-0 top-0 h-1/2 w-1/2 bg-[#14936b]" />
+          <span className="absolute bottom-0 right-0 h-1/2 w-1/2 bg-[#60a5fa]" />
+        </>
+      ) : (
+        <>
+          <span
+            className={cn(
+              "absolute inset-y-0 left-0 w-1/2 bg-background",
+              surfaceClass,
+            )}
+          />
+          <span
+            className={cn(
+              "absolute inset-y-0 right-0 w-1/2 bg-primary",
+              accentClass,
+            )}
+          />
+        </>
+      )}
+    </span>
   );
 }
