@@ -22,10 +22,7 @@ describe("ui / detailed score ux", () => {
     const client = source("match-input-client.tsx");
     const layout = source("match-input-layout.tsx");
 
-    assert.match(
-      client,
-      /grid-template-rows:auto_auto_auto_minmax\(0,1fr\)_auto/,
-    );
+    assert.match(client, /grid-template-rows:auto_minmax\(0,1fr\)/);
     assert.match(
       client,
       /<MatchInputToolbar[\s\S]*<MatchSetStrip[\s\S]*aria-live="polite"[\s\S]*<ScoreSide[\s\S]*<MatchInputActions/,
@@ -37,6 +34,17 @@ describe("ui / detailed score ux", () => {
     assert.match(layout, /점수판으로 전환/);
     assert.match(layout, /grid-cols-3/);
     assert.match(layout, /다음 세트/);
+  });
+
+  test("desktop input groups context, scoring, and actions on a bounded work surface", () => {
+    const client = source("match-input-client.tsx");
+
+    assert.match(client, /lg:max-w-6xl/);
+    assert.match(client, /lg:grid-cols-\[minmax\(0,1fr\)_20rem\]/);
+    assert.match(client, /lg:grid-rows-\[auto_minmax\(0,1fr\)\]/);
+    assert.match(client, /lg:col-start-2 lg:row-span-2 lg:row-start-1/);
+    assert.match(client, /lg:rounded-3xl lg:border/);
+    assert.match(client, /lg:rounded-2xl lg:border/);
   });
 
   test("score controls use compact numeric fields with adjacent step controls", () => {
