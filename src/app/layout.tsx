@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { headers } from "next/headers";
+import { ThemeSelector } from "@/components/ttscore/theme-selector";
 import { THEME_INITIALIZATION_SCRIPT } from "@/lib/theme-preferences";
 import "./globals.css";
 
@@ -37,7 +38,10 @@ export default async function RootLayout({
           suppressHydrationWarning
         />
       </head>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <ThemeSelector />
+      </body>
     </html>
   );
 }

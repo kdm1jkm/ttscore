@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { describe, test } from "node:test";
+
+const selector = readFileSync(
+  "src/components/ttscore/theme-selector.tsx",
+  "utf8",
+);
+const dropdown = readFileSync("src/components/ui/dropdown-menu.tsx", "utf8");
+const layout = readFileSync("src/app/layout.tsx", "utf8");
+
+describe("ui / theme selector", () => {
+  test("mounts one global theme selector outside immersive match routes", () => {
+    assert.match(layout, /<ThemeSelector \/>/);
+    assert.match(selector, /usePathname\(\)/);
+    assert.match(selector, /\^\\\/r\\\/\[\^\/\]\+\\\/m\\\//);
+    assert.match(selector, /return null/);
+  });
+
+  test("exposes five themes through an accessible radio menu", () => {
+    assert.match(selector, /aria-label="테마 선택"/);
+    assert.match(selector, /<DropdownMenuRadioGroup/);
+    assert.match(selector, /<DropdownMenuRadioItem/);
+    for (const label of ["시스템 설정", "밝게", "어둡게", "블루", "모노"]) {
+      assert.ok(
+        selector.includes(label),
+        `${label} option must remain visible`,
+      );
+    }
+    assert.match(dropdown, /DropdownMenuPrimitive\.RadioGroup/);
+    assert.match(dropdown, /DropdownMenuPrimitive\.RadioItem/);
+    assert.match(dropdown, /DropdownMenuPrimitive\.ItemIndicator/);
+  });
+
+  test("persists selection and follows system changes only in system mode", () => {
+    assert.match(selector, /readThemePreference/);
+    assert.match(selector, /writeThemePreference/);
+    assert.match(selector, /applyThemePreference/);
+    assert.match(selector, /preference !== "system"/);
+    assert.match(selector, /addEventListener\("change", apply\)/);
+    assert.match(selector, /removeEventListener\("change", apply\)/);
+  });
+
+  test("keeps the floating trigger inside the viewport safe area", () => {
+    assert.match(selector, /safe-area-inset-bottom/);
+    assert.match(selector, /safe-area-inset-right/);
+    assert.match(selector, /h-11 rounded-full/);
+    assert.match(selector, /<RacketMark \/>/);
+  });
+});
