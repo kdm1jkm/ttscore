@@ -45,6 +45,24 @@ describe("architecture / architecture boundaries", () => {
     assert.deepEqual(violations, []);
   });
 
+  test("design primitives do not depend on product UI", () => {
+    const violations: string[] = [];
+
+    for (const source of modules.values()) {
+      if (!isWithin(source.path, "src/components/ui/")) continue;
+
+      for (const edge of source.edges) {
+        if (isWithin(edge.target, "src/components/ttscore/")) {
+          violations.push(
+            `${displayPath(source.path)} -> ${displayPath(edge.target)}`,
+          );
+        }
+      }
+    }
+
+    assert.deepEqual(violations, []);
+  });
+
   test("local source imports and exports have no cycles", () => {
     const cycle = importCycle();
 
@@ -260,6 +278,10 @@ describe("architecture / architecture boundaries", () => {
 
   function displayPath(path: string) {
     return relative(process.cwd(), path).replaceAll("\\", "/");
+  }
+
+  function isWithin(path: string, directory: string) {
+    return displayPath(path).startsWith(directory);
   }
 
   function sourceFiles(directory: string): string[] {
