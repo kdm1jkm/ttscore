@@ -9,8 +9,8 @@ import {
   PanelBody,
   RoomTitle,
 } from "@/components/ttscore/app-chrome";
-import { canEditRoom } from "@/domain/room-access";
 import { idIndexById } from "@/lib/id-index";
+import { canEditRoom } from "../../../../domain/room/access.ts";
 import { RoomControlPanel } from "../_controls/room-controls";
 import { useRoomLiveState } from "../_live/room-live-state";
 import { roomRealtimeConnectionMessage } from "../_live/room-sync-policy";

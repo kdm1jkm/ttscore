@@ -4,18 +4,18 @@ import {
   deriveCompetitionRoomResult,
   markCompetitionRoomCreated,
   resolveReadyCompetitionNodes,
-} from "../domain/competition-advancement.ts";
+} from "../domain/competition/advancement.ts";
 import {
   compileCompetitionDsl,
   parseCompetitionDslDraft,
-} from "../domain/competition-dsl-compiler.ts";
-import { createCompetitionDslTemplate } from "../domain/competition-dsl-templates.ts";
-import type { CompetitionDslIssue } from "../domain/competition-dsl-types.ts";
+} from "../domain/competition/dsl/compiler.ts";
+import { createCompetitionDslTemplate } from "../domain/competition/dsl/templates.ts";
+import type { CompetitionDslIssue } from "../domain/competition/dsl/types.ts";
 import {
   type CompetitionRuntime,
   createCompetitionRuntimeTree,
   runtimeNode,
-} from "../domain/competition-tree.ts";
+} from "../domain/competition/tree.ts";
 import {
   type CompetitionDocument,
   type CompetitionEntry,
@@ -23,14 +23,14 @@ import {
   createCompetitionCompiledDocument,
   createCompetitionDraftDocument,
   parseCompetitionDocument,
-} from "../domain/competition-types.ts";
-import { parseEventDocument } from "../domain/event-types.ts";
+} from "../domain/competition/types.ts";
+import { parseEventDocument } from "../domain/event/types.ts";
 import {
   resourceNameInput,
   roomOwnershipSchema,
-} from "../domain/resource-ownership.ts";
-import { roomOwnership } from "../domain/room-document.ts";
-import { decodeStoredRoomDocument } from "../domain/room-document-codec.ts";
+} from "../domain/resource/ownership.ts";
+import { roomOwnership } from "../domain/room/document.ts";
+import { decodeStoredRoomDocument } from "../domain/room/document-codec.ts";
 import {
   CompetitionAccessCodeConflictError,
   type CompetitionDocumentStore,

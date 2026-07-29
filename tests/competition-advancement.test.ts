@@ -4,9 +4,9 @@ import {
   applyCompetitionRoomResult,
   deriveCompetitionRoomResult,
   resolveReadyCompetitionNodes,
-} from "../src/domain/competition-advancement.ts";
-import { createCompetitionRuntimeTree } from "../src/domain/competition-tree.ts";
-import { parseRoomDocument } from "../src/domain/room-document.ts";
+} from "../src/domain/competition/advancement.ts";
+import { createCompetitionRuntimeTree } from "../src/domain/competition/tree.ts";
+import { parseRoomDocument } from "../src/domain/room/document.ts";
 
 const ids = [
   "0190f000-0000-7000-8000-000000000001",

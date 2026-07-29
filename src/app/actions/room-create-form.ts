@@ -2,13 +2,13 @@ import { z } from "zod";
 import {
   matchFormatSchema,
   roomDocumentHandicapSchema,
-} from "../../domain/room-document.ts";
-import { normalizeHandicapSettings } from "../../domain/room-handicap.ts";
+} from "../../domain/room/document.ts";
+import { normalizeHandicapSettings } from "../../domain/room/handicap.ts";
 import {
   displayNameInput,
   scheduleMemberCountMessage,
-} from "../../domain/room-rules.ts";
-import { generateRoundRobinVariants } from "../../domain/tournament.ts";
+} from "../../domain/room/rules.ts";
+import { generateRoundRobinVariants } from "../../domain/room/schedule/round-robin.ts";
 import type { RoomCreationInput } from "../../server/room-application-service.ts";
 import { sanitizeRoomName } from "./room-form.ts";
 

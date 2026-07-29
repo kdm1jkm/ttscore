@@ -4,7 +4,7 @@ import {
   decodeStoredRoomDocument,
   encodeStoredRoomDocument,
   type StoredRoomDocument,
-} from "../../../src/domain/room-document-codec.ts";
+} from "../../../src/domain/room/document-codec.ts";
 
 const memberAId = "018f0000-0000-7000-8000-000000000001";
 const memberBId = "018f0000-0000-7000-8000-000000000002";

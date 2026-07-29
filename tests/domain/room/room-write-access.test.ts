@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { roomMessages } from "../../../src/domain/room-messages.ts";
+import { roomMessages } from "../../../src/domain/room/messages.ts";
 import {
   createUuidV7Bytes,
   uuidBytesToBase64Url,

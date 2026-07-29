@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { compileCompetitionDsl } from "../src/domain/competition-dsl-compiler.ts";
-import { createCompetitionRuntimeTree } from "../src/domain/competition-tree.ts";
+import { compileCompetitionDsl } from "../src/domain/competition/dsl/compiler.ts";
+import { createCompetitionRuntimeTree } from "../src/domain/competition/tree.ts";
 import {
   createCompetitionCompiledDocument,
   createCompetitionDraftDocument,
-} from "../src/domain/competition-types.ts";
-import { parseEventChange } from "../src/domain/event-events.ts";
+} from "../src/domain/competition/types.ts";
+import { parseEventChange } from "../src/domain/event/events.ts";
 import {
   appendEventCompetition,
   createEventDocument,
-} from "../src/domain/event-types.ts";
+} from "../src/domain/event/types.ts";
 import type { CompetitionRecord } from "../src/server/competition-document-store.ts";
 import { hashCompetitionDsl } from "../src/server/competition-dsl-hash.ts";
 import type { EventRecord } from "../src/server/event-document-store.ts";

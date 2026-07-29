@@ -22,9 +22,9 @@ import { Button } from "@/components/ui/button";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { clampSkillLevel } from "@/domain/room-handicap";
-import { displayNameInput } from "@/domain/room-rules";
-import type { MatchFormat } from "@/domain/tournament";
+import type { MatchFormat } from "../../domain/match/format.ts";
+import { clampSkillLevel } from "../../domain/room/handicap.ts";
+import { displayNameInput } from "../../domain/room/rules.ts";
 import {
   type CreateRoomDraft,
   type CreateRoomMember,

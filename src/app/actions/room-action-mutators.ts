@@ -1,9 +1,9 @@
-import type { MatchDraftSaveResult } from "@/domain/room-match-results";
 import {
   type RoomMutationResult,
   type RoomWriteTarget,
   requireRoomWriteTarget,
 } from "@/server/rooms";
+import type { MatchDraftSaveResult } from "../../domain/room/match-results.ts";
 import type { RoomFormState } from "./room-form";
 import { assertMatchWriteRateLimit } from "./room-rate-limits";
 

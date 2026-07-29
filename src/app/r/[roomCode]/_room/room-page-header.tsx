@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import { RoomHeader } from "@/components/ttscore/app-chrome";
-import type { RoomSnapshot } from "@/domain/room-types";
-import type { AggregateSortMode, MatchSortMode } from "@/lib/room-sort-modes";
+import type { RoomSnapshot } from "../../../../domain/room/types.ts";
 import { RunControls } from "../_controls/room-run-controls";
 import { RoomShare } from "./room-share";
 import type { RoomTab } from "./room-tabs";
 import { RoomSortSwitcher, RoomTabSwitcher } from "./room-view-switchers";
+import type { AggregateSortMode, MatchSortMode } from "./sort-modes.ts";
 
 type HeaderRoom = Pick<RoomSnapshot["room"], "phase" | "shareUrls">;
 

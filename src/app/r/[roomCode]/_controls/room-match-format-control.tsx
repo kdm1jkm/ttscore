@@ -1,6 +1,6 @@
 import { ChoiceGroup } from "@/components/ui/choice-group";
-import type { MatchFormat } from "@/domain/tournament";
-import { matchFormatOptions } from "@/lib/match-formats";
+import { matchFormatOptions } from "../../../../components/ttscore/match-format-options.ts";
+import type { MatchFormat } from "../../../../domain/match/format.ts";
 
 export function RoomMatchFormatControl({
   canChangeMatchSetup,

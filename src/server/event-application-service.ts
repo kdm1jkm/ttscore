@@ -1,10 +1,10 @@
-import type { EventSnapshot } from "../domain/event-types.ts";
+import type { EventSnapshot } from "../domain/event/types.ts";
 import {
   type EventDocument,
   parseEventDocument,
   reorderEventCompetition,
-} from "../domain/event-types.ts";
-import { resourceNameInput } from "../domain/resource-ownership.ts";
+} from "../domain/event/types.ts";
+import { resourceNameInput } from "../domain/resource/ownership.ts";
 import {
   EventAccessCodeConflictError,
   type EventDocumentStore,

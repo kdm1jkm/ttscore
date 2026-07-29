@@ -1,11 +1,13 @@
 import {
   countSets,
-  type MatchStatus,
-  type ScoringRule,
-  type SetScore,
-  validSetWindow,
   winnerSideFromSets,
-} from "../../../../domain/tournament.ts";
+} from "../../../../domain/match/scoring.ts";
+import { validSetWindow } from "../../../../domain/match/set-window.ts";
+import type {
+  MatchStatus,
+  ScoringRule,
+  SetScore,
+} from "../../../../domain/match/types.ts";
 import {
   isFinalMatch,
   type MatchDrafts,

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createCompetitionDslTemplate } from "../src/domain/competition-dsl-templates.ts";
+import { createCompetitionDslTemplate } from "../src/domain/competition/dsl/templates.ts";
 import {
   decodeStoredRoomDocument,
   encodeStoredRoomDocument,
-} from "../src/domain/room-document-codec.ts";
+} from "../src/domain/room/document-codec.ts";
 import {
   CompetitionApplicationService,
   CompetitionDslValidationError,

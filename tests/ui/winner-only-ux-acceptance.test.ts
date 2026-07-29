@@ -9,7 +9,7 @@ import {
 import type {
   MatchStatus,
   WinnerOnlySetResult,
-} from "../../src/domain/tournament.ts";
+} from "../../src/domain/match/types.ts";
 
 const leftName = "김탁구";
 const rightName = "이공";

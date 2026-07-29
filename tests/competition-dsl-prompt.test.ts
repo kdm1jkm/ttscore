@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   competitionDslPromptMaxRequestLength,
   createCompetitionDslPrompt,
-} from "../src/domain/competition-dsl-prompt.ts";
+} from "../src/domain/competition/dsl/prompt.ts";
 
 test("prompt contains the selected template, request, and JSON-only constraints", () => {
   const prompt = createCompetitionDslPrompt({

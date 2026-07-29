@@ -5,7 +5,7 @@ import {
   createEventDocument,
   parseEventDocument,
   reorderEventCompetition,
-} from "../src/domain/event-types.ts";
+} from "../src/domain/event/types.ts";
 
 const eventId = "0190f000-0000-7000-8000-000000000001";
 const competitionId = "0190f000-0000-7000-8000-000000000002";

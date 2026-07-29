@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { MatchWithSets } from "../../../src/app/r/[roomCode]/_matches/room-match-utils.ts";
 import { matrixViewData } from "../../../src/app/r/[roomCode]/_matrix/room-matrix-view-data.ts";
-import { scoringRuleForFormat } from "../../../src/domain/tournament.ts";
+import { scoringRuleForFormat } from "../../../src/domain/match/rules.ts";
 
 function match(input: Partial<MatchWithSets> = {}): MatchWithSets {
   return {

@@ -1,6 +1,6 @@
-import type { HandicapSettings } from "../../domain/room-types.ts";
-import type { MatchFormat } from "../../domain/tournament.ts";
-import { defaultMatchFormat } from "../../lib/match-formats.ts";
+import type { MatchFormat } from "../../domain/match/format.ts";
+import { defaultMatchFormat } from "../../domain/match/format.ts";
+import type { HandicapSettings } from "../../domain/room/types.ts";
 
 export type CreateRoomMember = {
   id: string;

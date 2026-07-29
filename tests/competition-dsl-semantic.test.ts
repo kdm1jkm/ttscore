@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { compileCompetitionDsl } from "../src/domain/competition-dsl-compiler.ts";
+import { compileCompetitionDsl } from "../src/domain/competition/dsl/compiler.ts";
 
 test("16개의 3인 조에서 1·2등을 모아 32강을 구성한다", () => {
   const result = compileCompetitionDsl(

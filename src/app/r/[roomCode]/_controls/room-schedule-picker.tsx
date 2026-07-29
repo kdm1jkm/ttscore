@@ -1,8 +1,6 @@
 import { Eyebrow } from "@/components/ttscore/app-chrome";
-import {
-  generatedMatchOrderText,
-  type RoundRobinVariant,
-} from "@/domain/tournament";
+import { generatedMatchOrderText } from "../../../../domain/room/schedule/round-robin.ts";
+import type { RoundRobinVariant } from "../../../../domain/room/schedule/types.ts";
 
 const optionIdle =
   "border-border bg-card text-foreground hover:border-primary/40 hover:bg-accent hover:text-accent-foreground";

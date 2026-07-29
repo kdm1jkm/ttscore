@@ -5,12 +5,12 @@ import {
   canonicalStringify,
   compileCompetitionDsl,
   parseCompetitionDslDraft,
-} from "../src/domain/competition-dsl-compiler.ts";
+} from "../src/domain/competition/dsl/compiler.ts";
 import {
   competitionDslTemplateKinds,
   createCompetitionDslTemplate,
-} from "../src/domain/competition-dsl-templates.ts";
-import { competitionDslLimits } from "../src/domain/competition-dsl-types.ts";
+} from "../src/domain/competition/dsl/templates.ts";
+import { competitionDslLimits } from "../src/domain/competition/dsl/types.ts";
 
 test("compiler accepts completed versions of all approved templates", () => {
   for (const kind of competitionDslTemplateKinds) {

@@ -1,12 +1,11 @@
-import { winnerMemberIdForSide } from "../../../../domain/room-standings.ts";
 import {
-  calculateStandings,
-  type ScoringRule,
-  type SetScore,
-  validSetWindow,
   winnerSideFromSets,
-} from "../../../../domain/tournament.ts";
-import { winningSetSide } from "../../../../domain/tournament-scoring.ts";
+  winningSetSide,
+} from "../../../../domain/match/scoring.ts";
+import { validSetWindow } from "../../../../domain/match/set-window.ts";
+import { calculateStandings } from "../../../../domain/match/standings.ts";
+import type { ScoringRule, SetScore } from "../../../../domain/match/types.ts";
+import { winnerMemberIdForSide } from "../../../../domain/room/standings.ts";
 import type { WithId } from "../../../../lib/id-index.ts";
 import {
   type MatchDrafts,

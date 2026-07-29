@@ -1,18 +1,16 @@
-import { canEditRoom } from "../../../../domain/room-access.ts";
-import type { RoomDocumentMatch } from "../../../../domain/room-document.ts";
+import { scoringRuleForFormat } from "../../../../domain/match/rules.ts";
+import { calculateStandings } from "../../../../domain/match/standings.ts";
+import { canEditRoom } from "../../../../domain/room/access.ts";
+import type { RoomDocumentMatch } from "../../../../domain/room/document.ts";
 import type {
   RoomRealtimeChange,
   RoomRealtimeLiveEvent,
   RoomRealtimeSnapshot,
-} from "../../../../domain/room-events.ts";
-import type { DraftScoreChange } from "../../../../domain/room-scoring.ts";
-import { applyDraftScoreChangeResult } from "../../../../domain/room-scoring.ts";
-import { standingInputsFromEffectiveMatches } from "../../../../domain/room-standings.ts";
-import type { RoomSnapshot } from "../../../../domain/room-types.ts";
-import {
-  calculateStandings,
-  scoringRuleForFormat,
-} from "../../../../domain/tournament.ts";
+} from "../../../../domain/room/events.ts";
+import type { DraftScoreChange } from "../../../../domain/room/scoring.ts";
+import { applyDraftScoreChangeResult } from "../../../../domain/room/scoring.ts";
+import { standingInputsFromEffectiveMatches } from "../../../../domain/room/standings.ts";
+import type { RoomSnapshot } from "../../../../domain/room/types.ts";
 import {
   type MatchDrafts,
   matchDraftsFromSnapshot,

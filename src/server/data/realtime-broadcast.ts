@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import type { RoomRealtimeChange } from "../../domain/room-events.ts";
+import type { RoomRealtimeChange } from "../../domain/room/events.ts";
 
 type BroadcastOptions = {
   secretKey?: string;

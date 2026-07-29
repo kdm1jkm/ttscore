@@ -5,7 +5,7 @@ import {
   eventCompetitionRealtimeBroadcastEventNames,
   eventCompetitionRealtimeTopic,
   parseEventCompetitionRealtimeEvent,
-} from "../../domain/event-competition-realtime.ts";
+} from "../../domain/event/competition-realtime.ts";
 
 type RealtimeFetch = (
   input: string | URL,

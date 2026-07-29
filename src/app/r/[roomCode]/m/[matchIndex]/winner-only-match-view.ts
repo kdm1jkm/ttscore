@@ -1,9 +1,9 @@
+import { countSets } from "../../../../../domain/match/scoring.ts";
 import {
-  countSets,
   isFinalMatchStatus,
   type MatchStatus,
   type WinnerOnlySetResult,
-} from "../../../../../domain/tournament.ts";
+} from "../../../../../domain/match/types.ts";
 
 type WinnerSide = "A" | "B";
 

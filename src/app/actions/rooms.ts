@@ -1,7 +1,6 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { displayNameInput } from "@/domain/room-rules";
 import {
   addMember,
   changeMatchDraftScore,
@@ -19,6 +18,7 @@ import {
   updateRoomHandicapSettings,
   updateRoomMatchFormat,
 } from "@/server/rooms";
+import { displayNameInput } from "../../domain/room/rules.ts";
 import { roomActionMessages } from "./room-action-messages";
 import {
   mutateMatchDraft,

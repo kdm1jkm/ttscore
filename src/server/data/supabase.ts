@@ -1,9 +1,9 @@
 import "server-only";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { parseCompetitionChange } from "../../domain/competition-events.ts";
-import { parseEventChange } from "../../domain/event-events.ts";
-import type { RoomAccessMode } from "../../domain/room-access.ts";
+import { parseCompetitionChange } from "../../domain/competition/events.ts";
+import { parseEventChange } from "../../domain/event/events.ts";
+import type { RoomAccessMode } from "../../domain/room/access.ts";
 import {
   CompetitionAccessCodeConflictError,
   type CompetitionDocumentStore,

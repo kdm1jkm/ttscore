@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { EventCompetitionRealtimeEvent } from "@/domain/event-competition-realtime";
 import { createCompetition } from "@/server/competitions";
 import {
   SupabaseEventCompetitionRealtimeBroadcastError,
@@ -13,6 +12,7 @@ import {
   reorderEventCompetition,
   updateEventName,
 } from "@/server/events";
+import type { EventCompetitionRealtimeEvent } from "../../domain/event/competition-realtime.ts";
 import {
   type ResourceFormState,
   readExpectedRevision,

@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   assertCompetitionRuntimeMatchesIr,
   createCompetitionRuntimeTree,
-} from "../src/domain/competition-tree.ts";
+} from "../src/domain/competition/tree.ts";
 
 const ir = {
   dslVersion: 1 as const,

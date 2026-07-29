@@ -1,5 +1,5 @@
-import { scoreKeypadDigits } from "@/lib/score-keypad";
 import { cn } from "@/lib/utils";
+import { scoreKeypadDigits } from "./number-keypad-model.ts";
 
 export type NumberKeypadDigit = (typeof scoreKeypadDigits)[number] | "0";
 

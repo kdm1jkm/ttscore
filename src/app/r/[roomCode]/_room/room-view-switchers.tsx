@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type * as React from "react";
 import { Button } from "@/components/ui/button";
-import type { AggregateSortMode, MatchSortMode } from "@/lib/room-sort-modes";
 import { cn } from "@/lib/utils";
 import { type RoomTab, roomTabHref, roomTabLabel, roomTabs } from "./room-tabs";
+import type { AggregateSortMode, MatchSortMode } from "./sort-modes.ts";
 
 function SegmentedControl({
   className,

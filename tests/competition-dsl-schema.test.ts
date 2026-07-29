@@ -3,11 +3,11 @@ import test from "node:test";
 import {
   compileCompetitionDsl,
   parseCompetitionDslDraft,
-} from "../src/domain/competition-dsl-compiler.ts";
+} from "../src/domain/competition/dsl/compiler.ts";
 import {
   competitionDslTemplateKinds,
   createCompetitionDslTemplateJson,
-} from "../src/domain/competition-dsl-templates.ts";
+} from "../src/domain/competition/dsl/templates.ts";
 
 test("all templates are drafts and only structurally complete shapes execute", () => {
   for (const kind of competitionDslTemplateKinds) {

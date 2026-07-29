@@ -11,13 +11,13 @@ import { Label } from "@/components/ui/label";
 import {
   compileCompetitionDsl,
   parseCompetitionDslDraft,
-} from "@/domain/competition-dsl-compiler";
-import { createCompetitionDslPrompt } from "@/domain/competition-dsl-prompt";
+} from "../domain/competition/dsl/compiler.ts";
+import { createCompetitionDslPrompt } from "../domain/competition/dsl/prompt.ts";
 import {
   type CompetitionDslTemplateKind,
   competitionDslTemplateKinds,
   createCompetitionDslTemplateJson,
-} from "@/domain/competition-dsl-templates";
+} from "../domain/competition/dsl/templates.ts";
 import type { CompetitionFormState } from "./actions/competition-form";
 import {
   applyCompetitionDslAction,

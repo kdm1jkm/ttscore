@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { roomMessages } from "../../../src/domain/room-messages.ts";
+import { roomMessages } from "../../../src/domain/room/messages.ts";
 
 describe("domain / room / room messages", () => {
   test("room domain messages keep lookup failures consistent", () => {

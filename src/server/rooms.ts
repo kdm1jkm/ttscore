@@ -5,7 +5,7 @@ import type {
   MatchSetServerInput,
   SaveMatchDraftInput,
   SelectMatchSetWinnerInput,
-} from "../domain/room-match-results.ts";
+} from "../domain/room/match-results.ts";
 import { supabaseRoomRealtimePublisher } from "./data/realtime.ts";
 import { getRoomDocumentStore } from "./data/supabase.ts";
 import { RoomApplicationService } from "./room-application-service.ts";
@@ -101,19 +101,19 @@ export const swapMatchSetServer = (
 export type {
   RoomRealtimeChange,
   RoomRealtimeLiveEvent,
-} from "../domain/room-events.ts";
+} from "../domain/room/events.ts";
 export type {
   ChangeMatchDraftScoreInput,
   MatchSetServerInput,
   SaveMatchDraftInput,
   SelectMatchSetWinnerInput,
-} from "../domain/room-match-results.ts";
+} from "../domain/room/match-results.ts";
 export type {
   MatchDraftSnapshot,
   MatchRow,
   MemberSnapshot,
   RoomSnapshot,
-} from "../domain/room-types.ts";
+} from "../domain/room/types.ts";
 export type {
   RoomMutationResult,
   RoomWriteTarget,

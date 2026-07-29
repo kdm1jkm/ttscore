@@ -1,7 +1,7 @@
 import type { StoreApi } from "zustand";
 import { createStore } from "zustand/vanilla";
-import type { RoomRealtimeLiveEvent } from "@/domain/room-events";
-import type { RoomSnapshot } from "@/domain/room-types";
+import type { RoomRealtimeLiveEvent } from "../../../../domain/room/events.ts";
+import type { RoomSnapshot } from "../../../../domain/room/types.ts";
 import {
   initialRoomLiveState,
   type LocalDetailedScoreChangeInput,

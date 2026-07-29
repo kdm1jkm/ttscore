@@ -4,7 +4,7 @@ import {
   memberMoveSortOrderUpdates,
   memberSortOrderUpdates,
   shuffledMemberOrder,
-} from "../../../src/domain/room-member-order.ts";
+} from "../../../src/domain/room/member-order.ts";
 
 describe("domain / room / room member order", () => {
   test("member shuffle never keeps the same order when multiple members exist", () => {

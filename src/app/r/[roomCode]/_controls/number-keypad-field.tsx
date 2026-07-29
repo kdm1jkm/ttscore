@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { NumberKeypadDialog } from "@/components/ui/number-keypad-dialog";
+import { cn } from "@/lib/utils";
 import {
   appendScoreTextDigit,
   backspaceScoreText,
   defaultScoreText,
   scoreTextValue,
-} from "@/lib/score-keypad";
-import { cn } from "@/lib/utils";
+} from "../../../../components/ui/number-keypad-model.ts";
 
 function clampNumber(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, Math.trunc(value)));

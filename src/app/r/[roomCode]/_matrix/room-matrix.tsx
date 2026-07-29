@@ -1,11 +1,11 @@
-import type { MemberSnapshot } from "@/domain/room-types";
-import type { AggregateSortMode } from "@/lib/room-sort-modes";
+import type { MemberSnapshot } from "../../../../domain/room/types.ts";
 import {
   type MatchDrafts,
   type MatchWithSets,
   matchOrderIndex,
 } from "../_matches/room-match-utils";
 import { RoomMemberLabel } from "../_room/room-member-label";
+import type { AggregateSortMode } from "../_room/sort-modes.ts";
 import {
   AggregateDiffCell,
   AggregateHeaderCells,

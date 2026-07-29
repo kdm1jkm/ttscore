@@ -1,4 +1,4 @@
-import { resourceNameInput } from "@/domain/resource-ownership";
+import { resourceNameInput } from "../../domain/resource/ownership.ts";
 import type { StaleRevisionConflictKind } from "./revision-conflict-state";
 
 export type ResourceFormState = {

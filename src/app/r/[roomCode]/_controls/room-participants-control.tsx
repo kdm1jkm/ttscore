@@ -6,7 +6,7 @@ import {
   updateMemberSkillLevelAction,
 } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
-import type { MemberSnapshot } from "@/domain/room-types";
+import type { MemberSnapshot } from "../../../../domain/room/types.ts";
 import { NumberKeypadField } from "./number-keypad-field";
 import { AddMemberForm } from "./room-add-member-form";
 

@@ -10,8 +10,8 @@ import {
   optionalScoreTextValue,
   pushedScoreDigit,
   scoreTextValue,
-} from "../../../src/lib/score-keypad.ts";
-import { clampScoreValue } from "../../../src/lib/score-values.ts";
+} from "../../../src/components/ui/number-keypad-model.ts";
+import { clampScoreValue } from "../../../src/domain/match/score-value.ts";
 
 describe("domain / match / score keypad", () => {
   test("score keypad text editing keeps zero fallback and max length", () => {

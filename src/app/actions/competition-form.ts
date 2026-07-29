@@ -1,12 +1,12 @@
+import { createUuidV7String } from "@/server/ids";
 import {
   type CompetitionDslIssue,
   competitionDslLimits,
-} from "@/domain/competition-dsl-types";
+} from "../../domain/competition/dsl/types.ts";
 import {
   type CompetitionEntry,
   competitionEntrySchema,
-} from "@/domain/competition-types";
-import { createUuidV7String } from "@/server/ids";
+} from "../../domain/competition/types.ts";
 import {
   readExpectedRevision,
   readResourceCode,

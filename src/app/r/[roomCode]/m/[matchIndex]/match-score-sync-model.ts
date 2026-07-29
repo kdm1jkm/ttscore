@@ -1,10 +1,13 @@
-import type { RoomDocumentMatch } from "@/domain/room-document";
+import type {
+  MatchStatus,
+  SetScore,
+} from "../../../../../domain/match/types.ts";
+import type { RoomDocumentMatch } from "../../../../../domain/room/document.ts";
 import type {
   RoomRealtimeChange,
   RoomRealtimeSnapshot,
-} from "@/domain/room-events";
-import type { MatchDraftSaveResult } from "@/domain/room-match-results";
-import type { MatchStatus, SetScore } from "@/domain/tournament";
+} from "../../../../../domain/room/events.ts";
+import type { MatchDraftSaveResult } from "../../../../../domain/room/match-results.ts";
 import type {
   MatchDraft,
   MatchTableMatch,

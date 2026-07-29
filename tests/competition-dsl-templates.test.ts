@@ -4,7 +4,7 @@ import {
   competitionDslTemplateKinds,
   createCompetitionDslTemplate,
   createCompetitionDslTemplateJson,
-} from "../src/domain/competition-dsl-templates.ts";
+} from "../src/domain/competition/dsl/templates.ts";
 
 test("template generator exposes the four approved shapes", () => {
   assert.deepEqual(competitionDslTemplateKinds, [

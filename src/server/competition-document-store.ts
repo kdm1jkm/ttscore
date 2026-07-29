@@ -1,5 +1,5 @@
-import type { CompetitionChange } from "../domain/competition-events.ts";
-import type { CompetitionOwnership } from "../domain/resource-ownership.ts";
+import type { CompetitionChange } from "../domain/competition/events.ts";
+import type { CompetitionOwnership } from "../domain/resource/ownership.ts";
 import type {
   NewCompetitionRoomRecord,
   RoomRecord,

@@ -55,5 +55,5 @@ export const reorderEventCompetition = (
 export const requireEventWriteTarget = (code: string) =>
   getEventApplicationService().requireEventWriteTarget(code);
 
-export type { EventSnapshot } from "../domain/event-types.ts";
+export type { EventSnapshot } from "../domain/event/types.ts";
 export { EventApplicationService } from "./event-application-service.ts";

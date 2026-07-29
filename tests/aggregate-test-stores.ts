@@ -1,5 +1,5 @@
-import { parseCompetitionDocument } from "../src/domain/competition-types.ts";
-import { appendEventCompetition } from "../src/domain/event-types.ts";
+import { parseCompetitionDocument } from "../src/domain/competition/types.ts";
+import { appendEventCompetition } from "../src/domain/event/types.ts";
 import {
   CompetitionAccessCodeConflictError,
   type CompetitionDocumentStore,

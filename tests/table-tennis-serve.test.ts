@@ -4,7 +4,7 @@ import {
   currentServer,
   oppositeServeSide,
   type ServeSide,
-} from "../src/domain/table-tennis-serve.ts";
+} from "../src/domain/match/serve.ts";
 
 test("current server changes every two points before deuce", () => {
   const cases: Array<{

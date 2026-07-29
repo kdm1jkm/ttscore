@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { createContext, type ReactNode, useEffect, useRef } from "react";
 import type { StoreApi } from "zustand";
-import type { RoomSnapshot } from "@/domain/room-types";
+import type { RoomSnapshot } from "../../../../domain/room/types.ts";
 import { createRoomLiveStore, type RoomLiveStore } from "./room-live-store";
 import {
   createRoomPollingController,

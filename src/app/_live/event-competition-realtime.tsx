@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { getSupabaseBrowser } from "@/lib/supabase-browser";
 import {
   type EventCompetitionRealtimeDiagnostic,
   type EventCompetitionRealtimeEvent,
@@ -13,8 +14,7 @@ import {
   eventCompetitionRealtimeTopic,
   isEventCompetitionSubscribeFailure,
   shouldRefreshEventCompetitionSnapshot,
-} from "@/domain/event-competition-realtime";
-import { getSupabaseBrowser } from "@/lib/supabase-browser";
+} from "../../domain/event/competition-realtime.ts";
 
 type RealtimeChannel = {
   on: (

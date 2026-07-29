@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { supportsMobileScoreboardFullscreen } from "../../src/lib/use-scoreboard-fullscreen.ts";
+import { supportsMobileScoreboardFullscreen } from "../../src/app/r/[roomCode]/m/[matchIndex]/use-scoreboard-fullscreen.ts";
 
 describe("ui / scoreboard fullscreen", () => {
   test("mobile scoreboard fullscreen requires touch input and API support", () => {

@@ -3,8 +3,8 @@ import type {
   MatchSetServerInput as ServerMatchSetServerInput,
   SaveMatchDraftInput as ServerSaveMatchDraftInput,
   SelectMatchSetWinnerInput as ServerSelectMatchSetWinnerInput,
-} from "../../domain/room-match-results.ts";
-import { roomMessages } from "../../domain/room-messages.ts";
+} from "../../domain/room/match-results.ts";
+import { roomMessages } from "../../domain/room/messages.ts";
 import { finiteNumberOrUndefined, integerOrZero } from "../../lib/numbers.ts";
 import { isUuidV7String } from "../../server/ids.ts";
 import { roomActionMessages } from "./room-action-messages.ts";

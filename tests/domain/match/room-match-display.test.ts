@@ -10,11 +10,8 @@ import {
   withMatchDraft,
   withoutMatchDraft,
 } from "../../../src/app/r/[roomCode]/_matches/room-match-utils.ts";
-import {
-  type MatchStatus,
-  type SetScore,
-  scoringRuleForFormat,
-} from "../../../src/domain/tournament.ts";
+import { scoringRuleForFormat } from "../../../src/domain/match/rules.ts";
+import type { MatchStatus, SetScore } from "../../../src/domain/match/types.ts";
 
 type Match = {
   draft: {

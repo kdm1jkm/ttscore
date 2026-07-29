@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { CompetitionDslIrV1 } from "../src/domain/competition-dsl-types.ts";
-import { createCompetitionRoomPlan } from "../src/domain/competition-room-plan.ts";
+import type { CompetitionDslIrV1 } from "../src/domain/competition/dsl/types.ts";
+import { createCompetitionRoomPlan } from "../src/domain/competition/room-plan.ts";
 
 const competitionId = "0190f000-0000-7000-8000-000000000001";
 const viewCode = "A".repeat(22);

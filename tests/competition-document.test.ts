@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { compileCompetitionDsl } from "../src/domain/competition-dsl-compiler.ts";
-import { createCompetitionDslTemplate } from "../src/domain/competition-dsl-templates.ts";
+import { compileCompetitionDsl } from "../src/domain/competition/dsl/compiler.ts";
+import { createCompetitionDslTemplate } from "../src/domain/competition/dsl/templates.ts";
 import {
   createCompetitionCompiledDocument,
   createCompetitionDraftDocument,
   parseCompetitionDocument,
-} from "../src/domain/competition-types.ts";
+} from "../src/domain/competition/types.ts";
 
 const ownership = { ownershipMode: "standalone" as const };
 const name = "상위부";

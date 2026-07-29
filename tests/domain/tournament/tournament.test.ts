@@ -1,23 +1,29 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import type { MatchFormat } from "../../../src/domain/match/format.ts";
+import { validateResult } from "../../../src/domain/match/result-validation.ts";
 import {
-  calculateStandings,
+  scoringRuleForFormat,
+  winsRequiredForRule,
+} from "../../../src/domain/match/rules.ts";
+import {
+  isValidSetScore,
+  winnerSideFromSets,
+  winningSetSide,
+} from "../../../src/domain/match/scoring.ts";
+import {
   completedSetPrefix,
+  paddedSetSlots,
+  validSetSlots,
+  validSetWindow,
+} from "../../../src/domain/match/set-window.ts";
+import { calculateStandings } from "../../../src/domain/match/standings.ts";
+import { nextFinalMatchStatus } from "../../../src/domain/match/types.ts";
+import {
   generatedMatchOrderText,
   generateRoundRobin,
   generateRoundRobinVariants,
-  isValidSetScore,
-  type MatchFormat,
-  nextFinalMatchStatus,
-  paddedSetSlots,
-  scoringRuleForFormat,
-  validateResult,
-  validSetSlots,
-  validSetWindow,
-  winnerSideFromSets,
-  winsRequiredForRule,
-} from "../../../src/domain/tournament.ts";
-import { winningSetSide } from "../../../src/domain/tournament-scoring.ts";
+} from "../../../src/domain/room/schedule/round-robin.ts";
 
 describe("domain / tournament / tournament", () => {
   test("round-robin creates each pair once for even player counts", () => {

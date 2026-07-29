@@ -5,7 +5,7 @@ import {
   backspaceOptionalScoreText,
   defaultScoreText,
   optionalScoreTextValue,
-} from "@/lib/score-keypad";
+} from "../../../../../components/ui/number-keypad-model.ts";
 import { scoreControlDisplayValue } from "./match-display-side";
 
 export function ScoreSide({

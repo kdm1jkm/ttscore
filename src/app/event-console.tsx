@@ -9,7 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { EventSnapshot } from "@/domain/event-types";
+import type { EventSnapshot } from "../domain/event/types.ts";
 import type { ResourceFormState } from "./actions/event-form";
 import {
   createEventCompetitionAction,

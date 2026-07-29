@@ -4,7 +4,7 @@ import {
   parseRoomRealtimeLiveEvent,
   type RoomRealtimeLiveEvent,
   roomRealtimeBroadcastEventNames,
-} from "../../domain/room-events.ts";
+} from "../../domain/room/events.ts";
 
 type RealtimeFetch = (
   input: string | URL,

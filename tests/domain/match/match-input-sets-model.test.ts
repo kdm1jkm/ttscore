@@ -5,8 +5,8 @@ import {
   initialMatchInputState,
   nextMatchInputSetIndex,
 } from "../../../src/app/r/[roomCode]/m/[matchIndex]/match-input-sets-model.ts";
-import type { DraftSetScore } from "../../../src/domain/room-scoring.ts";
-import { scoringRuleForFormat } from "../../../src/domain/tournament.ts";
+import { scoringRuleForFormat } from "../../../src/domain/match/rules.ts";
+import type { DraftSetScore } from "../../../src/domain/room/scoring.ts";
 
 function draft(sets: DraftSetScore[]) {
   return {

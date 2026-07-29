@@ -8,7 +8,7 @@ import {
   scheduledSingleEliminationMatches,
   singleEliminationMatchCount,
   singleEliminationWinner,
-} from "../src/domain/room-tournament.ts";
+} from "../src/domain/room/schedule.ts";
 
 const ids = ["A", "B", "C", "D", "E"];
 

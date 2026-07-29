@@ -11,7 +11,7 @@ import {
   isEventCompetitionSubscribeFailure,
   parseEventCompetitionRealtimeEvent,
   shouldRefreshEventCompetitionSnapshot,
-} from "../src/domain/event-competition-realtime.ts";
+} from "../src/domain/event/competition-realtime.ts";
 
 const eventCode = "0190f000-0000-7000-8000-000000000163";
 const competitionCode = "0190f000-0000-7000-8000-000000000164";
@@ -193,7 +193,7 @@ describe("event and competition snapshot flow", () => {
       "utf8",
     );
     const eventCompetitionDomain = readFileSync(
-      "src/domain/event-competition-realtime.ts",
+      "src/domain/event/competition-realtime.ts",
       "utf8",
     );
 
@@ -231,7 +231,7 @@ describe("event and competition snapshot flow", () => {
       "utf8",
     );
     const eventCompetitionDomain = readFileSync(
-      "src/domain/event-competition-realtime.ts",
+      "src/domain/event/competition-realtime.ts",
       "utf8",
     );
     const eventCompetitionClient = existsSync(

@@ -1,9 +1,9 @@
-import type { EventChange } from "../domain/event-events.ts";
+import type { EventChange } from "../domain/event/events.ts";
 import type {
   EventCompetitionLink,
   EventDocument,
-} from "../domain/event-types.ts";
-import type { CompetitionOwnership } from "../domain/resource-ownership.ts";
+} from "../domain/event/types.ts";
+import type { CompetitionOwnership } from "../domain/resource/ownership.ts";
 import type { CompetitionRecord } from "./competition-document-store.ts";
 
 export type EventRecord = {

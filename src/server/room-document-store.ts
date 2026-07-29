@@ -1,5 +1,5 @@
-import type { RoomAccessMode } from "../domain/room-access.ts";
-import type { StoredRoomDocument } from "../domain/room-document-codec.ts";
+import type { RoomAccessMode } from "../domain/room/access.ts";
+import type { StoredRoomDocument } from "../domain/room/document-codec.ts";
 
 export type RoomRecord = StoredRoomDocument & {
   roomId: string;

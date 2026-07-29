@@ -1,24 +1,22 @@
-import type { RoomAccessMode } from "../domain/room-access.ts";
+import { scoringRuleForFormat } from "../domain/match/rules.ts";
+import { calculateStandings } from "../domain/match/standings.ts";
+import type { RoomAccessMode } from "../domain/room/access.ts";
 import {
   type RoomDocument,
   roomOwnership,
   roomScheduleKind,
-} from "../domain/room-document.ts";
+} from "../domain/room/document.ts";
 import {
   parseRoomRealtimeSnapshot,
   type RoomRealtimeSnapshot,
-} from "../domain/room-events.ts";
-import { standingInputsFromEffectiveMatches } from "../domain/room-standings.ts";
+} from "../domain/room/events.ts";
+import { standingInputsFromEffectiveMatches } from "../domain/room/standings.ts";
 import type {
   MatchSnapshot,
   MemberSnapshot,
   RoomShareUrls,
   RoomSnapshot,
-} from "../domain/room-types.ts";
-import {
-  calculateStandings,
-  scoringRuleForFormat,
-} from "../domain/tournament.ts";
+} from "../domain/room/types.ts";
 import type { RoomRecord } from "./room-document-store.ts";
 
 export type LoadedRoom = {

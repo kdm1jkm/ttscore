@@ -10,9 +10,12 @@ import {
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
 import { ChoiceGroup } from "@/components/ui/choice-group";
-import type { HandicapFormula } from "@/domain/room-handicap";
-import type { MemberSnapshot, RoomSnapshot } from "@/domain/room-types";
-import type { MatchFormat } from "@/domain/tournament";
+import type { MatchFormat } from "../../../../domain/match/format.ts";
+import type { HandicapFormula } from "../../../../domain/room/handicap.ts";
+import type {
+  MemberSnapshot,
+  RoomSnapshot,
+} from "../../../../domain/room/types.ts";
 import {
   type HandicapMode,
   HandicapModePicker,

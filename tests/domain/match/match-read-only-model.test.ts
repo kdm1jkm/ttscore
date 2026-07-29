@@ -4,7 +4,7 @@ import {
   scoreboardPointScore,
   setWinsForDisplay,
 } from "../../../src/app/r/[roomCode]/m/[matchIndex]/match-read-only-model.ts";
-import { scoringRuleForFormat } from "../../../src/domain/tournament.ts";
+import { scoringRuleForFormat } from "../../../src/domain/match/rules.ts";
 
 const scoringRule = scoringRuleForFormat("FT2");
 

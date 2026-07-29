@@ -1,5 +1,5 @@
-import type { DraftSetScore } from "../../../../../domain/room-scoring.ts";
-import type { ScoringRule } from "../../../../../domain/tournament.ts";
+import type { ScoringRule } from "../../../../../domain/match/types.ts";
+import type { DraftSetScore } from "../../../../../domain/room/scoring.ts";
 import { displayName, displayScore } from "./match-display-side.ts";
 
 export type MatchInputNames = {

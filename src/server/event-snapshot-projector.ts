@@ -1,5 +1,5 @@
-import type { CompetitionDslNodeDraftV1 } from "../domain/competition-dsl-types.ts";
-import { parseCompetitionDocument } from "../domain/competition-types.ts";
+import type { CompetitionDslNodeDraftV1 } from "../domain/competition/dsl/types.ts";
+import { parseCompetitionDocument } from "../domain/competition/types.ts";
 import {
   type EventCompetitionLink,
   type EventCompetitionSummary,
@@ -7,7 +7,7 @@ import {
   type EventSnapshot,
   eventSnapshotSchema,
   parseEventDocument,
-} from "../domain/event-types.ts";
+} from "../domain/event/types.ts";
 import type { CompetitionDocumentStore } from "./competition-document-store.ts";
 import type {
   EventDocumentStore,

@@ -1,5 +1,5 @@
 import { ChoiceGroup } from "@/components/ui/choice-group";
-import type { HandicapFormula } from "@/domain/room-handicap";
+import type { HandicapFormula } from "../domain/room/handicap.ts";
 
 export type HandicapMode = "none" | HandicapFormula;
 

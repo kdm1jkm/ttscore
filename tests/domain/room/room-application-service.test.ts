@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import type { RoomAccessMode } from "../../../src/domain/room-access.ts";
-import type { RoomDocument } from "../../../src/domain/room-document.ts";
+import type { RoomAccessMode } from "../../../src/domain/room/access.ts";
+import type { RoomDocument } from "../../../src/domain/room/document.ts";
 import {
   decodeStoredRoomDocument,
   encodeStoredRoomDocument,
-} from "../../../src/domain/room-document-codec.ts";
-import { generateRoundRobin } from "../../../src/domain/tournament.ts";
+} from "../../../src/domain/room/document-codec.ts";
+import { generateRoundRobin } from "../../../src/domain/room/schedule/round-robin.ts";
 import {
   createUuidV7Bytes,
   uuidBytesToBase64Url,

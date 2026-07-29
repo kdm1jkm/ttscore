@@ -1,10 +1,10 @@
-import type { DraftSetScore } from "../../../../../domain/room-scoring.ts";
 import {
   currentServer,
   isServeSide,
   type ServeSide,
-} from "../../../../../domain/table-tennis-serve.ts";
-import type { ScoringRule } from "../../../../../domain/tournament.ts";
+} from "../../../../../domain/match/serve.ts";
+import type { ScoringRule } from "../../../../../domain/match/types.ts";
+import type { DraftSetScore } from "../../../../../domain/room/scoring.ts";
 import type { DisplaySide } from "./match-display-side.ts";
 
 export type MatchServeDisplay = {

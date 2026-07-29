@@ -2,11 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { competitionDocumentSchema } from "@/domain/competition-types";
-import type {
-  EventCompetitionRealtimeEvent,
-  EventCompetitionRealtimeMutation,
-} from "@/domain/event-competition-realtime";
 import {
   compileCompetitionDsl,
   createCompetition,
@@ -18,6 +13,11 @@ import {
   SupabaseEventCompetitionRealtimeBroadcastError,
   supabaseEventCompetitionRealtimePublisher,
 } from "@/server/data/realtime";
+import { competitionDocumentSchema } from "../../domain/competition/types.ts";
+import type {
+  EventCompetitionRealtimeEvent,
+  EventCompetitionRealtimeMutation,
+} from "../../domain/event/competition-realtime.ts";
 import {
   type CompetitionFormState,
   readDslText,

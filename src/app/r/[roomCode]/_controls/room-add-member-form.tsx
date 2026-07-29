@@ -3,7 +3,7 @@ import { addMemberAction, type RoomFormState } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { maximumAffiliationLength } from "@/domain/room-rules";
+import { maximumAffiliationLength } from "../../../../domain/room/rules.ts";
 import { NumberKeypadField } from "./number-keypad-field";
 
 const joinInitialState: RoomFormState = { message: "" };

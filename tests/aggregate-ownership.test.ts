@@ -4,7 +4,7 @@ import {
   assertImmutableOwnership,
   isImmutableOwnershipChange,
   resourceNameInput,
-} from "../src/domain/resource-ownership.ts";
+} from "../src/domain/resource/ownership.ts";
 
 const eventId = "0190f000-0000-7000-8000-000000000001";
 const viewCode = "AAAAAAAAAAAAAAAAAAAAAA";

@@ -3,12 +3,12 @@ import { describe, test } from "node:test";
 import {
   compileCompetitionDsl,
   parseCompetitionDslDraft,
-} from "../src/domain/competition-dsl-compiler.ts";
-import { createCompetitionDslPrompt } from "../src/domain/competition-dsl-prompt.ts";
+} from "../src/domain/competition/dsl/compiler.ts";
+import { createCompetitionDslPrompt } from "../src/domain/competition/dsl/prompt.ts";
 import {
   competitionDslTemplateKinds,
   createCompetitionDslTemplate,
-} from "../src/domain/competition-dsl-templates.ts";
+} from "../src/domain/competition/dsl/templates.ts";
 import {
   llmPasteCompetitionDslFixture,
   llmPasteCompetitionDslJson,

@@ -1,9 +1,22 @@
 import { randomInt } from "node:crypto";
+import type { MatchFormat } from "../domain/match/format.ts";
+import { scoringRuleForFormat } from "../domain/match/rules.ts";
+import { winnerSideFromSets } from "../domain/match/scoring.ts";
+import {
+  isServeSide,
+  oppositeServeSide,
+  type ServeSide,
+} from "../domain/match/serve.ts";
+import {
+  nextFinalMatchStatus,
+  type ScoringRule,
+  type SetScore,
+} from "../domain/match/types.ts";
 import {
   type RoomOwnership,
   roomOwnershipSchema,
-} from "../domain/resource-ownership.ts";
-import { canEditRoom } from "../domain/room-access.ts";
+} from "../domain/resource/ownership.ts";
+import { canEditRoom } from "../domain/room/access.ts";
 import {
   isLatestRoomDocument,
   parseRoomDocument,
@@ -12,74 +25,61 @@ import {
   type RoomDocumentMember,
   roomDocumentMatchSchema,
   roomScheduleKind,
-} from "../domain/room-document.ts";
+} from "../domain/room/document.ts";
 import {
   decodeStoredRoomDocument,
   encodeStoredRoomDocument,
-} from "../domain/room-document-codec.ts";
+} from "../domain/room/document-codec.ts";
 import type {
   RoomRealtimeChange,
   RoomRealtimeLiveEvent,
-} from "../domain/room-events.ts";
+} from "../domain/room/events.ts";
 import {
   clampSkillLevel,
   defaultHandicapSettings,
   matchStartingSetScoreFromSkillLevels,
   normalizeHandicapSettings,
-} from "../domain/room-handicap.ts";
+} from "../domain/room/handicap.ts";
 import {
   matchDraftPersistenceDecision,
   matchDraftRoomRefreshNeeded,
-} from "../domain/room-match-draft-decision.ts";
-import { createMatchDraftSnapshot } from "../domain/room-match-draft-snapshot.ts";
+} from "../domain/room/match-draft-decision.ts";
+import { createMatchDraftSnapshot } from "../domain/room/match-draft-snapshot.ts";
 import type {
   ChangeMatchDraftScoreInput,
   MatchDraftSaveResult,
   MatchSetServerInput,
   SaveMatchDraftInput,
   SelectMatchSetWinnerInput,
-} from "../domain/room-match-results.ts";
-import type { MemberMoveDirection } from "../domain/room-member-order.ts";
-import { roomMessages } from "../domain/room-messages.ts";
-import { roomCreateValues } from "../domain/room-model.ts";
+} from "../domain/room/match-results.ts";
+import type { MemberMoveDirection } from "../domain/room/member-order.ts";
+import { roomMessages } from "../domain/room/messages.ts";
+import { roomCreateValues } from "../domain/room/model.ts";
 import {
   affiliationInput,
   displayNameInput,
   scheduleMemberCountMessage,
-} from "../domain/room-rules.ts";
+} from "../domain/room/rules.ts";
+import { generateRoundRobin } from "../domain/room/schedule/round-robin.ts";
+import {
+  advanceSingleEliminationMatch,
+  createSingleEliminationBracket,
+  isSingleEliminationComplete,
+  scheduledSingleEliminationMatches,
+} from "../domain/room/schedule.ts";
 import {
   applyDraftScoreChangeResult,
   clampDraftIndex,
   type DraftSetScore,
   hasDraftSetInput,
   sanitizeDraftSets,
-} from "../domain/room-scoring.ts";
-import {
-  advanceSingleEliminationMatch,
-  createSingleEliminationBracket,
-  isSingleEliminationComplete,
-  scheduledSingleEliminationMatches,
-} from "../domain/room-tournament.ts";
+} from "../domain/room/scoring.ts";
 import type {
   HandicapSettings,
   RoomPhase,
   RoomShareUrls,
   RoomSnapshot,
-} from "../domain/room-types.ts";
-import {
-  isServeSide,
-  oppositeServeSide,
-  type ServeSide,
-} from "../domain/table-tennis-serve.ts";
-import {
-  generateRoundRobin,
-  type MatchFormat,
-  nextFinalMatchStatus,
-  type ScoringRule,
-  type SetScore,
-  scoringRuleForFormat,
-  winnerSideFromSets,
-} from "../domain/tournament.ts";
+} from "../domain/room/types.ts";
 import type { RoomRealtimePublisher } from "./data/realtime.ts";
 import {
   createUuidV7Bytes,

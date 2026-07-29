@@ -1,7 +1,7 @@
 import type {
   MatchDraftSaveResult,
   MatchSetServerInput,
-} from "@/domain/room-match-results";
+} from "../../../../../domain/room/match-results.ts";
 import type { displaySideScoreChangeInput } from "./match-display-side";
 
 type MatchScoreChange = ReturnType<typeof displaySideScoreChangeInput>;

@@ -5,7 +5,7 @@ import {
   parseRoomRealtimeEvent,
   parseRoomRealtimeLiveEvent,
   type RoomRealtimeChange,
-} from "../../../src/domain/room-events.ts";
+} from "../../../src/domain/room/events.ts";
 
 const memberA = {
   id: "0190f000-0000-7000-8000-000000000001",
