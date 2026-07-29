@@ -5,10 +5,10 @@ GitHub Issue: [#196](https://github.com/kdm1jkm/ttscore/issues/196)
 ## 작업 요약
 
 - 대상 이슈: #196
-- 단계 수: 6
+- 단계 수: 7
 - 작업 목적: LLM 없이도 사람이 경로, 파일명, 의존 방향과 JSX 의미 구조만으로 저장소를 읽고 변경 위치를 예측할 수 있게 전면 재구성한다.
 
-평면 접두사 군집을 제품 리소스 디렉터리로 바꾸고, 범용 코드와 제품 소유 코드를 분리했다. 서버와 Server Action도 같은 리소스 구조로 맞췄으며, 독립 입력·출력이 있는 대형 순수 책임만 분해했다. UI는 게시 전 피드백과 작업지시자의 요구 변경에 따라 route-local JSX와 Tailwind를 공존 배치하고 실제 재사용 primitive만 공유한다.
+평면 접두사 군집을 제품 리소스 디렉터리로 바꾸고, 범용 코드와 제품 소유 코드를 분리했다. 서버와 Server Action도 같은 리소스 구조로 맞췄으며, 독립 입력·출력이 있는 대형 순수 책임만 분해했다. UI는 게시 전 피드백과 작업지시자의 요구 변경에 따라 route-local JSX와 Tailwind를 공존 배치하고 실제 재사용 primitive만 공유한다. Stage 7에서 최종 구조 문서의 배치 기준과 예시 경로를 실제 트리에 맞게 보정했다.
 
 ## 변경 파일 목록과 영향 범위
 
@@ -28,7 +28,7 @@ GitHub Issue: [#196](https://github.com/kdm1jkm/ttscore/issues/196)
 | `src/components/ttscore/**`, `src/app/**` | JSX와 Tailwind를 사용 위치에 공존 배치한다. | 실제 제품 UI와 접근성 |
 | `tests/architecture/architecture-boundaries.test.ts` | 계층 의존, cycle, client/server와 `components/ui` 허용 의존 전체를 강제한다. | 구조 회귀 방지 |
 | `scripts/verify-local-supabase.mjs`, `package.json` | 이동된 import를 복구하고 POSIX-safe recursive test glob을 사용한다. | 로컬 Supabase와 전체 test 실행 |
-| `docs/architecture.md`, `docs/testing.md` | 최종 경로, UI 탐색 규칙과 테스트 실행 계약을 공식화했다. | 유지보수자 문서 |
+| `docs/architecture.md`, `docs/testing.md` | 최종 경로, UI 탐색 규칙, route-local Tailwind 공존 배치와 테스트 실행 계약을 공식화했다. | 유지보수자 문서 |
 
 ## 문서 위치 검증
 
@@ -36,8 +36,8 @@ GitHub Issue: [#196](https://github.com/kdm1jkm/ttscore/issues/196)
 |---|---|---|---|---|
 | 공식 아키텍처 문서 | `docs/architecture.md` | `docs/architecture.md` | OK | 승인된 구조 계약과 최종 UI 계층을 기존 공식 문서에 필요한 만큼 반영했다. |
 | 공식 테스트 문서 | 필요 시 `docs/testing.md` | `docs/testing.md` | OK | 테스트 경로와 고유 수집 계약이 바뀌어 기존 문서를 갱신했다. |
-| 구현계획서 | `mydocs/plans/` | `mydocs/plans/task_196_impl.md` | OK | 승인된 6개 Stage 계획을 보존했다. |
-| 단계 완료 보고 | `mydocs/working/` | `mydocs/working/task_196_stage1.md` ~ `task_196_stage6.md` | OK | 각 단계 코드·검증과 같은 단계 커밋에 기록했다. |
+| 구현계획서 | `mydocs/plans/` | `mydocs/plans/task_196_impl.md` | OK | 승인된 6개 Stage 계획과 Stage 7 게시 전 보정을 보존했다. |
+| 단계 완료 보고 | `mydocs/working/` | `mydocs/working/task_196_stage1.md` ~ `task_196_stage7.md` | OK | 각 단계 코드·문서·검증과 같은 단계 커밋에 기록했다. |
 | 최종 결과 보고 | `mydocs/report/` | `mydocs/report/task_196_report.md` | OK | 중앙 최종보고서 템플릿을 사용했다. |
 
 ## 변경 전·후 정량 비교
@@ -54,7 +54,7 @@ GitHub Issue: [#196](https://github.com/kdm1jkm/ttscore/issues/196)
 | UI appearance/mirror 파일 | 0개 | 0개(중간 구현 42개를 게시 전 제거) |
 | 순번형 appearance part | 0개 | 0개(중간 구현 221개를 게시 전 제거) |
 | Biome 검사 파일 | 316개 | 320개 |
-| 전체 coverage | 측정 전 | Line 91.35% / Branch 84.40% / Functions 90.93% |
+| 전체 coverage | 측정 전 | Line 91.41% / Branch 84.46% / Functions 90.93% |
 | 핵심 coverage | 측정 전 | Line 94.56% / Branch 87.38% / Functions 95.63% |
 
 줄 수는 분해 목표가 아니라 결과 확인 지표로만 사용했다. Room service의 남은 1,120줄은 CAS transaction과 Realtime publish 순서를 한곳에서 읽을 수 있는 orchestration 경계이므로 더 쪼개지 않았다.
@@ -72,7 +72,7 @@ GitHub Issue: [#196](https://github.com/kdm1jkm/ttscore/issues/196)
 | 기존 시각·반응형·theme·접근성 구조를 보존한다. | OK — `/`, `/create`를 1440×900과 390×844, dark/light에서 비교했고 가로 넘침과 의미 구조 회귀가 없었다. 관련 UI 계약 테스트도 통과했다. |
 | 새 dependency와 미래용 추상화를 도입하지 않는다. | OK — dependency/lockfile 변경이 없고 실제 사용처가 없는 barrel·registry는 만들지 않았다. |
 | 로컬 검증과 POSIX test 수집 경로가 현재 구조를 따른다. | OK — 삭제된 Supabase import 2개를 고치고 `pnpm test` glob을 인용했으며 각각 회귀 검사를 추가했다. |
-| CI 전체 수용 검증을 통과한다. | OK — `pnpm verify`, TypeScript, Biome 320개 파일, 505/505 테스트, 두 coverage gate와 Next.js 16.2.10 production build가 통과했다. |
+| CI 전체 수용 검증을 통과한다. | OK — `pnpm verify`, TypeScript, Biome 320개 파일, 505/505 테스트, 전체 coverage Line 91.41%/Branch 84.46%, 핵심 coverage Line 94.56%/Branch 87.38%와 Next.js 16.2.10 production build가 통과했다. |
 
 ### 단계별 검증 결과
 
@@ -82,6 +82,7 @@ GitHub Issue: [#196](https://github.com/kdm1jkm/ttscore/issues/196)
 - Stage 4: [`task_196_stage4.md`](../working/task_196_stage4.md) — 대형 비-UI 책임 분해, CAS·codec·DSL targeted/전체 회귀 통과
 - Stage 5: [`task_196_stage5.md`](../working/task_196_stage5.md) — 104개 테스트 파일의 고유 수집과 UI browser 기준선 확정
 - Stage 6: [`task_196_stage6.md`](../working/task_196_stage6.md) — UI 공존 배치, route 소유권, 게시 전 Major 3건 보정과 browser·전체 검증 통과
+- Stage 7: [`task_196_stage7.md`](../working/task_196_stage7.md) — 게시 전 재검토에서 발견한 구조 문서 불일치를 실제 트리와 Stage 6 배치 기준에 맞게 보정
 
 ## 잔여 위험과 후속 작업
 
@@ -97,5 +98,4 @@ GitHub Issue: [#196](https://github.com/kdm1jkm/ttscore/issues/196)
 
 ## 작업지시자 승인 요청
 
-- 승인된 범위인 최종보고서 작성과 로컬 커밋까지 완료한다.
-- 원격 push와 PR 게시·merge는 별도 명시 승인을 받은 뒤 진행한다.
+- 최종보고서와 통합 검증 결과를 승인하면 원격 `publish/task196` push와 PR 게시 절차로 진행한다.
