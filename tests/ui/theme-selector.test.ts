@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { readUiContractSource as readFileSync } from "../support/ui-contract-source.ts";
 
 const selector = readFileSync(
   "src/components/ttscore/theme-selector.tsx",
@@ -19,8 +19,8 @@ describe("ui / theme selector", () => {
 
   test("exposes five text-free themes through an accessible radio menu", () => {
     assert.match(selector, /aria-label="테마 선택"/);
-    assert.match(selector, /as=\{DropdownMenuRadioGroup\}/);
-    assert.match(selector, /as=\{DropdownMenuRadioItem\}/);
+    assert.match(selector, /<DropdownMenuRadioGroup/);
+    assert.match(selector, /<DropdownMenuRadioItem/);
     for (const label of ["시스템 설정", "밝게", "어둡게", "블루", "모노"]) {
       assert.ok(
         selector.includes("aria-label={option.label}") &&
@@ -35,7 +35,7 @@ describe("ui / theme selector", () => {
     assert.match(selector, /option\.value === "system"/);
     assert.match(
       selector,
-      /as=\{Monitor\}[\s\S]*part="monitor"[\s\S]*aria-hidden="true"/,
+      /<Monitor aria-hidden="true" className="size-5" \/>/,
     );
     assert.match(dropdown, /DropdownMenuPrimitive\.RadioGroup/);
     assert.match(dropdown, /DropdownMenuPrimitive\.RadioItem/);
@@ -55,7 +55,7 @@ describe("ui / theme selector", () => {
     assert.match(selector, /safe-area-inset-bottom/);
     assert.match(selector, /safe-area-inset-right/);
     assert.match(selector, /size-11 rounded-full/);
-    assert.match(selector, /<ThemeSwatch \/>/);
+    assert.match(selector, /<ThemeDisc \/>/);
     assert.match(selector, /left-0 w-1\/2/);
     assert.match(selector, /right-0 w-1\/2/);
   });

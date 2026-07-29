@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { NumberKeypadFieldAppearance } from "@/components/ui/app/r/[roomCode]/_controls/number-keypad-field";
 import { NumberKeypadDialog } from "@/components/ui/number-keypad-dialog";
 import {
   appendScoreTextDigit,
   backspaceScoreText,
   defaultScoreText,
   scoreTextValue,
-} from "../../../../components/ui/number-keypad-model.ts";
+} from "@/components/ui/number-keypad-model";
+import { cn } from "@/lib/utils";
 
 function clampNumber(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, Math.trunc(value)));
@@ -52,26 +52,35 @@ export function NumberKeypadField({
   }
 
   return (
-    <NumberKeypadFieldAppearance as="div" part="div">
-      <NumberKeypadFieldAppearance
-        as="span"
-        part={showLabel ? "label" : "hiddenLabel"}
+    <div className="grid w-full gap-1.5">
+      <span
+        className={
+          showLabel
+            ? "text-[13px] font-extrabold text-muted-foreground select-none"
+            : "sr-only"
+        }
       >
         {label}
-      </NumberKeypadFieldAppearance>
+      </span>
       {name ? (
         <input name={name} type="hidden" value={normalizedValue} />
       ) : null}
-      <NumberKeypadFieldAppearance
-        as="button"
+      <button
         aria-label={`${label} ${normalizedValue}`}
-        part={["trigger", dense ? "dense" : compact ? "compact" : "regular"]}
+        className={cn(
+          "grid w-full place-items-center rounded-[6px] border border-input bg-background/70 px-3 py-1 font-mono text-[15px] font-black text-foreground transition-colors outline-none hover:border-primary/45 hover:bg-accent focus-visible:border-ring focus-visible:bg-card focus-visible:ring-3 focus-visible:ring-ring/45 disabled:pointer-events-none disabled:bg-input/50 disabled:opacity-50",
+          dense
+            ? "h-7 min-w-14 px-2 text-[13px]"
+            : compact
+              ? "h-10 min-w-16"
+              : "h-[3.25rem] min-w-24",
+        )}
         disabled={disabled}
         onClick={openKeypad}
         type="button"
       >
         {normalizedValue}
-      </NumberKeypadFieldAppearance>
+      </button>
       {open ? (
         <NumberKeypadDialog
           ariaLabel={`${label} 입력`}
@@ -94,6 +103,6 @@ export function NumberKeypadField({
           }}
         />
       ) : null}
-    </NumberKeypadFieldAppearance>
+    </div>
   );
 }

@@ -1,4 +1,3 @@
-import { RoomCompleteDialogAppearance } from "@/components/ui/app/r/[roomCode]/_controls/room-complete-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -32,14 +31,9 @@ export function CompleteRoomDialog({
           </Button>
           <form action={completeRoomAction}>
             <input type="hidden" name="roomCode" value={roomCode} />
-            <RoomCompleteDialogAppearance
-              as={Button}
-              part="button"
-              type="submit"
-              variant="destructive"
-            >
+            <Button className="w-full" type="submit" variant="destructive">
               종료
-            </RoomCompleteDialogAppearance>
+            </Button>
           </form>
         </DialogActions>
       </DialogPanel>

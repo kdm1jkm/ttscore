@@ -1,6 +1,5 @@
 import { CalendarPlus, Flag } from "lucide-react";
 import { useState } from "react";
-import { RoomRunControlsAppearance } from "@/components/ui/app/r/[roomCode]/_controls/room-run-controls";
 import { Button } from "@/components/ui/button";
 import {
   hasEnoughMembersForSchedule,
@@ -34,11 +33,7 @@ export function RunControls({
 
   if (showStartAction) {
     return (
-      <RoomRunControlsAppearance
-        as="form"
-        part="form"
-        action={generateScheduleAction}
-      >
+      <form action={generateScheduleAction} className="shrink-0">
         <input type="hidden" name="roomCode" value={roomCode} />
         <input type="hidden" name="scheduleVariant" value={scheduleVariant} />
         {shuffleEnabled ? (
@@ -53,13 +48,13 @@ export function RunControls({
           <CalendarPlus />
           경기 시작
         </Button>
-      </RoomRunControlsAppearance>
+      </form>
     );
   }
 
   if (showCompleteAction) {
     return (
-      <RoomRunControlsAppearance as="div" part="div">
+      <div className="shrink-0">
         <Button
           onClick={() => setConfirmCompleteOpen(true)}
           size="sm"
@@ -75,7 +70,7 @@ export function RunControls({
             roomCode={roomCode}
           />
         ) : null}
-      </RoomRunControlsAppearance>
+      </div>
     );
   }
 

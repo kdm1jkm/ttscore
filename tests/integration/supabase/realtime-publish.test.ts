@@ -80,6 +80,22 @@ describe("integration / supabase / realtime publish", () => {
     );
   });
 
+  test("local verification imports the current Room modules", () => {
+    assert.match(
+      localVerification,
+      /\.\.\/src\/domain\/room\/document-codec\.ts/,
+    );
+    assert.match(
+      localVerification,
+      /\.\.\/src\/server\/room\/application-service\.ts/,
+    );
+    assert.doesNotMatch(localVerification, /room-document-codec\.ts/);
+    assert.doesNotMatch(
+      localVerification,
+      /server\/room-application-service\.ts/,
+    );
+  });
+
   test("database storage and direct Broadcast responsibilities stay separate", () => {
     assert.match(schema, /p_room_code is distinct from expected_room_code/);
     assert.doesNotMatch(

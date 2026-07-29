@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { readUiContractSource as readFileSync } from "../support/ui-contract-source.ts";
 
 describe("event and competition UI", () => {
   test("keeps event and competition pages server-composed", () => {
@@ -50,7 +50,7 @@ describe("event and competition UI", () => {
     );
 
     assert.match(liveBoundary, /aria-live="polite"/);
-    assert.match(liveBoundary, /sr-only/);
+    assert.match(liveBoundary, /className="sr-only"/);
     assert.match(liveBoundary, /polling-refresh-error/);
     assert.match(liveBoundary, /polling-skipped-in-flight/);
     assert.match(liveBoundary, /polling-visibility-paused/);

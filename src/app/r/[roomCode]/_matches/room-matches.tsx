@@ -1,5 +1,8 @@
-import { RoomMatchesAppearance } from "@/components/ui/app/r/[roomCode]/_matches/room-matches";
-import { Panel, PanelBody, SectionHeading } from "@/components/ui/app-chrome";
+import {
+  Panel,
+  PanelBody,
+  SectionHeading,
+} from "@/components/ttscore/app-chrome";
 import type { ScoringRule } from "../../../../domain/match/types.ts";
 import type { ScoreMode } from "../../../../domain/room/types.ts";
 import type { MemberIndexById } from "../_matrix/room-aggregate-ranking";
@@ -91,15 +94,15 @@ export function MatchListSection({
   }
 
   return (
-    <RoomMatchesAppearance as="section" part="section">
-      <RoomMatchesAppearance as={Panel} part="panel">
-        <RoomMatchesAppearance as={PanelBody} part="panelBody">
-          <RoomMatchesAppearance as="div" part="div">
+    <section className="min-w-0">
+      <Panel className="min-w-0 overflow-visible">
+        <PanelBody className="min-w-0 gap-0 p-0">
+          <div className="grid gap-2 py-3">
             <SectionHeading title="경기" meta={`${matches.length} matches`} />
-          </RoomMatchesAppearance>
+          </div>
           {result}
-        </RoomMatchesAppearance>
-      </RoomMatchesAppearance>
-    </RoomMatchesAppearance>
+        </PanelBody>
+      </Panel>
+    </section>
   );
 }

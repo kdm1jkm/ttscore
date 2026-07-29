@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { RoomPageHeaderAppearance } from "@/components/ui/app/r/[roomCode]/_room/room-page-header";
-import { RoomHeader } from "@/components/ui/app-chrome";
+import { RoomHeader } from "@/components/ttscore/app-chrome";
 import type { RoomSnapshot } from "../../../../domain/room/types.ts";
 import { RunControls } from "../_controls/room-run-controls";
 import { RoomShare } from "./room-share";
@@ -38,11 +37,11 @@ export function RoomPageHeader({
   statusSortMode: AggregateSortMode;
 }) {
   return (
-    <RoomHeader compact={!isSetupPhase}>
-      <RoomPageHeaderAppearance as="div" part="div1">
-        <RoomPageHeaderAppearance as="div" part="div2">
+    <RoomHeader className={isSetupPhase ? undefined : "pb-2 max-[620px]:pb-2"}>
+      <div className="grid gap-2">
+        <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
           {identity}
-          <RoomPageHeaderAppearance as="div" part="div3">
+          <div className="flex min-w-0 shrink-0 items-center justify-end">
             {canEdit && !isSetupPhase && room.phase !== "completed" ? (
               <RunControls
                 hasMatches={hasMatches}
@@ -51,10 +50,10 @@ export function RoomPageHeader({
                 roomCode={roomCode}
               />
             ) : null}
-          </RoomPageHeaderAppearance>
-        </RoomPageHeaderAppearance>
-        <RoomPageHeaderAppearance as="div" part="div4">
-          <RoomPageHeaderAppearance as="div" part="div5">
+          </div>
+        </div>
+        <div className="grid min-w-0 gap-2 min-[760px]:grid-cols-[minmax(0,1fr)_auto] min-[760px]:items-center">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             {!isSetupPhase ? (
               <>
                 <RoomTabSwitcher
@@ -71,14 +70,14 @@ export function RoomPageHeader({
                 />
               </>
             ) : null}
-          </RoomPageHeaderAppearance>
-          <RoomPageHeaderAppearance as="div" part="div6">
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 max-[759px]:justify-start">
             {canEdit && !isSetupPhase && room.shareUrls ? (
               <RoomShare shareUrls={room.shareUrls} />
             ) : null}
-          </RoomPageHeaderAppearance>
-        </RoomPageHeaderAppearance>
-      </RoomPageHeaderAppearance>
+          </div>
+        </div>
+      </div>
     </RoomHeader>
   );
 }

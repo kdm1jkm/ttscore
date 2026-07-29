@@ -5,18 +5,17 @@ import { useActionState, useEffect, useMemo, useState } from "react";
 import {
   createEventCompetitionAction,
   updateEventNameAction,
-} from "@/app/_actions/event/actions.ts";
-import type { ResourceFormState } from "@/app/_actions/event/form.ts";
+} from "@/app/_actions/event/actions";
+import type { ResourceFormState } from "@/app/_actions/event/form";
 import {
   EventCompetitionRealtimeRefresh,
   type EventCompetitionRealtimeTarget,
 } from "@/app/_resources/event-competition-realtime";
 import { StaleRevisionRecovery } from "@/app/_resources/stale-revision-recovery";
-import { EventConsoleAppearance } from "@/components/ui/app/e/[eventCode]/event-console";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { EventSnapshot } from "@/domain/event/types.ts";
+import type { EventSnapshot } from "@/domain/event/types";
 
 const initialState: ResourceFormState = { message: "" };
 
@@ -63,146 +62,145 @@ export function EventConsole({
 
   return (
     <EventCompetitionRealtimeRefresh targets={realtimeTargets}>
-      <EventConsoleAppearance as="main" part="main">
-        <EventConsoleAppearance as="header" part="header">
-          <EventConsoleAppearance as="div" part="div1">
-            <EventConsoleAppearance as="div" part="div2">
-              <EventConsoleAppearance as="p" part="p1">
+      <main className="mx-auto grid w-[min(1120px,calc(100%_-_32px))] gap-7 py-10 max-[620px]:w-[min(calc(100%_-_20px),1120px)] max-[620px]:py-5">
+        <header className="event-hero grid gap-4 rounded-2xl border border-border bg-card px-6 py-7 shadow-[0_18px_44px_rgb(17_24_39_/_7%)] max-[620px]:px-4 max-[620px]:py-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="grid gap-2">
+              <p className="m-0 font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-primary">
                 행사 / {access === "edit" ? "편집" : "공개"}
-              </EventConsoleAppearance>
-              <EventConsoleAppearance as="h1" part="h1">
+              </p>
+              <h1 className="m-0 text-[clamp(30px,5vw,54px)] font-black leading-none tracking-[-0.05em]">
                 {snapshot.event.name}
-              </EventConsoleAppearance>
-              <EventConsoleAppearance as="p" part="p2">
+              </h1>
+              <p className="m-0 text-sm font-bold text-muted-foreground">
                 대회 {snapshot.competitions.length}개 · revision {revision}
-              </EventConsoleAppearance>
-            </EventConsoleAppearance>
-            <EventConsoleAppearance as="div" part="div3">
-              <EventConsoleAppearance as="span" part="span1">
-                행사 상태
-              </EventConsoleAppearance>
+              </p>
+            </div>
+            <div className="event-stamp">
+              <span className="sr-only">행사 상태</span>
               LIVE
               <span>meta-tree</span>
-            </EventConsoleAppearance>
-          </EventConsoleAppearance>
+            </div>
+          </div>
           {code !== viewCode ? (
-            <EventConsoleAppearance as="p" part="p3">
-              <EventConsoleAppearance
-                as={Link}
-                part="link"
+            <p className="m-0 border-t border-border pt-3 text-sm font-bold text-muted-foreground">
+              <Link
+                className="font-black text-primary underline underline-offset-4"
                 href={`/e/${viewCode}`}
               >
                 공개 현황 링크 보기
-              </EventConsoleAppearance>
-            </EventConsoleAppearance>
+              </Link>
+            </p>
           ) : null}
           {access === "edit" ? (
-            <EventConsoleAppearance as="form" part="form1" action={nameAction}>
+            <form
+              action={nameAction}
+              className="grid gap-2 border-t border-border pt-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
+            >
               <input name="code" type="hidden" value={code} />
               <input name="expectedRevision" type="hidden" value={revision} />
-              <EventConsoleAppearance as={Label} part="label1">
+              <Label className="gap-1 text-xs font-extrabold">
                 행사 이름
                 <Input
                   defaultValue={snapshot.event.name}
                   name="name"
                   maxLength={80}
                 />
-              </EventConsoleAppearance>
+              </Label>
               <Button disabled={namePending} type="submit" variant="outline">
                 {namePending ? "저장 중" : "이름 저장"}
               </Button>
-              <EventConsoleAppearance as="p" part="p4" aria-live="polite">
+              <p
+                aria-live="polite"
+                className="m-0 text-xs font-bold text-primary sm:col-span-2"
+              >
                 {nameState.message}
-              </EventConsoleAppearance>
+              </p>
               {nameState.conflict === "stale-revision" ? (
                 <StaleRevisionRecovery
-                  layout="wide"
+                  className="sm:col-span-2"
                   onRefresh={() => window.location.reload()}
                 />
               ) : null}
-            </EventConsoleAppearance>
+            </form>
           ) : null}
-        </EventConsoleAppearance>
+        </header>
 
-        <EventConsoleAppearance as="section" part="section1">
-          <EventConsoleAppearance as="div" part="div4">
+        <section className="grid gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <EventConsoleAppearance as="p" part="p5">
+              <p className="m-0 font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-primary">
                 competition rail
-              </EventConsoleAppearance>
-              <EventConsoleAppearance as="h2" part="h21">
+              </p>
+              <h2 className="m-0 mt-1 text-2xl font-black tracking-[-0.03em]">
                 행사 안의 대회
-              </EventConsoleAppearance>
+              </h2>
             </div>
-            <EventConsoleAppearance as="span" part="span2">
+            <span className="font-mono text-xs font-bold text-muted-foreground">
               소유 관계는 생성 시 고정
-            </EventConsoleAppearance>
-          </EventConsoleAppearance>
+            </span>
+          </div>
 
           {snapshot.competitions.length > 0 ? (
-            <EventConsoleAppearance as="ol" part="ol">
+            <ol className="event-rail grid gap-3">
               {snapshot.competitions
                 .slice()
                 .sort((a, b) => a.order - b.order)
                 .map((competition, index) => (
-                  <EventConsoleAppearance
-                    as="li"
-                    part="li"
+                  <li
+                    className="event-rail-item"
                     key={competition.competitionId}
                   >
-                    <EventConsoleAppearance as="span" part="span3">
+                    <span className="event-rail-index">
                       {String(index + 1).padStart(2, "0")}
-                    </EventConsoleAppearance>
-                    <EventConsoleAppearance as="article" part="article">
-                      <EventConsoleAppearance as="div" part="div5">
-                        <EventConsoleAppearance as="div" part="div6">
-                          <EventConsoleAppearance as="h3" part="h3">
+                    </span>
+                    <article className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                      <div className="grid gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="m-0 text-lg font-black">
                             {competition.competitionNameSnapshot}
-                          </EventConsoleAppearance>
-                          <EventConsoleAppearance as="span" part="span4">
+                          </h3>
+                          <span className="rounded-full bg-primary/10 px-2 py-0.5 font-mono text-[11px] font-extrabold text-primary">
                             {phaseLabel(competition.phase)}
-                          </EventConsoleAppearance>
-                        </EventConsoleAppearance>
-                        <EventConsoleAppearance as="p" part="p6">
+                          </span>
+                        </div>
+                        <p className="m-0 text-sm font-bold text-muted-foreground">
                           {structureLabel(competition.structureKind)} · 경기방{" "}
                           {competition.roomCounts.total}개 ·{" "}
                           {attentionLabel(competition.attention)}
-                        </EventConsoleAppearance>
-                      </EventConsoleAppearance>
+                        </p>
+                      </div>
                       <Button asChild size="sm" variant="outline">
                         <Link href={`/c/${competition.competitionViewCode}`}>
                           대회 현황 보기
                         </Link>
                       </Button>
-                    </EventConsoleAppearance>
-                  </EventConsoleAppearance>
+                    </article>
+                  </li>
                 ))}
-            </EventConsoleAppearance>
+            </ol>
           ) : (
-            <EventConsoleAppearance as="p" part="p7">
+            <p className="m-0 rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm font-bold text-muted-foreground">
               아직 행사에 연결된 대회가 없습니다.
-            </EventConsoleAppearance>
+            </p>
           )}
-        </EventConsoleAppearance>
+        </section>
 
         {access === "edit" ? (
-          <EventConsoleAppearance as="section" part="section2">
+          <section className="grid gap-3 rounded-xl border border-primary/25 bg-primary/5 p-4">
             <div>
-              <EventConsoleAppearance as="h2" part="h22">
-                행사에 대회 추가
-              </EventConsoleAppearance>
-              <EventConsoleAppearance as="p" part="p8">
+              <h2 className="m-0 text-base font-black">행사에 대회 추가</h2>
+              <p className="m-0 mt-1 text-sm font-semibold text-muted-foreground">
                 이 행사에서 생성한 대회만 행사에 연결됩니다. 생성 후 연결을 뗄
                 수 없습니다.
-              </EventConsoleAppearance>
+              </p>
             </div>
-            <EventConsoleAppearance
-              as="form"
-              part="form2"
+            <form
               action={competitionAction}
+              className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
             >
               <input name="code" type="hidden" value={code} />
-              <EventConsoleAppearance as={Label} part="label2">
+              <Label className="gap-1 text-xs font-extrabold">
                 대회 이름
                 <Input
                   name="name"
@@ -210,17 +208,20 @@ export function EventConsole({
                   placeholder="예선 / 상위부 / 단체전"
                   required
                 />
-              </EventConsoleAppearance>
+              </Label>
               <Button disabled={competitionPending} type="submit">
                 {competitionPending ? "생성 중" : "대회 만들기"}
               </Button>
-              <EventConsoleAppearance as="p" part="p9" aria-live="polite">
+              <p
+                aria-live="polite"
+                className="m-0 text-xs font-bold text-destructive sm:col-span-2"
+              >
                 {competitionState.message}
-              </EventConsoleAppearance>
-            </EventConsoleAppearance>
-          </EventConsoleAppearance>
+              </p>
+            </form>
+          </section>
         ) : null}
-      </EventConsoleAppearance>
+      </main>
     </EventCompetitionRealtimeRefresh>
   );
 }

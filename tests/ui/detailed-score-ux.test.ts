@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
-import { readUiContractSource as readFileSync } from "../support/ui-contract-source.ts";
 
 describe("ui / detailed score ux", () => {
   const route = join(
@@ -29,7 +29,7 @@ describe("ui / detailed score ux", () => {
     );
     assert.match(layout, /export function MatchInputToolbar/);
     assert.match(layout, /export function MatchSetStrip/);
-    assert.match(layout, /as="nav" part="nav" aria-label="세트 선택"/);
+    assert.match(layout, /<nav aria-label="세트 선택"/);
     assert.match(layout, /min-w-full overflow-x-auto/);
     assert.match(layout, /점수판으로 전환/);
     assert.match(layout, /grid-cols-3/);
@@ -73,10 +73,7 @@ describe("ui / detailed score ux", () => {
       client,
       /<MatchInputToolbar[\s\S]*<MatchSetStrip[\s\S]*aria-live="polite"/,
     );
-    assert.match(
-      client,
-      /part=\{\["status", !statusMessage && "statusHidden"\]\}/,
-    );
+    assert.match(client, /className={`col-span-2 m-0 min-h-5/);
   });
 
   test("score controls use compact numeric fields with adjacent step controls", () => {
@@ -95,7 +92,7 @@ describe("ui / detailed score ux", () => {
     const layout = source("match-input-layout.tsx");
     const controls = source("match-score-controls.tsx");
 
-    assert.match(layout, /as="section"[\s\S]*aria-label="점수 입력 조작"/);
+    assert.match(layout, /<section[\s\S]*aria-label="점수 입력 조작"/);
     assert.doesNotMatch(layout, />입력 도구<\/p>/);
     assert.doesNotMatch(
       layout,
@@ -147,14 +144,14 @@ describe("ui / detailed score ux", () => {
       scoreboard,
       /grid-template-columns:minmax\(0,1fr\)_minmax\(0,0\.6fr\)_minmax\(0,0\.6fr\)_minmax\(0,1fr\)/,
     );
-    assert.match(scoreboard, /grid h-2\/3/);
+    assert.match(scoreboard, /className="grid h-2\/3/);
     assert.match(scoreboard, /text-\[clamp\(32px,12vmin,90px\)\]/);
     assert.match(scoreboard, /border-border bg-card px-1 text-foreground/);
     assert.match(
       scoreboard,
       /border-border bg-muted\/55 px-0\.5 text-foreground/,
     );
-    assert.match(scoreboard, /span5: "sr-only"/);
+    assert.match(scoreboard, /<span className="sr-only">[\s\S]*세트/);
     assert.match(scoreboard, /aria-hidden="true"/);
     assert.match(scoreboard, /현재 서브/);
     assert.match(scoreboard, /scoringRule\.targetPoints/);

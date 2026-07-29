@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import {
@@ -9,7 +10,6 @@ import type {
   MatchStatus,
   WinnerOnlySetResult,
 } from "../../src/domain/match/types.ts";
-import { readUiContractSource as readFileSync } from "../support/ui-contract-source.ts";
 
 const leftName = "김탁구";
 const rightName = "이공";

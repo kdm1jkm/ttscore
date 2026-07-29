@@ -1,7 +1,6 @@
 import Image from "next/image";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
-import { RoomShareQrModalAppearance } from "@/components/ui/app/r/[roomCode]/_room/room-share-qr-modal";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogPanel } from "@/components/ui/dialog";
 
@@ -45,34 +44,32 @@ export function RoomShareQrModal({
 
   return (
     <Dialog closeLabel="QR 모달 닫기" onClose={onClose}>
-      <RoomShareQrModalAppearance
-        as={DialogPanel}
-        part="dialogPanel"
+      <DialogPanel
         aria-label={`${shareLabel} QR`}
+        className="max-w-[360px] gap-3 bg-background"
       >
-        <RoomShareQrModalAppearance as="div" part="div1">
+        <div className="flex justify-end">
           <Button onClick={onClose} size="sm" type="button" variant="outline">
             닫기
           </Button>
-        </RoomShareQrModalAppearance>
-        <RoomShareQrModalAppearance as="div" part="div2">
+        </div>
+        <div className="grid place-items-center rounded-lg border border-border bg-qr-background p-4">
           {qrDataUrl ? (
-            <RoomShareQrModalAppearance
-              as={Image}
-              part="image"
+            <Image
               alt={`${shareLabel} URL QR 코드`}
+              className="h-72 w-72 max-w-full"
               height={288}
               src={qrDataUrl}
               unoptimized
               width={288}
             />
           ) : (
-            <RoomShareQrModalAppearance as="div" part="div3">
+            <div className="grid h-72 w-72 max-w-full place-items-center text-center text-sm font-bold text-muted-foreground">
               {qrError}
-            </RoomShareQrModalAppearance>
+            </div>
           )}
-        </RoomShareQrModalAppearance>
-      </RoomShareQrModalAppearance>
+        </div>
+      </DialogPanel>
     </Dialog>
   );
 }

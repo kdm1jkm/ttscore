@@ -3,6 +3,8 @@
 수행계획서: [`task_196.md`](task_196.md)
 GitHub Issue: [#196](https://github.com/kdm1jkm/ttscore/issues/196)
 
+> 2026-07-30 게시 전 리뷰에서 작업지시자가 “Tailwind 직접 계층과 실제 UI 계층의 강제 분리” 요구를 해제했다. Stage 6의 최종 결과는 route-local Tailwind 공존 배치, 실제 재사용 primitive만 `src/components/ui`에 유지, UI mirror 제거로 보정했으며 자세한 근거와 검증은 Stage 6·최종 보고서에 기록한다.
+
 ## 단계 개요
 
 | Stage | 제목 | 주요 산출 | 검증 |

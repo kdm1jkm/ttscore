@@ -2,14 +2,14 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
-import { decodeStoredRoomDocument } from "../src/domain/room-document-codec.ts";
+import { decodeStoredRoomDocument } from "../src/domain/room/document-codec.ts";
 import {
   createUuidV7Bytes,
   createUuidV7String,
   uuidBytesToBase64Url,
   uuidBytesToString,
 } from "../src/server/ids.ts";
-import { RoomApplicationService } from "../src/server/room-application-service.ts";
+import { RoomApplicationService } from "../src/server/room/application-service.ts";
 
 const url = requiredEnvironment("NEXT_PUBLIC_SUPABASE_URL");
 const publishableKey = requiredEnvironment(

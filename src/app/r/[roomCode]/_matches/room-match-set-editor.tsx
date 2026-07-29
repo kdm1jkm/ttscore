@@ -1,4 +1,3 @@
-import { RoomMatchSetEditorAppearance } from "@/components/ui/app/r/[roomCode]/_matches/room-match-set-editor";
 import { Button } from "@/components/ui/button";
 import { NumberKeypadCore } from "@/components/ui/number-keypad";
 import { emptySetScore } from "../../../../domain/match/set-window.ts";
@@ -36,78 +35,76 @@ export function MatchSetEditModal({
   const set = target.sets[target.setIndex] ?? emptySetScore();
 
   return (
-    <RoomMatchSetEditorAppearance
-      as="div"
-      part="div1"
+    <div
       aria-label="세트 점수 수정"
       aria-modal="true"
+      className="fixed inset-0 z-50 grid place-items-center bg-overlay p-4"
       role="dialog"
     >
-      <RoomMatchSetEditorAppearance
-        as="button"
-        part="button1"
+      <button
         aria-label="세트 점수 수정 닫기"
+        className="absolute inset-0"
         onClick={onClose}
         type="button"
       />
-      <RoomMatchSetEditorAppearance as="section" part="section">
-        <RoomMatchSetEditorAppearance
-          as="button"
-          part="button2"
+      <section className="relative z-10 grid w-full max-w-[20rem] gap-2 rounded-xl border border-border bg-card p-3 text-foreground shadow-xl">
+        <button
           aria-label="닫기"
+          className="-right-2 -top-2 absolute grid size-7 place-items-center rounded-md border border-border bg-card text-lg font-black leading-none text-muted-foreground shadow-sm transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25"
           onClick={onClose}
           type="button"
         >
           ×
-        </RoomMatchSetEditorAppearance>
-        <RoomMatchSetEditorAppearance as="div" part="div2">
+        </button>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-2">
           <ScoreEditButton
             active={keypadTarget?.player === "A"}
             name={target.match.player_a_name}
             onClick={() => onOpenKeypad("A")}
             score={set.playerAScore}
           />
-          <RoomMatchSetEditorAppearance as="span" part="span">
+          <span className="grid place-items-center font-mono text-2xl font-black text-muted-foreground/45">
             :
-          </RoomMatchSetEditorAppearance>
+          </span>
           <ScoreEditButton
             active={keypadTarget?.player === "B"}
             name={target.match.player_b_name}
             onClick={() => onOpenKeypad("B")}
             score={set.playerBScore}
           />
-        </RoomMatchSetEditorAppearance>
+        </div>
 
         {saveError || saving ? (
-          <RoomMatchSetEditorAppearance
-            as="p"
-            part={["status", saveError ? "statusError" : "statusSaving"]}
+          <p
+            className={`m-0 text-center text-xs font-extrabold ${
+              saveError ? "text-destructive" : "text-muted-foreground"
+            }`}
           >
             {saveError || "저장 중"}
-          </RoomMatchSetEditorAppearance>
+          </p>
         ) : null}
 
         {keypadTarget ? (
-          <RoomMatchSetEditorAppearance as="div" part="div3">
+          <div className="grid gap-2 rounded-lg bg-background p-2">
             <NumberKeypadCore
-              buttonSurface="card"
+              buttonClassName="h-12 bg-card"
               disabled={saving}
               onBackspace={onBackspaceKeypad}
               onClear={onClearKeypad}
               onDigit={onPushKeypadDigit}
             />
-            <RoomMatchSetEditorAppearance as="div" part="div4">
+            <div className="grid grid-cols-2 gap-2">
               <Button onClick={onCloseKeypad} type="button" variant="outline">
                 취소
               </Button>
               <Button disabled={saving} onClick={onApplyKeypad} type="button">
                 적용
               </Button>
-            </RoomMatchSetEditorAppearance>
-          </RoomMatchSetEditorAppearance>
+            </div>
+          </div>
         ) : null}
-      </RoomMatchSetEditorAppearance>
-    </RoomMatchSetEditorAppearance>
+      </section>
+    </div>
   );
 }
 
@@ -123,24 +120,29 @@ function ScoreEditButton({
   onClick: () => void;
 }) {
   return (
-    <RoomMatchSetEditorAppearance
-      as="button"
-      part={["scoreButton", active ? "scoreButtonActive" : "scoreButtonIdle"]}
+    <button
+      className={`grid min-w-0 gap-1 rounded-lg border p-2 text-center transition hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 ${
+        active
+          ? "border-primary bg-primary/10 text-primary"
+          : "border-border bg-background text-foreground"
+      }`}
       onClick={onClick}
       type="button"
     >
-      <RoomMatchSetEditorAppearance
-        as="span"
-        part={["playerName", active ? "playerNameActive" : "playerNameIdle"]}
+      <span
+        className={`truncate text-sm font-extrabold ${
+          active ? "text-primary" : "text-muted-foreground"
+        }`}
       >
         {name}
-      </RoomMatchSetEditorAppearance>
-      <RoomMatchSetEditorAppearance
-        as="strong"
-        part={["score", active ? "scoreActive" : "scoreIdle"]}
+      </span>
+      <strong
+        className={`font-mono text-5xl font-black leading-none ${
+          active ? "text-primary" : "text-foreground"
+        }`}
       >
         {score}
-      </RoomMatchSetEditorAppearance>
-    </RoomMatchSetEditorAppearance>
+      </strong>
+    </button>
   );
 }

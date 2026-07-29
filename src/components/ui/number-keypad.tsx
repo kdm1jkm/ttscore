@@ -9,7 +9,6 @@ const defaultButtonClassName =
 export function NumberKeypadCore({
   ariaLabel = "숫자 키패드",
   buttonClassName,
-  buttonSurface = "default",
   className,
   disabled = false,
   onBackspace,
@@ -18,18 +17,13 @@ export function NumberKeypadCore({
 }: {
   ariaLabel?: string;
   buttonClassName?: string;
-  buttonSurface?: "card" | "default";
   className?: string;
   disabled?: boolean;
   onBackspace: () => void;
   onClear: () => void;
   onDigit: (digit: NumberKeypadDigit) => void;
 }) {
-  const keypadButtonClassName = cn(
-    defaultButtonClassName,
-    buttonSurface === "card" && "bg-card",
-    buttonClassName,
-  );
+  const keypadButtonClassName = cn(defaultButtonClassName, buttonClassName);
 
   return (
     <fieldset className={cn("grid grid-cols-3 gap-2", className)}>

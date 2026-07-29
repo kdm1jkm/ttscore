@@ -6,7 +6,6 @@ import {
   Repeat2,
   Shrink,
 } from "lucide-react";
-import { MatchInputLayoutAppearance } from "@/components/ui/app/r/[roomCode]/m/[matchIndex]/match-input-layout";
 import { Button } from "@/components/ui/button";
 import { setScoreDisplay } from "../../_matches/set-score-label";
 
@@ -26,8 +25,8 @@ export function MatchSetStrip({
   }>;
 }) {
   return (
-    <MatchInputLayoutAppearance as="nav" part="nav" aria-label="세트 선택">
-      <MatchInputLayoutAppearance as="div" part="div1">
+    <nav aria-label="세트 선택" className="w-0 min-w-full overflow-x-auto">
+      <div className="flex min-w-max gap-1 pb-0.5 lg:gap-1.5">
         {sets.map((set) => {
           const active = set.index === activeSetIndex;
           const score = setScoreDisplay({
@@ -39,49 +38,46 @@ export function MatchSetStrip({
           const hasResult = set.hasResult ?? score.hasScore;
 
           return (
-            <MatchInputLayoutAppearance
-              as="button"
+            <button
               aria-current={active ? "step" : undefined}
               aria-pressed={active}
-              part={[
-                "setButton",
+              className={`min-h-11 w-16 rounded-lg border px-1.5 py-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 [@media(max-height:520px)]:min-h-10 lg:w-20 lg:px-2 ${
                 active
-                  ? "setButtonActive"
+                  ? "border-primary bg-accent text-foreground"
                   : hasResult
-                    ? "setButtonResult"
-                    : "setButtonEmpty",
-              ]}
+                    ? "border-border bg-card text-foreground enabled:hover:border-primary/35 enabled:hover:bg-accent"
+                    : "border-border bg-background text-muted-foreground enabled:hover:border-primary/30 enabled:hover:bg-accent"
+              }`}
               disabled={!onSelectSet}
               key={set.index}
               onClick={() => onSelectSet?.(set.index)}
               type="button"
             >
-              <MatchInputLayoutAppearance as="div" part="div2">
-                <MatchInputLayoutAppearance as="span" part="span1">
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[11px] font-extrabold">
                   {set.index + 1}세트
-                </MatchInputLayoutAppearance>
+                </span>
                 {active ? (
-                  <MatchInputLayoutAppearance as="span" part="span2" />
+                  <span className="size-1.5 rounded-full bg-primary" />
                 ) : null}
-              </MatchInputLayoutAppearance>
-              <MatchInputLayoutAppearance as="strong" part="strong">
+              </div>
+              <strong className="mt-0.5 block font-mono text-[13px] font-extrabold leading-none">
                 {resultLabel}
-              </MatchInputLayoutAppearance>
-            </MatchInputLayoutAppearance>
+              </strong>
+            </button>
           );
         })}
-      </MatchInputLayoutAppearance>
-    </MatchInputLayoutAppearance>
+      </div>
+    </nav>
   );
 }
 
 export function MatchInputToolbar({ onBack }: { onBack: () => void }) {
   return (
-    <MatchInputLayoutAppearance as="div" part="div3">
-      <MatchInputLayoutAppearance
-        as={Button}
-        part="button1"
+    <div className="flex min-w-0 items-center gap-2">
+      <Button
         aria-label="돌아가기"
+        className="size-11 [@media(max-height:520px)]:size-10"
         onClick={onBack}
         size="icon"
         title="돌아가기"
@@ -89,8 +85,8 @@ export function MatchInputToolbar({ onBack }: { onBack: () => void }) {
         variant="outline"
       >
         <CornerUpLeft />
-      </MatchInputLayoutAppearance>
-    </MatchInputLayoutAppearance>
+      </Button>
+    </div>
   );
 }
 
@@ -108,23 +104,21 @@ export function MatchScoreboardToolbar({
   onToggleFullscreen: () => void;
 }) {
   return (
-    <MatchInputLayoutAppearance as="div" part="div4">
+    <div className="flex min-w-0 items-center justify-between gap-2">
       {onReturnToInput ? (
-        <MatchInputLayoutAppearance
-          as={Button}
-          part="button2"
+        <Button
+          className="h-11 px-3 [@media(max-height:520px)]:h-10"
           onClick={() => void onReturnToInput()}
           type="button"
           variant="outline"
         >
           <CornerUpLeft />
           점수 입력으로 돌아가기
-        </MatchInputLayoutAppearance>
+        </Button>
       ) : onBack ? (
-        <MatchInputLayoutAppearance
-          as={Button}
-          part="button3"
+        <Button
           aria-label="돌아가기"
+          className="size-11 [@media(max-height:520px)]:size-10"
           onClick={onBack}
           size="icon"
           title="돌아가기"
@@ -132,14 +126,13 @@ export function MatchScoreboardToolbar({
           variant="outline"
         >
           <CornerUpLeft />
-        </MatchInputLayoutAppearance>
+        </Button>
       ) : (
         <span />
       )}
-      <MatchInputLayoutAppearance
-        as={Button}
-        part="button4"
+      <Button
         aria-label={isFullscreen ? "전체화면 해제" : "전체화면"}
+        className="size-11 [@media(max-height:520px)]:size-10"
         disabled={!fullscreenAvailable}
         onClick={onToggleFullscreen}
         size="icon"
@@ -148,8 +141,8 @@ export function MatchScoreboardToolbar({
         variant="outline"
       >
         {isFullscreen ? <Shrink /> : <Maximize2 />}
-      </MatchInputLayoutAppearance>
-    </MatchInputLayoutAppearance>
+      </Button>
+    </div>
   );
 }
 
@@ -168,28 +161,28 @@ export function MatchInputActions({
   onSwap: () => void;
   serverSwapDisabled?: boolean;
 }) {
+  const utilityButtonClassName =
+    "h-11 min-w-0 gap-1 px-1 text-[11px] leading-none [@media(max-height:520px)]:h-10 lg:h-12 lg:justify-start lg:gap-2 lg:px-3 lg:text-sm";
+
   return (
-    <MatchInputLayoutAppearance
-      as="section"
-      part="section"
+    <section
       aria-label="점수 입력 조작"
+      className="w-full lg:flex lg:h-full lg:items-end"
     >
-      <MatchInputLayoutAppearance as="div" part="div5">
-        <MatchInputLayoutAppearance as="div" part="div6">
-          <MatchInputLayoutAppearance
-            as={Button}
-            part="utilityButton"
+      <div className="grid w-full gap-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(8rem,0.45fr)] lg:grid-cols-1 lg:gap-2">
+        <div className="grid grid-cols-3 gap-1.5 lg:grid-cols-1 lg:gap-2">
+          <Button
+            className={utilityButtonClassName}
             onClick={onSwap}
             type="button"
             variant="outline"
           >
             <ArrowLeftRight />
             <span>좌우 교체</span>
-          </MatchInputLayoutAppearance>
-          <MatchInputLayoutAppearance
-            as={Button}
+          </Button>
+          <Button
             aria-label="서브 바꾸기"
-            part={["utilityButton", "serverButton"]}
+            className={`${utilityButtonClassName} border-primary/45 text-primary`}
             disabled={!onServerSwap || serverSwapDisabled}
             onClick={onServerSwap}
             type="button"
@@ -197,27 +190,25 @@ export function MatchInputActions({
           >
             <Repeat2 />
             <span>서브 바꾸기</span>
-          </MatchInputLayoutAppearance>
-          <MatchInputLayoutAppearance
-            as={Button}
+          </Button>
+          <Button
             aria-label="점수판으로 전환"
-            part="utilityButton"
+            className={utilityButtonClassName}
             onClick={onShowScoreboard}
             type="button"
             variant="outline"
           >
             <MonitorUp />
             <span>점수판으로 전환</span>
-          </MatchInputLayoutAppearance>
-        </MatchInputLayoutAppearance>
-        <MatchInputLayoutAppearance
-          as={Button}
-          part="button5"
+          </Button>
+        </div>
+        <Button
           aria-label={
             nextSetIndex === null
               ? "다음 세트"
               : `${nextSetIndex + 1}세트로 이동`
           }
+          className="h-11 w-full [@media(max-height:520px)]:h-10 lg:h-12 disabled:border-border disabled:bg-card disabled:text-muted-foreground disabled:opacity-100"
           disabled={nextSetIndex === null}
           onClick={() => {
             if (nextSetIndex !== null) onSelectSet(nextSetIndex);
@@ -225,8 +216,8 @@ export function MatchInputActions({
           type="button"
         >
           다음 세트
-        </MatchInputLayoutAppearance>
-      </MatchInputLayoutAppearance>
-    </MatchInputLayoutAppearance>
+        </Button>
+      </div>
+    </section>
   );
 }

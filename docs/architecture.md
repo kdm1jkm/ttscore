@@ -10,7 +10,7 @@ TTScore는 Next.js App Router의 공존 배치와 실용적인 계층 분리를 
 - React나 런타임 환경과 무관한 경기 규칙은 `src/domain` 아래 `room`, `match`, `competition`, `event` 리소스별 디렉터리에 둔다.
 - 서버 애플리케이션 처리와 포트는 `src/server` 아래 같은 리소스별 디렉터리에 둔다.
 - Supabase 저장, Realtime과 요청 제한 구현은 `src/server/data`에 둔다.
-- Tailwind CSS와 디자인 토큰은 `src/components/ui` 표현 primitive가 소유하고, 공유 제품 UI와 라우트 UI는 primitive의 명시적 API만 사용한다.
+- Tailwind CSS는 UI가 있는 파일에 함께 둔다. 둘 이상의 화면에서 실제로 재사용되는 범용 primitive만 `src/components/ui`로 올린다.
 - 기존 `RoomDocumentStore` 포트는 유지하지만 추가 repository, factory 또는 event bus는 만들지 않는다.
 
 Next.js는 특정 폴더 구조를 강제하지 않는다. 이 문서의 경계는 프레임워크 요구가 아니라 TTScore가 일관된 파일 배치와 의존 방향을 유지하기 위해 선택한 프로젝트 규칙이다.
@@ -19,9 +19,9 @@ Next.js는 특정 폴더 구조를 강제하지 않는다. 이 문서의 경계�
 
 | 위치 | 책임 | 대표 예시 |
 |---|---|---|
-| `src/app/**` | App Router 예약 파일, private Server Action, 라우트 전용 화면·상태·어댑터 | `src/app/r/[roomCode]/page.tsx`, `src/app/_actions/room/actions.ts` |
-| `src/components/ui/**` | Tailwind CSS, 디자인 토큰과 접근성 표현을 직접 소유하는 UI primitive·route appearance | `src/components/ui/button.tsx`, `src/components/ui/app/**` |
-| `src/components/ttscore/**` | UI primitive를 조합하는 여러 라우트 공용 제품 의미 UI | `src/components/ttscore/theme-selector.tsx` |
+| `src/app/**` | App Router 예약 파일, private Server Action, 라우트 전용 화면·상태·스타일 | `src/app/r/[roomCode]/page.tsx`, `src/app/_actions/room/actions.ts` |
+| `src/components/ui/**` | 둘 이상의 제품 UI에서 재사용하는 범용 UI primitive | `src/components/ui/button.tsx` |
+| `src/components/ttscore/**` | 여러 라우트가 공유하는 제품 의미 UI와 경기 설정 control | `src/components/ttscore/app-chrome.tsx`, `src/components/ttscore/room-setup/**` |
 | `src/domain/{room,match,competition,event}/**` | React, Next.js, Supabase와 Node 서버 API에 의존하지 않는 순수 규칙과 공유 계약 | `src/domain/match/scoring.ts`, `src/domain/room/events.ts` |
 | `src/lib/**` | 특정 도메인에 한정되지 않는 클라이언트 안전 공용 유틸리티 | `src/lib/json.ts`, `src/lib/numbers.ts` |
 | `src/server/{room,competition,event}/**` | 서버 애플리케이션 서비스, 포트와 조합 | `src/server/room/application-service.ts`, `src/server/room/composition.ts` |
@@ -261,9 +261,7 @@ DB 저장 실패·CAS 충돌
 - 방 route 경계·공유 live 상태: `src/app/r/[roomCode]/layout.tsx`, `src/app/r/[roomCode]/_live/room-live-provider.tsx`, `src/app/r/[roomCode]/_live/room-live-store.ts`
 - 방 화면 전용 Realtime 브라우저 어댑터: `src/app/r/[roomCode]/_live/supabase-room-realtime.ts`
 - 공유 버튼: `src/components/ui/button.tsx`
-- 공통 shell primitive: `src/components/ui/app-chrome.tsx`
-- route 표현 정의: 실제 UI와 같은 상대 경로의 `src/components/ui/app/**`
-- 제품 의미 UI: `src/components/ttscore/**`에서 `components/ui` primitive만 조합
+- 공유 제품 shell: `src/components/ttscore/app-chrome.tsx`
 
 ## 구조 변경 검증
 
@@ -282,7 +280,7 @@ pnpm test
 - `use server` 경계를 제외한 클라이언트 값 그래프의 서버 코드 진입
 - `src/server/data` 런타임 모듈의 `server-only` 표시
 - `src/components/ui`가 제품 의미 UI나 route 코드를 참조하지 않는지
-- `src/components/ttscore`와 route UI의 Tailwind 직접 사용 금지(Stage 6 완료 후)
+- route 전용 UI는 Tailwind를 같은 파일에 둘 수 있고, 반복되는 표현만 공유 primitive로 올린다.
 
 PR 준비 전에는 `pnpm verify`와 `git diff --check`까지 통과해야 한다.
 

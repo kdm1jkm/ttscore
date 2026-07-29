@@ -95,17 +95,9 @@ export function Notice({ className, ...props }: React.ComponentProps<"div">) {
 
 export function RoomHeader({
   className,
-  compact = false,
   ...props
-}: React.ComponentProps<typeof Panel> & { compact?: boolean }) {
+}: React.ComponentProps<typeof Panel>) {
   return (
-    <Panel
-      className={cn(
-        "py-4 max-[620px]:py-3",
-        compact && "pb-2 max-[620px]:pb-2",
-        className,
-      )}
-      {...props}
-    />
+    <Panel className={cn("py-4 max-[620px]:py-3", className)} {...props} />
   );
 }

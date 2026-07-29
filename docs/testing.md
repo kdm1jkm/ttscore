@@ -2,16 +2,11 @@
 
 이 문서는 TTScore 테스트의 위치, 파일명, 테스트명, 실행 방법과 coverage 운영 기준을 정의한다. 테스트를 추가하거나 옮길 때 이 문서를 기준으로 삼는다.
 
-## 현재 기준
+## 실행 기준
 
-- 테스트 파일: 104개
-- 테스트 케이스: 504개
-- 테스트 suite: 84개
-- 테스트 실행: `pnpm test`
-- 현재 기준 실행 결과: 504 passed, 0 failed
-- Node.js: 24.x
-
-Task #196의 구조화 결과 모든 테스트 파일은 source 소유권과 실행 경계에 대응하는 하위 디렉터리에 배치되어 있다. Stage 6에서 실제 UI와 Tailwind 표현 계층 사이의 경계를 검사하는 architecture test 1개를 추가했으며, 나머지 테스트 assertion과 제품 동작은 구조 변경의 대상이 아니다.
+- Node.js 24.x에서 `pnpm test`로 전체 테스트를 실행한다.
+- 테스트 파일은 source 소유권과 실행 경계에 대응하는 하위 디렉터리에 둔다.
+- 파일·테스트·suite 수와 coverage 측정값은 쉽게 바뀌므로 영구 문서가 아니라 해당 task 보고서에 기록한다.
 
 ## 디렉터리 구조
 
@@ -26,6 +21,7 @@ Task #196의 구조화 결과 모든 테스트 파일은 source 소유권과 실
 | `tests/domain/competition/` | 대회 문서·DSL·실행 graph·진출 규칙 | competition DSL, advancement, room plan |
 | `tests/domain/event/` | 행사 문서와 행사·대회 Realtime 계약 | event document, realtime envelope |
 | `tests/domain/resource/` | 둘 이상의 aggregate가 공유하는 순수 계약 | ownership |
+| `tests/domain/tournament/` | 독립적인 탁구 경기 규칙의 통합 계약 | scoring, serve, standings |
 | `tests/server/room/`, `tests/server/competition/`, `tests/server/event/` | application service와 server projector | transaction, snapshot projection |
 | `tests/integration/local/` | local env, Docker Compose, local-up, port selection, final 검증 | `local-*`, Docker, env |
 | `tests/integration/supabase/` | schema, migration, deploy workflow, realtime publish | `supabase-*`, realtime publish |
@@ -87,7 +83,7 @@ node --env-file-if-exists=.env --test "tests/**/*.test.ts"
 
 커버리지 실행에서 사용하는 재귀 glob과 일반 테스트 실행 범위는 일치해야 한다. 테스트를 이동한 뒤에는 `tests/` 루트에 `*.test.ts`가 남지 않았는지 확인한다.
 
-Task #196에서 제거한 루트 1줄 wrapper는 재귀 glob이 이미 수집한 같은 파일을 다시 import해 40개 테스트를 중복 실행하고 있었다. wrapper 제거 전 543개·90 suite와 제거 후 고유 503개·84 suite의 차이는 중복 실행분이며, 실제 테스트 파일이나 assertion은 삭제하지 않았다.
+Task #196에서 제거한 루트 1줄 wrapper는 재귀 glob이 이미 수집한 같은 파일을 다시 import하고 있었다. 정확한 전후 수집 수치는 [`task_196_stage5.md`](../mydocs/working/task_196_stage5.md)에 보존한다.
 
 ## Coverage 실행
 
@@ -111,46 +107,7 @@ CI는 다음 두 지표를 사용한다.
 
 초기 기준은 전체 코드에 대해 Line 70% 이상·Branch 60% 이상이다. 핵심 비즈니스 로직은 별도 범위로 Line 90% 이상·Branch 80% 이상을 목표로 한다. 이 수치는 assertion 품질을 대체하지 않으며, 숫자를 맞추기 위한 무의미한 테스트나 과도한 source exclusion은 허용하지 않는다.
 
-Stage #109 baseline:
-
-| 범위 | Line | Branch | Functions |
-|---|---:|---:|---:|
-| 전체 실행 코드 | 92.78% | 88.16% | 92.72% |
-| `src/domain/**/*.ts` + `src/server/room/application-service.ts` | 95.74% | 88.99% | 96.23% |
-
-최신 `origin/main` 리베이스 후 통합 재검증 결과:
-
-| 범위 | Line | Branch | Functions |
-|---|---:|---:|---:|
-| 전체 실행 코드 | 92.70% | 87.69% | 93.25% |
-| `src/domain/**/*.ts` + `src/server/room/application-service.ts` | 95.26% | 88.55% | 96.49% |
-
-리베이스 과정에서 `origin/main`의 테스트 변경이 포함되어 테스트 케이스가 298개에서 323개로 증가했다. Stage baseline은 단계 실행 당시 수치로 보존하고, 위 최신 수치를 PR 준비 시점의 현재 기준으로 사용한다.
-
-Task #196 테스트 재배치 후 현재 기준:
-
-| 범위 | Line | Branch | Functions |
-|---|---:|---:|---:|
-| 전체 실행 코드 | 91.25% | 84.37% | 90.93% |
-| `src/domain/**/*.ts` + `src/server/room/application-service.ts` | 94.67% | 87.44% | 95.63% |
-
-baseline 측정 명령:
-
-```bash
-node --env-file-if-exists=.env \
-  --experimental-test-coverage \
-  --test "tests/**/*.test.ts"
-```
-
-핵심 범위 확인 명령:
-
-```bash
-node --env-file-if-exists=.env \
-  --experimental-test-coverage \
-  --test-coverage-include="src/domain/**/*.ts" \
-  --test-coverage-include="src/server/room/application-service.ts" \
-  --test "tests/**/*.test.ts"
-```
+측정값은 해당 task 보고서에 남긴다. 영구 문서는 threshold와 실행 범위만 유지한다.
 
 ### 범위와 제외
 

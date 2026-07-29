@@ -45,14 +45,17 @@ describe("architecture / architecture boundaries", () => {
     assert.deepEqual(violations, []);
   });
 
-  test("design primitives do not depend on product UI", () => {
+  test("design primitives depend only on other primitives and lib", () => {
     const violations: string[] = [];
 
     for (const source of modules.values()) {
       if (!isWithin(source.path, "src/components/ui/")) continue;
 
       for (const edge of source.edges) {
-        if (isWithin(edge.target, "src/components/ttscore/")) {
+        if (
+          !isWithin(edge.target, "src/components/ui/") &&
+          !isWithin(edge.target, "src/lib/")
+        ) {
           violations.push(
             `${displayPath(source.path)} -> ${displayPath(edge.target)}`,
           );
@@ -63,63 +66,13 @@ describe("architecture / architecture boundaries", () => {
     assert.deepEqual(violations, []);
   });
 
-  test("product UI uses only the typed appearance layer", () => {
-    const productUiRoots = ["src/app/", "src/components/ttscore/"];
-    const violations: string[] = [];
+  test("the package test command preserves the recursive glob for Node", () => {
+    const packageJson = JSON.parse(readFileSync("package.json", "utf8"));
 
-    for (const path of files) {
-      const display = displayPath(path);
-      if (!productUiRoots.some((root) => display.startsWith(root))) continue;
-      if (extname(path) !== ".tsx") continue;
-
-      const source = readFileSync(path, "utf8");
-      const sourceFile = ts.createSourceFile(
-        path,
-        source,
-        ts.ScriptTarget.Latest,
-        true,
-        ts.ScriptKind.TSX,
-      );
-
-      function visit(node: ts.Node) {
-        if (
-          ts.isJsxAttribute(node) &&
-          (node.name.getText(sourceFile) === "className" ||
-            node.name.getText(sourceFile) === "style")
-        ) {
-          const position = sourceFile.getLineAndCharacterOfPosition(
-            node.getStart(sourceFile),
-          );
-          violations.push(
-            `${display}:${position.line + 1} JSX ${node.name.getText(sourceFile)}`,
-          );
-        }
-
-        if (
-          ts.isImportDeclaration(node) &&
-          ts.isStringLiteral(node.moduleSpecifier)
-        ) {
-          const specifier = node.moduleSpecifier.text;
-          const isApprovedGlobalCss =
-            display === "src/app/layout.tsx" && specifier === "./globals.css";
-          if (
-            !isApprovedGlobalCss &&
-            (specifier.endsWith(".css") ||
-              specifier === "@/lib/utils" ||
-              specifier === "class-variance-authority" ||
-              specifier === "tailwindcss")
-          ) {
-            violations.push(`${display} imports ${specifier}`);
-          }
-        }
-
-        ts.forEachChild(node, visit);
-      }
-
-      visit(sourceFile);
-    }
-
-    assert.deepEqual(violations, []);
+    assert.match(
+      packageJson.scripts.test,
+      /--test "tests\/\*\*\/\*\.test\.ts"$/,
+    );
   });
 
   test("local source imports and exports have no cycles", () => {

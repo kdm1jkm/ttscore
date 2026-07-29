@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { readUiContractSource as readFileSync } from "../support/ui-contract-source.ts";
 
 const globals = readFileSync("src/app/globals.css", "utf8");
 const roomPage = readFileSync(
@@ -28,7 +28,7 @@ describe("ui / room mobile layout", () => {
       roomPage,
       /max-\[620px\]:w-\[min\(calc\(100%_-_20px\),1240px\)\]/,
     );
-    assert.match(roomPage, /as=\{Shell\}[\s\S]*<RoomClient/);
+    assert.match(roomPage, /<Shell[\s\S]*<RoomClient/);
   });
 
   test("the matrix keeps readable cell spacing inside its scroll wrapper", () => {
@@ -36,14 +36,14 @@ describe("ui / room mobile layout", () => {
       roomMatrix,
       /w-0 min-w-full max-w-full overflow-x-auto overflow-y-hidden/,
     );
-    assert.match(roomMatrix, /<RoundRobinGrid/);
+    assert.match(roomMatrix, /<table[\s\S]*className=\{`round-robin-grid/);
     assert.match(roomMatrix, /w-\[min\(100%,var\(--matrix-mobile-width\)\)\]/);
     assert.match(
       roomMatrix,
       /min-\[621px\]:w-\[min\(100%,var\(--matrix-comfort-width\)\)\]/,
     );
     assert.match(roomMatrix, /\[min-width:var\(--matrix-min-width\)\]/);
-    assert.match(roomMatrix, /col1: "w-px"/);
+    assert.match(roomMatrix, /<col className="w-px"/);
     assert.match(roomMatrix, /w-\[72px\] min-\[621px\]:w-28/);
   });
 
@@ -54,7 +54,7 @@ describe("ui / room mobile layout", () => {
     assert.match(globals, /--matrix-comfort-width: calc\(/);
     assert.match(globals, /--matrix-min-width: calc\(/);
     assert.match(globals, /--matrix-wide-min-width: calc\(/);
-    assert.match(roomMatrix, /matrix-members-\$\{memberCount\}/);
+    assert.match(roomMatrix, /matrix-members-\$\{members\.length\}/);
     assert.match(roomMatrix, /matrix-aggregate-columns/);
     assert.doesNotMatch(roomMatrix, /style=\{matrixTableStyle/);
     assert.doesNotMatch(roomMatrix, /CSSProperties/);

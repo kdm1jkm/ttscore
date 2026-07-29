@@ -1,6 +1,5 @@
 import { Check, Copy, QrCode, Share2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { RoomShareAppearance } from "@/components/ui/app/r/[roomCode]/_room/room-share";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -67,7 +66,7 @@ export function RoomShare({ shareUrls }: { shareUrls: RoomShareUrls }) {
 
   return (
     <>
-      <RoomShareAppearance as="section" part="section" aria-label="공유">
+      <section aria-label="공유" className="w-fit shrink-0">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button size="sm" type="button" variant="outline">
@@ -102,7 +101,7 @@ export function RoomShare({ shareUrls }: { shareUrls: RoomShareUrls }) {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      </RoomShareAppearance>
+      </section>
 
       {qrOpen && qrShareUrl ? (
         <RoomShareQrModal

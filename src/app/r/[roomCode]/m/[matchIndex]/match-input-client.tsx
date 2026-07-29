@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { MatchInputClientAppearance } from "@/components/ui/app/r/[roomCode]/m/[matchIndex]/match-input-client";
 import type { RoomSnapshot } from "../../../../../domain/room/types.ts";
 import {
   isFinalMatch,
@@ -206,10 +205,10 @@ export function MatchInputClient({
   }
 
   return (
-    <MatchInputClientAppearance as="main" part="main">
-      <MatchInputClientAppearance as="div" part="div1">
-        <MatchInputClientAppearance as="div" part="div2">
-          <MatchInputClientAppearance as="div" part="div3">
+    <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground [padding-bottom:max(.5rem,env(safe-area-inset-bottom))] [padding-left:max(.5rem,env(safe-area-inset-left))] [padding-right:max(.5rem,env(safe-area-inset-right))] [padding-top:max(.5rem,env(safe-area-inset-top))] sm:p-3 lg:p-5">
+      <div className="mx-auto h-full min-h-0 w-full rounded-2xl border border-border bg-card/45 p-2 shadow-sm lg:max-w-6xl lg:rounded-3xl lg:p-4">
+        <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)_auto] [@media(max-height:520px)]:gap-1.5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-3">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5 rounded-xl border border-border bg-background/75 p-2 lg:rounded-2xl lg:p-3">
             <MatchInputToolbar onBack={goBackToPreviousView} />
             <MatchSetStrip
               activeSetIndex={activeSetIndex}
@@ -217,16 +216,17 @@ export function MatchInputClient({
               sets={display.setCards}
             />
 
-            <MatchInputClientAppearance
-              as="p"
+            <p
               aria-live="polite"
-              part={["status", !statusMessage && "statusHidden"]}
+              className={`col-span-2 m-0 min-h-5 overflow-hidden text-ellipsis whitespace-nowrap px-1 text-[13px] font-extrabold text-foreground [@media(max-height:520px)]:min-h-4 [@media(max-height:520px)]:text-xs ${
+                statusMessage ? "" : "invisible"
+              }`}
             >
               {statusMessage || "안내"}
-            </MatchInputClientAppearance>
-          </MatchInputClientAppearance>
+            </p>
+          </div>
 
-          <MatchInputClientAppearance as="section" part="section">
+          <section className="grid min-h-0 items-center gap-1.5 rounded-xl border border-border bg-background/75 p-2 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3 lg:rounded-2xl lg:p-4">
             <ScoreSide
               label={display.leftName}
               score={display.leftScore}
@@ -235,11 +235,11 @@ export function MatchInputClient({
               onPlus={() => stepDisplaySide("left", 1)}
               serving={serveDisplay?.side === "left"}
             />
-            <MatchInputClientAppearance as="div" part="div4">
-              <MatchInputClientAppearance as="span" part="span">
+            <div className="grid place-items-center">
+              <span className="font-mono text-[clamp(22px,5vmin,44px)] font-black text-muted-foreground/45">
                 :
-              </MatchInputClientAppearance>
-            </MatchInputClientAppearance>
+              </span>
+            </div>
             <ScoreSide
               label={display.rightName}
               score={display.rightScore}
@@ -248,9 +248,9 @@ export function MatchInputClient({
               onPlus={() => stepDisplaySide("right", 1)}
               serving={serveDisplay?.side === "right"}
             />
-          </MatchInputClientAppearance>
+          </section>
 
-          <MatchInputClientAppearance as="div" part="div5">
+          <div className="rounded-xl border border-border bg-background/75 p-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:min-h-0 lg:items-end lg:rounded-2xl lg:p-3">
             <MatchInputActions
               nextSetIndex={nextSetIndex}
               onSelectSet={goToSet}
@@ -259,9 +259,9 @@ export function MatchInputClient({
               onSwap={() => setSwapped((current) => !current)}
               serverSwapDisabled={serverPending}
             />
-          </MatchInputClientAppearance>
-        </MatchInputClientAppearance>
-      </MatchInputClientAppearance>
-    </MatchInputClientAppearance>
+          </div>
+        </div>
+      </div>
+    </main>
   );
 }

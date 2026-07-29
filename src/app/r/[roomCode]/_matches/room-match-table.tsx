@@ -1,4 +1,3 @@
-import { RoomMatchTableAppearance } from "@/components/ui/app/r/[roomCode]/_matches/room-match-table";
 import type { ScoringRule } from "../../../../domain/match/types.ts";
 import type { ScoreMode } from "../../../../domain/room/types.ts";
 import type { MemberIndexById } from "../_matrix/room-aggregate-ranking";
@@ -35,23 +34,23 @@ export function MatchTable({
   const matchIndexById = matchOrderIndexById(allMatches);
 
   return (
-    <RoomMatchTableAppearance as="div" part="div">
-      <RoomMatchTableAppearance as="table" part="table">
-        <RoomMatchTableAppearance as="thead" part="thead">
+    <div className="isolate w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-xl border border-border/70 bg-card shadow-sm [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
+      <table className="isolate mx-auto w-[min(100%,64rem)] table-auto border-separate border-spacing-0 bg-transparent text-sm [&_tbody_td]:border-b [&_tbody_td]:border-border/55 [&_tbody_tr:last-child>td]:border-b-0 [&_thead_th]:border-b [&_thead_th]:border-border/70">
+        <thead className="bg-muted/80 text-muted-foreground">
           <tr>
-            <RoomMatchTableAppearance as="th" part="th1">
+            <th className="sticky left-0 z-[70] whitespace-nowrap border-r border-border bg-muted px-1.5 py-1.5 text-left text-[13px] font-extrabold min-[621px]:py-2">
               매치
-            </RoomMatchTableAppearance>
-            <RoomMatchTableAppearance as="th" part="th2">
+            </th>
+            <th className="relative z-0 whitespace-nowrap px-1.5 py-1.5 text-left text-[13px] font-extrabold min-[621px]:py-2">
               {scoreMode === "winner_only" ? "세트" : "스코어"}
-            </RoomMatchTableAppearance>
+            </th>
             {showMatchDetail ? (
-              <RoomMatchTableAppearance as="th" part="th3">
+              <th className="sticky right-0 z-[70] whitespace-nowrap border-l border-border bg-muted px-1.5 py-1.5 text-center text-[13px] font-extrabold min-[621px]:py-2">
                 결과
-              </RoomMatchTableAppearance>
+              </th>
             ) : null}
           </tr>
-        </RoomMatchTableAppearance>
+        </thead>
         <tbody>
           {matches.map((match) => (
             <MatchRow
@@ -69,7 +68,7 @@ export function MatchTable({
             />
           ))}
         </tbody>
-      </RoomMatchTableAppearance>
-    </RoomMatchTableAppearance>
+      </table>
+    </div>
   );
 }

@@ -1,8 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
-import { LayoutAppearance } from "@/components/ui/app/r/[roomCode]/layout";
-import { Shell } from "@/components/ui/app-chrome";
+import { Shell } from "@/components/ttscore/app-chrome";
 import { requestOriginFromHeaders } from "@/server/request-origin";
 import { loadRoomSnapshot } from "../../../server/room/composition.ts";
 import { RoomRealtimeProvider } from "./_live/room-live-provider";
@@ -17,9 +16,9 @@ export default function RoomCodeLayout({
   return (
     <Suspense
       fallback={
-        <LayoutAppearance as={Shell} part="shell">
+        <Shell className="py-5 text-sm font-bold text-muted-foreground max-[620px]:py-3">
           <output>경기방을 불러오는 중입니다.</output>
-        </LayoutAppearance>
+        </Shell>
       }
     >
       <RoomCodeContent params={params}>{children}</RoomCodeContent>

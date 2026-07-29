@@ -1,18 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { NewRoomFormAppearance } from "@/components/ui/app/_home/new-room-form";
-import { Panel, PanelBody } from "@/components/ui/app-chrome";
+import { Panel, PanelBody } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 
 export function NewRoomForm() {
   return (
-    <NewRoomFormAppearance as={Panel} part="panel">
-      <NewRoomFormAppearance as={PanelBody} part="panelBody">
-        <NewRoomFormAppearance as={Button} part="button" asChild>
+    <Panel className="border-t border-primary/70">
+      <PanelBody className="pt-6 max-[620px]:pt-5">
+        <Button asChild className="h-11 w-full">
           <Link href="/create">만들기</Link>
-        </NewRoomFormAppearance>
-      </NewRoomFormAppearance>
-    </NewRoomFormAppearance>
+        </Button>
+      </PanelBody>
+    </Panel>
   );
 }

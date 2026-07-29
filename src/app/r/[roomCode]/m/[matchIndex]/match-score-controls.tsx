@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { MatchScoreControlsAppearance } from "@/components/ui/app/r/[roomCode]/m/[matchIndex]/match-score-controls";
 import { NumberKeypadDialog } from "@/components/ui/number-keypad-dialog";
 import {
   appendOptionalScoreTextDigit,
@@ -51,34 +50,36 @@ export function ScoreSide({
   }
 
   return (
-    <MatchScoreControlsAppearance
-      as="div"
-      part={["scoreSide", serving ? "scoreSideServing" : "scoreSideIdle"]}
+    <div
+      className={`relative mx-auto grid min-h-0 w-full max-w-sm min-w-0 self-center gap-2 rounded-xl border p-2 text-foreground [grid-template-rows:auto_auto_auto] [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:p-1.5 lg:max-w-md lg:gap-3 lg:rounded-2xl lg:p-4 ${
+        serving
+          ? "border-primary/65 bg-primary/5 shadow-md"
+          : "border-border bg-card"
+      }`}
     >
       {serving ? (
-        <MatchScoreControlsAppearance as="span" part="span1">
+        <span className="pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-primary/35 bg-background px-1.5 py-0.5 text-[10px] font-black leading-none text-primary [@media(max-height:520px)]:px-1 [@media(max-height:520px)]:text-[9px]">
           현재 서브
-        </MatchScoreControlsAppearance>
+        </span>
       ) : null}
-      <MatchScoreControlsAppearance as="div" part="div1">
-        <MatchScoreControlsAppearance as="strong" part="strong">
+      <div className="flex min-w-0 items-center justify-center gap-1.5">
+        <strong className="min-w-0 truncate text-center text-base font-extrabold sm:text-lg [@media(max-height:520px)]:text-sm lg:text-xl">
           {label}
-        </MatchScoreControlsAppearance>
-      </MatchScoreControlsAppearance>
-      <MatchScoreControlsAppearance
-        as="button"
-        part="button"
+        </strong>
+      </div>
+      <button
         aria-label={`${label} 점수 수정, ${score === undefined ? "현재 입력 안 됨" : `현재 ${score}점`}`}
+        className="mx-auto grid h-[clamp(4rem,18vmin,7rem)] w-[min(100%,7rem)] cursor-pointer grid-rows-[minmax(0,1fr)_auto] place-items-center rounded-lg border border-border bg-background px-2 py-1 text-center text-foreground outline-none transition-colors hover:border-primary/45 hover:bg-accent/55 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-ring/25 [@media(max-height:520px)]:h-14 lg:h-[clamp(7rem,24vh,11rem)] lg:w-40 lg:rounded-xl"
         onClick={openKeypad}
         type="button"
       >
-        <MatchScoreControlsAppearance as="span" part="span2">
+        <span className="self-center font-mono text-[clamp(40px,13vmin,72px)] font-black leading-none [@media(max-height:520px)]:text-5xl">
           {displayScore}
-        </MatchScoreControlsAppearance>
-        <MatchScoreControlsAppearance as="span" part="span3">
+        </span>
+        <span className="text-[11px] font-extrabold text-muted-foreground">
           점수 수정
-        </MatchScoreControlsAppearance>
-      </MatchScoreControlsAppearance>
+        </span>
+      </button>
       <ScoreStepButtons label={label} onMinus={onMinus} onPlus={onPlus} />
       {keypadOpen ? (
         <NumberKeypadDialog
@@ -92,7 +93,7 @@ export function ScoreSide({
           onDigit={pushDigit}
         />
       ) : null}
-    </MatchScoreControlsAppearance>
+    </div>
   );
 }
 
@@ -108,20 +109,24 @@ function ScoreStepButton({
   const action = sign === "+" ? "1점 추가" : "1점 빼기";
 
   return (
-    <MatchScoreControlsAppearance
-      as="button"
+    <button
       aria-label={`${label} ${action}`}
-      part={["stepButton", sign === "+" ? "stepButtonPlus" : "stepButtonMinus"]}
+      className={`grid h-11 min-w-0 grid-cols-[auto_auto] place-content-center items-center gap-1 rounded-lg border bg-card px-1 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20 [@media(max-height:520px)]:h-10 lg:h-12 ${
+        sign === "+"
+          ? "border-primary/45 text-primary"
+          : "border-border text-muted-foreground"
+      }`}
       onClick={onClick}
       type="button"
     >
-      <MatchScoreControlsAppearance as="span" part="span4" aria-hidden="true">
+      <span
+        aria-hidden="true"
+        className="font-mono text-xl font-black leading-none"
+      >
         {sign}
-      </MatchScoreControlsAppearance>
-      <MatchScoreControlsAppearance as="span" part="span5">
-        {action}
-      </MatchScoreControlsAppearance>
-    </MatchScoreControlsAppearance>
+      </span>
+      <span className="text-[11px] font-extrabold sm:text-xs">{action}</span>
+    </button>
   );
 }
 
@@ -135,9 +140,9 @@ function ScoreStepButtons({
   onPlus: () => void;
 }) {
   return (
-    <MatchScoreControlsAppearance as="div" part="div2">
+    <div className="grid grid-cols-2 gap-2">
       <ScoreStepButton label={label} sign="-" onClick={onMinus} />
       <ScoreStepButton label={label} sign="+" onClick={onPlus} />
-    </MatchScoreControlsAppearance>
+    </div>
   );
 }

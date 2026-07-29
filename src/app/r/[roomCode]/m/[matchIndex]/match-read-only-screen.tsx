@@ -1,4 +1,3 @@
-import { MatchReadOnlyScreenAppearance } from "@/components/ui/app/r/[roomCode]/m/[matchIndex]/match-read-only-screen";
 import type { ScoringRule } from "../../../../../domain/match/types.ts";
 import type { DraftSetScore } from "../../../../../domain/room/scoring.ts";
 import type { DisplaySide } from "./match-display-side";
@@ -43,8 +42,8 @@ export function MatchReadOnlyScreen({
   swapped: boolean;
 }) {
   return (
-    <MatchReadOnlyScreenAppearance as="main" part="main">
-      <MatchReadOnlyScreenAppearance as="div" part="div1">
+    <main className="fixed inset-0 min-w-0 overflow-hidden bg-background p-2 text-foreground [padding-bottom:max(.5rem,env(safe-area-inset-bottom))] [padding-left:max(.5rem,env(safe-area-inset-left))] [padding-right:max(.5rem,env(safe-area-inset-right))] [padding-top:max(.5rem,env(safe-area-inset-top))] sm:p-3">
+      <div className="grid h-full min-h-0 min-w-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)] [@media(max-height:520px)]:gap-1.5">
         <MatchScoreboardToolbar
           fullscreenAvailable={fullscreenAvailable}
           isFullscreen={isFullscreen}
@@ -64,8 +63,8 @@ export function MatchReadOnlyScreen({
           servingSide={servingSide}
           swapped={swapped}
         />
-      </MatchReadOnlyScreenAppearance>
-    </MatchReadOnlyScreenAppearance>
+      </div>
+    </main>
   );
 }
 
@@ -95,14 +94,13 @@ function ReadOnlyMatchResult({
   const scoreKind = scoreboardScore ? "포인트" : "경기 점수";
 
   return (
-    <MatchReadOnlyScreenAppearance
-      as="section"
-      part="section"
+    <section
       aria-label={`${leftName} ${mainScore.left}, ${rightName} ${mainScore.right}`}
+      className="grid h-full min-h-0 min-w-0 place-items-center [container-type:size]"
     >
-      <MatchReadOnlyScreenAppearance as="div" part="div2">
-        <MatchReadOnlyScreenAppearance as="div" part="div3">
-          <MatchReadOnlyScreenAppearance as="div" part="div4">
+      <div className="grid aspect-[3/2] w-[min(100%,150cqh,72rem)] min-w-0 grid-rows-[minmax(0,1fr)_auto] overflow-hidden rounded-2xl border-2 border-border bg-card shadow-lg">
+        <div className="grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)] gap-2 p-2 sm:gap-3 sm:p-3 [@media(max-height:520px)]:gap-1.5 [@media(max-height:520px)]:p-1.5">
+          <div className="grid min-w-0 grid-cols-2 gap-2">
             <ScoreboardPlayerHeader
               isServing={servingSide === "left"}
               name={leftName}
@@ -111,9 +109,9 @@ function ReadOnlyMatchResult({
               isServing={servingSide === "right"}
               name={rightName}
             />
-          </MatchReadOnlyScreenAppearance>
+          </div>
 
-          <MatchReadOnlyScreenAppearance as="div" part="div5">
+          <div className="grid min-h-0 items-start gap-1 [grid-template-columns:minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,0.6fr)_minmax(0,1fr)] sm:gap-2">
             <PointScoreCard
               kind={scoreKind}
               name={leftName}
@@ -126,10 +124,10 @@ function ReadOnlyMatchResult({
               name={rightName}
               score={mainScore.right}
             />
-          </MatchReadOnlyScreenAppearance>
-        </MatchReadOnlyScreenAppearance>
+          </div>
+        </div>
 
-        <MatchReadOnlyScreenAppearance as="div" part="div6">
+        <div className="grid min-w-0 gap-2 border-t-2 border-border bg-background/70 p-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-3 sm:p-3 [@media(max-height:520px)]:gap-2 [@media(max-height:520px)]:py-1.5">
           <ScoreboardMatchMeta
             activeSetIndex={activeSetIndex}
             scoringRule={scoringRule}
@@ -138,9 +136,9 @@ function ReadOnlyMatchResult({
             activeSetIndex={activeSetIndex}
             setCards={setCards}
           />
-        </MatchReadOnlyScreenAppearance>
-      </MatchReadOnlyScreenAppearance>
-    </MatchReadOnlyScreenAppearance>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -152,21 +150,17 @@ function ScoreboardPlayerHeader({
   name: string;
 }) {
   return (
-    <MatchReadOnlyScreenAppearance as="div" part="div7">
+    <div className="flex min-w-0 items-center justify-center gap-1.5 px-1 text-center sm:gap-2">
       {isServing ? (
-        <MatchReadOnlyScreenAppearance as="span" part="span1">
-          <MatchReadOnlyScreenAppearance
-            as="span"
-            part="span2"
-            aria-hidden="true"
-          />
+        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] font-black leading-none text-primary sm:text-xs">
+          <span aria-hidden="true" className="size-2 rounded-full bg-primary" />
           현재 서브
-        </MatchReadOnlyScreenAppearance>
+        </span>
       ) : null}
-      <MatchReadOnlyScreenAppearance as="strong" part="strong1">
+      <strong className="min-w-0 truncate text-sm font-black text-foreground sm:text-xl [@media(max-height:520px)]:text-xs">
         {name}
-      </MatchReadOnlyScreenAppearance>
-    </MatchReadOnlyScreenAppearance>
+      </strong>
+    </div>
   );
 }
 
@@ -180,27 +174,33 @@ function PointScoreCard({
   score: number;
 }) {
   return (
-    <MatchReadOnlyScreenAppearance as="div" part="div8">
-      <MatchReadOnlyScreenAppearance as="span" part="span3">
+    <div className="grid h-full min-h-0 min-w-0 place-items-center overflow-hidden rounded-lg border border-border bg-card px-1 text-foreground shadow-sm">
+      <span className="sr-only">
         {name} {kind} {score}
-      </MatchReadOnlyScreenAppearance>
-      <MatchReadOnlyScreenAppearance as="span" part="span4" aria-hidden="true">
+      </span>
+      <span
+        aria-hidden="true"
+        className="font-mono text-[clamp(64px,24vmin,180px)] font-black leading-none"
+      >
         {score}
-      </MatchReadOnlyScreenAppearance>
-    </MatchReadOnlyScreenAppearance>
+      </span>
+    </div>
   );
 }
 
 function SetScoreCard({ name, score }: { name: string; score: number }) {
   return (
-    <MatchReadOnlyScreenAppearance as="div" part="div9">
-      <MatchReadOnlyScreenAppearance as="span" part="span5">
+    <div className="grid h-2/3 min-h-0 min-w-0 place-items-center overflow-hidden rounded-md border border-border bg-muted/55 px-0.5 text-foreground shadow-sm">
+      <span className="sr-only">
         {name} 세트 {score}
-      </MatchReadOnlyScreenAppearance>
-      <MatchReadOnlyScreenAppearance as="span" part="span6" aria-hidden="true">
+      </span>
+      <span
+        aria-hidden="true"
+        className="font-mono text-[clamp(32px,12vmin,90px)] font-black leading-none"
+      >
         {score}
-      </MatchReadOnlyScreenAppearance>
-    </MatchReadOnlyScreenAppearance>
+      </span>
+    </div>
   );
 }
 
@@ -212,10 +212,8 @@ function ScoreboardMatchMeta({
   scoringRule?: ScoringRule;
 }) {
   return (
-    <MatchReadOnlyScreenAppearance as="div" part="div10">
-      <MatchReadOnlyScreenAppearance as="strong" part="strong2">
-        {activeSetIndex + 1}세트
-      </MatchReadOnlyScreenAppearance>
+    <div className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-muted px-2 py-1.5 text-xs font-extrabold text-muted-foreground sm:text-sm [@media(max-height:520px)]:py-1">
+      <strong className="text-foreground">{activeSetIndex + 1}세트</strong>
       {scoringRule ? (
         <>
           <span aria-hidden="true">·</span>
@@ -224,7 +222,7 @@ function ScoreboardMatchMeta({
           </span>
         </>
       ) : null}
-    </MatchReadOnlyScreenAppearance>
+    </div>
   );
 }
 
@@ -236,24 +234,25 @@ function ScoreboardSetSummary({
   setCards: SetCard[];
 }) {
   return (
-    <MatchReadOnlyScreenAppearance as="ol" part="ol" aria-label="세트별 점수">
+    <ol
+      aria-label="세트별 점수"
+      className="flex min-w-0 list-none justify-center gap-1.5 overflow-x-auto p-0 sm:justify-end"
+    >
       {setCards.map((set) => (
-        <MatchReadOnlyScreenAppearance
-          as="li"
-          part={[
-            "setItem",
-            set.index === activeSetIndex ? "setItemActive" : "setItemIdle",
-          ]}
+        <li
+          className={`flex min-h-9 min-w-12 items-center justify-center gap-1 rounded-md border px-2 py-1 font-mono text-xs font-extrabold ${
+            set.index === activeSetIndex
+              ? "border-primary bg-accent text-foreground"
+              : "border-border bg-card text-muted-foreground"
+          }`}
           key={set.index}
         >
-          <MatchReadOnlyScreenAppearance as="span" part="span7">
-            S{set.index + 1}
-          </MatchReadOnlyScreenAppearance>
+          <span className="font-sans text-[11px]">S{set.index + 1}</span>
           <span>
             {set.leftScore ?? "-"}:{set.rightScore ?? "-"}
           </span>
-        </MatchReadOnlyScreenAppearance>
+        </li>
       ))}
-    </MatchReadOnlyScreenAppearance>
+    </ol>
   );
 }

@@ -1,5 +1,5 @@
 import { useActionState, useEffect, useRef, useState } from "react";
-import { RoomAddMemberFormAppearance } from "@/components/ui/app/r/[roomCode]/_controls/room-add-member-form";
+import { NumberKeypadField } from "@/components/ttscore/room-setup/number-keypad-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,7 +8,6 @@ import {
   addMemberAction,
   type RoomFormState,
 } from "../../../_actions/room/actions.ts";
-import { NumberKeypadField } from "./number-keypad-field";
 
 const joinInitialState: RoomFormState = { message: "" };
 
@@ -48,16 +47,16 @@ export function AddMemberForm({
   }, [pending, state.message]);
 
   return (
-    <RoomAddMemberFormAppearance
-      as="form"
+    <form
       action={action}
-      part={[
-        "form",
-        handicapEnabled ? "formWithHandicap" : "formWithoutHandicap",
-      ]}
+      className={`grid w-full max-w-[42rem] gap-2 pt-2.5 ${
+        handicapEnabled
+          ? "grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_4.5rem_auto] max-[620px]:grid-cols-1"
+          : "grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
+      }`}
     >
       <input type="hidden" name="roomCode" value={roomCode} />
-      <RoomAddMemberFormAppearance as={Label} part="label1">
+      <Label className="text-[13px] font-extrabold">
         참가자 추가
         <Input
           autoComplete="off"
@@ -77,8 +76,8 @@ export function AddMemberForm({
           ref={inputRef}
           required
         />
-      </RoomAddMemberFormAppearance>
-      <RoomAddMemberFormAppearance as={Label} part="label2">
+      </Label>
+      <Label className="text-[13px] font-extrabold">
         소속
         <Input
           autoComplete="organization"
@@ -92,9 +91,9 @@ export function AddMemberForm({
           placeholder="선택 입력"
           ref={affiliationInputRef}
         />
-      </RoomAddMemberFormAppearance>
+      </Label>
       {handicapEnabled ? (
-        <RoomAddMemberFormAppearance as="div" part="div">
+        <div className="min-w-0 self-end">
           <NumberKeypadField
             compact
             label="부수"
@@ -104,29 +103,28 @@ export function AddMemberForm({
             onChange={setSkillLevel}
             value={skillLevel}
           />
-        </RoomAddMemberFormAppearance>
+        </div>
       ) : (
         <input type="hidden" name="skillLevel" value={10} />
       )}
-      <RoomAddMemberFormAppearance
-        as={Button}
-        part="button"
+      <Button
+        className="h-10 self-end px-3 font-extrabold"
         disabled={pending}
         type="submit"
       >
         추가
-      </RoomAddMemberFormAppearance>
+      </Button>
       {state.message ? (
-        <RoomAddMemberFormAppearance
-          as="p"
-          part={[
-            "error",
-            handicapEnabled ? "errorWithHandicap" : "errorWithoutHandicap",
-          ]}
+        <p
+          className={`m-0 text-sm font-extrabold text-destructive ${
+            handicapEnabled
+              ? "col-span-4 max-[620px]:col-span-1"
+              : "col-span-3 max-[620px]:col-span-1"
+          }`}
         >
           {state.message}
-        </RoomAddMemberFormAppearance>
+        </p>
       ) : null}
-    </RoomAddMemberFormAppearance>
+    </form>
   );
 }

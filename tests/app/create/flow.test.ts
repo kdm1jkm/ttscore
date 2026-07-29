@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { createRoomDraft } from "../../../src/app/create/create-room-draft.ts";
-import { readUiContractSource as readFileSync } from "../../support/ui-contract-source.ts";
 
 const sourceRoot = join(process.cwd(), "src", "app");
 
@@ -62,5 +62,5 @@ test("create screen keeps a bounded mobile-first layout contract", () => {
   );
   assert.match(setup, /overflow-x-auto/);
   assert.match(setup, /title=\{member\.displayName\}/);
-  assert.match(setup, /size-11/);
+  assert.match(setup, /className="size-11"/);
 });

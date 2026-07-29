@@ -1,4 +1,3 @@
-import { RoomAggregateCellsAppearance } from "@/components/ui/app/r/[roomCode]/_matrix/room-aggregate-cells";
 import type { RankedStanding } from "./room-aggregate-ranking";
 
 const aggregateHeaders = [
@@ -9,41 +8,38 @@ const aggregateHeaders = [
 ];
 
 export function AggregateHeaderCells({
+  className,
   includePointDiff = true,
-  layout,
 }: {
+  className: string;
   includePointDiff?: boolean;
-  layout: "matrix" | "summary";
 }) {
   const headers = includePointDiff
     ? aggregateHeaders
     : aggregateHeaders.slice(0, 3);
   return headers.map((header) => (
-    <RoomAggregateCellsAppearance
-      as="th"
-      part={layout === "matrix" ? "headerMatrix" : "headerSummary"}
-      key={header.label}
-      title={header.title}
-    >
+    <th className={className} key={header.label} title={header.title}>
       {header.label}
-    </RoomAggregateCellsAppearance>
+    </th>
   ));
 }
 
 export function AggregateRankCell({
   standing,
-  layout = "summary",
+  className,
 }: {
   standing?: RankedStanding;
-  layout?: "matrix" | "summary";
+  className?: string;
 }) {
   return (
-    <RoomAggregateCellsAppearance
-      as="td"
-      part={[layout === "matrix" ? "cellMatrix" : "cellSummary", "rank"]}
+    <td
+      className={
+        className ??
+        "px-1 py-1.5 text-center font-mono font-extrabold text-foreground min-[621px]:px-1.5 min-[621px]:py-2"
+      }
     >
       {standing ? standing.rank : "-"}
-    </RoomAggregateCellsAppearance>
+    </td>
   );
 }
 
@@ -53,60 +49,64 @@ function signedNumber(value: number) {
 
 function AggregateValue({ detail, value }: { detail: string; value: number }) {
   return (
-    <RoomAggregateCellsAppearance as="span" part="span1">
-      <RoomAggregateCellsAppearance as="strong" part="strong">
+    <span className="inline-grid justify-items-center gap-0.5 whitespace-nowrap font-mono leading-none">
+      <strong className="text-sm font-extrabold text-foreground min-[621px]:text-base">
         {signedNumber(value)}
-      </RoomAggregateCellsAppearance>
-      <RoomAggregateCellsAppearance as="span" part="span2">
+      </strong>
+      <span className="text-[11px] font-bold text-muted-foreground/70 min-[621px]:text-xs">
         {detail}
-      </RoomAggregateCellsAppearance>
-    </RoomAggregateCellsAppearance>
+      </span>
+    </span>
   );
 }
 
 function WinLossValue({ losses, wins }: { losses: number; wins: number }) {
   return (
-    <RoomAggregateCellsAppearance as="span" part="span3">
+    <span className="whitespace-nowrap font-mono text-sm font-extrabold text-foreground min-[621px]:text-base">
       {wins} - {losses}
-    </RoomAggregateCellsAppearance>
+    </span>
   );
 }
 
 export function AggregateWinLossCell({
   losses,
   wins,
-  layout = "summary",
+  className,
 }: {
   losses: number;
   wins: number;
-  layout?: "matrix" | "summary";
+  className?: string;
 }) {
   return (
-    <RoomAggregateCellsAppearance
-      as="td"
-      part={layout === "matrix" ? "cellMatrix" : "cellSummary"}
+    <td
+      className={
+        className ??
+        "px-1 py-1.5 text-center min-[621px]:px-1.5 min-[621px]:py-2"
+      }
     >
       <WinLossValue losses={losses} wins={wins} />
-    </RoomAggregateCellsAppearance>
+    </td>
   );
 }
 
 export function AggregateDiffCell({
   totals,
-  layout = "summary",
+  className,
 }: {
   totals: { won: number; lost: number };
-  layout?: "matrix" | "summary";
+  className?: string;
 }) {
   return (
-    <RoomAggregateCellsAppearance
-      as="td"
-      part={layout === "matrix" ? "cellMatrix" : "cellSummary"}
+    <td
+      className={
+        className ??
+        "px-1 py-1.5 text-center min-[621px]:px-1.5 min-[621px]:py-2"
+      }
     >
       <AggregateValue
         detail={`${totals.won} - ${totals.lost}`}
         value={totals.won - totals.lost}
       />
-    </RoomAggregateCellsAppearance>
+    </td>
   );
 }

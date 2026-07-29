@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { RoomMatchRowAppearance } from "@/components/ui/app/r/[roomCode]/_matches/room-match-row";
 import { Button } from "@/components/ui/button";
 import type { ScoringRule } from "../../../../domain/match/types.ts";
 import type { DraftSetScore } from "../../../../domain/room/scoring.ts";
@@ -8,7 +7,11 @@ import type { MemberIndexById } from "../_matrix/room-aggregate-ranking";
 import { RoomMemberLabel } from "../_room/room-member-label";
 import { roomMatchHref } from "../_room/room-tabs";
 import { matchDisplay } from "./room-match-summary";
-import type { MatchDrafts, MatchTableMatch } from "./room-match-utils";
+import {
+  isFinalMatch,
+  type MatchDrafts,
+  type MatchTableMatch,
+} from "./room-match-utils";
 import { setScoreDisplay } from "./set-score-label";
 
 export function MatchRow({
@@ -35,35 +38,27 @@ export function MatchRow({
   showMatchDetail: boolean;
 }) {
   const display = matchDisplay(match, matchDrafts, scoringRule);
-  const tone =
-    display.status === "in_progress"
-      ? "InProgress"
-      : display.isDone
-        ? "Completed"
-        : "Scheduled";
+  const tone = matchTone(display.status);
 
   return (
-    <RoomMatchRowAppearance as="tr" part={["row", `row${tone}`]}>
-      <RoomMatchRowAppearance
-        as="td"
-        part={[
-          "stickyCell",
-          tone === "InProgress" && "stickyInProgress",
-          tone === "Completed" && "stickyCompleted",
-        ]}
+    <tr className={`group ${tone.rowClass}`}>
+      <td
+        className={`sticky left-0 z-[60] min-w-[176px] overflow-hidden border-r border-border px-1.5 py-2 transition max-[620px]:min-w-[156px] ${tone.stickyCellClass}`}
       >
-        <RoomMatchRowAppearance as="span" part="span1">
-          <RoomMatchRowAppearance as="span" part="span2">
+        <span className="relative z-10 flex min-w-0 items-baseline gap-2 whitespace-nowrap font-extrabold text-foreground">
+          <span className="shrink-0 font-mono text-[13px] text-muted-foreground">
             M{matchIndex}
-          </RoomMatchRowAppearance>
+          </span>
           <MatchMemberPair match={match} memberIndexById={memberIndexById} />
-        </RoomMatchRowAppearance>
-      </RoomMatchRowAppearance>
-      <RoomMatchRowAppearance as="td" part="td1">
-        <RoomMatchRowAppearance as="div" part="div1">
-          <RoomMatchRowAppearance as="strong" part={["score", `score${tone}`]}>
+        </span>
+      </td>
+      <td className="relative z-0 whitespace-nowrap px-1.5 py-2 align-middle">
+        <div className="flex min-w-max items-center justify-start gap-1.5">
+          <strong
+            className={`inline-flex min-w-10 justify-center rounded-md border border-border bg-background px-1 py-0.5 font-mono text-[13px] font-extrabold ${tone.scoreClass}`}
+          >
             {display.setDisplay.setScore}
-          </RoomMatchRowAppearance>
+          </strong>
           {scoreMode === "detailed" ? (
             <MatchSetMiniCards
               canEdit={canEdit}
@@ -71,24 +66,23 @@ export function MatchRow({
               sets={display.setDisplay.sets}
             />
           ) : null}
-        </RoomMatchRowAppearance>
-      </RoomMatchRowAppearance>
+        </div>
+      </td>
       {showMatchDetail ? (
-        <RoomMatchRowAppearance as="td" part="td2">
-          <RoomMatchRowAppearance
-            as={Button}
-            part="button"
+        <td className="sticky right-0 z-[60] border-l border-border bg-card px-1.5 py-2 text-center align-middle group-hover:bg-card">
+          <Button
             asChild
+            className="min-h-11 min-w-11 shrink-0 px-3 text-[12px]"
             size="sm"
             variant={display.isDone ? "outline" : "default"}
           >
             <Link href={roomMatchHref({ matchIndex, roomCode })}>
               {canEdit ? "결과 입력" : "결과 보기"}
             </Link>
-          </RoomMatchRowAppearance>
-        </RoomMatchRowAppearance>
+          </Button>
+        </td>
       ) : null}
-    </RoomMatchRowAppearance>
+    </tr>
   );
 }
 
@@ -100,23 +94,21 @@ function MatchMemberPair({
   memberIndexById: MemberIndexById;
 }) {
   return (
-    <RoomMatchRowAppearance as="span" part="span3">
+    <span className="flex min-w-0 items-baseline gap-1.5 truncate">
       <RoomMemberLabel
+        className="inline-flex min-w-0 max-w-[8rem] items-baseline gap-1 whitespace-nowrap align-bottom"
         index={memberIndexById.get(match.player_a_member_id)}
-        layout="match"
         name={match.player_a_name}
-        truncate
+        nameClassName="truncate"
       />
-      <RoomMatchRowAppearance as="span" part="span4">
-        vs
-      </RoomMatchRowAppearance>
+      <span className="text-muted-foreground">vs</span>
       <RoomMemberLabel
+        className="inline-flex min-w-0 max-w-[8rem] items-baseline gap-1 whitespace-nowrap align-bottom"
         index={memberIndexById.get(match.player_b_member_id)}
-        layout="match"
         name={match.player_b_name}
-        truncate
+        nameClassName="truncate"
       />
-    </RoomMatchRowAppearance>
+    </span>
   );
 }
 
@@ -130,7 +122,7 @@ function MatchSetMiniCards({
   sets: Array<DraftSetScore & { index: number }>;
 }) {
   return (
-    <RoomMatchRowAppearance as="div" part="div2">
+    <div className="flex min-w-max flex-nowrap gap-1">
       {sets.map((set) => (
         <MatchSetMiniCard
           canEdit={canEdit}
@@ -139,7 +131,7 @@ function MatchSetMiniCards({
           set={set}
         />
       ))}
-    </RoomMatchRowAppearance>
+    </div>
   );
 }
 
@@ -158,28 +150,50 @@ function MatchSetMiniCard({
     separator: "-",
   });
   const label = set.winner ? `${set.winner} 승` : display.label;
-  const appearance = [
-    "miniCard",
-    display.hasScore ? "miniCardScored" : "miniCardEmpty",
-  ] as const;
+  const className = `inline-flex min-h-9 min-w-9 items-center justify-center rounded-md px-1 font-mono text-[11px] font-extrabold ${
+    display.hasScore
+      ? "bg-muted text-muted-foreground"
+      : "bg-muted/55 text-muted-foreground/60"
+  }`;
 
   if (canEdit) {
     return (
-      <RoomMatchRowAppearance
-        as="button"
+      <button
         aria-label={`S${set.index + 1} 세트 점수 수정`}
-        part={[...appearance, "miniCardEditable"]}
+        className={`${className} border border-transparent transition hover:border-primary/35 hover:bg-accent hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25`}
         onClick={() => onEdit(set.index)}
         type="button"
       >
         {label}
-      </RoomMatchRowAppearance>
+      </button>
     );
   }
 
-  return (
-    <RoomMatchRowAppearance as="span" part={appearance}>
-      {label}
-    </RoomMatchRowAppearance>
-  );
+  return <span className={className}>{label}</span>;
+}
+
+function matchTone(status: ReturnType<typeof matchDisplay>["status"]) {
+  if (status === "in_progress") {
+    return {
+      rowClass: "bg-score/10 text-foreground hover:bg-score/15",
+      scoreClass: "text-score",
+      stickyCellClass:
+        "bg-card shadow-[inset_3px_0_0_var(--score)] group-hover:bg-card",
+    };
+  }
+
+  if (isFinalMatch(status)) {
+    return {
+      rowClass: "bg-primary/10 text-foreground hover:bg-primary/15",
+      scoreClass: "text-primary",
+      stickyCellClass:
+        "bg-card shadow-[inset_3px_0_0_var(--primary)] group-hover:bg-card",
+    };
+  }
+
+  return {
+    rowClass: "bg-card text-foreground hover:bg-accent/35",
+    scoreClass: "text-foreground",
+    stickyCellClass: "bg-card group-hover:bg-card",
+  };
 }
