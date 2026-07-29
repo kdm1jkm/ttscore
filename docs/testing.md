@@ -4,13 +4,14 @@
 
 ## 현재 기준
 
-- 테스트 파일: 68개
-- 테스트 케이스: 323개
+- 테스트 파일: 104개
+- 테스트 케이스: 503개
+- 테스트 suite: 84개
 - 테스트 실행: `pnpm test`
-- 현재 기준 실행 결과: 323 passed, 0 failed
+- 현재 기준 실행 결과: 503 passed, 0 failed
 - Node.js: 24.x
 
-Stage #109의 구조화 결과 모든 테스트 파일은 아래 관심사별 하위 디렉터리에 배치되어 있다. 테스트 assertion과 제품 동작은 구조 변경의 대상이 아니다.
+Task #196의 구조화 결과 모든 테스트 파일은 source 소유권과 실행 경계에 대응하는 하위 디렉터리에 배치되어 있다. 테스트 assertion과 제품 동작은 구조 변경의 대상이 아니다.
 
 ## 디렉터리 구조
 
@@ -19,15 +20,20 @@ Stage #109의 구조화 결과 모든 테스트 파일은 아래 관심사별 �
 | 경로 | 책임 | 예시 대상 |
 |---|---|---|
 | `tests/architecture/` | 의존성 방향과 클라이언트·서버 경계 | architecture, client component boundary |
+| `tests/app/` | route 조합, form 경계와 route-local 표시 모델 | create, resource form, rendering strategy |
 | `tests/domain/room/` | 경기방 도메인 모델·문서·이벤트·권한·순위·실시간 | `room-*` domain tests |
 | `tests/domain/match/` | 경기 입력·점수·세트·승자 전용 흐름과 표시 모델 | `match-*`, score, winner-only |
-| `tests/domain/tournament/` | 대회 진행과 점수 규칙 | tournament rules and scheduling |
+| `tests/domain/competition/` | 대회 문서·DSL·실행 graph·진출 규칙 | competition DSL, advancement, room plan |
+| `tests/domain/event/` | 행사 문서와 행사·대회 Realtime 계약 | event document, realtime envelope |
+| `tests/domain/resource/` | 둘 이상의 aggregate가 공유하는 순수 계약 | ownership |
+| `tests/server/room/`, `tests/server/competition/`, `tests/server/event/` | application service와 server projector | transaction, snapshot projection |
 | `tests/integration/local/` | local env, Docker Compose, local-up, port selection, final 검증 | `local-*`, Docker, env |
 | `tests/integration/supabase/` | schema, migration, deploy workflow, realtime publish | `supabase-*`, realtime publish |
 | `tests/http/` | route, CSP, origin, request origin, rate limit | health, origin, CSP |
 | `tests/ui/` | UI 경계, 색상·문구, 접근 UI, 탭, fullscreen, UX acceptance | UI and acceptance tests |
 | `tests/lib/` | 독립 유틸리티와 공통 표시 규칙 | ID, JSON, numbers, ordering |
 | `tests/deployment/` | 배포 문서·환경 예시·배포 계약 | deployment and Compose contracts |
+| `tests/support/`, `tests/fixtures/` | 여러 테스트가 공유하는 store와 fixture | memory aggregate stores, paste flow |
 
 새 테스트는 기존 디렉터리의 책임에 맞춰 배치한다. 둘 이상의 책임에 걸친 테스트는 직접 import하는 주된 모듈과 실행 경계를 기준으로 선택하고, 임의의 `misc/` 또는 `other/` 디렉터리는 만들지 않는다.
 
@@ -81,6 +87,8 @@ node --env-file-if-exists=.env --test "tests/**/*.test.ts"
 
 커버리지 실행에서 사용하는 재귀 glob과 일반 테스트 실행 범위는 일치해야 한다. 테스트를 이동한 뒤에는 `tests/` 루트에 `*.test.ts`가 남지 않았는지 확인한다.
 
+Task #196에서 제거한 루트 1줄 wrapper는 재귀 glob이 이미 수집한 같은 파일을 다시 import해 40개 테스트를 중복 실행하고 있었다. wrapper 제거 전 543개·90 suite와 제거 후 고유 503개·84 suite의 차이는 중복 실행분이며, 실제 테스트 파일이나 assertion은 삭제하지 않았다.
+
 ## Coverage 실행
 
 `package.json`의 coverage 명령은 Node.js 내장 test runner의 임계값 검사와 동일한 재귀 테스트 범위를 사용한다.
@@ -119,6 +127,13 @@ Stage #109 baseline:
 
 리베이스 과정에서 `origin/main`의 테스트 변경이 포함되어 테스트 케이스가 298개에서 323개로 증가했다. Stage baseline은 단계 실행 당시 수치로 보존하고, 위 최신 수치를 PR 준비 시점의 현재 기준으로 사용한다.
 
+Task #196 테스트 재배치 후 현재 기준:
+
+| 범위 | Line | Branch | Functions |
+|---|---:|---:|---:|
+| 전체 실행 코드 | 91.25% | 84.37% | 90.93% |
+| `src/domain/**/*.ts` + `src/server/room/application-service.ts` | 94.67% | 87.44% | 95.63% |
+
 baseline 측정 명령:
 
 ```bash
@@ -154,9 +169,9 @@ pnpm test:mutation
 
 runner는 다음 네 모듈에서 비교 연산자와 boolean literal을 최대 8개씩 선택해 mutant를 만든다.
 
-- `src/domain/room-scoring.ts`
-- `src/domain/room-model.ts`
-- `src/domain/tournament-result-validation.ts`
+- `src/domain/room/scoring.ts`
+- `src/domain/room/model.ts`
+- `src/domain/match/result-validation.ts`
 - `src/server/room/application-service.ts`
 
 실제 소스 파일은 덮어쓰지 않고 loader가 자식 test runner에 mutant를 주입한다. 결과의 `Killed`는 테스트가 mutant를 검출했다는 뜻이고, `Survived`는 해당 변형을 검출하지 못한 테스트 공백 후보이며, `Errors`는 실행 절차 오류다. 출력에는 대상 모듈, 생성 mutant 수, killed·survived·error 수, mutation score, 실행 시간이 포함된다. 이 명령은 일반 `pnpm verify`와 GitHub Actions PR gate에서 분리해 주기 실행 또는 수동 실행으로 운영한다.

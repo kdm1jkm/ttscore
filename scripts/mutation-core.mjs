@@ -11,10 +11,10 @@ const projectRoot = path.resolve(
 );
 const loader = path.join(projectRoot, "scripts", "mutation-loader.mjs");
 const targetModules = [
-  "src/domain/room-scoring.ts",
-  "src/domain/room-model.ts",
-  "src/domain/tournament-result-validation.ts",
-  "src/server/room-application-service.ts",
+  "src/domain/room/scoring.ts",
+  "src/domain/room/model.ts",
+  "src/domain/match/result-validation.ts",
+  "src/server/room/application-service.ts",
 ];
 const mutantsPerModule = 8;
 const operatorReplacements = new Map([
