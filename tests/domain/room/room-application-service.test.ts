@@ -11,13 +11,13 @@ import {
   createUuidV7Bytes,
   uuidBytesToBase64Url,
 } from "../../../src/server/ids.ts";
-import { RoomApplicationService } from "../../../src/server/room-application-service.ts";
+import { RoomApplicationService } from "../../../src/server/room/application-service.ts";
 import type {
   NewRoomRecord,
   RoomDocumentStore,
   RoomRecord,
-} from "../../../src/server/room-document-store.ts";
-import { RoomAccessCodeConflictError } from "../../../src/server/room-document-store.ts";
+} from "../../../src/server/room/document-store.ts";
+import { RoomAccessCodeConflictError } from "../../../src/server/room/document-store.ts";
 
 describe("domain / room / room application service", () => {
   const ids = [

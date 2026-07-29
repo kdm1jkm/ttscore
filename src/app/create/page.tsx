@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { sanitizeRoomName } from "@/app/actions/room-form";
 import { Shell } from "@/components/ttscore/app-chrome";
+import { sanitizeRoomName } from "../_actions/room/form.ts";
 import { CreateRoomSetup } from "./create-room-setup";
 
 export const metadata: Metadata = {

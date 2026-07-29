@@ -18,13 +18,13 @@ import {
   competitionDslTemplateKinds,
   createCompetitionDslTemplateJson,
 } from "../domain/competition/dsl/templates.ts";
-import type { CompetitionFormState } from "./actions/competition-form";
 import {
   applyCompetitionDslAction,
   saveCompetitionDslAction,
   saveCompetitionEntriesAction,
   startCompetitionAction,
-} from "./actions/competitions";
+} from "./_actions/competition/actions.ts";
+import type { CompetitionFormState } from "./_actions/competition/form.ts";
 import { StaleRevisionRecovery } from "./stale-revision-recovery";
 
 type CompetitionPageModel = {

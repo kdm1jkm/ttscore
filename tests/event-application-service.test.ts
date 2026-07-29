@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { EventApplicationService } from "../src/server/event-application-service.ts";
-import { EventRevisionConflictError } from "../src/server/event-document-store.ts";
+import { EventApplicationService } from "../src/server/event/application-service.ts";
+import { EventRevisionConflictError } from "../src/server/event/document-store.ts";
 import { MemoryEventStore } from "./aggregate-test-stores.ts";
 
 const eventId = "0190f000-0000-7000-8000-000000000001";

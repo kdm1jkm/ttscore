@@ -1,10 +1,5 @@
 import { useEffect, useState, useTransition } from "react";
 import {
-  updateDetailedScoreSettingAction,
-  updateHandicapSettingsAction,
-  updateMatchFormatAction,
-} from "@/app/actions/rooms";
-import {
   Panel,
   PanelBody,
   SectionHeading,
@@ -16,6 +11,11 @@ import type {
   MemberSnapshot,
   RoomSnapshot,
 } from "../../../../domain/room/types.ts";
+import {
+  updateDetailedScoreSettingAction,
+  updateHandicapSettingsAction,
+  updateMatchFormatAction,
+} from "../../../_actions/room/actions.ts";
 import {
   type HandicapMode,
   HandicapModePicker,

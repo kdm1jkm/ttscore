@@ -4,7 +4,7 @@ import {
   readChangeMatchDraftScoreInput,
   readMatchSetServerInput,
   readSaveMatchDraftInput,
-} from "../../../src/app/actions/room-match-input.ts";
+} from "../../../src/app/_actions/room/match-input.ts";
 import { roomMessages } from "../../../src/domain/room/messages.ts";
 import { createUuidV7String } from "../../../src/server/ids.ts";
 

@@ -2,7 +2,7 @@ import {
   changeMatchDraftScoreAction,
   ensureMatchSetInitialServerAction,
   swapMatchSetServerAction,
-} from "@/app/actions/rooms";
+} from "../../../../_actions/room/actions.ts";
 import type { MatchScorePort } from "./match-score-port";
 
 export const matchScoreAdapter: MatchScorePort = {

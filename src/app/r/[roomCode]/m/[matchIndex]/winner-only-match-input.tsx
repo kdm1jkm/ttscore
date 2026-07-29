@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { selectMatchSetWinnerAction } from "@/app/actions/rooms";
 import type {
   MatchStatus,
   SetScore,
@@ -10,6 +9,7 @@ import type {
 } from "../../../../../domain/match/types.ts";
 import type { RoomAccessMode } from "../../../../../domain/room/access.ts";
 import type { DraftSetScore } from "../../../../../domain/room/scoring.ts";
+import { selectMatchSetWinnerAction } from "../../../../_actions/room/actions.ts";
 import type { MatchTableMatch } from "../../_matches/room-match-utils";
 import { roomHref } from "../../_room/room-tabs";
 import {

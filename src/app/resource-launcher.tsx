@@ -8,8 +8,11 @@ import { Label } from "@/components/ui/label";
 import {
   type CompetitionFormState,
   createStandaloneCompetitionAction,
-} from "./actions/competitions";
-import { createEventAction, type ResourceFormState } from "./actions/events";
+} from "./_actions/competition/actions.ts";
+import {
+  createEventAction,
+  type ResourceFormState,
+} from "./_actions/event/actions.ts";
 
 const resourceInitialState: ResourceFormState = { message: "" };
 const competitionInitialState: CompetitionFormState = { message: "" };

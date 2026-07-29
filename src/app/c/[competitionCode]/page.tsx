@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CompetitionConsole } from "@/app/competition-console";
-import { loadCompetitionPageModel } from "@/server/competitions";
+import { loadCompetitionPageModel } from "../../../server/competition/composition.ts";
 
 export default function CompetitionPage({
   params,

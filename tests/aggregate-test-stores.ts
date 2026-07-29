@@ -5,14 +5,14 @@ import {
   type CompetitionDocumentStore,
   type CompetitionRecord,
   type NewCompetitionRecord,
-} from "../src/server/competition-document-store.ts";
+} from "../src/server/competition/document-store.ts";
 import {
   type EventDocumentStore,
   type EventRecord,
   EventRevisionConflictError,
   type NewEventOwnedCompetitionRecord,
   type NewEventRecord,
-} from "../src/server/event-document-store.ts";
+} from "../src/server/event/document-store.ts";
 
 export class MemoryEventStore implements EventDocumentStore {
   readonly records = new Map<string, EventRecord>();

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { saveMatchDraftAction } from "@/app/actions/rooms";
 import {
   backspacedScore,
   defaultScoreText,
@@ -10,6 +9,7 @@ import type {
   DetailedSetResult,
   ScoringRule,
 } from "../../../../domain/match/types.ts";
+import { saveMatchDraftAction } from "../../../_actions/room/actions.ts";
 import {
   editableSetsForMatch,
   keptEditedTargetAfterSave,

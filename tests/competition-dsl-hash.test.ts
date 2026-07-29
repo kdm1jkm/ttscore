@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { canonicalStringify } from "../src/domain/competition/dsl/compiler.ts";
-import { hashCompetitionDsl } from "../src/server/competition-dsl-hash.ts";
+import { hashCompetitionDsl } from "../src/server/competition/dsl-hash.ts";
 
 test("canonical Competition DSL hashes are deterministic", () => {
   const first = canonicalStringify({ z: 2, a: 1 });

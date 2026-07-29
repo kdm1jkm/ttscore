@@ -35,13 +35,16 @@ describe("event and competition snapshot flow", () => {
       "src/app/c/[competitionCode]/page.tsx",
       "utf8",
     );
-    const server = readFileSync("src/server/competitions.ts", "utf8");
+    const server = readFileSync(
+      "src/server/competition/composition.ts",
+      "utf8",
+    );
 
     assert.doesNotMatch(eventPage, /export const dynamic/);
     assert.doesNotMatch(competitionPage, /export const dynamic/);
     assert.match(eventPage, /<Suspense/);
     assert.match(competitionPage, /<Suspense/);
-    const eventServer = readFileSync("src/server/events.ts", "utf8");
+    const eventServer = readFileSync("src/server/event/composition.ts", "utf8");
     assert.match(server, /findByCompetitionId/);
     assert.match(server, /ownerEventViewCode/);
     assert.match(eventServer, /realtimeKey: event\.realtimeKey/);
@@ -268,9 +271,12 @@ describe("event and competition snapshot flow", () => {
   });
 
   test("separates realtime delivery MISS from mutation revision recovery paths", () => {
-    const eventActions = readFileSync("src/app/actions/events.ts", "utf8");
+    const eventActions = readFileSync(
+      "src/app/_actions/event/actions.ts",
+      "utf8",
+    );
     const competitionActions = readFileSync(
-      "src/app/actions/competitions.ts",
+      "src/app/_actions/competition/actions.ts",
       "utf8",
     );
     const competitionConsole = readFileSync(

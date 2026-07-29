@@ -5,14 +5,14 @@ import {
   isStaleRevisionConflict,
   staleRevisionConflictMessage,
   staleRevisionConflictState,
-} from "../src/app/actions/revision-conflict-state.ts";
-import { CompetitionRevisionConflictError } from "../src/server/competition-document-store.ts";
-import { EventRevisionConflictError } from "../src/server/event-document-store.ts";
+} from "../src/app/_actions/shared/revision-conflict-state.ts";
+import { CompetitionRevisionConflictError } from "../src/server/competition/document-store.ts";
+import { EventRevisionConflictError } from "../src/server/event/document-store.ts";
 
 describe("event and competition form boundaries", () => {
   test("form actions validate names, access codes, revisions, and ownership paths", () => {
-    const form = readFileSync("src/app/actions/event-form.ts", "utf8");
-    const events = readFileSync("src/app/actions/events.ts", "utf8");
+    const form = readFileSync("src/app/_actions/event/form.ts", "utf8");
+    const events = readFileSync("src/app/_actions/event/actions.ts", "utf8");
     assert.match(form, /resourceNameInput/);
     assert.match(form, /\^\[A-Za-z0-9_-\]\{22\}\$/);
     assert.match(form, /Number\.isInteger\(value\) && value >= 1/);
@@ -21,8 +21,8 @@ describe("event and competition form boundaries", () => {
   });
 
   test("returns committed revisions from event owner mutations only on success", () => {
-    const form = readFileSync("src/app/actions/event-form.ts", "utf8");
-    const events = readFileSync("src/app/actions/events.ts", "utf8");
+    const form = readFileSync("src/app/_actions/event/form.ts", "utf8");
+    const events = readFileSync("src/app/_actions/event/actions.ts", "utf8");
     assert.match(form, /revision\?: number/);
     assert.match(
       events,
@@ -41,8 +41,11 @@ describe("event and competition form boundaries", () => {
   });
 
   test("keeps DSL byte and entry limits at the form boundary", () => {
-    const form = readFileSync("src/app/actions/competition-form.ts", "utf8");
-    const actions = readFileSync("src/app/actions/competitions.ts", "utf8");
+    const form = readFileSync("src/app/_actions/competition/form.ts", "utf8");
+    const actions = readFileSync(
+      "src/app/_actions/competition/actions.ts",
+      "utf8",
+    );
     assert.match(form, /competitionDslLimits\.maxBytes/);
     assert.match(form, /names\.length > 512/);
     assert.match(form, /name\.length < 2 \|\| name\.length > 40/);
@@ -64,13 +67,13 @@ describe("event and competition form boundaries", () => {
       conflict: "stale-revision",
     });
 
-    const events = readFileSync("src/app/actions/events.ts", "utf8");
+    const events = readFileSync("src/app/_actions/event/actions.ts", "utf8");
     const competitions = readFileSync(
-      "src/app/actions/competitions.ts",
+      "src/app/_actions/competition/actions.ts",
       "utf8",
     );
     const competitionForm = readFileSync(
-      "src/app/actions/competition-form.ts",
+      "src/app/_actions/competition/form.ts",
       "utf8",
     );
 
@@ -84,7 +87,10 @@ describe("event and competition form boundaries", () => {
       "src/app/competition-console.tsx",
       "utf8",
     );
-    const actions = readFileSync("src/app/actions/competitions.ts", "utf8");
+    const actions = readFileSync(
+      "src/app/_actions/competition/actions.ts",
+      "utf8",
+    );
 
     assert.match(
       consoleSource,

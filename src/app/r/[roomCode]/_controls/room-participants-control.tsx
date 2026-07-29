@@ -1,12 +1,12 @@
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import type { MemberSnapshot } from "../../../../domain/room/types.ts";
 import {
   deleteMemberAction,
   moveMemberAction,
   updateMemberSkillLevelAction,
-} from "@/app/actions/rooms";
-import { Button } from "@/components/ui/button";
-import type { MemberSnapshot } from "../../../../domain/room/types.ts";
+} from "../../../_actions/room/actions.ts";
 import { NumberKeypadField } from "./number-keypad-field";
 import { AddMemberForm } from "./room-add-member-form";
 

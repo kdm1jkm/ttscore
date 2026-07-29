@@ -23,7 +23,7 @@ test("main room button enters the fixed create route without creating a room", (
 test("create route keeps the draft flow independent from room codes", () => {
   const page = source("create", "page.tsx");
   const setup = source("create", "create-room-setup.tsx");
-  const setupAction = source("actions", "rooms.ts");
+  const setupAction = source("_actions", "room", "actions.ts");
   const draft = createRoomDraft("League");
 
   assert.match(page, /CreateRoomSetup/);

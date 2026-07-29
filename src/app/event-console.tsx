@@ -10,11 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { EventSnapshot } from "../domain/event/types.ts";
-import type { ResourceFormState } from "./actions/event-form";
 import {
   createEventCompetitionAction,
   updateEventNameAction,
-} from "./actions/events";
+} from "./_actions/event/actions.ts";
+import type { ResourceFormState } from "./_actions/event/form.ts";
 import { StaleRevisionRecovery } from "./stale-revision-recovery";
 
 const initialState: ResourceFormState = { message: "" };

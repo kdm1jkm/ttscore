@@ -11,14 +11,14 @@ import {
   appendEventCompetition,
   createEventDocument,
 } from "../src/domain/event/types.ts";
-import type { CompetitionRecord } from "../src/server/competition-document-store.ts";
-import { hashCompetitionDsl } from "../src/server/competition-dsl-hash.ts";
-import type { EventRecord } from "../src/server/event-document-store.ts";
+import type { CompetitionRecord } from "../src/server/competition/document-store.ts";
+import { hashCompetitionDsl } from "../src/server/competition/dsl-hash.ts";
+import type { EventRecord } from "../src/server/event/document-store.ts";
 import {
   EventSnapshotProjector,
   projectEventCompetitionSummary,
-} from "../src/server/event-snapshot-projector.ts";
-import type { CompetitionRoomSummaryRecord } from "../src/server/room-document-store.ts";
+} from "../src/server/event/snapshot-projector.ts";
+import type { CompetitionRoomSummaryRecord } from "../src/server/room/document-store.ts";
 
 const eventId = "0190f000-0000-7000-8000-000000000001";
 const firstCompetitionId = "0190f000-0000-7000-8000-000000000002";

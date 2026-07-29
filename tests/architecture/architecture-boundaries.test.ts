@@ -105,7 +105,10 @@ describe("architecture / architecture boundaries", () => {
   });
 
   test("server data modules are explicitly server-only", () => {
-    const pureDataHelpers = new Set(["src/server/data/rate-limit-key.ts"]);
+    const pureDataHelpers = new Set([
+      "src/server/data/rate-limit/key.ts",
+      "src/server/data/supabase/records.ts",
+    ]);
     const missingMarkers = [...modules.values()]
       .filter(
         (source) =>

@@ -90,7 +90,7 @@ pnpm test:coverage       # 전체 Line 70% 이상, Branch 60% 이상
 pnpm test:coverage:core  # 핵심 Line 90% 이상, Branch 80% 이상
 ```
 
-`pnpm verify`와 GitHub Actions `Verify` workflow는 lint, 전체 coverage, 핵심 coverage, build 순서로 실행한다. Node runner가 coverage 표를 CI 로그에 출력하므로 별도 coverage 서비스나 artifact는 추가하지 않는다. 전체 기준은 기본 gate이고, 핵심 기준은 `src/domain/**/*.ts`와 `src/server/room-application-service.ts`에만 적용한다.
+`pnpm verify`와 GitHub Actions `Verify` workflow는 lint, 전체 coverage, 핵심 coverage, build 순서로 실행한다. Node runner가 coverage 표를 CI 로그에 출력하므로 별도 coverage 서비스나 artifact는 추가하지 않는다. 전체 기준은 기본 gate이고, 핵심 기준은 `src/domain/**/*.ts`와 `src/server/room/application-service.ts`에만 적용한다.
 
 ## Coverage 운영 기준
 
@@ -108,14 +108,14 @@ Stage #109 baseline:
 | 범위 | Line | Branch | Functions |
 |---|---:|---:|---:|
 | 전체 실행 코드 | 92.78% | 88.16% | 92.72% |
-| `src/domain/**/*.ts` + `src/server/room-application-service.ts` | 95.74% | 88.99% | 96.23% |
+| `src/domain/**/*.ts` + `src/server/room/application-service.ts` | 95.74% | 88.99% | 96.23% |
 
 최신 `origin/main` 리베이스 후 통합 재검증 결과:
 
 | 범위 | Line | Branch | Functions |
 |---|---:|---:|---:|
 | 전체 실행 코드 | 92.70% | 87.69% | 93.25% |
-| `src/domain/**/*.ts` + `src/server/room-application-service.ts` | 95.26% | 88.55% | 96.49% |
+| `src/domain/**/*.ts` + `src/server/room/application-service.ts` | 95.26% | 88.55% | 96.49% |
 
 리베이스 과정에서 `origin/main`의 테스트 변경이 포함되어 테스트 케이스가 298개에서 323개로 증가했다. Stage baseline은 단계 실행 당시 수치로 보존하고, 위 최신 수치를 PR 준비 시점의 현재 기준으로 사용한다.
 
@@ -133,7 +133,7 @@ node --env-file-if-exists=.env \
 node --env-file-if-exists=.env \
   --experimental-test-coverage \
   --test-coverage-include="src/domain/**/*.ts" \
-  --test-coverage-include="src/server/room-application-service.ts" \
+  --test-coverage-include="src/server/room/application-service.ts" \
   --test "tests/**/*.test.ts"
 ```
 
@@ -157,7 +157,7 @@ runner는 다음 네 모듈에서 비교 연산자와 boolean literal을 최대 
 - `src/domain/room-scoring.ts`
 - `src/domain/room-model.ts`
 - `src/domain/tournament-result-validation.ts`
-- `src/server/room-application-service.ts`
+- `src/server/room/application-service.ts`
 
 실제 소스 파일은 덮어쓰지 않고 loader가 자식 test runner에 mutant를 주입한다. 결과의 `Killed`는 테스트가 mutant를 검출했다는 뜻이고, `Survived`는 해당 변형을 검출하지 못한 테스트 공백 후보이며, `Errors`는 실행 절차 오류다. 출력에는 대상 모듈, 생성 mutant 수, killed·survived·error 수, mutation score, 실행 시간이 포함된다. 이 명령은 일반 `pnpm verify`와 GitHub Actions PR gate에서 분리해 주기 실행 또는 수동 실행으로 운영한다.
 

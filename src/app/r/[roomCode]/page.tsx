@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { requestOriginFromHeaders } from "@/server/request-origin";
-import { loadRoomSnapshot } from "@/server/rooms";
+import { loadRoomSnapshot } from "../../../server/room/composition.ts";
 import { RoomPageView } from "./_room/room-page";
 
 export async function generateMetadata({

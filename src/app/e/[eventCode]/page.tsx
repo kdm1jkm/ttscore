@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EventConsole } from "@/app/event-console";
-import { loadEventPageModel } from "@/server/events";
+import { loadEventPageModel } from "../../../server/event/composition.ts";
 
 export default function EventPage({
   params,

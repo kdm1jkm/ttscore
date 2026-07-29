@@ -3,27 +3,30 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 
 const schema = readFileSync("supabase/schema.sql", "utf8");
-const adapter = readFileSync("src/server/data/supabase.ts", "utf8");
-const broadcast = readFileSync("src/server/data/realtime-broadcast.ts", "utf8");
+const adapter = readFileSync("src/server/data/supabase/room-store.ts", "utf8");
+const broadcast = readFileSync("src/server/data/realtime/broadcast.ts", "utf8");
 const actionMutators = readFileSync(
-  "src/app/actions/room-action-mutators.ts",
+  "src/app/_actions/room/mutators.ts",
   "utf8",
 );
 const localVerification = readFileSync(
   "scripts/verify-local-supabase.mjs",
   "utf8",
 );
-const realtimePublisher = readFileSync("src/server/data/realtime.ts", "utf8");
+const realtimePublisher = readFileSync(
+  "src/server/data/realtime/composition.ts",
+  "utf8",
+);
 const realtimePublisherCore = readFileSync(
-  "src/server/data/realtime-publisher.ts",
+  "src/server/data/realtime/room-publisher.ts",
   "utf8",
 );
 const eventCompetitionRealtimePublisherCore = readFileSync(
-  "src/server/data/event-competition-realtime-publisher.ts",
+  "src/server/data/realtime/event-competition-publisher.ts",
   "utf8",
 );
 const roomApplicationService = readFileSync(
-  "src/server/room-application-service.ts",
+  "src/server/room/application-service.ts",
   "utf8",
 );
 const kongConfig = readFileSync("supabase/docker/kong.yml", "utf8");
@@ -155,7 +158,7 @@ describe("integration / supabase / realtime publish", () => {
       actionMutators,
       /broadcastRoom|createRoomMutationPublisher|revalidatePath/,
     );
-    assert.equal(existsSync("src/server/data/realtime.ts"), true);
+    assert.equal(existsSync("src/server/data/realtime/composition.ts"), true);
     assert.equal(existsSync("src/server/room-mutation-publisher.ts"), false);
     assert.match(realtimePublisher, /import "server-only"/);
     assert.match(realtimePublisherCore, /SUPABASE_SECRET_KEY/);

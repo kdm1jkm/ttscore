@@ -3,7 +3,6 @@
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useActionState, useState } from "react";
-import { createRoomWithSetupAction } from "@/app/actions/rooms";
 import {
   type HandicapMode,
   HandicapModePicker,
@@ -25,6 +24,7 @@ import { Label } from "@/components/ui/label";
 import type { MatchFormat } from "../../domain/match/format.ts";
 import { clampSkillLevel } from "../../domain/room/handicap.ts";
 import { displayNameInput } from "../../domain/room/rules.ts";
+import { createRoomWithSetupAction } from "../_actions/room/actions.ts";
 import {
   type CreateRoomDraft,
   type CreateRoomMember,

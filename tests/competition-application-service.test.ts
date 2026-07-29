@@ -8,14 +8,14 @@ import {
 import {
   CompetitionApplicationService,
   CompetitionDslValidationError,
-} from "../src/server/competition-application-service.ts";
-import type { CompetitionDocumentStore } from "../src/server/competition-document-store.ts";
-import { EventApplicationService } from "../src/server/event-application-service.ts";
-import { createCompetitionRoomRecord } from "../src/server/room-application-service.ts";
+} from "../src/server/competition/application-service.ts";
+import type { CompetitionDocumentStore } from "../src/server/competition/document-store.ts";
+import { EventApplicationService } from "../src/server/event/application-service.ts";
+import { createCompetitionRoomRecord } from "../src/server/room/application-service.ts";
 import type {
   RoomDocumentStore,
   RoomRecord,
-} from "../src/server/room-document-store.ts";
+} from "../src/server/room/document-store.ts";
 import {
   MemoryCompetitionStore,
   MemoryEventStore,
