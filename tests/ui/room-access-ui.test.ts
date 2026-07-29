@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
+import { readUiContractSource as readFileSync } from "../support/ui-contract-source.ts";
 
 describe("ui / room access ui", () => {
   const roomRouteDirectory = join(
@@ -76,8 +76,8 @@ describe("ui / room access ui", () => {
       "utf8",
     );
 
-    assert.match(schedule, /<fieldset className=/);
-    assert.match(schedule, /<legend className=/);
+    assert.match(schedule, /as="fieldset" part="fieldset"/);
+    assert.match(schedule, /as="legend" part="legend"/);
     assert.match(schedule, /aria-label=\{`경기 순서 \$\{orderText\}`\}/);
     assert.match(schedule, /aria-pressed=\{selected === option\.index\}/);
     assert.match(schedule, /focus-visible:ring-offset-2/);
@@ -148,8 +148,8 @@ describe("ui / room access ui", () => {
     assert.doesNotMatch(winnerInput, /playerAScore: 1|playerBScore: 1/);
     assert.match(matchRow, /\{canEdit \? "결과 입력" : "결과 보기"\}/);
     assert.match(matrixCell, /\{canEdit \? "결과 입력" : "결과 보기"\}/);
-    assert.match(matrixCell, /className="absolute inset-0/);
-    assert.match(matchRow, /className="min-h-11 min-w-11/);
+    assert.match(matrixCell, /absolute inset-0/);
+    assert.match(matchRow, /min-h-11 min-w-11/);
   });
 
   test("room routes share one provider subscription", () => {

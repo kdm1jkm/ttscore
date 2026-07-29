@@ -1,3 +1,5 @@
+import { RoomMatrixAppearance } from "@/components/ui/app/r/[roomCode]/_matrix/room-matrix";
+import { RoundRobinGrid } from "@/components/ui/room-matrix";
 import type { MemberSnapshot } from "../../../../domain/room/types.ts";
 import {
   type MatchDrafts,
@@ -23,9 +25,6 @@ import {
 import { RoundRobinCell } from "./room-matrix-cell";
 import { type MatrixSnapshot, matrixViewData } from "./room-matrix-view-data";
 
-const desktopAggregateCellClass =
-  "hidden bg-card px-2 text-center min-[960px]:table-cell";
-
 export function RoundRobinMatrix({
   canEdit,
   snapshot,
@@ -45,9 +44,9 @@ export function RoundRobinMatrix({
 }) {
   if (members.length === 0) {
     return (
-      <p className="m-0 text-muted-foreground">
+      <RoomMatrixAppearance as="p" part="p">
         참가자가 생기면 현황표가 표시됩니다.
-      </p>
+      </RoomMatrixAppearance>
     );
   }
 
@@ -66,11 +65,10 @@ export function RoundRobinMatrix({
   });
 
   return (
-    <div className="w-0 min-w-full max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-xl border border-border/70 bg-card shadow-sm [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] min-[960px]:mx-auto min-[960px]:w-fit min-[960px]:min-w-0">
-      <table
-        className={`round-robin-grid matrix-members-${members.length} mx-auto w-[min(100%,var(--matrix-mobile-width))] table-auto border-separate border-spacing-0 bg-transparent text-sm [min-width:var(--matrix-min-width)] max-[620px]:text-xs min-[621px]:w-[min(100%,var(--matrix-comfort-width))] min-[960px]:[min-width:var(--matrix-wide-min-width)] ${
-          showAggregateColumns ? "matrix-aggregate-columns" : ""
-        }`}
+    <RoomMatrixAppearance as="div" part="div">
+      <RoundRobinGrid
+        memberCount={members.length}
+        showAggregateColumns={showAggregateColumns}
       >
         <RoundRobinMatrixColGroup
           detailedScoreEnabled={snapshot.room.scoreMode === "detailed"}
@@ -102,8 +100,8 @@ export function RoundRobinMatrix({
             />
           ))}
         </tbody>
-      </table>
-    </div>
+      </RoundRobinGrid>
+    </RoomMatrixAppearance>
   );
 }
 
@@ -118,18 +116,18 @@ function RoundRobinMatrixColGroup({
 }) {
   return (
     <colgroup>
-      <col className="w-px" />
+      <RoomMatrixAppearance as="col" part="col1" />
       {sortedMembers.map((member) => (
-        <col className="w-[72px] min-[621px]:w-28" key={member.id} />
+        <RoomMatrixAppearance as="col" part="col2" key={member.id} />
       ))}
       {showAggregateColumns ? (
         <>
-          <col className="hidden w-16 min-[960px]:table-column" />
+          <RoomMatrixAppearance as="col" part="col3" />
           {detailedScoreEnabled ? (
-            <col className="hidden w-20 min-[960px]:table-column" />
+            <RoomMatrixAppearance as="col" part="col4" />
           ) : null}
-          <col className="hidden w-20 min-[960px]:table-column" />
-          <col className="hidden w-20 min-[960px]:table-column" />
+          <RoomMatrixAppearance as="col" part="col5" />
+          <RoomMatrixAppearance as="col" part="col6" />
         </>
       ) : null}
     </colgroup>
@@ -148,33 +146,29 @@ function RoundRobinMatrixHeader({
   sortedMembers: MemberSnapshot[];
 }) {
   return (
-    <thead className="bg-muted/80 text-muted-foreground">
+    <RoomMatrixAppearance as="thead" part="thead">
       <tr>
-        <th className="sticky left-0 z-20 whitespace-nowrap bg-muted px-1 py-1 text-center text-[10px] font-extrabold shadow-[1px_0_0_var(--border)] min-[621px]:px-1.5 min-[621px]:py-2 min-[621px]:text-xs">
+        <RoomMatrixAppearance as="th" part="th1">
           선수
-        </th>
+        </RoomMatrixAppearance>
         {sortedMembers.map((member) => (
-          <th
-            className="px-1 py-1 text-center text-[10px] font-extrabold min-[621px]:px-2 min-[621px]:py-2 min-[621px]:text-xs"
-            key={member.id}
-          >
+          <RoomMatrixAppearance as="th" part="th2" key={member.id}>
             <RoomMemberLabel
-              className="inline-flex max-w-full items-baseline justify-center gap-1 whitespace-nowrap"
               index={memberIndexById.get(member.id)}
-              indexClassName="font-mono text-primary"
+              layout="matrix-header"
               name={member.displayName}
-              nameClassName="truncate"
+              truncate
             />
-          </th>
+          </RoomMatrixAppearance>
         ))}
         {showAggregateColumns ? (
           <AggregateHeaderCells
-            className="hidden px-2 py-2 text-center text-xs font-extrabold min-[960px]:table-cell"
             includePointDiff={detailedScoreEnabled}
+            layout="matrix"
           />
         ) : null}
       </tr>
-    </thead>
+    </RoomMatrixAppearance>
   );
 }
 
@@ -210,13 +204,13 @@ function RoundRobinMatrixRow({
 }) {
   return (
     <tr>
-      <th className="sticky left-0 z-10 whitespace-nowrap bg-muted px-1 py-1 text-left text-[11px] font-black text-foreground shadow-[1px_0_0_var(--border)] min-[621px]:px-1.5 min-[621px]:py-1.5 min-[621px]:text-sm">
+      <RoomMatrixAppearance as="th" part="th3">
         <RoomMemberLabel
+          compactIndex
           index={memberIndexById.get(rowMember.id)}
-          indexClassName="font-mono text-[10px] text-primary min-[621px]:text-[11px]"
           name={rowMember.displayName}
         />
-      </th>
+      </RoomMatrixAppearance>
       {sortedMembers.map((columnMember) => {
         const match = findMatch(rowMember.id, columnMember.id);
 
@@ -270,24 +264,15 @@ function RoundRobinAggregateCells({
 
   return (
     <>
-      <AggregateRankCell
-        className={`${desktopAggregateCellClass} font-mono font-extrabold text-foreground`}
-        standing={aggregate.standing}
-      />
+      <AggregateRankCell layout="matrix" standing={aggregate.standing} />
       <AggregateWinLossCell
-        className={desktopAggregateCellClass}
+        layout="matrix"
         losses={aggregate.losses}
         wins={aggregate.wins}
       />
-      <AggregateDiffCell
-        className={desktopAggregateCellClass}
-        totals={aggregate.setTotals}
-      />
+      <AggregateDiffCell layout="matrix" totals={aggregate.setTotals} />
       {detailedScoreEnabled ? (
-        <AggregateDiffCell
-          className={desktopAggregateCellClass}
-          totals={aggregate.pointTotals}
-        />
+        <AggregateDiffCell layout="matrix" totals={aggregate.pointTotals} />
       ) : null}
     </>
   );

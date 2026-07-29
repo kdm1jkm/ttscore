@@ -3,6 +3,7 @@
 import { Monitor } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ThemeSelectorAppearance } from "@/components/ui/appearance/ttscore/theme-selector";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -11,7 +12,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/utils";
+import { ThemeSwatch } from "@/components/ui/theme-swatch";
 import {
   applyThemePreference,
   parseThemePreference,
@@ -23,9 +24,7 @@ import {
 const SYSTEM_DARK_QUERY = "(prefers-color-scheme: dark)";
 
 const themeOptions: ReadonlyArray<{
-  accentClass?: string;
   label: string;
-  surfaceClass?: string;
   value: ThemePreference;
 }> = [
   {
@@ -35,26 +34,18 @@ const themeOptions: ReadonlyArray<{
   {
     value: "light",
     label: "밝게",
-    surfaceClass: "bg-[#f6f7f9]",
-    accentClass: "bg-[#0f7f5b]",
   },
   {
     value: "dark",
     label: "어둡게",
-    surfaceClass: "bg-[#111315]",
-    accentClass: "bg-[#60a5fa]",
   },
   {
     value: "blue",
     label: "블루",
-    surfaceClass: "bg-[#f6f7f9]",
-    accentClass: "bg-[#2563eb]",
   },
   {
     value: "mono",
     label: "모노",
-    surfaceClass: "bg-[#f6f7f9]",
-    accentClass: "bg-[#334155]",
   },
 ];
 
@@ -98,78 +89,55 @@ export function ThemeSelector() {
   }
 
   return (
-    <div className="fixed bottom-[max(.75rem,env(safe-area-inset-bottom))] right-[max(.75rem,env(safe-area-inset-right))] z-40">
+    <ThemeSelectorAppearance as="div" part="div">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
+          <ThemeSelectorAppearance
+            as={Button}
+            part="button"
             aria-label="테마 선택"
-            className="size-11 rounded-full border-border/80 bg-card/95 p-0 shadow-[0_8px_28px_rgb(17_24_39_/_16%)] backdrop-blur-sm hover:border-primary/45"
             type="button"
             variant="outline"
           >
-            <ThemeDisc />
-          </Button>
+            <ThemeSwatch />
+          </ThemeSelectorAppearance>
         </DropdownMenuTrigger>
-        <DropdownMenuContent
+        <ThemeSelectorAppearance
+          as={DropdownMenuContent}
+          part="dropdownMenuContent"
           align="end"
           aria-label="테마 선택"
-          className="min-w-0 p-1.5"
           side="top"
         >
-          <DropdownMenuRadioGroup
-            className="flex items-center gap-1"
+          <ThemeSelectorAppearance
+            as={DropdownMenuRadioGroup}
+            part="dropdownMenuRadioGroup"
             onValueChange={selectTheme}
             value={preference}
           >
             {themeOptions.map((option) => (
-              <DropdownMenuRadioItem
+              <ThemeSelectorAppearance
+                as={DropdownMenuRadioItem}
+                part="dropdownMenuRadioItem"
                 aria-label={option.label}
-                className="size-10 justify-center p-0 data-[state=checked]:bg-accent data-[state=checked]:ring-2 data-[state=checked]:ring-primary/45 data-[highlighted]:bg-muted"
                 indicator={false}
                 key={option.value}
                 value={option.value}
               >
                 {option.value === "system" ? (
-                  <Monitor aria-hidden="true" className="size-5" />
-                ) : (
-                  <ThemeDisc
-                    accentClass={option.accentClass}
-                    surfaceClass={option.surfaceClass}
+                  <ThemeSelectorAppearance
+                    as={Monitor}
+                    part="monitor"
+                    aria-hidden="true"
                   />
+                ) : (
+                  <ThemeSwatch palette={option.value} />
                 )}
-              </DropdownMenuRadioItem>
+              </ThemeSelectorAppearance>
             ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
+          </ThemeSelectorAppearance>
+        </ThemeSelectorAppearance>
       </DropdownMenu>
-    </div>
-  );
-}
-
-function ThemeDisc({
-  accentClass,
-  surfaceClass,
-}: {
-  accentClass?: string;
-  surfaceClass?: string;
-}) {
-  return (
-    <span
-      aria-hidden="true"
-      className="relative size-5 overflow-hidden rounded-full border border-foreground/25 bg-background"
-    >
-      <span
-        className={cn(
-          "absolute inset-y-0 left-0 w-1/2 bg-background",
-          surfaceClass,
-        )}
-      />
-      <span
-        className={cn(
-          "absolute inset-y-0 right-0 w-1/2 bg-primary",
-          accentClass,
-        )}
-      />
-    </span>
+    </ThemeSelectorAppearance>
   );
 }

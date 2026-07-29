@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { matrixCellTone } from "../../../src/app/r/[roomCode]/_matrix/room-matrix-cell-tone.ts";
+import { matrixCellTone } from "../../src/components/ui/room-matrix-tone.ts";
 
-describe("domain / room / room matrix cell tone", () => {
+describe("ui / room matrix cell tone", () => {
   test("matrix cell tone labels every visible match state", () => {
     assert.deepEqual(
       [

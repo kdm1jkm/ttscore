@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
+import { RoomParticipantsControlAppearance } from "@/components/ui/app/r/[roomCode]/_controls/room-participants-control";
 import { Button } from "@/components/ui/button";
 import type { MemberSnapshot } from "../../../../domain/room/types.ts";
 import {
@@ -27,72 +28,81 @@ export function RoomParticipantsControl({
     canManageParticipants,
     hasMatches,
   });
-  const cellClassName = "px-3 py-1";
-
   return (
-    <div className="grid w-full min-w-0 list-none gap-3 p-0" id="participants">
-      <div className="flex flex-wrap items-start gap-2">
+    <RoomParticipantsControlAppearance as="div" part="div1" id="participants">
+      <RoomParticipantsControlAppearance as="div" part="div2">
         {!canManageParticipants ? (
-          <span className="text-[13px] font-bold text-muted-foreground">
+          <RoomParticipantsControlAppearance as="span" part="span1">
             대진 생성 후에는 참가자를 추가하거나 삭제할 수 없습니다.
-          </span>
+          </RoomParticipantsControlAppearance>
         ) : null}
-        <span className="ml-auto font-mono text-[13px] font-extrabold text-muted-foreground">
+        <RoomParticipantsControlAppearance as="span" part="span2">
           {members.length}명
-        </span>
-      </div>
+        </RoomParticipantsControlAppearance>
+      </RoomParticipantsControlAppearance>
       {canManageParticipants ? (
         <AddMemberForm handicapEnabled={handicapEnabled} roomCode={roomCode} />
       ) : null}
-      <div className="overflow-x-auto rounded-lg border border-border bg-card">
-        <table className="w-full min-w-[28rem] border-collapse text-sm">
-          <thead className="bg-muted/55 text-[12px] font-extrabold text-muted-foreground">
+      <RoomParticipantsControlAppearance as="div" part="div3">
+        <RoomParticipantsControlAppearance as="table" part="table">
+          <RoomParticipantsControlAppearance as="thead" part="thead">
             <tr>
-              <th className="w-14 px-3 py-2 text-left font-mono">#</th>
-              <th className="px-3 py-2 text-left">이름</th>
+              <RoomParticipantsControlAppearance as="th" part="th1">
+                #
+              </RoomParticipantsControlAppearance>
+              <RoomParticipantsControlAppearance as="th" part="th2">
+                이름
+              </RoomParticipantsControlAppearance>
               {handicapEnabled ? (
-                <th className="w-20 px-3 py-2 text-left">부수</th>
+                <RoomParticipantsControlAppearance as="th" part="th3">
+                  부수
+                </RoomParticipantsControlAppearance>
               ) : null}
               {canDeleteMembers ? (
-                <th className="w-36 px-3 py-2 text-right">관리</th>
+                <RoomParticipantsControlAppearance as="th" part="th4">
+                  관리
+                </RoomParticipantsControlAppearance>
               ) : null}
             </tr>
-          </thead>
+          </RoomParticipantsControlAppearance>
           <tbody>
             {members.map((member, index) => (
-              <tr className="h-10 border-t border-border" key={member.id}>
-                <td
-                  className={`${cellClassName} align-middle font-mono text-[12px] font-extrabold text-primary`}
-                >
+              <RoomParticipantsControlAppearance
+                as="tr"
+                part="tr"
+                key={member.id}
+              >
+                <RoomParticipantsControlAppearance as="td" part="indexCell">
                   {index + 1}
-                </td>
-                <td className={`min-w-0 ${cellClassName} align-middle`}>
-                  <strong className="block truncate text-sm font-extrabold text-foreground">
+                </RoomParticipantsControlAppearance>
+                <RoomParticipantsControlAppearance as="td" part="nameCell">
+                  <RoomParticipantsControlAppearance as="strong" part="strong">
                     {member.displayName}
-                  </strong>
+                  </RoomParticipantsControlAppearance>
                   {member.affiliation ? (
-                    <span
-                      className="block truncate text-xs font-semibold text-muted-foreground"
+                    <RoomParticipantsControlAppearance
+                      as="span"
+                      part="span3"
                       title={member.affiliation}
                     >
                       {member.affiliation}
-                    </span>
+                    </RoomParticipantsControlAppearance>
                   ) : null}
-                </td>
+                </RoomParticipantsControlAppearance>
                 {handicapEnabled ? (
-                  <td className={`${cellClassName} align-middle`}>
+                  <RoomParticipantsControlAppearance as="td" part="valueCell">
                     {canDeleteMembers ? (
                       <SkillLevelForm member={member} roomCode={roomCode} />
                     ) : (
-                      <span className="font-mono text-[13px] font-extrabold text-muted-foreground">
+                      <RoomParticipantsControlAppearance as="span" part="span4">
                         {member.skillLevel}부
-                      </span>
+                      </RoomParticipantsControlAppearance>
                     )}
-                  </td>
+                  </RoomParticipantsControlAppearance>
                 ) : null}
                 {canDeleteMembers ? (
-                  <td className={`${cellClassName} align-middle`}>
-                    <div className="flex justify-end gap-1.5">
+                  <RoomParticipantsControlAppearance as="td" part="valueCell">
+                    <RoomParticipantsControlAppearance as="div" part="div4">
                       <MoveMemberForm
                         disabled={participantMoveDisabled({
                           direction: "up",
@@ -114,15 +124,15 @@ export function RoomParticipantsControl({
                         roomCode={roomCode}
                       />
                       <DeleteMemberForm member={member} roomCode={roomCode} />
-                    </div>
-                  </td>
+                    </RoomParticipantsControlAppearance>
+                  </RoomParticipantsControlAppearance>
                 ) : null}
-              </tr>
+              </RoomParticipantsControlAppearance>
             ))}
           </tbody>
-        </table>
-      </div>
-    </div>
+        </RoomParticipantsControlAppearance>
+      </RoomParticipantsControlAppearance>
+    </RoomParticipantsControlAppearance>
   );
 }
 
@@ -153,7 +163,7 @@ function SkillLevelForm({
   }
 
   return (
-    <div className="w-14">
+    <RoomParticipantsControlAppearance as="div" part="div5">
       <NumberKeypadField
         compact
         dense
@@ -164,7 +174,7 @@ function SkillLevelForm({
         showLabel={false}
         value={skillLevel}
       />
-    </div>
+    </RoomParticipantsControlAppearance>
   );
 }
 

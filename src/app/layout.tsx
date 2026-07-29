@@ -3,6 +3,8 @@ import localFont from "next/font/local";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 import { ThemeSelector } from "@/components/ttscore/theme-selector";
+import { LayoutAppearance } from "@/components/ui/app/layout";
+import { RootHtml } from "@/components/ui/root-html";
 import { THEME_INITIALIZATION_SCRIPT } from "../components/ttscore/theme-preferences.ts";
 import "./globals.css";
 
@@ -24,15 +26,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="ko"
-      className={`${pretendard.variable} h-full antialiased`}
-      suppressHydrationWarning
-    >
+    <RootHtml lang="ko" fontClassName={pretendard.variable}>
       <Suspense fallback={null}>
         <RequestDocument>{children}</RequestDocument>
       </Suspense>
-    </html>
+    </RootHtml>
   );
 }
 
@@ -49,10 +47,10 @@ async function RequestDocument({ children }: { children: React.ReactNode }) {
           suppressHydrationWarning
         />
       </head>
-      <body className="min-h-full flex flex-col">
+      <LayoutAppearance as="body" part="body">
         {children}
         <ThemeSelector />
-      </body>
+      </LayoutAppearance>
     </>
   );
 }

@@ -84,7 +84,7 @@ describe("event and competition form boundaries", () => {
 
   test("competition mutation forms carry expected revisions for recovery", () => {
     const consoleSource = readFileSync(
-      "src/app/competition-console.tsx",
+      "src/app/c/[competitionCode]/competition-console.tsx",
       "utf8",
     );
     const actions = readFileSync(

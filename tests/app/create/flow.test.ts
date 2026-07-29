@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { createRoomDraft } from "../../../src/app/create/create-room-draft.ts";
+import { readUiContractSource as readFileSync } from "../../support/ui-contract-source.ts";
 
 const sourceRoot = join(process.cwd(), "src", "app");
 
@@ -11,7 +11,7 @@ function source(...segments: string[]) {
 }
 
 test("main room button enters the fixed create route without creating a room", () => {
-  const form = source("new-room-form.tsx");
+  const form = source("_home", "new-room-form.tsx");
 
   assert.match(form, /<Link href="\/create">만들기<\/Link>/);
   assert.doesNotMatch(form, /Input|Label|name="name"|설정 시작/);
@@ -62,5 +62,5 @@ test("create screen keeps a bounded mobile-first layout contract", () => {
   );
   assert.match(setup, /overflow-x-auto/);
   assert.match(setup, /title=\{member\.displayName\}/);
-  assert.match(setup, /className="size-11"/);
+  assert.match(setup, /size-11/);
 });

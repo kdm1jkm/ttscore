@@ -11,7 +11,7 @@ export type ChoiceGroupOption<Value extends string> = {
 };
 
 export function ChoiceGroup<Value extends string>({
-  className,
+  columns = 1,
   disabled = false,
   label,
   name,
@@ -19,7 +19,7 @@ export function ChoiceGroup<Value extends string>({
   options,
   value,
 }: {
-  className?: string;
+  columns?: 1 | 2 | 3 | 4 | "four-to-two";
   disabled?: boolean;
   label: string;
   name?: string;
@@ -38,7 +38,13 @@ export function ChoiceGroup<Value extends string>({
       <div
         className={cn(
           "grid min-w-0 gap-1 rounded-lg border border-border bg-muted/55 p-1",
-          className,
+          {
+            "grid-cols-1": columns === 1,
+            "grid-cols-2": columns === 2,
+            "grid-cols-3": columns === 3,
+            "grid-cols-4": columns === 4,
+            "grid-cols-4 max-[620px]:grid-cols-2": columns === "four-to-two",
+          },
         )}
       >
         {options.map((option) => {

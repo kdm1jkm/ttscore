@@ -3,20 +3,21 @@
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useActionState, useState } from "react";
-import {
-  type HandicapMode,
-  HandicapModePicker,
-} from "@/app/handicap-formula-picker";
 import { NumberKeypadField } from "@/app/r/[roomCode]/_controls/number-keypad-field";
 import { RoomMatchFormatControl } from "@/app/r/[roomCode]/_controls/room-match-format-control";
 import { RoundRobinSchedulePicker } from "@/app/r/[roomCode]/_controls/room-schedule-picker";
 import { useRoomScheduleVariant } from "@/app/r/[roomCode]/_controls/use-room-schedule-variant";
 import {
+  type HandicapMode,
+  HandicapModePicker,
+} from "@/components/ttscore/handicap-formula-picker";
+import { CreateRoomSetupAppearance } from "@/components/ui/app/create/create-room-setup";
+import {
   Notice,
   Panel,
   PanelBody,
   SectionHeading,
-} from "@/components/ttscore/app-chrome";
+} from "@/components/ui/app-chrome";
 import { Button } from "@/components/ui/button";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { Input } from "@/components/ui/input";
@@ -85,19 +86,21 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
   }
 
   return (
-    <Panel className="min-w-0 border-t border-primary/70">
-      <PanelBody className="grid min-w-0 gap-6 pt-5 max-[620px]:gap-5 max-[620px]:pt-4">
+    <CreateRoomSetupAppearance as={Panel} part="panel">
+      <CreateRoomSetupAppearance as={PanelBody} part="panelBody">
         <SectionHeading title="경기 준비" meta="미생성" />
-        <div className="grid min-w-0 items-start gap-8 min-[960px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <section className="grid min-w-0 gap-4 border-t border-border pt-4">
-            <h2 className="m-0 text-base font-extrabold text-foreground">
+        <CreateRoomSetupAppearance as="div" part="div1">
+          <CreateRoomSetupAppearance as="section" part="section1">
+            <CreateRoomSetupAppearance as="h2" part="h21">
               경기 설정
-            </h2>
+            </CreateRoomSetupAppearance>
             <Label>
-              <span className="flex items-baseline gap-1.5">
+              <CreateRoomSetupAppearance as="span" part="span1">
                 방 이름
-                <span className="font-medium text-muted-foreground">선택</span>
-              </span>
+                <CreateRoomSetupAppearance as="span" part="span2">
+                  선택
+                </CreateRoomSetupAppearance>
+              </CreateRoomSetupAppearance>
               <Input
                 autoComplete="off"
                 onChange={(event) =>
@@ -116,7 +119,7 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
               onChange={updateMatchFormat}
             />
             <ChoiceGroup
-              className="grid-cols-2"
+              columns={2}
               label="세트 점수 기록"
               onValueChange={(value) =>
                 setDraft((current) => ({
@@ -130,13 +133,15 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
               ]}
               value={draft.detailedScoreEnabled ? "detailed" : "sets-only"}
             />
-            <fieldset className="m-0 grid gap-2 border-0 p-0">
-              <div
-                className={
+            <CreateRoomSetupAppearance as="fieldset" part="fieldset">
+              <CreateRoomSetupAppearance
+                as="div"
+                part={[
+                  "handicapGrid",
                   handicapEnabled
-                    ? "mx-auto grid w-full max-w-[42rem] grid-cols-[minmax(0,30rem)_8rem] items-start gap-2 max-[620px]:grid-cols-1"
-                    : "mx-auto grid w-full max-w-[30rem] grid-cols-1 items-start gap-2"
-                }
+                    ? "handicapGridEnabled"
+                    : "handicapGridDisabled",
+                ]}
               >
                 <HandicapModePicker
                   name="createHandicapMode"
@@ -152,9 +157,9 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
                     value={draft.handicap.maxHandicap}
                   />
                 ) : null}
-              </div>
-            </fieldset>
-          </section>
+              </CreateRoomSetupAppearance>
+            </CreateRoomSetupAppearance>
+          </CreateRoomSetupAppearance>
           <CreateParticipantsControl
             handicapEnabled={handicapEnabled}
             members={draft.members}
@@ -162,12 +167,12 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
               setDraft((current) => ({ ...current, members }))
             }
           />
-        </div>
-        <section className="grid min-w-0 gap-4 border-t border-border pt-4">
-          <h2 className="m-0 text-base font-extrabold text-foreground">
+        </CreateRoomSetupAppearance>
+        <CreateRoomSetupAppearance as="section" part="section2">
+          <CreateRoomSetupAppearance as="h2" part="h22">
             대진 설정
-          </h2>
-          <div className="grid min-w-0 items-start gap-8 min-[960px]:grid-cols-2">
+          </CreateRoomSetupAppearance>
+          <CreateRoomSetupAppearance as="div" part="div2">
             {scheduleOptions.length > 1 ? (
               <RoundRobinSchedulePicker
                 onSelect={updateScheduleVariant}
@@ -175,12 +180,12 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
                 selected={scheduleVariant}
               />
             ) : (
-              <p className="m-0 grid min-h-13 place-items-center rounded-lg border border-dashed border-border bg-muted/30 px-3 py-3 text-center text-sm font-bold text-muted-foreground">
+              <CreateRoomSetupAppearance as="p" part="p1">
                 참가자를 5명 이상 추가하면 여러 경기 순서를 비교할 수 있습니다.
-              </p>
+              </CreateRoomSetupAppearance>
             )}
             <ChoiceGroup
-              className="grid-cols-2"
+              columns={2}
               label="참가자 셔플"
               onValueChange={(value) =>
                 setDraft((current) => ({
@@ -202,32 +207,31 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
               ]}
               value={draft.shuffleEnabled ? "enabled" : "disabled"}
             />
-          </div>
-        </section>
-        <div className="grid min-w-0 gap-2">
+          </CreateRoomSetupAppearance>
+        </CreateRoomSetupAppearance>
+        <CreateRoomSetupAppearance as="div" part="div3">
           <Notice>경기를 시작하면 방 번호와 공유 링크가 만들어집니다.</Notice>
           {state.message ? (
-            <p
-              aria-live="polite"
-              className="m-0 text-sm font-bold text-destructive"
-            >
+            <CreateRoomSetupAppearance as="p" part="p2" aria-live="polite">
               {state.message}
-            </p>
+            </CreateRoomSetupAppearance>
           ) : null}
-        </div>
-        <div className="grid grid-cols-2 gap-2 border-t border-border pt-4 min-[620px]:flex min-[620px]:items-center min-[620px]:justify-between">
-          <Button
+        </CreateRoomSetupAppearance>
+        <CreateRoomSetupAppearance as="div" part="div4">
+          <CreateRoomSetupAppearance
+            as={Button}
+            part="button1"
             asChild
-            className="h-11 w-full min-[620px]:w-auto"
             type="button"
             variant="outline"
           >
             <Link href="/">메인으로</Link>
-          </Button>
-          <form action={action} className="min-w-0">
+          </CreateRoomSetupAppearance>
+          <CreateRoomSetupAppearance as="form" part="form" action={action}>
             <input name="draft" type="hidden" value={JSON.stringify(draft)} />
-            <Button
-              className="h-11 w-full min-[620px]:w-auto"
+            <CreateRoomSetupAppearance
+              as={Button}
+              part="button2"
               disabled={pending || draft.members.length < 2}
               title={
                 draft.members.length < 2
@@ -237,11 +241,11 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
               type="submit"
             >
               {pending ? "경기 만드는 중" : "경기 시작"}
-            </Button>
-          </form>
-        </div>
-      </PanelBody>
-    </Panel>
+            </CreateRoomSetupAppearance>
+          </CreateRoomSetupAppearance>
+        </CreateRoomSetupAppearance>
+      </CreateRoomSetupAppearance>
+    </CreateRoomSetupAppearance>
   );
 }
 
@@ -295,24 +299,26 @@ function CreateParticipantsControl({
   }
 
   return (
-    <section className="grid min-w-0 gap-4 border-t border-border pt-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-base font-extrabold text-foreground">
+    <CreateRoomSetupAppearance as="section" part="section3">
+      <CreateRoomSetupAppearance as="div" part="div5">
+        <CreateRoomSetupAppearance as="h2" part="h23">
           참가자 관리
-        </h2>
-        <span className="font-mono text-[13px] font-extrabold text-muted-foreground">
+        </CreateRoomSetupAppearance>
+        <CreateRoomSetupAppearance as="span" part="span3">
           {members.length}명
-        </span>
-      </div>
-      <form
-        className={
+        </CreateRoomSetupAppearance>
+      </CreateRoomSetupAppearance>
+      <CreateRoomSetupAppearance
+        as="form"
+        part={[
+          "participantsForm",
           handicapEnabled
-            ? "grid min-w-0 w-full items-end gap-2 min-[620px]:grid-cols-[minmax(0,1fr)_4.5rem_auto]"
-            : "grid min-w-0 w-full items-end gap-2 min-[620px]:grid-cols-[minmax(0,1fr)_auto]"
-        }
+            ? "participantsFormWithHandicap"
+            : "participantsFormWithoutHandicap",
+        ]}
         onSubmit={addMember}
       >
-        <Label className="min-w-0 text-[13px] font-extrabold">
+        <CreateRoomSetupAppearance as={Label} part="label">
           참가자 추가
           <Input
             autoComplete="off"
@@ -321,9 +327,9 @@ function CreateParticipantsControl({
             required
             value={displayName}
           />
-        </Label>
+        </CreateRoomSetupAppearance>
         {handicapEnabled ? (
-          <div className="min-w-0 self-end">
+          <CreateRoomSetupAppearance as="div" part="div6">
             <NumberKeypadField
               compact
               label="부수"
@@ -332,56 +338,64 @@ function CreateParticipantsControl({
               onChange={setSkillLevel}
               value={skillLevel}
             />
-          </div>
+          </CreateRoomSetupAppearance>
         ) : null}
-        <Button
-          className="h-11 w-full px-3 font-extrabold min-[620px]:w-auto"
-          type="submit"
-        >
+        <CreateRoomSetupAppearance as={Button} part="button3" type="submit">
           추가
-        </Button>
+        </CreateRoomSetupAppearance>
         {message ? (
-          <p
+          <CreateRoomSetupAppearance
+            as="p"
             aria-live="polite"
-            className={
+            part={[
+              "participantError",
               handicapEnabled
-                ? "m-0 text-sm font-extrabold text-destructive min-[620px]:col-span-3"
-                : "m-0 text-sm font-extrabold text-destructive min-[620px]:col-span-2"
-            }
+                ? "participantErrorWithHandicap"
+                : "participantErrorWithoutHandicap",
+            ]}
           >
             {message}
-          </p>
+          </CreateRoomSetupAppearance>
         ) : null}
-      </form>
+      </CreateRoomSetupAppearance>
       {members.length > 0 ? (
-        <div className="overflow-x-auto rounded-lg border border-border bg-card">
-          <table className="w-full min-w-[28rem] border-collapse text-sm">
-            <thead className="bg-muted/55 text-[12px] font-extrabold text-muted-foreground">
+        <CreateRoomSetupAppearance as="div" part="div7">
+          <CreateRoomSetupAppearance as="table" part="table">
+            <CreateRoomSetupAppearance as="thead" part="thead">
               <tr>
-                <th className="w-14 px-3 py-2 text-left font-mono">#</th>
-                <th className="px-3 py-2 text-left">이름</th>
+                <CreateRoomSetupAppearance as="th" part="th1">
+                  #
+                </CreateRoomSetupAppearance>
+                <CreateRoomSetupAppearance as="th" part="th2">
+                  이름
+                </CreateRoomSetupAppearance>
                 {handicapEnabled ? (
-                  <th className="w-20 px-3 py-2 text-left">부수</th>
+                  <CreateRoomSetupAppearance as="th" part="th3">
+                    부수
+                  </CreateRoomSetupAppearance>
                 ) : null}
-                <th className="w-40 px-3 py-2 text-right">관리</th>
+                <CreateRoomSetupAppearance as="th" part="th4">
+                  관리
+                </CreateRoomSetupAppearance>
               </tr>
-            </thead>
+            </CreateRoomSetupAppearance>
             <tbody>
               {members.map((member, index) => (
-                <tr className="h-11 border-t border-border" key={member.id}>
-                  <td className="px-3 py-1 align-middle font-mono text-[12px] font-extrabold text-primary">
+                <CreateRoomSetupAppearance as="tr" part="tr" key={member.id}>
+                  <CreateRoomSetupAppearance as="td" part="td1">
                     {index + 1}
-                  </td>
-                  <td className="min-w-0 px-3 py-1 align-middle">
-                    <strong
-                      className="block truncate text-sm font-extrabold text-foreground"
+                  </CreateRoomSetupAppearance>
+                  <CreateRoomSetupAppearance as="td" part="td2">
+                    <CreateRoomSetupAppearance
+                      as="strong"
+                      part="strong"
                       title={member.displayName}
                     >
                       {member.displayName}
-                    </strong>
-                  </td>
+                    </CreateRoomSetupAppearance>
+                  </CreateRoomSetupAppearance>
                   {handicapEnabled ? (
-                    <td className="px-3 py-1 align-middle">
+                    <CreateRoomSetupAppearance as="td" part="td3">
                       <NumberKeypadField
                         compact
                         dense
@@ -400,13 +414,14 @@ function CreateParticipantsControl({
                         showLabel={false}
                         value={member.skillLevel}
                       />
-                    </td>
+                    </CreateRoomSetupAppearance>
                   ) : null}
-                  <td className="px-3 py-1 align-middle">
-                    <div className="flex justify-end gap-1.5">
-                      <Button
+                  <CreateRoomSetupAppearance as="td" part="td4">
+                    <CreateRoomSetupAppearance as="div" part="div8">
+                      <CreateRoomSetupAppearance
+                        as={Button}
+                        part="button4"
                         aria-label={`${member.displayName} 위로 이동`}
-                        className="size-11"
                         disabled={index === 0}
                         onClick={() => moveMember(index, "up")}
                         size="icon-sm"
@@ -414,10 +429,11 @@ function CreateParticipantsControl({
                         variant="outline"
                       >
                         <ArrowUp />
-                      </Button>
-                      <Button
+                      </CreateRoomSetupAppearance>
+                      <CreateRoomSetupAppearance
+                        as={Button}
+                        part="button5"
                         aria-label={`${member.displayName} 아래로 이동`}
-                        className="size-11"
                         disabled={index === members.length - 1}
                         onClick={() => moveMember(index, "down")}
                         size="icon-sm"
@@ -425,10 +441,11 @@ function CreateParticipantsControl({
                         variant="outline"
                       >
                         <ArrowDown />
-                      </Button>
-                      <Button
+                      </CreateRoomSetupAppearance>
+                      <CreateRoomSetupAppearance
+                        as={Button}
+                        part="button6"
                         aria-label={`${member.displayName} 삭제`}
-                        className="size-11"
                         onClick={() =>
                           onChange(
                             members.filter(
@@ -441,20 +458,20 @@ function CreateParticipantsControl({
                         variant="destructive"
                       >
                         <Trash2 />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
+                      </CreateRoomSetupAppearance>
+                    </CreateRoomSetupAppearance>
+                  </CreateRoomSetupAppearance>
+                </CreateRoomSetupAppearance>
               ))}
             </tbody>
-          </table>
-        </div>
+          </CreateRoomSetupAppearance>
+        </CreateRoomSetupAppearance>
       ) : (
-        <p className="m-0 rounded-lg border border-dashed border-border px-3 py-5 text-center text-sm font-bold text-muted-foreground">
+        <CreateRoomSetupAppearance as="p" part="p3">
           참가자를 추가하면 이곳에 표시됩니다.
-        </p>
+        </CreateRoomSetupAppearance>
       )}
-    </section>
+    </CreateRoomSetupAppearance>
   );
 }
 

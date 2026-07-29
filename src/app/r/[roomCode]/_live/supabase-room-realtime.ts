@@ -2,7 +2,7 @@ import {
   roomRealtimeBroadcastEventNames,
   roomRealtimeLiveEventSchema,
 } from "../../../../domain/room/events.ts";
-import { getSupabaseBrowser } from "../../../../lib/supabase-browser.ts";
+import { getSupabaseBrowser } from "../../../_client/supabase-browser.ts";
 import type {
   RoomRealtimeDiagnostic,
   RoomRealtimePort,

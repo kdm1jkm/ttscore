@@ -1,5 +1,5 @@
 import { ChoiceGroup } from "@/components/ui/choice-group";
-import type { HandicapFormula } from "../domain/room/handicap.ts";
+import type { HandicapFormula } from "@/domain/room/handicap.ts";
 
 export type HandicapMode = "none" | HandicapFormula;
 
@@ -22,7 +22,7 @@ export function HandicapModePicker({
 }) {
   return (
     <ChoiceGroup
-      className="grid-cols-3"
+      columns={3}
       disabled={disabled}
       label="핸디"
       name={name}

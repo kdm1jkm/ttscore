@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
+import { readUiContractSource as readFileSync } from "../support/ui-contract-source.ts";
 
 const globals = readFileSync("src/app/globals.css", "utf8");
 

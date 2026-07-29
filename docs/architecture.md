@@ -20,8 +20,8 @@ Next.js는 특정 폴더 구조를 강제하지 않는다. 이 문서의 경계�
 | 위치 | 책임 | 대표 예시 |
 |---|---|---|
 | `src/app/**` | App Router 예약 파일, private Server Action, 라우트 전용 화면·상태·어댑터 | `src/app/r/[roomCode]/page.tsx`, `src/app/_actions/room/actions.ts` |
-| `src/components/ui/**` | Tailwind CSS, 디자인 토큰과 접근성 표현을 직접 소유하는 UI primitive | `src/components/ui/button.tsx` |
-| `src/components/ttscore/**` | UI primitive를 조합하는 여러 라우트 공용 제품 의미 UI | `src/components/ttscore/app-chrome.tsx` |
+| `src/components/ui/**` | Tailwind CSS, 디자인 토큰과 접근성 표현을 직접 소유하는 UI primitive·route appearance | `src/components/ui/button.tsx`, `src/components/ui/app/**` |
+| `src/components/ttscore/**` | UI primitive를 조합하는 여러 라우트 공용 제품 의미 UI | `src/components/ttscore/theme-selector.tsx` |
 | `src/domain/{room,match,competition,event}/**` | React, Next.js, Supabase와 Node 서버 API에 의존하지 않는 순수 규칙과 공유 계약 | `src/domain/match/scoring.ts`, `src/domain/room/events.ts` |
 | `src/lib/**` | 특정 도메인에 한정되지 않는 클라이언트 안전 공용 유틸리티 | `src/lib/json.ts`, `src/lib/numbers.ts` |
 | `src/server/{room,competition,event}/**` | 서버 애플리케이션 서비스, 포트와 조합 | `src/server/room/application-service.ts`, `src/server/room/composition.ts` |
@@ -261,7 +261,9 @@ DB 저장 실패·CAS 충돌
 - 방 route 경계·공유 live 상태: `src/app/r/[roomCode]/layout.tsx`, `src/app/r/[roomCode]/_live/room-live-provider.tsx`, `src/app/r/[roomCode]/_live/room-live-store.ts`
 - 방 화면 전용 Realtime 브라우저 어댑터: `src/app/r/[roomCode]/_live/supabase-room-realtime.ts`
 - 공유 버튼: `src/components/ui/button.tsx`
-- 공유 제품 shell: `src/components/ttscore/app-chrome.tsx`
+- 공통 shell primitive: `src/components/ui/app-chrome.tsx`
+- route 표현 정의: 실제 UI와 같은 상대 경로의 `src/components/ui/app/**`
+- 제품 의미 UI: `src/components/ttscore/**`에서 `components/ui` primitive만 조합
 
 ## 구조 변경 검증
 

@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import vm from "node:vm";
 import {
@@ -11,6 +10,7 @@ import {
   THEME_STORAGE_KEY,
   writeThemePreference,
 } from "../../src/components/ttscore/theme-preferences.ts";
+import { readUiContractSource as readFileSync } from "../support/ui-contract-source.ts";
 
 describe("ui / theme preferences", () => {
   test("accepts supported values and falls back to system", () => {

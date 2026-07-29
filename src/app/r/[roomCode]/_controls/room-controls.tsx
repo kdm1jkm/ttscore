@@ -1,10 +1,11 @@
 import { useEffect, useState, useTransition } from "react";
-import {
-  Panel,
-  PanelBody,
-  SectionHeading,
-} from "@/components/ttscore/app-chrome";
+import { RoomControlsAppearance } from "@/components/ui/app/r/[roomCode]/_controls/room-controls";
+import { Panel, PanelBody, SectionHeading } from "@/components/ui/app-chrome";
 import { ChoiceGroup } from "@/components/ui/choice-group";
+import {
+  type HandicapMode,
+  HandicapModePicker,
+} from "../../../../components/ttscore/handicap-formula-picker";
 import type { MatchFormat } from "../../../../domain/match/format.ts";
 import type { HandicapFormula } from "../../../../domain/room/handicap.ts";
 import type {
@@ -16,10 +17,6 @@ import {
   updateHandicapSettingsAction,
   updateMatchFormatAction,
 } from "../../../_actions/room/actions.ts";
-import {
-  type HandicapMode,
-  HandicapModePicker,
-} from "../../../handicap-formula-picker";
 import { NumberKeypadField } from "./number-keypad-field";
 import { RoomMatchFormatControl } from "./room-match-format-control";
 import { RoomParticipantsControl } from "./room-participants-control";
@@ -123,13 +120,13 @@ export function RoomControlPanel({
 
   return (
     <Panel id="settings">
-      <PanelBody className="grid gap-5">
+      <RoomControlsAppearance as={PanelBody} part="panelBody">
         <SectionHeading title="경기 준비" />
-        <div className="mx-auto grid w-full max-w-[72rem] gap-6 min-[960px]:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] min-[960px]:items-start">
-          <section className="grid min-w-0 gap-4 border-t border-primary/70 pt-4">
-            <h3 className="m-0 text-base font-extrabold text-foreground">
+        <RoomControlsAppearance as="div" part="div1">
+          <RoomControlsAppearance as="section" part="section1">
+            <RoomControlsAppearance as="h3" part="h31">
               경기 설정
-            </h3>
+            </RoomControlsAppearance>
             <RoomMatchFormatControl
               canChangeMatchSetup={canChangeMatchSetup}
               matchFormat={matchFormat}
@@ -147,11 +144,11 @@ export function RoomControlPanel({
               maxHandicap={maxHandicap}
               onChange={saveHandicapSettings}
             />
-          </section>
-          <section className="grid min-w-0 gap-3 border-t border-border pt-4">
-            <h3 className="m-0 text-base font-extrabold text-foreground">
+          </RoomControlsAppearance>
+          <RoomControlsAppearance as="section" part="section2">
+            <RoomControlsAppearance as="h3" part="h32">
               참가자 관리
-            </h3>
+            </RoomControlsAppearance>
             <RoomParticipantsControl
               canManageParticipants={canManageParticipants}
               hasMatches={hasMatches}
@@ -159,18 +156,20 @@ export function RoomControlPanel({
               members={members}
               roomCode={roomCode}
             />
-          </section>
-        </div>
-        <section className="mx-auto grid w-full max-w-[72rem] gap-4 border-t border-border pt-4">
-          <h3 className="m-0 text-base font-extrabold text-foreground">
+          </RoomControlsAppearance>
+        </RoomControlsAppearance>
+        <RoomControlsAppearance as="section" part="section3">
+          <RoomControlsAppearance as="h3" part="h33">
             대진 설정
-          </h3>
-          <div
-            className={`grid items-start gap-4 ${
-              canChangeMatchSetup && scheduleOptions.length > 1
-                ? "min-[960px]:grid-cols-2"
-                : ""
-            }`}
+          </RoomControlsAppearance>
+          <RoomControlsAppearance
+            as="div"
+            part={[
+              "setupGrid",
+              canChangeMatchSetup &&
+                scheduleOptions.length > 1 &&
+                "setupGridSplit",
+            ]}
           >
             {canChangeMatchSetup && scheduleOptions.length > 1 ? (
               <RoundRobinSchedulePicker
@@ -184,9 +183,9 @@ export function RoomControlPanel({
               enabled={shuffleEnabled}
               onChange={setShuffleEnabled}
             />
-          </div>
-        </section>
-        <div className="mx-auto flex w-full max-w-[72rem] justify-end border-t border-border pt-4">
+          </RoomControlsAppearance>
+        </RoomControlsAppearance>
+        <RoomControlsAppearance as="div" part="div2">
           <RunControls
             hasMatches={hasMatches}
             isCompleted={room.phase === "completed"}
@@ -195,8 +194,8 @@ export function RoomControlPanel({
             shuffleEnabled={shuffleEnabled}
             roomCode={roomCode}
           />
-        </div>
-      </PanelBody>
+        </RoomControlsAppearance>
+      </RoomControlsAppearance>
     </Panel>
   );
 }
@@ -211,9 +210,9 @@ function RoomShuffleControl({
   onChange: (enabled: boolean) => void;
 }) {
   return (
-    <div className="grid w-full min-w-0 gap-1.5">
+    <RoomControlsAppearance as="div" part="div3">
       <ChoiceGroup
-        className="grid-cols-2"
+        columns={2}
         disabled={!canChangeMatchSetup}
         label="참가자 셔플"
         onValueChange={(value) => onChange(value === "enabled")}
@@ -231,12 +230,12 @@ function RoomShuffleControl({
         ]}
         value={enabled ? "enabled" : "disabled"}
       />
-      <span className="text-[13px] font-bold text-muted-foreground">
+      <RoomControlsAppearance as="span" part="span1">
         {canChangeMatchSetup
           ? "선택은 경기 시작에만 적용되며, 새로고침하면 끄기로 초기화됩니다."
           : "대진 생성 후에는 참가자 셔플을 변경할 수 없습니다."}
-      </span>
-    </div>
+      </RoomControlsAppearance>
+    </RoomControlsAppearance>
   );
 }
 
@@ -250,9 +249,9 @@ function RoomDetailedScoreControl({
   onChange: (enabled: boolean) => void;
 }) {
   return (
-    <div className="grid w-full min-w-0 gap-1.5">
+    <RoomControlsAppearance as="div" part="div4">
       <ChoiceGroup
-        className="grid-cols-2"
+        columns={2}
         disabled={!canChangeMatchSetup}
         label="경기 결과 기록"
         onValueChange={(value) => onChange(value === "detailed")}
@@ -271,11 +270,11 @@ function RoomDetailedScoreControl({
         value={enabled ? "detailed" : "winner_only"}
       />
       {!canChangeMatchSetup ? (
-        <span className="text-[13px] font-bold text-muted-foreground">
+        <RoomControlsAppearance as="span" part="span2">
           대진 생성 후에는 결과 기록 방식을 변경할 수 없습니다.
-        </span>
+        </RoomControlsAppearance>
       ) : null}
-    </div>
+    </RoomControlsAppearance>
   );
 }
 
@@ -308,16 +307,17 @@ function RoomHandicapControl({
   }
 
   return (
-    <fieldset
-      className="m-0 grid gap-2 border-0 p-0 disabled:opacity-70"
+    <RoomControlsAppearance
+      as="fieldset"
+      part="fieldset"
       disabled={!canChangeMatchSetup}
     >
-      <div
-        className={`mx-auto grid w-full items-start gap-2 max-[620px]:grid-cols-1 ${
-          enabled
-            ? "max-w-[42rem] grid-cols-[minmax(0,30rem)_8rem]"
-            : "max-w-[30rem] grid-cols-1"
-        }`}
+      <RoomControlsAppearance
+        as="div"
+        part={[
+          "handicapGrid",
+          enabled ? "handicapGridEnabled" : "handicapGridDisabled",
+        ]}
       >
         <HandicapModePicker
           disabled={!canChangeMatchSetup}
@@ -326,7 +326,7 @@ function RoomHandicapControl({
           value={mode}
         />
         {enabled ? (
-          <div className="min-w-0">
+          <RoomControlsAppearance as="div" part="div5">
             <NumberKeypadField
               label="최대 핸디"
               max={10}
@@ -336,14 +336,14 @@ function RoomHandicapControl({
               }
               value={maxHandicap}
             />
-          </div>
+          </RoomControlsAppearance>
         ) : null}
-      </div>
+      </RoomControlsAppearance>
       {!canChangeMatchSetup ? (
-        <span className="text-[13px] font-bold text-muted-foreground">
+        <RoomControlsAppearance as="span" part="span3">
           대진 생성 후에는 핸디 설정을 바꿀 수 없습니다.
-        </span>
+        </RoomControlsAppearance>
       ) : null}
-    </fieldset>
+    </RoomControlsAppearance>
   );
 }

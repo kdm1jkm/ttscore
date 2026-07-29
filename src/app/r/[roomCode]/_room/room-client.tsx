@@ -3,12 +3,13 @@
 import { House } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
+import { RoomClientAppearance } from "@/components/ui/app/r/[roomCode]/_room/room-client";
 import {
   Notice,
   Panel,
   PanelBody,
   RoomTitle,
-} from "@/components/ttscore/app-chrome";
+} from "@/components/ui/app-chrome";
 import { idIndexById } from "@/lib/id-index";
 import { canEditRoom } from "../../../../domain/room/access.ts";
 import { RoomControlPanel } from "../_controls/room-controls";
@@ -65,12 +66,12 @@ export function RoomClient({ activeTab = "status" }: Props) {
           roomCode={roomCode}
         />
       ) : (
-        <Panel className="min-w-0 overflow-visible" id="status">
-          <PanelBody className="min-w-0 pt-0 max-[620px]:pt-0">
+        <RoomClientAppearance as={Panel} part="panel" id="status">
+          <RoomClientAppearance as={PanelBody} part="panelBody">
             {!canEdit ? (
-              <p className="m-0 py-3 text-center text-sm font-extrabold text-muted-foreground">
+              <RoomClientAppearance as="p" part="p">
                 읽기 전용 링크입니다. 경기 현황과 결과만 확인할 수 있습니다.
-              </p>
+              </RoomClientAppearance>
             ) : null}
             <RoomTabContent
               canEdit={canEdit}
@@ -82,8 +83,8 @@ export function RoomClient({ activeTab = "status" }: Props) {
               statusSortMode={statusSortMode}
               tab={activeTab}
             />
-          </PanelBody>
-        </Panel>
+          </RoomClientAppearance>
+        </RoomClientAppearance>
       )}
     </>
   );
@@ -92,16 +93,17 @@ export function RoomClient({ activeTab = "status" }: Props) {
 function RoomIdentity({ name }: { name: string }) {
   return (
     <>
-      <Link
+      <RoomClientAppearance
+        as={Link}
+        part="link"
         aria-label="메인 화면으로 이동"
-        className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-card text-primary transition hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20"
         href="/"
       >
-        <House className="h-4 w-4" />
-      </Link>
-      <RoomTitle className="min-w-0 truncate text-[clamp(22px,3vw,34px)]">
+        <RoomClientAppearance as={House} part="house" />
+      </RoomClientAppearance>
+      <RoomClientAppearance as={RoomTitle} part="roomTitle">
         {name}
-      </RoomTitle>
+      </RoomClientAppearance>
     </>
   );
 }

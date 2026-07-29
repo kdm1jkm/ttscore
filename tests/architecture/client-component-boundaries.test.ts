@@ -44,7 +44,7 @@ describe("client component boundaries", () => {
     assert.doesNotMatch(matchPage, /loadRoomSnapshot|getRoomByCode/);
     assert.doesNotMatch(roomPage, /<RoomClient/);
     assert.doesNotMatch(tabPage, /<RoomClient/);
-    assert.match(serverComposition, /<Shell/);
+    assert.match(serverComposition, /as=\{Shell\}/);
     assert.match(serverComposition, /<RoomClient activeTab/);
   });
 

@@ -3,27 +3,29 @@
 import Link from "next/link";
 import { useActionState, useEffect, useMemo, useState } from "react";
 import {
-  EventCompetitionRealtimeRefresh,
-  type EventCompetitionRealtimeTarget,
-} from "@/app/_live/event-competition-realtime";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { compileCompetitionDsl } from "../domain/competition/dsl/compiler.ts";
-import { parseCompetitionDslDraft } from "../domain/competition/dsl/parser.ts";
-import { createCompetitionDslPrompt } from "../domain/competition/dsl/prompt.ts";
-import {
-  type CompetitionDslTemplateKind,
-  competitionDslTemplateKinds,
-  createCompetitionDslTemplateJson,
-} from "../domain/competition/dsl/templates.ts";
-import {
   applyCompetitionDslAction,
   saveCompetitionDslAction,
   saveCompetitionEntriesAction,
   startCompetitionAction,
-} from "./_actions/competition/actions.ts";
-import type { CompetitionFormState } from "./_actions/competition/form.ts";
-import { StaleRevisionRecovery } from "./stale-revision-recovery";
+} from "@/app/_actions/competition/actions.ts";
+import type { CompetitionFormState } from "@/app/_actions/competition/form.ts";
+import {
+  EventCompetitionRealtimeRefresh,
+  type EventCompetitionRealtimeTarget,
+} from "@/app/_resources/event-competition-realtime";
+import { StaleRevisionRecovery } from "@/app/_resources/stale-revision-recovery";
+import { CompetitionConsoleAppearance } from "@/components/ui/app/c/[competitionCode]/competition-console";
+import { Button } from "@/components/ui/button";
+import { CompetitionTreeNode } from "@/components/ui/competition-tree-node";
+import { Label } from "@/components/ui/label";
+import { compileCompetitionDsl } from "@/domain/competition/dsl/compiler.ts";
+import { parseCompetitionDslDraft } from "@/domain/competition/dsl/parser.ts";
+import { createCompetitionDslPrompt } from "@/domain/competition/dsl/prompt.ts";
+import {
+  type CompetitionDslTemplateKind,
+  competitionDslTemplateKinds,
+  createCompetitionDslTemplateJson,
+} from "@/domain/competition/dsl/templates.ts";
 
 type CompetitionPageModel = {
   access: "edit" | "view";
@@ -49,21 +51,6 @@ type CompetitionPageModel = {
 };
 
 const initialState: CompetitionFormState = { message: "" };
-
-const competitionNodeDepthClasses = [
-  "competition-node-depth-0",
-  "competition-node-depth-1",
-  "competition-node-depth-2",
-  "competition-node-depth-3",
-  "competition-node-depth-4",
-  "competition-node-depth-5",
-  "competition-node-depth-6",
-] as const;
-
-function competitionNodeDepthClass(depth: number) {
-  const depthIndex = Math.min(Math.max(depth - 1, 0), 6);
-  return competitionNodeDepthClasses[depthIndex];
-}
 
 export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
   const [dsl, setDsl] = useState(model.dslText);
@@ -194,78 +181,85 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
 
   return (
     <EventCompetitionRealtimeRefresh targets={realtimeTargets}>
-      <main className="mx-auto grid w-[min(1180px,calc(100%_-_32px))] gap-7 py-10 max-[620px]:w-[min(calc(100%_-_20px),1180px)] max-[620px]:py-5">
-        <header className="competition-hero grid gap-4 rounded-2xl border border-border bg-card px-6 py-7 shadow-[0_18px_44px_rgb(17_24_39_/_7%)] max-[620px]:px-4 max-[620px]:py-5">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="grid gap-2">
-              <p className="m-0 font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-primary">
+      <CompetitionConsoleAppearance as="main" part="main">
+        <CompetitionConsoleAppearance as="header" part="header">
+          <CompetitionConsoleAppearance as="div" part="div1">
+            <CompetitionConsoleAppearance as="div" part="div2">
+              <CompetitionConsoleAppearance as="p" part="p1">
                 대회 / {model.access === "edit" ? "편집" : "공개"}
-              </p>
-              <h1 className="m-0 text-[clamp(30px,5vw,54px)] font-black leading-none tracking-[-0.05em]">
+              </CompetitionConsoleAppearance>
+              <CompetitionConsoleAppearance as="h1" part="h1">
                 {model.name}
-              </h1>
-              <p className="m-0 text-sm font-bold text-muted-foreground">
+              </CompetitionConsoleAppearance>
+              <CompetitionConsoleAppearance as="p" part="p2">
                 {status} · revision {revision} · 참가자{" "}
                 {entries ? entries.split(/\r?\n/).filter(Boolean).length : 0}명
-              </p>
-            </div>
-            <div className="event-stamp">
-              <span className="sr-only">대회 구조 상태</span>
+              </CompetitionConsoleAppearance>
+            </CompetitionConsoleAppearance>
+            <CompetitionConsoleAppearance as="div" part="div3">
+              <CompetitionConsoleAppearance as="span" part="span1">
+                대회 구조 상태
+              </CompetitionConsoleAppearance>
               DSL v1
               <span>
                 {model.nodes.length
                   ? `${model.nodes.length} rooms`
                   : "not started"}
               </span>
-            </div>
-          </div>
+            </CompetitionConsoleAppearance>
+          </CompetitionConsoleAppearance>
           {model.code !== model.viewCode ? (
-            <p className="m-0 border-t border-border pt-3 text-sm font-bold text-muted-foreground">
-              <Link
-                className="font-black text-primary underline underline-offset-4"
+            <CompetitionConsoleAppearance as="p" part="p3">
+              <CompetitionConsoleAppearance
+                as={Link}
+                part="link1"
                 href={`/c/${model.viewCode}`}
               >
                 공개 현황 링크 보기
-              </Link>
-            </p>
+              </CompetitionConsoleAppearance>
+            </CompetitionConsoleAppearance>
           ) : null}
           {model.parentEvent ? (
-            <p className="m-0 border-t border-border pt-3 text-sm font-bold text-muted-foreground">
+            <CompetitionConsoleAppearance as="p" part="p4">
               행사 소속 ·{" "}
-              <Link
-                className="font-black text-primary underline underline-offset-4"
+              <CompetitionConsoleAppearance
+                as={Link}
+                part="link2"
                 href={`/e/${model.parentEvent.viewCode}`}
               >
                 {model.parentEvent.name} 현황 보기
-              </Link>
-            </p>
+              </CompetitionConsoleAppearance>
+            </CompetitionConsoleAppearance>
           ) : (
-            <p className="m-0 border-t border-border pt-3 text-sm font-bold text-muted-foreground">
+            <CompetitionConsoleAppearance as="p" part="p5">
               독립 대회 · 행사와 내부 데이터를 공유하지 않습니다.
-            </p>
+            </CompetitionConsoleAppearance>
           )}
-        </header>
+        </CompetitionConsoleAppearance>
 
-        <section className="grid gap-4 min-[980px]:grid-cols-[minmax(0,1.12fr)_minmax(18rem,0.88fr)]">
-          <div className="grid gap-4">
-            <section className="grid gap-4 rounded-xl border border-border bg-card p-4 shadow-[0_8px_24px_rgb(17_24_39_/_5%)]">
-              <div className="flex flex-wrap items-end justify-between gap-3">
+        <CompetitionConsoleAppearance as="section" part="section1">
+          <CompetitionConsoleAppearance as="div" part="div4">
+            <CompetitionConsoleAppearance as="section" part="section2">
+              <CompetitionConsoleAppearance as="div" part="div5">
                 <div>
-                  <p className="m-0 font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-primary">
+                  <CompetitionConsoleAppearance as="p" part="p6">
                     structure editor
-                  </p>
-                  <h2 className="m-0 mt-1 text-xl font-black">DSL 초안</h2>
+                  </CompetitionConsoleAppearance>
+                  <CompetitionConsoleAppearance as="h2" part="h21">
+                    DSL 초안
+                  </CompetitionConsoleAppearance>
                 </div>
-                <span className="font-mono text-xs font-bold text-muted-foreground">
+                <CompetitionConsoleAppearance as="span" part="span2">
                   64 KiB max
-                </span>
-              </div>
-              <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-                <Label className="gap-1.5 text-xs font-extrabold">
+                </CompetitionConsoleAppearance>
+              </CompetitionConsoleAppearance>
+              <CompetitionConsoleAppearance as="div" part="div6">
+                <CompetitionConsoleAppearance as={Label} part="label1">
                   반복 구조 템플릿
-                  <select
+                  <CompetitionConsoleAppearance
+                    as="select"
+                    part="select"
                     aria-label="반복 구조 템플릿"
-                    className="h-10 rounded-lg border border-input bg-background px-3 text-sm font-bold"
                     disabled={locked}
                     onChange={(event) =>
                       chooseTemplate(
@@ -279,8 +273,8 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
                         {templateLabel(kind)}
                       </option>
                     ))}
-                  </select>
-                </Label>
+                  </CompetitionConsoleAppearance>
+                </CompetitionConsoleAppearance>
                 <Button
                   disabled={locked}
                   onClick={checkDsl}
@@ -289,23 +283,21 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
                 >
                   구조 검사
                 </Button>
-              </div>
-              <textarea
+              </CompetitionConsoleAppearance>
+              <CompetitionConsoleAppearance
+                as="textarea"
+                part="textarea1"
                 aria-label="대회 DSL JSON"
-                className="min-h-[30rem] w-full resize-y rounded-xl border border-border bg-[#101820] p-4 font-mono text-[13px] leading-6 text-[#d8f3ef] outline-none focus-visible:ring-2 focus-visible:ring-primary/60 disabled:cursor-not-allowed disabled:opacity-60"
                 disabled={locked}
                 onChange={(event) => setDsl(event.target.value)}
                 spellCheck={false}
                 value={dsl}
               />
-              <p
-                aria-live="polite"
-                className="m-0 text-sm font-bold text-primary"
-              >
+              <CompetitionConsoleAppearance as="p" part="p7" aria-live="polite">
                 {clientCheck.message ||
                   draftState.message ||
                   applyState.message}
-              </p>
+              </CompetitionConsoleAppearance>
               <IssueList
                 issues={
                   clientCheck.issues ?? draftState.issues ?? applyState.issues
@@ -317,7 +309,7 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
                 />
               ) : null}
               {model.access === "edit" && !locked ? (
-                <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
+                <CompetitionConsoleAppearance as="div" part="div7">
                   <form action={draftAction}>
                     <input name="code" type="hidden" value={model.code} />
                     <input
@@ -346,42 +338,46 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
                       {applyPending ? "검증 중" : "실행 구조 적용"}
                     </Button>
                   </form>
-                </div>
+                </CompetitionConsoleAppearance>
               ) : null}
-            </section>
+            </CompetitionConsoleAppearance>
 
             {model.access === "edit" && !locked ? (
-              <section className="grid gap-3 rounded-xl border border-border bg-card p-4 shadow-[0_8px_24px_rgb(17_24_39_/_5%)]">
+              <CompetitionConsoleAppearance as="section" part="section3">
                 <div>
-                  <p className="m-0 font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-primary">
+                  <CompetitionConsoleAppearance as="p" part="p8">
                     entries
-                  </p>
-                  <h2 className="m-0 mt-1 text-xl font-black">참가자 등록</h2>
+                  </CompetitionConsoleAppearance>
+                  <CompetitionConsoleAppearance as="h2" part="h22">
+                    참가자 등록
+                  </CompetitionConsoleAppearance>
                 </div>
-                <Label className="gap-1.5 text-xs font-extrabold">
+                <CompetitionConsoleAppearance as={Label} part="label2">
                   한 줄에 한 명 · 2-40자
-                  <textarea
+                  <CompetitionConsoleAppearance
+                    as="textarea"
+                    part="textarea2"
                     aria-label="대회 참가자 이름 목록"
-                    className="min-h-36 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                     onChange={(event) => setEntries(event.target.value)}
                     value={entries}
                   />
-                </Label>
-                <div className="flex items-center justify-between gap-3">
-                  <div className="grid gap-2">
-                    <p
+                </CompetitionConsoleAppearance>
+                <CompetitionConsoleAppearance as="div" part="div8">
+                  <CompetitionConsoleAppearance as="div" part="div9">
+                    <CompetitionConsoleAppearance
+                      as="p"
+                      part="p9"
                       aria-live="polite"
-                      className="m-0 text-sm font-bold text-primary"
                     >
                       {entryState.message}
-                    </p>
+                    </CompetitionConsoleAppearance>
                     {entryConflict ? (
                       <StaleRevisionRecovery
-                        className="mt-2"
+                        layout="spaced"
                         onRefresh={() => window.location.reload()}
                       />
                     ) : null}
-                  </div>
+                  </CompetitionConsoleAppearance>
                   <form action={entryAction}>
                     <input name="code" type="hidden" value={model.code} />
                     <input
@@ -394,61 +390,65 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
                       {entryPending ? "등록 중" : "참가자 저장"}
                     </Button>
                   </form>
-                </div>
-              </section>
+                </CompetitionConsoleAppearance>
+              </CompetitionConsoleAppearance>
             ) : null}
-          </div>
+          </CompetitionConsoleAppearance>
 
-          <aside className="grid content-start gap-4">
-            <section className="grid gap-3 rounded-xl border border-primary/25 bg-primary/5 p-4">
+          <CompetitionConsoleAppearance as="aside" part="aside">
+            <CompetitionConsoleAppearance as="section" part="section4">
               <div>
-                <p className="m-0 font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-primary">
+                <CompetitionConsoleAppearance as="p" part="p10">
                   prompt bridge
-                </p>
-                <h2 className="m-0 mt-1 text-xl font-black">
+                </CompetitionConsoleAppearance>
+                <CompetitionConsoleAppearance as="h2" part="h23">
                   내 LLM으로 구조 만들기
-                </h2>
+                </CompetitionConsoleAppearance>
               </div>
-              <p className="m-0 text-sm font-semibold leading-6 text-muted-foreground">
+              <CompetitionConsoleAppearance as="p" part="p11">
                 외부 LLM에 붙여 넣을 프롬프트만 생성합니다. TTScore는 LLM
                 endpoint나 API key를 사용하지 않습니다.
-              </p>
-              <Label className="gap-1.5 text-xs font-extrabold">
+              </CompetitionConsoleAppearance>
+              <CompetitionConsoleAppearance as={Label} part="label3">
                 원하는 구조 설명
-                <textarea
+                <CompetitionConsoleAppearance
+                  as="textarea"
+                  part="textarea3"
                   aria-label="원하는 구조 설명"
-                  className="min-h-28 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   maxLength={4000}
                   onChange={(event) => setRequest(event.target.value)}
                   placeholder="예: 16조, 조별 3명 round-robin, 각 조 1·2등 진출"
                   value={request}
                 />
-              </Label>
+              </CompetitionConsoleAppearance>
               <Button onClick={copyPrompt} type="button" variant="outline">
                 {copied ? "프롬프트를 복사했습니다" : "프롬프트 복사"}
               </Button>
               <details>
-                <summary className="cursor-pointer text-xs font-extrabold text-primary">
+                <CompetitionConsoleAppearance as="summary" part="summary">
                   프롬프트 미리 보기
-                </summary>
-                <textarea
+                </CompetitionConsoleAppearance>
+                <CompetitionConsoleAppearance
+                  as="textarea"
+                  part="textarea4"
                   aria-label="LLM 프롬프트 미리 보기"
-                  className="mt-2 min-h-52 w-full rounded-lg border border-border bg-background p-2 font-mono text-[11px] leading-5"
                   readOnly
                   value={prompt}
                 />
               </details>
-            </section>
+            </CompetitionConsoleAppearance>
 
             {model.access === "edit" &&
             (model.status === "compiled" || applied) &&
             model.nodes.length === 0 ? (
-              <section className="grid gap-3 rounded-xl border border-primary/30 bg-card p-4 shadow-[0_8px_24px_rgb(17_24_39_/_5%)]">
-                <h2 className="m-0 text-xl font-black">경기방 생성</h2>
-                <p className="m-0 text-sm font-semibold leading-6 text-muted-foreground">
+              <CompetitionConsoleAppearance as="section" part="section5">
+                <CompetitionConsoleAppearance as="h2" part="h24">
+                  경기방 생성
+                </CompetitionConsoleAppearance>
+                <CompetitionConsoleAppearance as="p" part="p12">
                   적용된 DSL과 참가자 목록으로 준비된 node의 경기방을 만듭니다.
                   생성 뒤에는 구조와 소유 관계가 잠깁니다.
-                </p>
+                </CompetitionConsoleAppearance>
                 <form action={startAction}>
                   <input name="code" type="hidden" value={model.code} />
                   <input
@@ -460,97 +460,97 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
                     {startPending ? "경기방 생성 중" : "경기방 생성"}
                   </Button>
                 </form>
-                <p
+                <CompetitionConsoleAppearance
+                  as="p"
+                  part="p13"
                   aria-live="polite"
-                  className="m-0 text-sm font-bold text-primary"
                 >
                   {startState.message}
-                </p>
+                </CompetitionConsoleAppearance>
                 {startConflict ? (
                   <StaleRevisionRecovery
                     onRefresh={() => window.location.reload()}
                   />
                 ) : null}
-              </section>
+              </CompetitionConsoleAppearance>
             ) : null}
-          </aside>
-        </section>
+          </CompetitionConsoleAppearance>
+        </CompetitionConsoleAppearance>
 
         <CompetitionTree model={model} />
-      </main>
+      </CompetitionConsoleAppearance>
     </EventCompetitionRealtimeRefresh>
   );
 }
 
 function CompetitionTree({ model }: { model: CompetitionPageModel }) {
   return (
-    <section className="grid gap-4 rounded-xl border border-border bg-card p-4 shadow-[0_8px_24px_rgb(17_24_39_/_5%)]">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <CompetitionConsoleAppearance as="section" part="section6">
+      <CompetitionConsoleAppearance as="div" part="div10">
         <div>
-          <p className="m-0 font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-primary">
+          <CompetitionConsoleAppearance as="p" part="p14">
             runtime tree
-          </p>
-          <h2 className="m-0 mt-1 text-xl font-black">대회 안의 경기방</h2>
+          </CompetitionConsoleAppearance>
+          <CompetitionConsoleAppearance as="h2" part="h25">
+            대회 안의 경기방
+          </CompetitionConsoleAppearance>
         </div>
-        <span className="font-mono text-xs font-bold text-muted-foreground">
+        <CompetitionConsoleAppearance as="span" part="span3">
           parent → child
-        </span>
-      </div>
+        </CompetitionConsoleAppearance>
+      </CompetitionConsoleAppearance>
       {model.nodes.length > 0 ? (
-        <ol className="grid gap-2">
+        <CompetitionConsoleAppearance as="ol" part="ol">
           {model.nodes
             .slice()
             .sort(
               (a, b) => a.depth - b.depth || a.nodeKey.localeCompare(b.nodeKey),
             )
             .map((node) => (
-              <li
-                className={`competition-node ${competitionNodeDepthClass(node.depth)}`}
-                key={node.nodeKey}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="size-2 shrink-0 rounded-full bg-primary" />
-                    <div className="min-w-0">
-                      <strong className="block truncate font-mono text-sm font-black">
+              <CompetitionTreeNode depth={node.depth} key={node.nodeKey}>
+                <CompetitionConsoleAppearance as="div" part="div11">
+                  <CompetitionConsoleAppearance as="div" part="div12">
+                    <CompetitionConsoleAppearance as="span" part="span4" />
+                    <CompetitionConsoleAppearance as="div" part="div13">
+                      <CompetitionConsoleAppearance as="strong" part="strong">
                         {node.nodeKey}
-                      </strong>
-                      <span className="text-xs font-bold text-muted-foreground">
+                      </CompetitionConsoleAppearance>
+                      <CompetitionConsoleAppearance as="span" part="span5">
                         {node.kind === "round_robin"
                           ? "round-robin"
                           : "knockout"}{" "}
                         · {node.slots} slots · {nodeStatusLabel(node.status)}
-                      </span>
-                    </div>
-                  </div>
+                      </CompetitionConsoleAppearance>
+                    </CompetitionConsoleAppearance>
+                  </CompetitionConsoleAppearance>
                   {node.roomCode ? (
                     <Button asChild size="sm" variant="outline">
                       <Link href={`/r/${node.roomCode}`}>경기방 보기</Link>
                     </Button>
                   ) : null}
-                </div>
-              </li>
+                </CompetitionConsoleAppearance>
+              </CompetitionTreeNode>
             ))}
-        </ol>
+        </CompetitionConsoleAppearance>
       ) : (
-        <p className="m-0 rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm font-bold text-muted-foreground">
+        <CompetitionConsoleAppearance as="p" part="p15">
           DSL을 적용하고 경기방을 생성하면 실행 tree가 이곳에 나타납니다.
-        </p>
+        </CompetitionConsoleAppearance>
       )}
-    </section>
+    </CompetitionConsoleAppearance>
   );
 }
 
 function IssueList({ issues }: { issues?: CompetitionFormState["issues"] }) {
   if (!issues?.length) return null;
   return (
-    <ul className="m-0 grid gap-1 rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs font-bold text-destructive">
+    <CompetitionConsoleAppearance as="ul" part="ul">
       {issues.map((issue, index) => (
         <li key={`${issue.code}-${index}`}>
           {issue.path.join(".") || "root"}: {issue.message}
         </li>
       ))}
-    </ul>
+    </CompetitionConsoleAppearance>
   );
 }
 

@@ -63,6 +63,65 @@ describe("architecture / architecture boundaries", () => {
     assert.deepEqual(violations, []);
   });
 
+  test("product UI uses only the typed appearance layer", () => {
+    const productUiRoots = ["src/app/", "src/components/ttscore/"];
+    const violations: string[] = [];
+
+    for (const path of files) {
+      const display = displayPath(path);
+      if (!productUiRoots.some((root) => display.startsWith(root))) continue;
+      if (extname(path) !== ".tsx") continue;
+
+      const source = readFileSync(path, "utf8");
+      const sourceFile = ts.createSourceFile(
+        path,
+        source,
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TSX,
+      );
+
+      function visit(node: ts.Node) {
+        if (
+          ts.isJsxAttribute(node) &&
+          (node.name.getText(sourceFile) === "className" ||
+            node.name.getText(sourceFile) === "style")
+        ) {
+          const position = sourceFile.getLineAndCharacterOfPosition(
+            node.getStart(sourceFile),
+          );
+          violations.push(
+            `${display}:${position.line + 1} JSX ${node.name.getText(sourceFile)}`,
+          );
+        }
+
+        if (
+          ts.isImportDeclaration(node) &&
+          ts.isStringLiteral(node.moduleSpecifier)
+        ) {
+          const specifier = node.moduleSpecifier.text;
+          const isApprovedGlobalCss =
+            display === "src/app/layout.tsx" && specifier === "./globals.css";
+          if (
+            !isApprovedGlobalCss &&
+            (specifier.endsWith(".css") ||
+              specifier === "@/lib/utils" ||
+              specifier === "class-variance-authority" ||
+              specifier === "tailwindcss")
+          ) {
+            violations.push(`${display} imports ${specifier}`);
+          }
+        }
+
+        ts.forEachChild(node, visit);
+      }
+
+      visit(sourceFile);
+    }
+
+    assert.deepEqual(violations, []);
+  });
+
   test("local source imports and exports have no cycles", () => {
     const cycle = importCycle();
 

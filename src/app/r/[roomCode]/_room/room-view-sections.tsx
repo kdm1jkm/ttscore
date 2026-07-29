@@ -1,3 +1,4 @@
+import { RoomViewSectionsAppearance } from "@/components/ui/app/r/[roomCode]/_room/room-view-sections";
 import type { ScoringRule } from "../../../../domain/match/types.ts";
 import type {
   MemberSnapshot,
@@ -63,9 +64,10 @@ export function RoomTabContent({
   }
 
   return (
-    <div className="grid min-w-0 gap-4">
-      <div
-        className="min-w-0 min-[960px]:rounded-2xl min-[960px]:border min-[960px]:border-border/65 min-[960px]:bg-muted/55 min-[960px]:p-3 min-[1280px]:p-5"
+    <RoomViewSectionsAppearance as="div" part="div1">
+      <RoomViewSectionsAppearance
+        as="div"
+        part="div2"
         data-slot="status-table-stage"
       >
         <RoundRobinMatrix
@@ -76,8 +78,8 @@ export function RoomTabContent({
           sortMode={statusSortMode}
           snapshot={snapshot}
         />
-      </div>
-      <div className="min-[960px]:hidden">
+      </RoomViewSectionsAppearance>
+      <RoomViewSectionsAppearance as="div" part="div3">
         <RoundRobinSummary
           matches={snapshot.matches}
           matchDrafts={matchDrafts}
@@ -87,7 +89,7 @@ export function RoomTabContent({
           detailedScoreEnabled={snapshot.room.scoreMode === "detailed"}
           sortMode={statusSortMode}
         />
-      </div>
-    </div>
+      </RoomViewSectionsAppearance>
+    </RoomViewSectionsAppearance>
   );
 }

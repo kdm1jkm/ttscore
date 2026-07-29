@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { getSupabaseBrowser } from "@/lib/supabase-browser";
+import { getSupabaseBrowser } from "@/app/_client/supabase-browser";
+import { EventCompetitionRealtimeAppearance } from "@/components/ui/app/_resources/event-competition-realtime";
 import {
   type EventCompetitionRealtimeDiagnostic,
   type EventCompetitionRealtimeEvent,
@@ -203,11 +204,11 @@ export function EventCompetitionRealtimeRefresh({
   return (
     <>
       {children}
-      <p aria-live="polite" className="sr-only">
+      <EventCompetitionRealtimeAppearance as="p" part="p" aria-live="polite">
         {diagnostic
           ? eventCompetitionRealtimeDiagnosticMessage(diagnostic)
           : ""}
-      </p>
+      </EventCompetitionRealtimeAppearance>
     </>
   );
 }

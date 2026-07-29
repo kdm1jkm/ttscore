@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Shell } from "@/components/ttscore/app-chrome";
+import { PageAppearance } from "@/components/ui/app/create/page";
+import { Shell } from "@/components/ui/app-chrome";
 import { sanitizeRoomName } from "../_actions/room/form.ts";
 import { CreateRoomSetup } from "./create-room-setup";
 
@@ -15,27 +16,27 @@ export default function CreatePage({
   searchParams: Promise<{ name?: string | string[] }>;
 }) {
   return (
-    <Shell className="grid min-h-dvh w-[min(960px,calc(100%_-_32px))] gap-6 py-10 pb-16 max-[620px]:w-[calc(100%_-_20px)] max-[620px]:gap-5 max-[620px]:py-6 max-[620px]:pb-10">
-      <section className="grid min-w-0 gap-6 max-[620px]:gap-5">
-        <div className="grid max-w-[48rem] gap-2.5">
-          <p className="m-0 font-mono text-xs font-extrabold uppercase tracking-normal text-primary">
+    <PageAppearance as={Shell} part="shell">
+      <PageAppearance as="section" part="section">
+        <PageAppearance as="div" part="div">
+          <PageAppearance as="p" part="p">
             경기방 만들기
-          </p>
-          <h1 className="m-0 text-[clamp(28px,5vw,44px)] font-black leading-[1.1] text-foreground [word-break:keep-all]">
+          </PageAppearance>
+          <PageAppearance as="h1" part="h1">
             경기방을 설정하세요
-          </h1>
-        </div>
+          </PageAppearance>
+        </PageAppearance>
         <Suspense
           fallback={
-            <output className="m-0 text-sm font-bold text-muted-foreground">
+            <PageAppearance as="output" part="output">
               경기방 설정을 불러오는 중입니다.
-            </output>
+            </PageAppearance>
           }
         >
           <CreateRoomSetupFromSearchParams searchParams={searchParams} />
         </Suspense>
-      </section>
-    </Shell>
+      </PageAppearance>
+    </PageAppearance>
   );
 }
 

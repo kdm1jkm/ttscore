@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
+import { readUiContractSource as readFileSync } from "../support/ui-contract-source.ts";
 
 describe("event and competition UI", () => {
   test("keeps event and competition pages server-composed", () => {
@@ -9,9 +9,12 @@ describe("event and competition UI", () => {
       "src/app/c/[competitionCode]/page.tsx",
       "utf8",
     );
-    const eventConsole = readFileSync("src/app/event-console.tsx", "utf8");
+    const eventConsole = readFileSync(
+      "src/app/e/[eventCode]/event-console.tsx",
+      "utf8",
+    );
     const competitionConsole = readFileSync(
-      "src/app/competition-console.tsx",
+      "src/app/c/[competitionCode]/competition-console.tsx",
       "utf8",
     );
 
@@ -26,7 +29,10 @@ describe("event and competition UI", () => {
   });
 
   test("offers keyboard-labelled editors and status announcements", () => {
-    const source = readFileSync("src/app/competition-console.tsx", "utf8");
+    const source = readFileSync(
+      "src/app/c/[competitionCode]/competition-console.tsx",
+      "utf8",
+    );
     assert.match(source, /aria-label="대회 DSL JSON"/);
     assert.match(source, /aria-label="LLM 프롬프트 미리 보기"/);
     assert.match(source, /aria-live="polite"/);
@@ -35,7 +41,7 @@ describe("event and competition UI", () => {
 
   test("keeps polling diagnostics in the shared realtime boundary", () => {
     const liveBoundary = readFileSync(
-      "src/app/_live/event-competition-realtime.tsx",
+      "src/app/_resources/event-competition-realtime.tsx",
       "utf8",
     );
     const roomProvider = readFileSync(
@@ -44,7 +50,7 @@ describe("event and competition UI", () => {
     );
 
     assert.match(liveBoundary, /aria-live="polite"/);
-    assert.match(liveBoundary, /className="sr-only"/);
+    assert.match(liveBoundary, /sr-only/);
     assert.match(liveBoundary, /polling-refresh-error/);
     assert.match(liveBoundary, /polling-skipped-in-flight/);
     assert.match(liveBoundary, /polling-visibility-paused/);
@@ -52,13 +58,16 @@ describe("event and competition UI", () => {
   });
 
   test("keeps local revisions and stale conflict refresh boundaries updated", () => {
-    const eventConsole = readFileSync("src/app/event-console.tsx", "utf8");
+    const eventConsole = readFileSync(
+      "src/app/e/[eventCode]/event-console.tsx",
+      "utf8",
+    );
     const competitionConsole = readFileSync(
-      "src/app/competition-console.tsx",
+      "src/app/c/[competitionCode]/competition-console.tsx",
       "utf8",
     );
     const recovery = readFileSync(
-      "src/app/stale-revision-recovery.tsx",
+      "src/app/_resources/stale-revision-recovery.tsx",
       "utf8",
     );
 

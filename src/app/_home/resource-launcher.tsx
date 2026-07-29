@@ -2,17 +2,18 @@
 
 import { ChevronRight } from "lucide-react";
 import { useActionState } from "react";
+import { ResourceLauncherAppearance } from "@/components/ui/app/_home/resource-launcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   type CompetitionFormState,
   createStandaloneCompetitionAction,
-} from "./_actions/competition/actions.ts";
+} from "../_actions/competition/actions.ts";
 import {
   createEventAction,
   type ResourceFormState,
-} from "./_actions/event/actions.ts";
+} from "../_actions/event/actions.ts";
 
 const resourceInitialState: ResourceFormState = { message: "" };
 const competitionInitialState: CompetitionFormState = { message: "" };
@@ -26,20 +27,21 @@ export function ResourceLauncher() {
     useActionState(createStandaloneCompetitionAction, competitionInitialState);
 
   return (
-    <details className="group border-t border-border pt-4">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-md px-1 text-sm font-extrabold text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/25 [&::-webkit-details-marker]:hidden">
-        <span className="flex min-w-0 items-center gap-2">
-          <ChevronRight
+    <ResourceLauncherAppearance as="details" part="details">
+      <ResourceLauncherAppearance as="summary" part="summary">
+        <ResourceLauncherAppearance as="span" part="span1">
+          <ResourceLauncherAppearance
+            as={ChevronRight}
+            part="chevronRight"
             aria-hidden="true"
-            className="size-4 shrink-0 transition-transform group-open:rotate-90"
           />
           <span>행사·대회 만들기</span>
-        </span>
-        <span className="shrink-0 font-mono text-[11px] font-bold">
+        </ResourceLauncherAppearance>
+        <ResourceLauncherAppearance as="span" part="span2">
           개발 중
-        </span>
-      </summary>
-      <div className="grid gap-3 pt-3 min-[680px]:grid-cols-2">
+        </ResourceLauncherAppearance>
+      </ResourceLauncherAppearance>
+      <ResourceLauncherAppearance as="div" part="div1">
         <ResourceForm
           action={eventAction}
           label="행사"
@@ -54,8 +56,8 @@ export function ResourceLauncher() {
           state={competitionState}
           submitLabel="대회 만들기"
         />
-      </div>
-    </details>
+      </ResourceLauncherAppearance>
+    </ResourceLauncherAppearance>
   );
 }
 
@@ -73,11 +75,8 @@ function ResourceForm({
   submitLabel: string;
 }) {
   return (
-    <form
-      action={action}
-      className="grid gap-3 rounded-xl border border-border bg-card p-4 shadow-[0_8px_24px_rgb(17_24_39_/_5%)]"
-    >
-      <Label className="gap-1.5 text-sm font-extrabold">
+    <ResourceLauncherAppearance as="form" part="form" action={action}>
+      <ResourceLauncherAppearance as={Label} part="label">
         {label} 이름
         <Input
           name="name"
@@ -85,18 +84,15 @@ function ResourceForm({
           placeholder={`${label} 이름`}
           required
         />
-      </Label>
-      <div className="flex items-center justify-between gap-3">
-        <p
-          aria-live="polite"
-          className="m-0 min-h-5 text-xs font-bold text-destructive"
-        >
+      </ResourceLauncherAppearance>
+      <ResourceLauncherAppearance as="div" part="div2">
+        <ResourceLauncherAppearance as="p" part="p" aria-live="polite">
           {state.message}
-        </p>
+        </ResourceLauncherAppearance>
         <Button disabled={pending} type="submit">
           {pending ? "생성 중" : submitLabel}
         </Button>
-      </div>
-    </form>
+      </ResourceLauncherAppearance>
+    </ResourceLauncherAppearance>
   );
 }

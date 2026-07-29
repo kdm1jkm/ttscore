@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
+import { readUiContractSource as readFileSync } from "../support/ui-contract-source.ts";
 
 const source = readFileSync(
-  join(process.cwd(), "src", "app", "resource-launcher.tsx"),
+  join(process.cwd(), "src", "app", "_home/resource-launcher.tsx"),
   "utf8",
 );
 
 describe("ui / home advanced menu", () => {
   test("keeps event and competition creation behind a closed native disclosure", () => {
-    assert.match(source, /<details className=/);
-    assert.match(source, /<summary className=/);
+    assert.match(source, /as="details"/);
+    assert.match(source, /as="summary"/);
     assert.doesNotMatch(source, /<details[^>]*\sopen(?:=|\s|>)/);
     assert.match(source, />\s*행사·대회 만들기\s*</);
     assert.match(source, />\s*개발 중\s*</);

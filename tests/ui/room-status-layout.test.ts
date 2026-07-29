@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
+import { readUiContractSource as readFileSync } from "../support/ui-contract-source.ts";
 
 const roomRouteDirectory = join(process.cwd(), "src", "app", "r", "[roomCode]");
 const globals = readFileSync(
@@ -35,7 +35,7 @@ describe("ui / room status layout", () => {
       matrix,
       /min-\[960px\]:mx-auto min-\[960px\]:w-fit min-\[960px\]:min-w-0/,
     );
-    assert.match(matrix, /matrix-members-\$\{members\.length\}/);
+    assert.match(matrix, /matrix-members-\$\{memberCount\}/);
     assert.match(matrix, /matrix-aggregate-columns/);
     assert.match(globals, /@utility matrix-members-\*/);
     assert.match(globals, /--matrix-mobile-width:/);
@@ -50,9 +50,9 @@ describe("ui / room status layout", () => {
     const sections = source("_room", "room-view-sections.tsx");
     const matrix = source("_matrix", "room-matrix.tsx");
 
-    assert.match(sections, /className="min-\[960px\]:hidden"/);
+    assert.match(sections, /min-\[960px\]:hidden/);
     assert.match(sections, /<RoundRobinSummary/);
-    assert.match(matrix, /min-\[960px\]:table-cell/);
+    assert.match(matrix, /layout="matrix"/);
     assert.match(matrix, /min-\[960px\]:table-column/);
   });
 
@@ -76,10 +76,10 @@ describe("ui / room status layout", () => {
   test("matrix keeps table semantics and sticky participant headers", () => {
     const matrix = source("_matrix", "room-matrix.tsx");
 
-    assert.match(matrix, /<table/);
-    assert.match(matrix, /<thead/);
+    assert.match(matrix, /<RoundRobinGrid/);
+    assert.match(matrix, /as="thead"/);
     assert.match(matrix, /<tbody>/);
-    assert.match(matrix, /<th className="sticky left-0 z-20/);
-    assert.match(matrix, /<th className="sticky left-0 z-10/);
+    assert.match(matrix, /sticky left-0 z-20/);
+    assert.match(matrix, /sticky left-0 z-10/);
   });
 });

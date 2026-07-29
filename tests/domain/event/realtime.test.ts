@@ -52,9 +52,12 @@ describe("event and competition snapshot flow", () => {
   });
 
   test("wraps event and competition consoles in refresh subscriptions", () => {
-    const eventConsole = readFileSync("src/app/event-console.tsx", "utf8");
+    const eventConsole = readFileSync(
+      "src/app/e/[eventCode]/event-console.tsx",
+      "utf8",
+    );
     const competitionConsole = readFileSync(
-      "src/app/competition-console.tsx",
+      "src/app/c/[competitionCode]/competition-console.tsx",
       "utf8",
     );
 
@@ -192,7 +195,7 @@ describe("event and competition snapshot flow", () => {
 
   test("keeps polling fallback diagnostics separate from realtime delivery", () => {
     const eventCompetitionClient = readFileSync(
-      "src/app/_live/event-competition-realtime.tsx",
+      "src/app/_resources/event-competition-realtime.tsx",
       "utf8",
     );
     const eventCompetitionDomain = readFileSync(
@@ -238,13 +241,19 @@ describe("event and competition snapshot flow", () => {
       "utf8",
     );
     const eventCompetitionClient = existsSync(
-      "src/app/_live/event-competition-realtime.tsx",
+      "src/app/_resources/event-competition-realtime.tsx",
     )
-      ? readFileSync("src/app/_live/event-competition-realtime.tsx", "utf8")
+      ? readFileSync(
+          "src/app/_resources/event-competition-realtime.tsx",
+          "utf8",
+        )
       : "";
-    const eventConsole = readFileSync("src/app/event-console.tsx", "utf8");
+    const eventConsole = readFileSync(
+      "src/app/e/[eventCode]/event-console.tsx",
+      "utf8",
+    );
     const competitionConsole = readFileSync(
-      "src/app/competition-console.tsx",
+      "src/app/c/[competitionCode]/competition-console.tsx",
       "utf8",
     );
     const roomProvider = readFileSync(
@@ -280,7 +289,7 @@ describe("event and competition snapshot flow", () => {
       "utf8",
     );
     const competitionConsole = readFileSync(
-      "src/app/competition-console.tsx",
+      "src/app/c/[competitionCode]/competition-console.tsx",
       "utf8",
     );
 

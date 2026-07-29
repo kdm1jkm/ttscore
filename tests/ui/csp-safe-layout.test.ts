@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, test } from "node:test";
 import { buildContentSecurityPolicy } from "../../src/server/csp.ts";
+import { readUiContractSource as readFileSync } from "../support/ui-contract-source.ts";
 
 const sourceRoots = ["src/app", "src/components"];
 
@@ -31,20 +32,17 @@ describe("ui / CSP-safe layout", () => {
 
   test("maps competition depth to finite static CSS classes", () => {
     const competitionConsole = readFileSync(
-      "src/app/competition-console.tsx",
+      "src/app/c/[competitionCode]/competition-console.tsx",
       "utf8",
     );
     const globals = readFileSync("src/app/globals.css", "utf8");
 
-    assert.match(competitionConsole, /competitionNodeDepthClasses/);
+    assert.match(competitionConsole, /const depthClasses/);
     assert.match(
       competitionConsole,
       /Math\.min\(Math\.max\(depth - 1, 0\), 6\)/,
     );
-    assert.match(
-      competitionConsole,
-      /competitionNodeDepthClass\(node\.depth\)/,
-    );
+    assert.match(competitionConsole, /depth=\{node\.depth\}/);
     assert.doesNotMatch(competitionConsole, /marginInlineStart/);
 
     const expectedMargins = [
@@ -75,7 +73,7 @@ describe("ui / CSP-safe layout", () => {
 
     assert.match(globals, /@source inline\("matrix-members-\{1\.\.64\}"\)/);
     assert.match(globals, /@utility matrix-members-\*/);
-    assert.match(roomMatrix, /matrix-members-\$\{members\.length\}/);
+    assert.match(roomMatrix, /matrix-members-\$\{memberCount\}/);
     assert.doesNotMatch(roomMatrix, /\bstyle\s*=\s*\{/);
     assert.doesNotMatch(roomMatrix, /\bCSSProperties\b/);
   });

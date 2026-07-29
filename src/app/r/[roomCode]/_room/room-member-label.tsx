@@ -1,20 +1,25 @@
+import { IndexedMemberLabel } from "@/components/ui/indexed-member-label";
+
 export function RoomMemberLabel({
-  className = "inline-flex items-baseline gap-1 whitespace-nowrap",
+  compactIndex = false,
   index,
-  indexClassName = "font-mono text-[11px] text-primary",
+  layout = "default",
   name,
-  nameClassName,
+  truncate = false,
 }: {
-  className?: string;
+  compactIndex?: boolean;
   index?: number;
-  indexClassName?: string;
+  layout?: "default" | "match" | "matrix-header";
   name: string;
-  nameClassName?: string;
+  truncate?: boolean;
 }) {
   return (
-    <span className={className}>
-      <span className={indexClassName}>#{index ?? "?"}</span>
-      <span className={nameClassName}>{name}</span>
-    </span>
+    <IndexedMemberLabel
+      compactIndex={compactIndex}
+      index={index}
+      layout={layout}
+      name={name}
+      truncate={truncate}
+    />
   );
 }
