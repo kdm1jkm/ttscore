@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { compileCompetitionDsl } from "../src/domain/competition/dsl/compiler.ts";
 import {
   canonicalStringify,
-  compileCompetitionDsl,
   parseCompetitionDslDraft,
-} from "../src/domain/competition/dsl/compiler.ts";
+} from "../src/domain/competition/dsl/parser.ts";
 import {
   competitionDslTemplateKinds,
   createCompetitionDslTemplate,

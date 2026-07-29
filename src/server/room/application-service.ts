@@ -1,17 +1,12 @@
 import { randomInt } from "node:crypto";
 import type { MatchFormat } from "../../domain/match/format.ts";
 import { scoringRuleForFormat } from "../../domain/match/rules.ts";
-import { winnerSideFromSets } from "../../domain/match/scoring.ts";
 import {
   isServeSide,
   oppositeServeSide,
   type ServeSide,
 } from "../../domain/match/serve.ts";
-import {
-  nextFinalMatchStatus,
-  type ScoringRule,
-  type SetScore,
-} from "../../domain/match/types.ts";
+import type { ScoringRule } from "../../domain/match/types.ts";
 import {
   type RoomOwnership,
   roomOwnershipSchema,
@@ -22,8 +17,6 @@ import {
   parseRoomDocument,
   type RoomDocument,
   type RoomDocumentLatest,
-  type RoomDocumentMember,
-  roomDocumentMatchSchema,
   roomScheduleKind,
 } from "../../domain/room/document.ts";
 import {
@@ -37,14 +30,8 @@ import type {
 import {
   clampSkillLevel,
   defaultHandicapSettings,
-  matchStartingSetScoreFromSkillLevels,
   normalizeHandicapSettings,
 } from "../../domain/room/handicap.ts";
-import {
-  matchDraftPersistenceDecision,
-  matchDraftRoomRefreshNeeded,
-} from "../../domain/room/match-draft-decision.ts";
-import { createMatchDraftSnapshot } from "../../domain/room/match-draft-snapshot.ts";
 import type {
   ChangeMatchDraftScoreInput,
   MatchDraftSaveResult,
@@ -62,16 +49,12 @@ import {
 } from "../../domain/room/rules.ts";
 import { generateRoundRobin } from "../../domain/room/schedule/round-robin.ts";
 import {
-  advanceSingleEliminationMatch,
   createSingleEliminationBracket,
-  isSingleEliminationComplete,
   scheduledSingleEliminationMatches,
 } from "../../domain/room/schedule.ts";
 import {
   applyDraftScoreChangeResult,
   clampDraftIndex,
-  type DraftSetScore,
-  hasDraftSetInput,
   sanitizeDraftSets,
 } from "../../domain/room/scoring.ts";
 import type {
@@ -90,11 +73,25 @@ import {
   uuidBytesToString,
 } from "../ids.ts";
 import {
-  type NewCompetitionRoomRecord,
   RoomAccessCodeConflictError,
   type RoomDocumentStore,
   type RoomRecord,
 } from "./document-store.ts";
+import {
+  assertDetailedScoreMode,
+  assertDraftMode,
+  currentMatchDraftSaveResult,
+  effectiveDraftSets,
+  effectiveMatchSets,
+  ensureSetInitialServer,
+  ensureSetSlot,
+  persistedPlayerSnapshot,
+  persistMatchDraftDecision,
+  preserveInitialServers,
+  randomServeSide,
+  restoreDetailedZeroBaseline,
+  seedHandicapStartingSet,
+} from "./match-mutation.ts";
 import {
   type LoadedRoom,
   projectRoomRealtimeSnapshot,
@@ -122,77 +119,6 @@ export type RoomCreationInput = {
   scheduleVariant?: number;
   shuffleEnabled?: boolean;
 };
-
-export type CompetitionRoomRecordInput = {
-  nodeKey: string;
-  name: string;
-  members: RoomDocumentMember[];
-  scheduleKind: "round_robin" | "single_elimination";
-  ownership: RoomOwnership;
-  matchFormat?: MatchFormat;
-  scoringRule?: ScoringRule;
-  detailedScoreEnabled?: boolean;
-  handicap?: HandicapSettings;
-};
-
-export function createCompetitionRoomRecord(
-  input: CompetitionRoomRecordInput,
-  dependencies: {
-    createRoomId?: () => string;
-    createRoomAccessCode?: () => string;
-  } = {},
-): NewCompetitionRoomRecord {
-  const matchFormat = input.matchFormat ?? "FT2";
-  const values = roomCreateValues({
-    date: new Date(0),
-    handicap: input.handicap ?? defaultHandicapSettings(),
-    matchFormat,
-    name: input.name,
-    scoringRule: input.scoringRule ?? scoringRuleForFormat(matchFormat),
-    detailedScoreEnabled: input.detailedScoreEnabled ?? true,
-  });
-  const ownership = roomOwnershipSchema.parse(input.ownership);
-  const document = parseRoomDocument({
-    room: {
-      name: values.name,
-      matchFormat: values.matchFormat,
-      phase: "setup",
-      pointRule: pointRuleFromScoringRule(
-        JSON.parse(values.scoringRuleJson) as ScoringRule,
-      ),
-      handicap: normalizeHandicapSettings({
-        enabled: values.handicapEnabled === 1,
-        formula: values.handicapFormula,
-        maxHandicap: values.maxHandicap,
-      }),
-      scoreMode: values.detailedScoreEnabled === 1 ? "detailed" : "winner_only",
-    },
-    members: structuredClone(input.members),
-    matches: [],
-    scheduleKind: input.scheduleKind,
-    ownership,
-  });
-  const stored = encodeStoredRoomDocument(document);
-  const createRoomId = dependencies.createRoomId ?? createUuidV7String;
-  const createRoomAccessCode =
-    dependencies.createRoomAccessCode ??
-    (() => uuidBytesToBase64Url(createUuidV7Bytes()));
-  const editCode = createRoomAccessCode();
-  const viewCode = createRoomAccessCode();
-  if (editCode === viewCode) {
-    throw new Error("대회 경기방 공유 코드가 중복되었습니다.");
-  }
-  return {
-    nodeKey: input.nodeKey,
-    accessCodes: [
-      { code: editCode, mode: "edit" },
-      { code: viewCode, mode: "view" },
-    ],
-    data: stored.data,
-    metadata: stored.metadata,
-    roomId: createRoomId(),
-  };
-}
 
 /*
  * RoomCreationInput intentionally supports both the public standalone flow
@@ -1083,395 +1009,6 @@ export class RoomApplicationService {
   private now() {
     return this.dependencies.now?.() ?? new Date();
   }
-}
-
-function persistMatchDraftDecision({
-  activeSetIndex,
-  document,
-  match,
-  roomCode,
-  sets,
-  updatedAt,
-}: {
-  activeSetIndex: number;
-  document: RoomDocument;
-  match: RoomDocumentMatch;
-  roomCode: string;
-  sets: DraftSetScore[];
-  updatedAt: string;
-}): MutationOutcome<MatchDraftSaveValue> {
-  if (sets.length === 0) {
-    throw new Error(roomMessages.missingProgressScore);
-  }
-  const nextActiveSetIndex = clampDraftIndex(activeSetIndex, sets.length);
-  const draft = createMatchDraftSnapshot({
-    activeSetIndex: nextActiveSetIndex,
-    matchId: match.id,
-    roomCode,
-    sets,
-    updatedAt,
-  });
-  const decision = matchDraftPersistenceDecision({
-    matchFormat: document.room.matchFormat,
-    scoringRule: effectiveScoringRule(document),
-    sets,
-  });
-  const refreshRoom =
-    decision.kind === "final" ||
-    matchDraftRoomRefreshNeeded({
-      currentStatus: match.status,
-      decisionKind: decision.kind,
-    });
-
-  if (decision.kind === "final") {
-    const updatedMatch = replaceMatch(document, match, {
-      ...matchIdentity(match),
-      sets: decision.finalSets,
-      status: nextFinalMatchStatus(match.status),
-    });
-    const bracketChange = advanceRoomElimination(
-      document,
-      updatedMatch,
-      decision.finalSets,
-    );
-    if (bracketChange) {
-      return changed(
-        {
-          draft,
-          kind: "final" as const,
-          matchId: match.id,
-          refreshRoom: true,
-        },
-        bracketChange,
-      );
-    }
-    return changed(
-      {
-        draft,
-        kind: "final" as const,
-        matchId: match.id,
-        refreshRoom: true,
-      },
-      { kind: "match.updated", match: structuredClone(updatedMatch) },
-    );
-  }
-  if (decision.kind === "clear") {
-    const updatedMatch = replaceMatch(document, match, {
-      ...matchIdentity(match),
-      status: "scheduled",
-    });
-    return changed(
-      {
-        kind: "clear" as const,
-        matchId: match.id,
-        refreshRoom,
-      },
-      { kind: "match.updated", match: structuredClone(updatedMatch) },
-    );
-  }
-
-  const updatedMatch = replaceMatch(document, match, {
-    ...matchIdentity(match),
-    draft: { activeSetIndex: nextActiveSetIndex, sets, updatedAt },
-    status: "in_progress",
-  });
-  return changed(
-    {
-      draft,
-      kind: "draft" as const,
-      matchId: match.id,
-      refreshRoom,
-    },
-    { kind: "match.updated", match: structuredClone(updatedMatch) },
-  );
-}
-
-function advanceRoomElimination(
-  document: RoomDocument,
-  updatedMatch: RoomDocumentMatch,
-  finalSets: SetScore[],
-): Extract<RoomRealtimeChange, { kind: "bracket.advanced" }> | null {
-  if (
-    !isLatestRoomDocument(document) ||
-    document.scheduleKind !== "single_elimination" ||
-    !document.bracket
-  ) {
-    return null;
-  }
-  const bracket = createSingleEliminationBracket(
-    document.bracket.participantIds,
-    document.bracket.slotCount,
-  );
-  const matchIdByKey = new Map(
-    document.bracket.matchIds.map((entry) => [entry.key, entry.id]),
-  );
-  const orderedMatches = [...document.matches].sort(
-    (left, right) => left.sequenceIndex - right.sequenceIndex,
-  );
-  for (const current of orderedMatches) {
-    if (current.status !== "completed" && current.id !== updatedMatch.id) {
-      continue;
-    }
-    const key = [...matchIdByKey.entries()].find(
-      ([, id]) => id === current.id,
-    )?.[0];
-    if (!key) throw new Error("토너먼트 경기 식별자가 없습니다.");
-    const sets =
-      current.id === updatedMatch.id
-        ? finalSets
-        : current.status === "completed" || current.status === "corrected"
-          ? current.sets
-          : null;
-    if (!sets) continue;
-    const winnerSide = winnerSideFromSets(sets, effectiveScoringRule(document));
-    if (!winnerSide)
-      throw new Error("완료된 토너먼트 경기의 승자를 계산할 수 없습니다.");
-    const winnerId =
-      winnerSide === "A" ? current.playerA.memberId : current.playerB.memberId;
-    const next = advanceSingleEliminationMatch(bracket, key, winnerId);
-    bracket.matches = next.matches;
-  }
-
-  const nextMatches = scheduledSingleEliminationMatches(bracket)
-    .filter(
-      (candidate) =>
-        !document.matches.some(
-          (current) => current.id === matchIdByKey.get(candidate.key),
-        ),
-    )
-    .map((candidate, index) => {
-      const playerA = document.members.find(
-        (member) => member.id === candidate.playerAId,
-      );
-      const playerB = document.members.find(
-        (member) => member.id === candidate.playerBId,
-      );
-      if (!playerA || !playerB)
-        throw new Error("토너먼트 승자의 참가자 snapshot을 찾을 수 없습니다.");
-      return {
-        id: matchIdByKey.get(candidate.key) ?? "",
-        roundIndex: candidate.roundIndex,
-        sequenceIndex: document.matches.length + index + 1,
-        playerA: persistedPlayerSnapshot(playerA),
-        playerB: persistedPlayerSnapshot(playerB),
-        status: "scheduled" as const,
-      };
-    });
-  document.matches.push(...nextMatches);
-  document.room.phase = isSingleEliminationComplete(bracket)
-    ? "completed"
-    : "league";
-  return {
-    kind: "bracket.advanced",
-    match: structuredClone(updatedMatch),
-    nextMatches: structuredClone(nextMatches),
-    phase: document.room.phase,
-  };
-}
-
-function assertDraftMode(document: RoomDocument, sets: DraftSetScore[]) {
-  if (
-    (document.room.scoreMode === "detailed" &&
-      sets.some((set) => set.winner)) ||
-    (document.room.scoreMode === "winner_only" &&
-      sets.some((set) => !set.winner))
-  ) {
-    throw new Error("방의 세트 기록 방식과 입력이 일치하지 않습니다.");
-  }
-}
-
-function assertDetailedScoreMode(document: RoomDocument) {
-  if (document.room.scoreMode !== "detailed") {
-    throw new Error("세부 점수 방에서만 서브를 기록할 수 있습니다.");
-  }
-}
-
-function ensureSetInitialServer(
-  sets: DraftSetScore[],
-  setIndex: number,
-  scoringRule: ScoringRule,
-  initialServer: ServeSide,
-) {
-  const nextSets = structuredClone(sets);
-  const index = clampDraftIndex(setIndex, scoringRule.bestOfSets);
-  const currentSet = nextSets[index] ?? {};
-  if (isServeSide(currentSet.initialServer)) {
-    return nextSets;
-  }
-  ensureSetSlot(nextSets, index);
-  nextSets[index] = {
-    ...currentSet,
-    initialServer,
-    playerAScore: currentSet.playerAScore ?? 0,
-    playerBScore: currentSet.playerBScore ?? 0,
-  };
-  return nextSets;
-}
-
-function ensureSetSlot(sets: DraftSetScore[], setIndex: number) {
-  while (sets.length <= setIndex) {
-    sets.push({});
-  }
-}
-
-function preserveInitialServers(
-  sets: DraftSetScore[],
-  existingSets: DraftSetScore[],
-) {
-  return sets.map((set, index) => {
-    const existingServer = existingSets[index]?.initialServer;
-    if (isServeSide(existingServer)) {
-      return { ...set, initialServer: existingServer };
-    }
-    const { initialServer: _ignored, ...withoutServer } = set;
-    return withoutServer;
-  });
-}
-
-function restoreDetailedZeroBaseline(
-  sets: DraftSetScore[],
-  setIndex: number,
-  scoringRule: ScoringRule,
-) {
-  const index = clampDraftIndex(setIndex, scoringRule.bestOfSets);
-  const currentSet = sets[index];
-  if (!currentSet || !isServeSide(currentSet.initialServer)) {
-    return;
-  }
-  sets[index] = {
-    ...currentSet,
-    playerAScore: currentSet.playerAScore ?? 0,
-    playerBScore: currentSet.playerBScore ?? 0,
-  };
-}
-
-function randomServeSide(randomIndex: (exclusiveMax: number) => number) {
-  return randomIndex(2) === 0 ? ("A" as const) : ("B" as const);
-}
-
-function currentMatchDraftSaveResult({
-  match,
-  roomCode,
-  updatedAt,
-}: {
-  match: RoomDocumentMatch;
-  roomCode: string;
-  updatedAt: string;
-}): MatchDraftSaveValue {
-  if (match.status === "in_progress") {
-    return {
-      draft: {
-        activeSetIndex: match.draft.activeSetIndex,
-        matchId: match.id,
-        roomCode,
-        sets: structuredClone(match.draft.sets),
-        updatedAt: Date.parse(match.draft.updatedAt),
-      },
-      kind: "draft",
-      matchId: match.id,
-      refreshRoom: false,
-    };
-  }
-
-  if (match.status === "completed" || match.status === "corrected") {
-    return {
-      draft: createMatchDraftSnapshot({
-        activeSetIndex: Math.max(match.sets.length - 1, 0),
-        matchId: match.id,
-        roomCode,
-        sets: structuredClone(match.sets),
-        updatedAt,
-      }),
-      kind: "final",
-      matchId: match.id,
-      refreshRoom: false,
-    };
-  }
-
-  throw new Error(roomMessages.missingProgressScore);
-}
-
-function seedHandicapStartingSet(
-  document: RoomDocument,
-  match: RoomDocumentMatch,
-  sets: DraftSetScore[],
-) {
-  if (
-    sets.length > 1 ||
-    (sets.length === 1 && sets[0] && hasDraftSetInput(sets[0]))
-  ) {
-    return sets;
-  }
-  const startingScore = matchStartingSetScoreFromSkillLevels({
-    playerASkillLevel: match.playerA.skillLevel,
-    playerBSkillLevel: match.playerB.skillLevel,
-    settings: document.room.handicap,
-  });
-  if (!("playerAScore" in startingScore)) {
-    return sets;
-  }
-
-  return [
-    {
-      ...(startingScore.playerAScore > 0
-        ? { playerAScore: startingScore.playerAScore }
-        : {}),
-      ...(startingScore.playerBScore > 0
-        ? { playerBScore: startingScore.playerBScore }
-        : {}),
-    },
-  ];
-}
-
-function effectiveMatchSets(match: RoomDocumentMatch) {
-  if (match.status === "in_progress") {
-    return match.draft.sets;
-  }
-  if (match.status === "completed" || match.status === "corrected") {
-    return match.sets;
-  }
-  return [];
-}
-
-function effectiveDraftSets(match: RoomDocumentMatch): DraftSetScore[] {
-  return structuredClone(effectiveMatchSets(match)) as DraftSetScore[];
-}
-
-function matchIdentity(match: RoomDocumentMatch) {
-  return {
-    id: match.id,
-    roundIndex: match.roundIndex,
-    sequenceIndex: match.sequenceIndex,
-    playerA: match.playerA,
-    playerB: match.playerB,
-  };
-}
-
-function replaceMatch(
-  document: RoomDocument,
-  current: RoomDocumentMatch,
-  replacement: unknown,
-) {
-  const index = document.matches.findIndex((match) => match.id === current.id);
-  if (index < 0) {
-    throw new Error(roomMessages.matchNotFound);
-  }
-  const parsed = roomDocumentMatchSchema.parse(replacement);
-  document.matches[index] = parsed;
-  return parsed;
-}
-
-function persistedPlayerSnapshot(
-  member: RoomDocument["members"][number] | undefined,
-) {
-  if (!member) {
-    throw new Error(roomMessages.participantSetupClosed);
-  }
-  return {
-    memberId: member.id,
-    displayName: member.displayName,
-    skillLevel: member.skillLevel,
-  };
 }
 
 function storedDocumentFrom(record: Pick<RoomRecord, "data" | "metadata">) {

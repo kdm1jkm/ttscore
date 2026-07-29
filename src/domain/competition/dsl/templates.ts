@@ -1,4 +1,4 @@
-import { canonicalStringify } from "./compiler.ts";
+import { canonicalStringify } from "./parser.ts";
 import type {
   CompetitionDslDraftV1,
   CompetitionDslNodeDraftV1,

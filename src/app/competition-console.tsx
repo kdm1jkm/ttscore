@@ -8,10 +8,8 @@ import {
 } from "@/app/_live/event-competition-realtime";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import {
-  compileCompetitionDsl,
-  parseCompetitionDslDraft,
-} from "../domain/competition/dsl/compiler.ts";
+import { compileCompetitionDsl } from "../domain/competition/dsl/compiler.ts";
+import { parseCompetitionDslDraft } from "../domain/competition/dsl/parser.ts";
 import { createCompetitionDslPrompt } from "../domain/competition/dsl/prompt.ts";
 import {
   type CompetitionDslTemplateKind,

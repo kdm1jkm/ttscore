@@ -4,7 +4,7 @@ import {
   competitionOwnershipSchema,
   resourceNameSchema,
 } from "../resource/ownership.ts";
-import { canonicalStringify } from "./dsl/compiler.ts";
+import { canonicalStringify } from "./dsl/parser.ts";
 import {
   competitionDslDraftV1Schema,
   competitionDslV1Schema,

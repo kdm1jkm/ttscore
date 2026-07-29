@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import {
-  compileCompetitionDsl,
-  parseCompetitionDslDraft,
-} from "../src/domain/competition/dsl/compiler.ts";
+import { compileCompetitionDsl } from "../src/domain/competition/dsl/compiler.ts";
+import { parseCompetitionDslDraft } from "../src/domain/competition/dsl/parser.ts";
 import { createCompetitionDslPrompt } from "../src/domain/competition/dsl/prompt.ts";
 import {
   competitionDslTemplateKinds,

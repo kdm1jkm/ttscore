@@ -5,10 +5,8 @@ import {
   markCompetitionRoomCreated,
   resolveReadyCompetitionNodes,
 } from "../../domain/competition/advancement.ts";
-import {
-  compileCompetitionDsl,
-  parseCompetitionDslDraft,
-} from "../../domain/competition/dsl/compiler.ts";
+import { compileCompetitionDsl } from "../../domain/competition/dsl/compiler.ts";
+import { parseCompetitionDslDraft } from "../../domain/competition/dsl/parser.ts";
 import { createCompetitionDslTemplate } from "../../domain/competition/dsl/templates.ts";
 import type { CompetitionDslIssue } from "../../domain/competition/dsl/types.ts";
 import {
@@ -43,7 +41,7 @@ import {
 import {
   type CompetitionRoomRecordInput,
   createCompetitionRoomRecord,
-} from "../room/application-service.ts";
+} from "../room/competition-room-record.ts";
 import type {
   NewCompetitionRoomRecord,
   RoomDocumentStore,
