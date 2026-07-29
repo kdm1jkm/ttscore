@@ -25,7 +25,7 @@ Next.js는 특정 폴더 구조를 강제하지 않는다. 이 문서의 경계�
 | `src/domain/{room,match,competition,event}/**` | React, Next.js, Supabase와 Node 서버 API에 의존하지 않는 순수 규칙과 공유 계약 | `src/domain/match/scoring.ts`, `src/domain/room/events.ts` |
 | `src/lib/**` | 특정 도메인에 한정되지 않는 클라이언트 안전 공용 유틸리티 | `src/lib/json.ts`, `src/lib/numbers.ts` |
 | `src/server/{room,competition,event}/**` | 서버 애플리케이션 서비스, 포트와 조합 | `src/server/room/application-service.ts`, `src/server/room/composition.ts` |
-| `src/server/data/**` | Supabase 저장, Realtime과 요청 제한 데이터 접근 구현 | `src/server/data/supabase/room-store.ts`, `src/server/data/realtime/publisher.ts` |
+| `src/server/data/**` | Supabase 저장, Realtime과 요청 제한 데이터 접근 구현 | `src/server/data/supabase/room-store.ts`, `src/server/data/realtime/room-publisher.ts` |
 
 ## 의존 방향
 
@@ -233,17 +233,19 @@ DB 저장 실패·CAS 충돌
    - `src/app`의 해당 라우트 세그먼트에 둔다.
 2. 한 라우트에서만 사용하는 화면, hook, 표시 모델 또는 브라우저 어댑터인가?
    - 사용하는 `src/app` 라우트의 private folder에 공존 배치한다.
-3. Tailwind CSS, 디자인 토큰이나 공통 focus/disabled/반응형 표현을 직접 다루는가?
+3. 한 라우트에서만 쓰는 Tailwind CSS 화면 배치나 상태별 표현인가?
+   - 사용하는 `src/app` 라우트의 private folder에 공존 배치한다.
+4. 둘 이상의 제품 UI가 공유하는 focus/disabled/반응형 표현 또는 디자인 primitive인가?
    - `src/components/ui`에 실제 사용처가 요구하는 primitive로 둔다.
-4. 여러 라우트가 공유하는 TTScore 의미 UI인가?
-   - Tailwind를 직접 쓰지 않고 `src/components/ttscore`에서 UI primitive를 조합한다.
-5. React와 서버 I/O 없이 실행되는 경기방·경기·대회·행사 규칙 또는 공유 계약인가?
+5. 여러 라우트가 공유하는 TTScore 의미 UI인가?
+   - 자유 형식 Tailwind props 없이 `src/components/ttscore`에서 UI primitive를 조합한다.
+6. React와 서버 I/O 없이 실행되는 경기방·경기·대회·행사 규칙 또는 공유 계약인가?
    - `src/domain/{room,match,competition,event}` 중 소유 리소스에 둔다.
-6. 도메인과 무관한 범용 클라이언트 안전 유틸리티인가?
+7. 도메인과 무관한 범용 클라이언트 안전 유틸리티인가?
    - `src/lib`에 둔다.
-7. 저장소 포트, 애플리케이션 흐름 조정 또는 서버 요청 전용 처리인가?
+8. 저장소 포트, 애플리케이션 흐름 조정 또는 서버 요청 전용 처리인가?
    - `src/server/{room,competition,event}` 중 소유 리소스에 둔다.
-8. Supabase, Realtime, 요청 제한 저장 또는 서버 환경 변수에 접근하는가?
+9. Supabase, Realtime, 요청 제한 저장 또는 서버 환경 변수에 접근하는가?
    - `src/server/data`에 두고 `server-only`를 적용한다.
 
 하나의 파일이 둘 이상의 책임을 가지면 가장 바깥 I/O를 기준으로 두지 말고, 순수 규칙과 I/O를 분리한다. 새 인터페이스는 대체 구현이나 테스트 포트처럼 실제 경계가 있을 때만 추가한다.
@@ -302,7 +304,7 @@ pnpm supabase:down
 - 라우트 전용 파일을 재사용 가능성만 예상해 `src/components`로 올리지 않는다.
 - URL이나 layout 요구가 없으면 route group을 구조 분류 용도로 추가하지 않는다.
 - `static/**`, `dynamic/**`처럼 실제 런타임 경계를 설명하지 못하는 UI 분류 폴더를 만들지 않는다.
-- UI primitive 밖으로 자유 형식 `className` 또는 `style` escape hatch를 공개하지 않는다.
+- UI primitive 밖으로 자유 형식 `className` 또는 `style` props를 공개하지 않는다.
 
 ## 참고
 
