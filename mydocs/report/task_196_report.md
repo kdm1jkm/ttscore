@@ -54,8 +54,8 @@ GitHub Issue: [#196](https://github.com/kdm1jkm/ttscore/issues/196)
 | UI appearance/mirror 파일 | 0개 | 0개(중간 구현 42개를 게시 전 제거) |
 | 순번형 appearance part | 0개 | 0개(중간 구현 221개를 게시 전 제거) |
 | Biome 검사 파일 | 316개 | 320개 |
-| 전체 coverage | 측정 전 | Line 91.41% / Branch 84.46% / Functions 90.93% |
-| 핵심 coverage | 측정 전 | Line 94.56% / Branch 87.38% / Functions 95.63% |
+| 전체 coverage gate | 측정 전 | Line 70% / Branch 60% 기준 통과 |
+| 핵심 coverage gate | 측정 전 | Line 90% / Branch 80% 기준 통과 |
 
 줄 수는 분해 목표가 아니라 결과 확인 지표로만 사용했다. Room service의 남은 1,120줄은 CAS transaction과 Realtime publish 순서를 한곳에서 읽을 수 있는 orchestration 경계이므로 더 쪼개지 않았다.
 
@@ -72,7 +72,7 @@ GitHub Issue: [#196](https://github.com/kdm1jkm/ttscore/issues/196)
 | 기존 시각·반응형·theme·접근성 구조를 보존한다. | OK — `/`, `/create`를 1440×900과 390×844, dark/light에서 비교했고 가로 넘침과 의미 구조 회귀가 없었다. 관련 UI 계약 테스트도 통과했다. |
 | 새 dependency와 미래용 추상화를 도입하지 않는다. | OK — dependency/lockfile 변경이 없고 실제 사용처가 없는 barrel·registry는 만들지 않았다. |
 | 로컬 검증과 POSIX test 수집 경로가 현재 구조를 따른다. | OK — 삭제된 Supabase import 2개를 고치고 `pnpm test` glob을 인용했으며 각각 회귀 검사를 추가했다. |
-| CI 전체 수용 검증을 통과한다. | OK — `pnpm verify`, TypeScript, Biome 320개 파일, 505/505 테스트, 전체 coverage Line 91.41%/Branch 84.46%, 핵심 coverage Line 94.56%/Branch 87.38%와 Next.js 16.2.10 production build가 통과했다. |
+| CI 전체 수용 검증을 통과한다. | OK — `pnpm verify`, TypeScript, Biome 320개 파일, 505/505 테스트, 전체 coverage gate, 핵심 coverage gate와 Next.js 16.2.10 production build가 통과했다. |
 
 ### 단계별 검증 결과
 
