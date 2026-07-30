@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
 import { Shell } from "@/components/ttscore/app-chrome";
 import { requestOriginFromHeaders } from "@/server/request-origin";
-import { loadRoomSnapshot } from "@/server/rooms";
+import { loadRoomSnapshot } from "../../../server/room/composition.ts";
 import { RoomRealtimeProvider } from "./_live/room-live-provider";
 
 export default function RoomCodeLayout({

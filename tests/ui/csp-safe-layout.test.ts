@@ -31,7 +31,7 @@ describe("ui / CSP-safe layout", () => {
 
   test("maps competition depth to finite static CSS classes", () => {
     const competitionConsole = readFileSync(
-      "src/app/competition-console.tsx",
+      "src/app/c/[competitionCode]/competition-console.tsx",
       "utf8",
     );
     const globals = readFileSync("src/app/globals.css", "utf8");

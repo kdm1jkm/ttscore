@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 import {
   displayNameInput,
   scheduleMemberCountMessage,
-} from "../../../src/domain/room-rules.ts";
+} from "../../../src/domain/room/rules.ts";
 
 describe("domain / room / room rules", () => {
   test("display name input normalizes, accepts one-character and long names, and rejects blanks", () => {

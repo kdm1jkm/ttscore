@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  calculateStandings,
   countSets,
-  validSetWindow,
   winnerSideFromSets,
-} from "../../../src/domain/tournament.ts";
+} from "../../../src/domain/match/scoring.ts";
+import { validSetWindow } from "../../../src/domain/match/set-window.ts";
+import { calculateStandings } from "../../../src/domain/match/standings.ts";
 
 const rule = { bestOfSets: 3, targetPoints: 11, winBy: 2 };
 const sets = [

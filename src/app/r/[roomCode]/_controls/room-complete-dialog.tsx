@@ -1,4 +1,3 @@
-import { completeRoomAction } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -8,6 +7,7 @@ import {
   DialogPanel,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { completeRoomAction } from "../../../_actions/room/actions.ts";
 
 export function CompleteRoomDialog({
   onClose,

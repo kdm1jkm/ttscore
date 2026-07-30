@@ -10,7 +10,7 @@ import {
   THEME_INITIALIZATION_SCRIPT,
   THEME_STORAGE_KEY,
   writeThemePreference,
-} from "../../src/lib/theme-preferences.ts";
+} from "../../src/components/ttscore/theme-preferences.ts";
 
 describe("ui / theme preferences", () => {
   test("accepts supported values and falls back to system", () => {

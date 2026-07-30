@@ -1,11 +1,11 @@
-import { activeDraftSetIndex } from "../../../../domain/room-scoring.ts";
+import { clampScoreValue } from "../../../../domain/match/score-value.ts";
+import { paddedSetSlots } from "../../../../domain/match/set-window.ts";
 import {
   type DetailedSetResult,
   isDetailedSetResult,
-  paddedSetSlots,
   type ScoringRule,
-} from "../../../../domain/tournament.ts";
-import { clampScoreValue } from "../../../../lib/score-values.ts";
+} from "../../../../domain/match/types.ts";
+import { activeDraftSetIndex } from "../../../../domain/room/scoring.ts";
 import {
   type MatchDrafts,
   type MatchTableMatch,

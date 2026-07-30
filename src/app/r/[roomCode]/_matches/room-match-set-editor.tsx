@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { NumberKeypadCore } from "@/components/ui/number-keypad";
-import { emptySetScore } from "@/domain/tournament";
+import { emptySetScore } from "../../../../domain/match/set-window.ts";
 import type {
   MatchSetEditPlayer,
   MatchSetEditTarget,

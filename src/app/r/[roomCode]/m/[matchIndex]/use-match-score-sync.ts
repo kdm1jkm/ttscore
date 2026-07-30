@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import type { MatchDraftSaveResult } from "@/domain/room-match-results";
-import type { DraftSetScore } from "@/domain/room-scoring";
 import { createBrowserUuidV7String } from "@/lib/uuid-v7";
+import type { MatchDraftSaveResult } from "../../../../../domain/room/match-results.ts";
+import type { DraftSetScore } from "../../../../../domain/room/scoring.ts";
 import { useRoomLiveStoreApi } from "../../_live/room-live-state";
 import type { MatchTableMatch } from "../../_matches/room-match-utils";
 import {

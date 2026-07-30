@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { roomShareUrlAtOrigin } from "../../src/lib/room-share-url.ts";
+import { roomShareUrlAtOrigin } from "../../src/app/r/[roomCode]/_room/share-url.ts";
 
 describe("ui / room share url", () => {
   test("uses the current HTTPS origin for an absolute share URL", () => {

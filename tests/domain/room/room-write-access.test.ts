@@ -1,18 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { roomMessages } from "../../../src/domain/room-messages.ts";
+import { roomMessages } from "../../../src/domain/room/messages.ts";
 import {
   createUuidV7Bytes,
   uuidBytesToBase64Url,
 } from "../../../src/server/ids.ts";
-import { RoomApplicationService } from "../../../src/server/room-application-service.ts";
+import { RoomApplicationService } from "../../../src/server/room/application-service.ts";
 import type {
   NewRoomRecord,
   RoomAccessCode,
   RoomAccessRecord,
   RoomDocumentStore,
   RoomRecord,
-} from "../../../src/server/room-document-store.ts";
+} from "../../../src/server/room/document-store.ts";
 
 describe("domain / room / room write access", () => {
   const now = new Date("2026-07-17T00:00:00.000Z");

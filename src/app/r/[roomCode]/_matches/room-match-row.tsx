@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import type { DraftSetScore } from "@/domain/room-scoring";
-import type { ScoreMode } from "@/domain/room-types";
-import type { ScoringRule } from "@/domain/tournament";
+import type { ScoringRule } from "../../../../domain/match/types.ts";
+import type { DraftSetScore } from "../../../../domain/room/scoring.ts";
+import type { ScoreMode } from "../../../../domain/room/types.ts";
 import type { MemberIndexById } from "../_matrix/room-aggregate-ranking";
 import { RoomMemberLabel } from "../_room/room-member-label";
 import { roomMatchHref } from "../_room/room-tabs";

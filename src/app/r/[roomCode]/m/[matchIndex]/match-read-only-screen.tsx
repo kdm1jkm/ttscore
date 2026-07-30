@@ -1,5 +1,5 @@
-import type { DraftSetScore } from "@/domain/room-scoring";
-import type { ScoringRule } from "@/domain/tournament";
+import type { ScoringRule } from "../../../../../domain/match/types.ts";
+import type { DraftSetScore } from "../../../../../domain/room/scoring.ts";
 import type { DisplaySide } from "./match-display-side";
 import { MatchScoreboardToolbar } from "./match-input-layout";
 import { type ReadOnlyScore, setWinsForDisplay } from "./match-read-only-model";

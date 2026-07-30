@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { createPersistedMatchDraftSnapshot } from "../../../src/domain/room-match-draft-snapshot.ts";
+import { createPersistedMatchDraftSnapshot } from "../../../src/domain/room/match-draft-snapshot.ts";
 
 describe("domain / match / room match draft snapshot", () => {
   test("persisted match draft snapshots parse JSON and clamp active set", () => {

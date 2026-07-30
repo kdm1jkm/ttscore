@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import {
   readRoomViewPreferences,
   updateRoomViewPreferences,
-} from "@/lib/room-view-preferences";
+} from "../../_room/view-preferences.ts";
 
 export function useMatchInputSwapPreference({
   matchId,

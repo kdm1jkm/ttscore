@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Shell } from "@/components/ttscore/app-chrome";
-import { NewRoomForm } from "./new-room-form";
-import { ResourceLauncher } from "./resource-launcher";
+import { NewRoomForm } from "./_home/new-room-form";
+import { ResourceLauncher } from "./_home/resource-launcher";
 
 const homeTitle = "TTScore";
 const homeDescription =

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { rateLimitBucketKey } from "../../src/server/data/rate-limit-key.ts";
+import { rateLimitBucketKey } from "../../src/server/data/rate-limit/key.ts";
 
 describe("http / rate limit", () => {
   test("rate limit bucket keys cap custom keys", () => {

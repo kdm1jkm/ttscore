@@ -2,8 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import type { RoomSnapshot } from "@/domain/room-types";
-import { useScoreboardFullscreen } from "@/lib/use-scoreboard-fullscreen";
+import type { RoomSnapshot } from "../../../../../domain/room/types.ts";
 import {
   isFinalMatch,
   type MatchTableMatch,
@@ -25,6 +24,7 @@ import { matchServeDisplay } from "./match-serve-display";
 import { useMatchInputSets } from "./use-match-input-sets";
 import { useMatchInputSwapPreference } from "./use-match-input-swap-preference";
 import { useMatchScoreSync } from "./use-match-score-sync";
+import { useScoreboardFullscreen } from "./use-scoreboard-fullscreen.ts";
 
 type MatchInputRoom = Pick<
   RoomSnapshot["room"],

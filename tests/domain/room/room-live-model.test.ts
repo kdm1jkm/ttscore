@@ -9,8 +9,8 @@ import type {
   RoomRealtimeChange,
   RoomRealtimeLiveEvent,
   RoomRealtimeSnapshot,
-} from "../../../src/domain/room-events.ts";
-import type { RoomSnapshot } from "../../../src/domain/room-types.ts";
+} from "../../../src/domain/room/events.ts";
+import type { RoomSnapshot } from "../../../src/domain/room/types.ts";
 
 const accessCode = "A".repeat(22);
 const realtimeKey = "0190f000-0000-7000-8000-000000000010";

@@ -5,7 +5,7 @@ import {
   defaultMatchSortMode,
   isAggregateSortMode,
   isMatchSortMode,
-} from "../../src/lib/room-sort-modes.ts";
+} from "../../src/app/r/[roomCode]/_room/sort-modes.ts";
 
 describe("ui / room sort modes", () => {
   test("room sort mode guards accept only persisted view sort modes", () => {

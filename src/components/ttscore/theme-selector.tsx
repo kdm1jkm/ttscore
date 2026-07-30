@@ -11,14 +11,14 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 import {
   applyThemePreference,
   parseThemePreference,
   readThemePreference,
   type ThemePreference,
   writeThemePreference,
-} from "@/lib/theme-preferences";
-import { cn } from "@/lib/utils";
+} from "./theme-preferences.ts";
 
 const SYSTEM_DARK_QUERY = "(prefers-color-scheme: dark)";
 

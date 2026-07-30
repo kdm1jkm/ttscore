@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { scoringRuleForFormat } from "../../../src/domain/match/rules.ts";
 import {
   activeDraftSetIndex,
   applyDraftScoreChangeResult,
   draftSetsOrFallback,
   parseDraftSetsJson,
   sanitizeDraftSets,
-} from "../../../src/domain/room-scoring.ts";
-import { scoringRuleForFormat } from "../../../src/domain/tournament.ts";
+} from "../../../src/domain/room/scoring.ts";
 
 describe("domain / room / room scoring", () => {
   test("draft set sanitizing tolerates malformed server action payloads", () => {

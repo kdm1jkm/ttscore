@@ -1,28 +1,31 @@
 import { useEffect, useState, useTransition } from "react";
 import {
-  updateDetailedScoreSettingAction,
-  updateHandicapSettingsAction,
-  updateMatchFormatAction,
-} from "@/app/actions/rooms";
-import {
   Panel,
   PanelBody,
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
-import { ChoiceGroup } from "@/components/ui/choice-group";
-import type { HandicapFormula } from "@/domain/room-handicap";
-import type { MemberSnapshot, RoomSnapshot } from "@/domain/room-types";
-import type { MatchFormat } from "@/domain/tournament";
 import {
   type HandicapMode,
   HandicapModePicker,
-} from "../../../handicap-formula-picker";
-import { NumberKeypadField } from "./number-keypad-field";
-import { RoomMatchFormatControl } from "./room-match-format-control";
+} from "@/components/ttscore/handicap-formula-picker";
+import { RoomMatchFormatControl } from "@/components/ttscore/room-setup/match-format-control";
+import { NumberKeypadField } from "@/components/ttscore/room-setup/number-keypad-field";
+import { RoundRobinSchedulePicker } from "@/components/ttscore/room-setup/schedule-picker";
+import { useRoomScheduleVariant } from "@/components/ttscore/room-setup/use-schedule-variant";
+import { ChoiceGroup } from "@/components/ui/choice-group";
+import type { MatchFormat } from "../../../../domain/match/format.ts";
+import type { HandicapFormula } from "../../../../domain/room/handicap.ts";
+import type {
+  MemberSnapshot,
+  RoomSnapshot,
+} from "../../../../domain/room/types.ts";
+import {
+  updateDetailedScoreSettingAction,
+  updateHandicapSettingsAction,
+  updateMatchFormatAction,
+} from "../../../_actions/room/actions.ts";
 import { RoomParticipantsControl } from "./room-participants-control";
 import { RunControls } from "./room-run-controls";
-import { RoundRobinSchedulePicker } from "./room-schedule-picker";
-import { useRoomScheduleVariant } from "./use-room-schedule-variant";
 
 type ControlRoom = RoomSnapshot["room"];
 

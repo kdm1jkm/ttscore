@@ -1,8 +1,8 @@
-import type { MemberSnapshot } from "@/domain/room-types";
-import type { ScoringRule } from "@/domain/tournament";
-import type { AggregateSortMode } from "@/lib/room-sort-modes";
+import type { ScoringRule } from "../../../../domain/match/types.ts";
+import type { MemberSnapshot } from "../../../../domain/room/types.ts";
 import type { MatchDrafts, MatchWithSets } from "../_matches/room-match-utils";
 import { RoomMemberLabel } from "../_room/room-member-label";
+import type { AggregateSortMode } from "../_room/sort-modes.ts";
 import {
   AggregateDiffCell,
   AggregateHeaderCells,

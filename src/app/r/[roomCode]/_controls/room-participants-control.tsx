@@ -1,13 +1,13 @@
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
+import { NumberKeypadField } from "@/components/ttscore/room-setup/number-keypad-field";
+import { Button } from "@/components/ui/button";
+import type { MemberSnapshot } from "../../../../domain/room/types.ts";
 import {
   deleteMemberAction,
   moveMemberAction,
   updateMemberSkillLevelAction,
-} from "@/app/actions/rooms";
-import { Button } from "@/components/ui/button";
-import type { MemberSnapshot } from "@/domain/room-types";
-import { NumberKeypadField } from "./number-keypad-field";
+} from "../../../_actions/room/actions.ts";
 import { AddMemberForm } from "./room-add-member-form";
 
 export function RoomParticipantsControl({

@@ -1,13 +1,13 @@
+import { validSetWindow } from "../../../../../domain/match/set-window.ts";
+import type {
+  ScoringRule,
+  SetScore,
+} from "../../../../../domain/match/types.ts";
 import {
   activeDraftSetIndex,
   clampDraftIndex,
   type DraftSetScore,
-} from "../../../../../domain/room-scoring.ts";
-import {
-  type ScoringRule,
-  type SetScore,
-  validSetWindow,
-} from "../../../../../domain/tournament.ts";
+} from "../../../../../domain/room/scoring.ts";
 import type { MatchDraft } from "../../_matches/room-match-utils.ts";
 
 export type MatchSetsSource = {

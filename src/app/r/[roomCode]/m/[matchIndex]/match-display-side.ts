@@ -1,7 +1,7 @@
 import type {
   DraftScoreChangeIntent,
   DraftSetScore,
-} from "@/domain/room-scoring";
+} from "../../../../../domain/room/scoring.ts";
 
 type MatchPlayerNames = {
   player_a_name: string;

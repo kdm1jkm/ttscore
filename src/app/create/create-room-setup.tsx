@@ -3,28 +3,28 @@
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useActionState, useState } from "react";
-import { createRoomWithSetupAction } from "@/app/actions/rooms";
-import {
-  type HandicapMode,
-  HandicapModePicker,
-} from "@/app/handicap-formula-picker";
-import { NumberKeypadField } from "@/app/r/[roomCode]/_controls/number-keypad-field";
-import { RoomMatchFormatControl } from "@/app/r/[roomCode]/_controls/room-match-format-control";
-import { RoundRobinSchedulePicker } from "@/app/r/[roomCode]/_controls/room-schedule-picker";
-import { useRoomScheduleVariant } from "@/app/r/[roomCode]/_controls/use-room-schedule-variant";
 import {
   Notice,
   Panel,
   PanelBody,
   SectionHeading,
 } from "@/components/ttscore/app-chrome";
+import {
+  type HandicapMode,
+  HandicapModePicker,
+} from "@/components/ttscore/handicap-formula-picker";
+import { RoomMatchFormatControl } from "@/components/ttscore/room-setup/match-format-control";
+import { NumberKeypadField } from "@/components/ttscore/room-setup/number-keypad-field";
+import { RoundRobinSchedulePicker } from "@/components/ttscore/room-setup/schedule-picker";
+import { useRoomScheduleVariant } from "@/components/ttscore/room-setup/use-schedule-variant";
 import { Button } from "@/components/ui/button";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { clampSkillLevel } from "@/domain/room-handicap";
-import { displayNameInput } from "@/domain/room-rules";
-import type { MatchFormat } from "@/domain/tournament";
+import type { MatchFormat } from "../../domain/match/format.ts";
+import { clampSkillLevel } from "../../domain/room/handicap.ts";
+import { displayNameInput } from "../../domain/room/rules.ts";
+import { createRoomWithSetupAction } from "../_actions/room/actions.ts";
 import {
   type CreateRoomDraft,
   type CreateRoomMember,

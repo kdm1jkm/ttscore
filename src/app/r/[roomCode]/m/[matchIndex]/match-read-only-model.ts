@@ -1,8 +1,6 @@
-import type { DraftSetScore } from "../../../../../domain/room-scoring.ts";
-import {
-  type ScoringRule,
-  validSetWindow,
-} from "../../../../../domain/tournament.ts";
+import { validSetWindow } from "../../../../../domain/match/set-window.ts";
+import type { ScoringRule } from "../../../../../domain/match/types.ts";
+import type { DraftSetScore } from "../../../../../domain/room/scoring.ts";
 
 export type ReadOnlyScore = {
   left: number;

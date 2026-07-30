@@ -6,7 +6,7 @@ import {
   matchDraftSaveInput,
   updatedEditedSetTargetScore,
 } from "../../../src/app/r/[roomCode]/_matches/match-set-editing.ts";
-import { scoringRuleForFormat } from "../../../src/domain/tournament.ts";
+import { scoringRuleForFormat } from "../../../src/domain/match/rules.ts";
 
 describe("domain / match / match set editing", () => {
   test("match set editing updates the open edit target score", () => {

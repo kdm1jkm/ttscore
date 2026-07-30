@@ -1,11 +1,11 @@
 import { CalendarPlus, Flag } from "lucide-react";
 import { useState } from "react";
-import { generateScheduleAction } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
 import {
   hasEnoughMembersForSchedule,
   minimumScheduleMemberCount,
-} from "@/domain/room-rules";
+} from "../../../../domain/room/rules.ts";
+import { generateScheduleAction } from "../../../_actions/room/actions.ts";
 import { CompleteRoomDialog } from "./room-complete-dialog";
 
 export function RunControls({

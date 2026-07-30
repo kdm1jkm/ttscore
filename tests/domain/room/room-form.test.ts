@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { readCreateRoomDraft } from "../../../src/app/actions/room-create-form.ts";
+import { readCreateRoomDraft } from "../../../src/app/_actions/room/create-form.ts";
 import {
   readAffiliation,
   readDisplayName,
   readRoomName,
   readRoomSettings,
   readShuffleEnabled,
-} from "../../../src/app/actions/room-form.ts";
+} from "../../../src/app/_actions/room/form.ts";
 
 describe("domain / room / room form", () => {
   test("room form text readers trim control characters while preserving long participant names", () => {

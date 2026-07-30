@@ -9,10 +9,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { RoomShareUrls } from "@/domain/room-types";
 import { copyText } from "@/lib/copy-text";
-import { roomShareUrlAtOrigin } from "@/lib/room-share-url";
+import type { RoomShareUrls } from "../../../../domain/room/types.ts";
 import { RoomShareQrModal } from "./room-share-qr-modal";
+import { roomShareUrlAtOrigin } from "./share-url.ts";
 
 const shareTargets = [
   { label: "편집", value: "edit" },

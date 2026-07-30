@@ -1,6 +1,9 @@
-import type { MemberSnapshot, RoomPhase, ScoreMode } from "@/domain/room-types";
-import type { ScoringRule } from "@/domain/tournament";
-import type { AggregateSortMode, MatchSortMode } from "@/lib/room-sort-modes";
+import type { ScoringRule } from "../../../../domain/match/types.ts";
+import type {
+  MemberSnapshot,
+  RoomPhase,
+  ScoreMode,
+} from "../../../../domain/room/types.ts";
 import type {
   MatchDrafts,
   MatchTableMatch,
@@ -10,6 +13,7 @@ import type { MemberIndexById } from "../_matrix/room-aggregate-ranking";
 import { RoundRobinMatrix } from "../_matrix/room-matrix";
 import { RoundRobinSummary } from "../_matrix/room-matrix-summary";
 import type { RoomTab } from "./room-tabs";
+import type { AggregateSortMode, MatchSortMode } from "./sort-modes.ts";
 
 export type RoomTabContentSnapshot = {
   matches: MatchTableMatch[];

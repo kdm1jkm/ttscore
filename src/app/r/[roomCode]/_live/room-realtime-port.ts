@@ -1,4 +1,4 @@
-import type { RoomRealtimeLiveEvent } from "@/domain/room-events";
+import type { RoomRealtimeLiveEvent } from "../../../../domain/room/events.ts";
 import type { RoomRealtimeConnectionState } from "./room-sync-policy";
 
 export type RoomRealtimeDiagnostic = {

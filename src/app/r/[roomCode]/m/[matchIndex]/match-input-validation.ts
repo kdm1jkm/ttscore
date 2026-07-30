@@ -1,11 +1,13 @@
-import type { DraftSetScore } from "../../../../../domain/room-scoring.ts";
+import { winsRequiredForRule } from "../../../../../domain/match/rules.ts";
 import {
   countSets,
-  type DetailedSetResult,
   isValidSetScore,
-  type ScoringRule,
-  winsRequiredForRule,
-} from "../../../../../domain/tournament.ts";
+} from "../../../../../domain/match/scoring.ts";
+import type {
+  DetailedSetResult,
+  ScoringRule,
+} from "../../../../../domain/match/types.ts";
+import type { DraftSetScore } from "../../../../../domain/room/scoring.ts";
 
 const matchInputValidationMessages = {
   invalidScore: "잘못된 점수입니다.",

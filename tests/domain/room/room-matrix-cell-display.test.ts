@@ -1,11 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { matrixCellDisplay } from "../../../src/app/r/[roomCode]/_matrix/room-matrix-cell-display.ts";
-import {
-  type MatchStatus,
-  type SetScore,
-  scoringRuleForFormat,
-} from "../../../src/domain/tournament.ts";
+import { scoringRuleForFormat } from "../../../src/domain/match/rules.ts";
+import type { MatchStatus, SetScore } from "../../../src/domain/match/types.ts";
 
 type Match = {
   draft: null;

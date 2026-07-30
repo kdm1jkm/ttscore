@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ScoringRule } from "@/domain/tournament";
+import type { ScoringRule } from "../../../../domain/match/types.ts";
 import type { MatchDrafts, MatchWithSets } from "../_matches/room-match-utils";
 import { roomMatchHref } from "../_room/room-tabs";
 import { matrixCellDisplay } from "./room-matrix-cell-display";

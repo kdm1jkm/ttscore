@@ -1,18 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
+  isScoringRule,
+  scoringRuleForFormat,
+} from "../../../src/domain/match/rules.ts";
+import {
   isParticipantSetupClosedForChanges,
   isParticipantSetupLocked,
   isRoomClosedForChanges,
   parseScoringRule,
   roomCreateValues,
   roomSettingsUpdate,
-} from "../../../src/domain/room-model.ts";
-import type { RoomRow } from "../../../src/domain/room-types.ts";
-import {
-  isScoringRule,
-  scoringRuleForFormat,
-} from "../../../src/domain/tournament.ts";
+} from "../../../src/domain/room/model.ts";
+import type { RoomRow } from "../../../src/domain/room/types.ts";
 
 describe("domain / room / room model", () => {
   test("room create values normalize name and scoring rule", () => {

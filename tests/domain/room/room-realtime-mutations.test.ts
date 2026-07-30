@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { decodeStoredRoomDocument } from "../../../src/domain/room-document-codec.ts";
-import type { RoomRealtimeLiveEvent } from "../../../src/domain/room-events.ts";
-import type { RoomRealtimePublisher } from "../../../src/server/data/realtime.ts";
-import { RoomApplicationService } from "../../../src/server/room-application-service.ts";
+import { decodeStoredRoomDocument } from "../../../src/domain/room/document-codec.ts";
+import type { RoomRealtimeLiveEvent } from "../../../src/domain/room/events.ts";
+import type { RoomRealtimePublisher } from "../../../src/server/data/realtime/composition.ts";
+import { RoomApplicationService } from "../../../src/server/room/application-service.ts";
 import type {
   NewRoomRecord,
   RoomAccessRecord,
   RoomDocumentStore,
   RoomRecord,
-} from "../../../src/server/room-document-store.ts";
+} from "../../../src/server/room/document-store.ts";
 
 describe("domain / room / room realtime mutations", () => {
   const now = new Date("2026-07-17T00:00:00.000Z");

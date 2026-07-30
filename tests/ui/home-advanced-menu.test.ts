@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, test } from "node:test";
 
 const source = readFileSync(
-  join(process.cwd(), "src", "app", "resource-launcher.tsx"),
+  join(process.cwd(), "src", "app", "_home", "resource-launcher.tsx"),
   "utf8",
 );
 

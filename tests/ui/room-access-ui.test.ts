@@ -12,6 +12,13 @@ describe("ui / room access ui", () => {
     "[roomCode]",
   );
   const uiComponentDirectory = join(process.cwd(), "src", "components", "ui");
+  const roomSetupDirectory = join(
+    process.cwd(),
+    "src",
+    "components",
+    "ttscore",
+    "room-setup",
+  );
 
   function source(...segments: string[]) {
     return readFileSync(join(roomRouteDirectory, ...segments), "utf8");
@@ -70,7 +77,10 @@ describe("ui / room access ui", () => {
   });
 
   test("schedule and choice controls expose shared selection states", () => {
-    const schedule = source("_controls", "room-schedule-picker.tsx");
+    const schedule = readFileSync(
+      join(roomSetupDirectory, "schedule-picker.tsx"),
+      "utf8",
+    );
     const choiceGroup = readFileSync(
       join(uiComponentDirectory, "choice-group.tsx"),
       "utf8",

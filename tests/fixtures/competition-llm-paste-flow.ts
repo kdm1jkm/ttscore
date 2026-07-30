@@ -1,5 +1,5 @@
-import type { CompetitionDslV1 } from "../../src/domain/competition-dsl-types.ts";
-import type { CompetitionEntry } from "../../src/domain/competition-tree.ts";
+import type { CompetitionDslV1 } from "../../src/domain/competition/dsl/types.ts";
+import type { CompetitionEntry } from "../../src/domain/competition/tree.ts";
 
 export const llmPasteCompetitionDslFixture = {
   dslVersion: 1,

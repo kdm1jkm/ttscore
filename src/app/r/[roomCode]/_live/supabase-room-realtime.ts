@@ -1,8 +1,8 @@
 import {
   roomRealtimeBroadcastEventNames,
   roomRealtimeLiveEventSchema,
-} from "../../../../domain/room-events.ts";
-import { getSupabaseBrowser } from "../../../../lib/supabase-browser.ts";
+} from "../../../../domain/room/events.ts";
+import { getSupabaseBrowser } from "../../../_client/supabase-browser.ts";
 import type {
   RoomRealtimeDiagnostic,
   RoomRealtimePort,
@@ -287,7 +287,7 @@ function receiveLiveEvent(
   payload: unknown,
   roomCode: string,
   onEvent: (
-    event: import("../../../../domain/room-events.ts").RoomRealtimeLiveEvent,
+    event: import("../../../../domain/room/events.ts").RoomRealtimeLiveEvent,
   ) => void,
 ) {
   const parsed = roomRealtimeLiveEventSchema.safeParse(payload);

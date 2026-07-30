@@ -7,9 +7,10 @@ TTScore는 Next.js App Router의 공존 배치와 실용적인 계층 분리를 
 이 구조는 Colocated와 Layered Architecture의 필요한 부분만 적용한다.
 
 - Next.js 라우트와 화면 전용 코드는 `src/app`에 공존 배치한다.
-- React나 런타임 환경과 무관한 경기 규칙은 `src/domain`에 둔다.
-- 서버 애플리케이션 처리와 포트는 `src/server`에 둔다.
+- React나 런타임 환경과 무관한 경기 규칙은 `src/domain` 아래 `room`, `match`, `competition`, `event` 리소스별 디렉터리에 둔다.
+- 서버 애플리케이션 처리와 포트는 `src/server` 아래 같은 리소스별 디렉터리에 둔다.
 - Supabase 저장, Realtime과 요청 제한 구현은 `src/server/data`에 둔다.
+- Tailwind CSS는 UI가 있는 파일에 함께 둔다. 둘 이상의 화면에서 실제로 재사용되는 범용 primitive만 `src/components/ui`로 올린다.
 - 기존 `RoomDocumentStore` 포트는 유지하지만 추가 repository, factory 또는 event bus는 만들지 않는다.
 
 Next.js는 특정 폴더 구조를 강제하지 않는다. 이 문서의 경계는 프레임워크 요구가 아니라 TTScore가 일관된 파일 배치와 의존 방향을 유지하기 위해 선택한 프로젝트 규칙이다.
@@ -18,12 +19,13 @@ Next.js는 특정 폴더 구조를 강제하지 않는다. 이 문서의 경계�
 
 | 위치 | 책임 | 대표 예시 |
 |---|---|---|
-| `src/app/**` | App Router 예약 파일, Server Action, 라우트 전용 화면·상태·어댑터 | `src/app/r/[roomCode]/room-page.tsx`, `src/app/actions/rooms.ts` |
-| `src/components/**` | 여러 라우트가 공유하는 UI 구성 요소 | `src/components/ui/button.tsx` |
-| `src/domain/**` | React, Next.js, Supabase와 Node 서버 API에 의존하지 않는 순수 경기 규칙과 공유 계약 | `src/domain/tournament.ts`, `src/domain/room-scoring.ts`, `src/domain/room-events.ts` |
+| `src/app/**` | App Router 예약 파일, private Server Action, 라우트 전용 화면·상태·스타일 | `src/app/r/[roomCode]/page.tsx`, `src/app/_actions/room/actions.ts` |
+| `src/components/ui/**` | 둘 이상의 제품 UI에서 재사용하는 범용 UI primitive | `src/components/ui/button.tsx` |
+| `src/components/ttscore/**` | 여러 라우트가 공유하는 제품 의미 UI와 경기 설정 control | `src/components/ttscore/app-chrome.tsx`, `src/components/ttscore/room-setup/**` |
+| `src/domain/{room,match,competition,event}/**` | React, Next.js, Supabase와 Node 서버 API에 의존하지 않는 순수 규칙과 공유 계약 | `src/domain/match/scoring.ts`, `src/domain/room/events.ts` |
 | `src/lib/**` | 특정 도메인에 한정되지 않는 클라이언트 안전 공용 유틸리티 | `src/lib/json.ts`, `src/lib/numbers.ts` |
-| `src/server/**` | 서버 애플리케이션 서비스, 포트, 조합과 요청 전용 처리 | `src/server/room-application-service.ts`, `src/server/room-document-store.ts`, `src/server/rooms.ts` |
-| `src/server/data/**` | Supabase 저장, Realtime과 요청 제한 데이터 접근 구현 | `src/server/data/supabase.ts`, `src/server/data/realtime.ts` |
+| `src/server/{room,competition,event}/**` | 서버 애플리케이션 서비스, 포트와 조합 | `src/server/room/application-service.ts`, `src/server/room/composition.ts` |
+| `src/server/data/**` | Supabase 저장, Realtime과 요청 제한 데이터 접근 구현 | `src/server/data/supabase/room-store.ts`, `src/server/data/realtime/room-publisher.ts` |
 
 ## 의존 방향
 
@@ -32,20 +34,22 @@ Next.js는 특정 폴더 구조를 강제하지 않는다. 이 문서의 경계�
 - `src/domain`은 `src/domain`, `src/lib`만 참조한다.
 - `src/lib`은 다른 `src/lib`만 참조한다.
 - `src/components`는 `src/components`, `src/domain`, `src/lib`만 참조한다.
+- `src/components/ui`는 다른 UI primitive와 `src/lib`만 참조한다. 제품 의미 UI와 라우트 코드를 참조하지 않는다.
+- `src/components/ttscore`는 `src/components/ui`, 같은 제품 UI, `src/domain`, `src/lib`만 참조한다.
 - `src/server`는 `src/server`, `src/domain`, `src/lib`만 참조한다.
 - `src/server`는 `src/app`, `src/components`를 참조하지 않는다.
 - 로컬 import와 export는 type-only를 포함해 순환하지 않는다.
 
 ### 서버 조합과 데이터 포트
 
-`src/server/rooms.ts`는 애플리케이션 서비스와 실제 데이터 구현을 연결하는 조합 지점이다. `RoomApplicationService`는 `RoomDocumentStore` 포트에 의존하고, `src/server/data/supabase.ts`가 이 포트를 구현한다.
+`src/server/room/composition.ts`는 애플리케이션 서비스와 실제 데이터 구현을 연결하는 조합 지점이다. `RoomApplicationService`는 `RoomDocumentStore` 포트에 의존하고, `src/server/data/supabase/room-store.ts`가 이 포트를 구현한다.
 
 ```text
 Server Action / Server Component
-  -> src/server/rooms.ts
+  -> src/server/room/composition.ts
      -> RoomApplicationService
         -> RoomDocumentStore 포트
-     -> src/server/data/supabase.ts 구현
+     -> src/server/data/supabase/room-store.ts 구현
 ```
 
 애플리케이션 서비스 안에서 Supabase 클라이언트를 직접 만들지 않는다. 데이터 구현을 바꿀 필요가 생기면 기존 포트를 구현하고 조합 지점에서 연결한다.
@@ -140,7 +144,17 @@ TTScore에는 서로 다른 목적의 트리가 있다.
 
 `app` 하위 폴더는 URL 세그먼트를 표현하지만 `page`, `route` 같은 예약 파일이 아니면 공개 라우트가 되지 않는다. 한 라우트에서만 사용하는 컴포넌트, hook, 표시 모델과 브라우저 어댑터는 해당 라우트 폴더에 둔다.
 
-여러 라우트가 실제로 공유하기 전에는 파일을 `src/components`나 별도 추상화로 올리지 않는다.
+라우팅에 참여하지 않는 구현 폴더는 `_controls`, `_live`처럼 underscore private folder로 표시한다. Next.js에서 private folder는 하위 전체를 라우팅 대상에서 제외하므로, route group을 구조 분류 목적으로 추가하지 않는다.
+
+여러 라우트가 실제로 공유하기 전에는 파일을 `src/components`나 별도 추상화로 올리지 않는다. 공유된 뒤에도 시각 표현은 `src/components/ui`, TTScore 제품 의미는 `src/components/ttscore`, 특정 화면의 기능과 상태는 route-local 코드가 소유한다.
+
+정적·동적이라는 이름의 폴더는 만들지 않는다. 다음 파일명으로 실제 책임과 런타임 경계를 나타낸다.
+
+- `page.tsx`, `layout.tsx`: Server Component 기반 route 조합
+- `*-client.tsx`: 브라우저 상태와 이벤트를 시작하는 Client Component 경계
+- `*-view.tsx`: props 기반 의미 표현
+- `use-*.ts`: React hook
+- `*-model.ts`: React와 I/O에 의존하지 않는 화면 모델
 
 ### Client Component
 
@@ -149,7 +163,7 @@ TTScore에는 서로 다른 목적의 트리가 있다.
 - Client Component는 `src/domain`, `src/lib`, `src/components`를 값으로 import할 수 있다.
 - Client Component는 `src/server`를 값으로 import하지 않는다.
 - `use server` 파일의 Server Action 참조는 Next.js가 제공하는 서버 경계이므로 Client Component에서 import할 수 있다.
-- 서버 전용 타입이 클라이언트에도 필요하면 타입 소유권을 `src/domain`의 공유 계약으로 옮긴다. Realtime 이벤트는 `src/domain/room-events.ts`가 이 역할을 한다.
+- 서버 전용 타입이 클라이언트에도 필요하면 타입 소유권을 `src/domain`의 공유 계약으로 옮긴다. Realtime 이벤트는 `src/domain/room/events.ts`가 이 역할을 한다.
 
 ### Server Component와 Server Action
 
@@ -162,7 +176,7 @@ TTScore에는 서로 다른 목적의 트리가 있다.
 
 ### 서버 전용 데이터 접근
 
-`src/server/data`의 런타임 데이터 접근 모듈은 `import "server-only"`로 클라이언트 import를 차단한다. 현재 `rate-limit-key.ts`는 서버 API를 사용하지 않는 순수 보조 함수이므로 예외다.
+`src/server/data`의 런타임 데이터 접근 모듈은 `import "server-only"`로 클라이언트 import를 차단한다. 순수 key 계산처럼 서버 API를 사용하지 않는 보조 함수만 명시적인 예외로 둔다.
 
 환경 변수, Supabase Secret Key와 관리자 클라이언트는 `src/server/data` 밖으로 노출하지 않는다.
 
@@ -192,7 +206,7 @@ DB 저장 실패·CAS 충돌
      -> provisional pending 변경을 제거하거나 rollback
 ```
 
-- 모든 공유 mutation은 `src/domain/room-events.ts`의 10개 typed change kind 중 하나를 사용한다. 범용 JSON Patch와 전체 경기방 JSON을 provisional delta로 전송하지 않는다.
+- 모든 공유 mutation은 `src/domain/room/events.ts`의 10개 typed change kind 중 하나를 사용한다. 범용 JSON Patch와 전체 경기방 JSON을 provisional delta로 전송하지 않는다.
 - provisional delta는 DB commit을 기다리지 않고 전송한다. 저장 성공 후에는 RPC가 반환한 row에서 공통 mutable room metadata·members·matches·standings를 투영한 authoritative 전체 snapshot을 전송한다. 저장 성공 뒤 별도 DB 재조회는 하지 않는다.
 - authoritative 전체 snapshot은 `archived`를 포함한 aggregate room 상태를 전달한다. 기존 저장 문서에 해당 값이 없으면 codec이 `false`로 보정한다.
 - `room:rejected`는 `conflict`, `storage-failed`, `broadcast-failed`를 구분한다. provisional Broadcast가 실패해도 DB 저장은 계속할 수 있고, authoritative Broadcast 실패도 이미 저장된 SOT를 rollback하지 않는다.
@@ -218,32 +232,38 @@ DB 저장 실패·CAS 충돌
 1. Next.js 예약 파일이거나 라우팅을 정의하는가?
    - `src/app`의 해당 라우트 세그먼트에 둔다.
 2. 한 라우트에서만 사용하는 화면, hook, 표시 모델 또는 브라우저 어댑터인가?
-   - 사용하는 `src/app` 라우트 폴더에 공존 배치한다.
-3. 여러 라우트가 공유하는 UI인가?
-   - `src/components`에 둔다.
-4. React와 서버 I/O 없이 실행되는 경기방·대회 규칙 또는 공유 계약인가?
-   - `src/domain`에 둔다.
-5. 도메인과 무관한 범용 클라이언트 안전 유틸리티인가?
+   - 사용하는 `src/app` 라우트의 private folder에 공존 배치한다.
+3. 한 라우트에서만 쓰는 Tailwind CSS 화면 배치나 상태별 표현인가?
+   - 사용하는 `src/app` 라우트의 private folder에 공존 배치한다.
+4. 둘 이상의 제품 UI가 공유하는 focus/disabled/반응형 표현 또는 디자인 primitive인가?
+   - `src/components/ui`에 실제 사용처가 요구하는 primitive로 둔다.
+5. 여러 라우트가 공유하는 TTScore 의미 UI인가?
+   - 자유 형식 Tailwind props 없이 `src/components/ttscore`에서 UI primitive를 조합한다.
+6. React와 서버 I/O 없이 실행되는 경기방·경기·대회·행사 규칙 또는 공유 계약인가?
+   - `src/domain/{room,match,competition,event}` 중 소유 리소스에 둔다.
+7. 도메인과 무관한 범용 클라이언트 안전 유틸리티인가?
    - `src/lib`에 둔다.
-6. 저장소 포트, 애플리케이션 흐름 조정 또는 서버 요청 전용 처리인가?
-   - `src/server`에 둔다.
-7. Supabase, Realtime, 요청 제한 저장 또는 서버 환경 변수에 접근하는가?
+8. 저장소 포트, 애플리케이션 흐름 조정 또는 서버 요청 전용 처리인가?
+   - `src/server/{room,competition,event}` 중 소유 리소스에 둔다.
+9. Supabase, Realtime, 요청 제한 저장 또는 서버 환경 변수에 접근하는가?
    - `src/server/data`에 두고 `server-only`를 적용한다.
 
 하나의 파일이 둘 이상의 책임을 가지면 가장 바깥 I/O를 기준으로 두지 말고, 순수 규칙과 I/O를 분리한다. 새 인터페이스는 대체 구현이나 테스트 포트처럼 실제 경계가 있을 때만 추가한다.
 
 ## 실제 배치 예시
 
-- 세트 승리와 순위 계산: `src/domain/tournament.ts`
-- 핸디캡 계산: `src/domain/room-handicap.ts`
-- Realtime 이벤트 계약: `src/domain/room-events.ts`
-- 방 변경 유스케이스: `src/server/room-application-service.ts`
-- 방 저장 포트: `src/server/room-document-store.ts`
-- Supabase 저장 구현: `src/server/data/supabase.ts`
-- 폼 입력 해석과 Server Action: `src/app/actions/rooms.ts`, `src/app/actions/room-form.ts`
+- 세트 승리 계산: `src/domain/match/scoring.ts`
+- 경기방 순위 계산: `src/domain/room/standings.ts`
+- 핸디캡 계산: `src/domain/room/handicap.ts`
+- Realtime 이벤트 계약: `src/domain/room/events.ts`
+- 방 변경 유스케이스: `src/server/room/application-service.ts`
+- 방 저장 포트: `src/server/room/document-store.ts`
+- Supabase 저장 구현: `src/server/data/supabase/room-store.ts`
+- 폼 입력 해석과 Server Action: `src/app/_actions/room/actions.ts`, `src/app/_actions/room/form.ts`
 - 방 route 경계·공유 live 상태: `src/app/r/[roomCode]/layout.tsx`, `src/app/r/[roomCode]/_live/room-live-provider.tsx`, `src/app/r/[roomCode]/_live/room-live-store.ts`
 - 방 화면 전용 Realtime 브라우저 어댑터: `src/app/r/[roomCode]/_live/supabase-room-realtime.ts`
 - 공유 버튼: `src/components/ui/button.tsx`
+- 공유 제품 shell: `src/components/ttscore/app-chrome.tsx`
 
 ## 구조 변경 검증
 
@@ -261,6 +281,8 @@ pnpm test
 - type-only를 포함한 로컬 import/export 순환
 - `use server` 경계를 제외한 클라이언트 값 그래프의 서버 코드 진입
 - `src/server/data` 런타임 모듈의 `server-only` 표시
+- `src/components/ui`가 제품 의미 UI나 route 코드를 참조하지 않는지
+- route 전용 UI는 Tailwind를 같은 파일에 둘 수 있고, 반복되는 표현만 공유 primitive로 올린다.
 
 PR 준비 전에는 `pnpm verify`와 `git diff --check`까지 통과해야 한다.
 
@@ -281,6 +303,8 @@ pnpm supabase:down
 - 정리만을 위한 barrel export를 만들지 않는다.
 - 라우트 전용 파일을 재사용 가능성만 예상해 `src/components`로 올리지 않는다.
 - URL이나 layout 요구가 없으면 route group을 구조 분류 용도로 추가하지 않는다.
+- `static/**`, `dynamic/**`처럼 실제 런타임 경계를 설명하지 못하는 UI 분류 폴더를 만들지 않는다.
+- UI primitive 밖으로 자유 형식 `className` 또는 `style` props를 공개하지 않는다.
 
 ## 참고
 

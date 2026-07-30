@@ -45,6 +45,36 @@ describe("architecture / architecture boundaries", () => {
     assert.deepEqual(violations, []);
   });
 
+  test("design primitives depend only on other primitives and lib", () => {
+    const violations: string[] = [];
+
+    for (const source of modules.values()) {
+      if (!isWithin(source.path, "src/components/ui/")) continue;
+
+      for (const edge of source.edges) {
+        if (
+          !isWithin(edge.target, "src/components/ui/") &&
+          !isWithin(edge.target, "src/lib/")
+        ) {
+          violations.push(
+            `${displayPath(source.path)} -> ${displayPath(edge.target)}`,
+          );
+        }
+      }
+    }
+
+    assert.deepEqual(violations, []);
+  });
+
+  test("the package test command preserves the recursive glob for Node", () => {
+    const packageJson = JSON.parse(readFileSync("package.json", "utf8"));
+
+    assert.match(
+      packageJson.scripts.test,
+      /--test "tests\/\*\*\/\*\.test\.ts"$/,
+    );
+  });
+
   test("local source imports and exports have no cycles", () => {
     const cycle = importCycle();
 
@@ -87,7 +117,10 @@ describe("architecture / architecture boundaries", () => {
   });
 
   test("server data modules are explicitly server-only", () => {
-    const pureDataHelpers = new Set(["src/server/data/rate-limit-key.ts"]);
+    const pureDataHelpers = new Set([
+      "src/server/data/rate-limit/key.ts",
+      "src/server/data/supabase/records.ts",
+    ]);
     const missingMarkers = [...modules.values()]
       .filter(
         (source) =>
@@ -260,6 +293,10 @@ describe("architecture / architecture boundaries", () => {
 
   function displayPath(path: string) {
     return relative(process.cwd(), path).replaceAll("\\", "/");
+  }
+
+  function isWithin(path: string, directory: string) {
+    return displayPath(path).startsWith(directory);
   }
 
   function sourceFiles(directory: string): string[] {

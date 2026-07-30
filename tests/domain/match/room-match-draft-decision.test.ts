@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { scoringRuleForFormat } from "../../../src/domain/match/rules.ts";
 import {
   matchDraftPersistenceDecision,
   matchDraftRoomRefreshNeeded,
-} from "../../../src/domain/room-match-draft-decision.ts";
-import { scoringRuleForFormat } from "../../../src/domain/tournament.ts";
+} from "../../../src/domain/room/match-draft-decision.ts";
 
 describe("domain / match / room match draft decision", () => {
   test("match draft persistence decision separates clear, draft, and final saves", () => {

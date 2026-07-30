@@ -1,8 +1,8 @@
-import type { MatchSortMode } from "@/lib/room-sort-modes";
 import type {
   MatchStatus,
   ScoringRule,
-} from "../../../../domain/tournament.ts";
+} from "../../../../domain/match/types.ts";
+import type { MatchSortMode } from "../_room/sort-modes.ts";
 import { matchDisplayStatus } from "./room-match-summary.ts";
 import {
   isFinalMatch,

@@ -1,15 +1,15 @@
-import type { RoomDocumentMatch } from "../../../../domain/room-document.ts";
-import type { DraftSetScore } from "../../../../domain/room-scoring.ts";
+import {
+  isFinalMatchStatus,
+  type SetScore,
+} from "../../../../domain/match/types.ts";
+import type { RoomDocumentMatch } from "../../../../domain/room/document.ts";
+import type { DraftSetScore } from "../../../../domain/room/scoring.ts";
 import type {
   MatchPlayers,
   MatchRow,
   MatchSnapshot,
   MemberSnapshot,
-} from "../../../../domain/room-types.ts";
-import {
-  isFinalMatchStatus,
-  type SetScore,
-} from "../../../../domain/tournament.ts";
+} from "../../../../domain/room/types.ts";
 import { idIndexById, type WithId } from "../../../../lib/id-index.ts";
 
 export type MatchDraft = {
@@ -37,7 +37,7 @@ export type SnapshotWithMatchDrafts = {
 
 type MatchWithStatus = WithId & Pick<MatchRow, "status">;
 
-export type { MatchPlayers } from "../../../../domain/room-types.ts";
+export type { MatchPlayers } from "../../../../domain/room/types.ts";
 
 export type MatchWithSets = MatchWithStatus &
   MatchPlayers & {

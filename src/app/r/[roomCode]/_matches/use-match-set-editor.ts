@@ -1,12 +1,15 @@
 import { useState } from "react";
-import { saveMatchDraftAction } from "@/app/actions/rooms";
-import type { DetailedSetResult, ScoringRule } from "@/domain/tournament";
 import {
   backspacedScore,
   defaultScoreText,
   pushedScoreDigit,
   scoreTextValue,
-} from "@/lib/score-keypad";
+} from "../../../../components/ui/number-keypad-model.ts";
+import type {
+  DetailedSetResult,
+  ScoringRule,
+} from "../../../../domain/match/types.ts";
+import { saveMatchDraftAction } from "../../../_actions/room/actions.ts";
 import {
   editableSetsForMatch,
   keptEditedTargetAfterSave,

@@ -1,23 +1,23 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import type { RoomAccessMode } from "../../../src/domain/room-access.ts";
-import type { RoomDocument } from "../../../src/domain/room-document.ts";
+import type { RoomAccessMode } from "../../../src/domain/room/access.ts";
+import type { RoomDocument } from "../../../src/domain/room/document.ts";
 import {
   decodeStoredRoomDocument,
   encodeStoredRoomDocument,
-} from "../../../src/domain/room-document-codec.ts";
-import { generateRoundRobin } from "../../../src/domain/tournament.ts";
+} from "../../../src/domain/room/document-codec.ts";
+import { generateRoundRobin } from "../../../src/domain/room/schedule/round-robin.ts";
 import {
   createUuidV7Bytes,
   uuidBytesToBase64Url,
 } from "../../../src/server/ids.ts";
-import { RoomApplicationService } from "../../../src/server/room-application-service.ts";
+import { RoomApplicationService } from "../../../src/server/room/application-service.ts";
 import type {
   NewRoomRecord,
   RoomDocumentStore,
   RoomRecord,
-} from "../../../src/server/room-document-store.ts";
-import { RoomAccessCodeConflictError } from "../../../src/server/room-document-store.ts";
+} from "../../../src/server/room/document-store.ts";
+import { RoomAccessCodeConflictError } from "../../../src/server/room/document-store.ts";
 
 describe("domain / room / room application service", () => {
   const ids = [

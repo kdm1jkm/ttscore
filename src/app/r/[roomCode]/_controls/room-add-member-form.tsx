@@ -1,10 +1,13 @@
 import { useActionState, useEffect, useRef, useState } from "react";
-import { addMemberAction, type RoomFormState } from "@/app/actions/rooms";
+import { NumberKeypadField } from "@/components/ttscore/room-setup/number-keypad-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { maximumAffiliationLength } from "@/domain/room-rules";
-import { NumberKeypadField } from "./number-keypad-field";
+import { maximumAffiliationLength } from "../../../../domain/room/rules.ts";
+import {
+  addMemberAction,
+  type RoomFormState,
+} from "../../../_actions/room/actions.ts";
 
 const joinInitialState: RoomFormState = { message: "" };
 

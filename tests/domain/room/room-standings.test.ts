@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import type { MatchStatus, SetScore } from "../../../src/domain/match/types.ts";
 import {
   standingInputsFromMatches,
   winnerMemberIdForSide,
-} from "../../../src/domain/room-standings.ts";
-import type { MatchStatus, SetScore } from "../../../src/domain/tournament.ts";
+} from "../../../src/domain/room/standings.ts";
 
 type Match = {
   player_a_member_id: string;

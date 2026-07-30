@@ -10,7 +10,7 @@ import {
 import type {
   RoomRealtimeChange,
   RoomRealtimeSnapshot,
-} from "../../../src/domain/room-events.ts";
+} from "../../../src/domain/room/events.ts";
 
 describe("domain / match / match score sync model", () => {
   const draft = {

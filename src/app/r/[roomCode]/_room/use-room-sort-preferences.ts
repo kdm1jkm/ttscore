@@ -4,11 +4,11 @@ import {
   defaultAggregateSortMode,
   defaultMatchSortMode,
   type MatchSortMode,
-} from "@/lib/room-sort-modes";
+} from "./sort-modes.ts";
 import {
   readRoomViewPreferences,
   updateRoomViewPreferences,
-} from "@/lib/room-view-preferences";
+} from "./view-preferences.ts";
 
 export function useRoomSortPreferences(roomCode: string, enabled = true) {
   const [statusSortMode, setStatusSortMode] = useState<AggregateSortMode>(

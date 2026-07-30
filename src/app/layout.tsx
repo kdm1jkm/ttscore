@@ -3,7 +3,7 @@ import localFont from "next/font/local";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 import { ThemeSelector } from "@/components/ttscore/theme-selector";
-import { THEME_INITIALIZATION_SCRIPT } from "@/lib/theme-preferences";
+import { THEME_INITIALIZATION_SCRIPT } from "../components/ttscore/theme-preferences.ts";
 import "./globals.css";
 
 const pretendard = localFont({

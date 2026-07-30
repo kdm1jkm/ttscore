@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 import {
   readRoomViewPreferences,
   updateRoomViewPreferences,
-} from "../../src/lib/room-view-preferences.ts";
+} from "../../src/app/r/[roomCode]/_room/view-preferences.ts";
 
 function withStorage(
   values: Record<string, string>,
