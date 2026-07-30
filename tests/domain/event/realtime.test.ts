@@ -249,6 +249,13 @@ describe("event and competition snapshot flow", () => {
     assert.match(eventCompetitionClient, /polling-visibility-paused/);
     assert.match(eventCompetitionClient, /pollingAnchorAt = Date\.now\(\)/);
     assert.match(eventCompetitionClient, /refreshPendingRef\.current = false/);
+    assert.match(eventCompetitionClient, /onSubscribed/);
+    assert.match(eventCompetitionClient, /requestRefresh\("realtime"\)/);
+    assert.match(eventCompetitionClient, /targetsRef\.current/);
+    assert.match(
+      eventCompetitionClient,
+      /eventCompetitionResourceKey\(targets\)/,
+    );
     assert.match(eventCompetitionDomain, /polling-timer-reset-after-success/);
     assert.doesNotMatch(
       eventCompetitionClient,

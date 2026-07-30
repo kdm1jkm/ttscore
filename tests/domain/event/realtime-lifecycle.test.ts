@@ -118,11 +118,13 @@ describe("domain / event / realtime lifecycle", () => {
     const client = new MockRealtimeClient();
     const lifecycle = new FakeLifecycle();
     let subscribed = 0;
+    const diagnostics: unknown[] = [];
     const events: unknown[] = [];
     const unsubscribe = createSupabaseEventCompetitionRealtime(
       () => client,
       lifecycle.dependencies,
     ).subscribe(resource, {
+      onDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
       onEvent: (event) => events.push(event),
       onSubscribed: () => {
         subscribed += 1;
@@ -137,6 +139,7 @@ describe("domain / event / realtime lifecycle", () => {
     assert.equal(subscribed, 1);
 
     first.emitStatus("CHANNEL_ERROR");
+    first.emitStatus("CLOSED");
     first.emitPayload({
       resource,
       revision: 2,
@@ -144,6 +147,9 @@ describe("domain / event / realtime lifecycle", () => {
     });
     await flushPromises();
     assert.deepEqual(client.removed, [first]);
+    assert.deepEqual(diagnostics, [
+      { code: "subscribe", status: "CHANNEL_ERROR" },
+    ]);
     assert.equal(events.length, 0);
 
     lifecycle.advance(1_000);
