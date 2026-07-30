@@ -7,6 +7,8 @@ import {
   eventCompetitionPollingDelayMs,
   eventCompetitionPollingPolicy,
   eventCompetitionRealtimeBroadcastEventNames,
+  eventCompetitionRealtimeRetryDelayMs,
+  eventCompetitionRealtimeRetrySchedule,
   eventCompetitionRealtimeTopic,
   isEventCompetitionSubscribeFailure,
   parseEventCompetitionRealtimeEvent,
@@ -163,6 +165,43 @@ describe("event and competition snapshot flow", () => {
     assert.equal(isEventCompetitionSubscribeFailure("TIMED_OUT"), true);
     assert.equal(isEventCompetitionSubscribeFailure("CLOSED"), true);
     assert.equal(isEventCompetitionSubscribeFailure("SUBSCRIBED"), false);
+  });
+
+  test("defines bounded realtime retry delays and exhaustion", () => {
+    assert.equal(
+      eventCompetitionRealtimeRetryDelayMs({ attempt: 0, random: 0 }),
+      800,
+    );
+    assert.equal(
+      eventCompetitionRealtimeRetryDelayMs({ attempt: 0, random: 0.5 }),
+      1_000,
+    );
+    assert.equal(
+      eventCompetitionRealtimeRetryDelayMs({ attempt: 0, random: 1 }),
+      1_200,
+    );
+    assert.equal(
+      eventCompetitionRealtimeRetryDelayMs({ attempt: 10, random: 1 }),
+      30_000,
+    );
+    assert.deepEqual(
+      eventCompetitionRealtimeRetrySchedule({
+        attempt: 1,
+        now: 1_000,
+        random: 0.5,
+        startedAt: 0,
+      }),
+      { delayMs: 2_000, exhausted: false },
+    );
+    assert.deepEqual(
+      eventCompetitionRealtimeRetrySchedule({
+        attempt: 0,
+        now: 119_000,
+        random: 0.5,
+        startedAt: 0,
+      }),
+      { exhausted: true },
+    );
   });
 
   test("defines polling fallback interval, capped backoff, and jitter", () => {

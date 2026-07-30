@@ -145,6 +145,9 @@ describe("integration / supabase / realtime publish", () => {
     assert.match(localVerification, /direct private Realtime Broadcast/);
     assert.match(localVerification, /verificationProjectName/);
     assert.match(localVerification, /ttscore-supabase-/);
+    assert.match(localVerification, /foreignSubscriberClient/);
+    assert.match(localVerification, /foreign anonymous auth/);
+    assert.match(localVerification, /known topic received the Broadcast/);
     assert.match(localVerification, /dropCurrentRealtimeMessagesPartition/);
     assert.match(localVerification, /assertCurrentRealtimeMessagesPartition/);
     assert.match(localVerification, /current_date::timestamp/);
@@ -167,6 +170,37 @@ describe("integration / supabase / realtime publish", () => {
     assert.match(localVerification, /partition-independent room saves/);
     assert.match(localVerification, /assertCurrentRealtimeMessagesPartition/);
     assert.doesNotMatch(localVerification, /atomic Broadcast RPC/);
+  });
+
+  test("event and competition persistence has one post-commit Broadcast owner", () => {
+    for (const routine of [
+      "replace_event_document",
+      "replace_competition_document",
+      "create_competition_runtime_rooms",
+    ]) {
+      const functionStart = schema.indexOf(
+        `create or replace function public.${routine}(`,
+      );
+      const functionEnd = schema.indexOf("$$;", functionStart);
+      const body = schema.slice(functionStart, functionEnd);
+
+      assert.ok(functionStart >= 0);
+      assert.ok(functionEnd > functionStart);
+      assert.doesNotMatch(body, /realtime\.messages/);
+      assert.doesNotMatch(body, /set_config\('realtime\.topic'/);
+    }
+    assert.doesNotMatch(
+      schema,
+      /create trigger competitions_summary_broadcast/,
+    );
+    assert.doesNotMatch(
+      schema,
+      /create or replace function public\.publish_event_competition_summary\(/,
+    );
+    assert.match(
+      eventCompetitionRealtimePublisherCore,
+      /eventCompetitionRealtimeBroadcastEventNames\.changed/,
+    );
   });
 
   test("server actions use a server-only direct Broadcast publisher boundary", () => {
