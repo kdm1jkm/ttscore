@@ -218,6 +218,62 @@ describe("domain / room / room realtime lifecycle", () => {
     assert.equal(client.setAuthTokens.length, 0);
   });
 
+  test("pending session lookup enters retry after the attempt deadline", async () => {
+    const client = new MockRealtimeClient();
+    const session = deferred<SessionResult>();
+    client.getSessionImpl = () => session.promise;
+    const lifecycle = new FakeLifecycle();
+    const states: string[] = [];
+    const diagnostics: unknown[] = [];
+    const unsubscribe = createSupabaseRoomRealtime(
+      () => client,
+      lifecycle.dependencies,
+    ).subscribe(roomCode, {
+      onConnectionState: (state) => states.push(state),
+      onDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
+      onEvent: () => {},
+    });
+
+    assert.deepEqual(states, ["connecting"]);
+    lifecycle.advance(10_000);
+    await flushPromises();
+    assert.deepEqual(states, ["connecting", "retrying"]);
+    assert.deepEqual(diagnostics, [{ code: "auth-session" }]);
+    assert.deepEqual(lifecycle.pendingDelays(), [1_000, 120_000]);
+
+    session.resolve({
+      data: { session: { access_token: "late-token" } },
+      error: null,
+    });
+    await flushPromises();
+    assert.equal(client.channels.length, 0);
+    unsubscribe();
+  });
+
+  test("silent channel subscription enters retry after the attempt deadline", async () => {
+    const client = new MockRealtimeClient();
+    const lifecycle = new FakeLifecycle();
+    const states: string[] = [];
+    const diagnostics: unknown[] = [];
+    const unsubscribe = createSupabaseRoomRealtime(
+      () => client,
+      lifecycle.dependencies,
+    ).subscribe(roomCode, {
+      onConnectionState: (state) => states.push(state),
+      onDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
+      onEvent: () => {},
+    });
+    await flushPromises();
+    assert.equal(client.channels.length, 1);
+
+    lifecycle.advance(10_000);
+    await flushPromises();
+    assert.deepEqual(states, ["connecting", "retrying"]);
+    assert.deepEqual(diagnostics, [{ code: "subscribe" }]);
+    assert.deepEqual(client.removed, client.channels);
+    unsubscribe();
+  });
+
   test("missing sessions use anonymous auth and repeated subscriptions clean up independently", async () => {
     const client = new MockRealtimeClient();
     client.getSessionImpl = async () => ({

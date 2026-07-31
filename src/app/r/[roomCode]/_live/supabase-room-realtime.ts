@@ -79,6 +79,7 @@ export function createSupabaseRoomRealtime(
       let retryStartedAt: number | undefined;
       let retryTimer: unknown;
       let exhaustionTimer: unknown;
+      let attemptTimer: unknown;
       let lastConnectionState: RoomRealtimeConnectionState | undefined;
       let active:
         | {
@@ -97,12 +98,20 @@ export function createSupabaseRoomRealtime(
         generation += 1;
         clearRetryTimer();
         clearExhaustionTimer();
+        clearAttemptTimer();
         removeActiveChannel();
       };
 
       async function connect() {
         if (disposed) return;
         const ownedGeneration = ++generation;
+        attemptTimer = lifecycle.setTimeout(
+          () =>
+            scheduleRetry(ownedGeneration, {
+              code: active ? "subscribe" : "auth-session",
+            }),
+          roomSyncPolicy.realtimeAttemptTimeoutMs,
+        );
         let client: RoomRealtimeClient;
         try {
           client = getClient();
@@ -193,6 +202,7 @@ export function createSupabaseRoomRealtime(
       ) {
         if (!isCurrent(failedGeneration)) return;
         reportDiagnostic(diagnostic);
+        clearAttemptTimer();
         generation += 1;
         removeActiveChannel(failedGeneration);
 
@@ -225,6 +235,7 @@ export function createSupabaseRoomRealtime(
       }
 
       function markConnected() {
+        clearAttemptTimer();
         attempt = 0;
         retryStartedAt = undefined;
         clearRetryTimer();
@@ -237,6 +248,7 @@ export function createSupabaseRoomRealtime(
         generation += 1;
         clearRetryTimer();
         clearExhaustionTimer();
+        clearAttemptTimer();
         removeActiveChannel();
         reportConnectionState("exhausted");
       }
@@ -258,6 +270,12 @@ export function createSupabaseRoomRealtime(
         if (retryTimer === undefined) return;
         lifecycle.clearTimeout(retryTimer);
         retryTimer = undefined;
+      }
+
+      function clearAttemptTimer() {
+        if (attemptTimer === undefined) return;
+        lifecycle.clearTimeout(attemptTimer);
+        attemptTimer = undefined;
       }
 
       function clearExhaustionTimer() {
