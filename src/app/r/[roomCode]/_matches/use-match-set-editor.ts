@@ -11,7 +11,11 @@ import type {
 } from "../../../../domain/match/types.ts";
 import type { MatchDraftSnapshot } from "../../../../domain/room/types.ts";
 import { saveMatchDraftAction } from "../../../_actions/room/actions.ts";
-import { matchDraftSaveWarningMessage } from "../m/[matchIndex]/match-score-sync-model";
+import { useRoomLiveState } from "../_live/room-live-state";
+import {
+  isSavedMatchResultCurrent,
+  matchDraftSaveWarningMessage,
+} from "../m/[matchIndex]/match-score-sync-model";
 import {
   editableSetsForMatch,
   keptEditedTargetAfterSave,
@@ -54,6 +58,7 @@ export function useMatchSetEditor({
   );
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
+  const liveRevision = useRoomLiveState().revision;
 
   function openSetEditor(match: MatchTableMatch, setIndex: number) {
     setEditTarget({
@@ -152,6 +157,7 @@ export function useMatchSetEditor({
           sets,
         }),
       );
+      if (!isSavedMatchResultCurrent(result, liveRevision)) return;
       const savedTarget = {
         ...target,
         sets:

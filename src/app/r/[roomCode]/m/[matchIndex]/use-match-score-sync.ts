@@ -12,6 +12,7 @@ import type { MatchScorePort } from "./match-score-port";
 import {
   applySavedMatchState,
   initialMatchRealtimeSnapshot,
+  isSavedMatchResultCurrent,
   type MatchRealtimeSnapshot,
   matchDraftSaveWarningMessage,
   type SavedMatchStateTarget,
@@ -68,6 +69,11 @@ export function useMatchScoreSync({
       setServerPending(true);
       void mutation()
         .then((result) => {
+          if (
+            !isSavedMatchResultCurrent(result, liveStore.getState().revision)
+          ) {
+            return;
+          }
           applySavedMatchState(result, {
             clearRemoteDraft,
             replaceWithRemote,
@@ -77,7 +83,7 @@ export function useMatchScoreSync({
         .catch(handleSaveError)
         .finally(() => setServerPending(false));
     },
-    [clearRemoteDraft, handleSaveError, replaceWithRemote],
+    [clearRemoteDraft, handleSaveError, liveStore, replaceWithRemote],
   );
 
   const ensureServer = useCallback(() => {
@@ -124,6 +130,11 @@ export function useMatchScoreSync({
       void scorePort
         .saveScore(payload)
         .then((result) => {
+          if (
+            !isSavedMatchResultCurrent(result, liveStore.getState().revision)
+          ) {
+            return;
+          }
           applySavedMatchState(result, {
             clearRemoteDraft,
             replaceWithRemote,

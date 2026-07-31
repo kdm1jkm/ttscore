@@ -5,6 +5,7 @@ import {
   applyMatchRealtimeSnapshot,
   applySavedMatchState,
   initialMatchRealtimeSnapshot,
+  isSavedMatchResultCurrent,
   matchDraftSaveWarningMessage,
   matchRealtimeSnapshotFromSaved,
 } from "../../../src/app/r/[roomCode]/m/[matchIndex]/match-score-sync-model.ts";
@@ -214,6 +215,20 @@ describe("domain / match / match score sync model", () => {
       standings: [],
     };
   }
+
+  test("delayed saved results cannot overwrite a newer live revision", () => {
+    const delayed = {
+      draft,
+      kind: "draft" as const,
+      matchId: "match",
+      refreshRoom: false,
+      revision: 2,
+    };
+
+    assert.equal(isSavedMatchResultCurrent(delayed, 3), false);
+    assert.equal(isSavedMatchResultCurrent(delayed, 2), true);
+    assert.equal(isSavedMatchResultCurrent(delayed, 1), true);
+  });
 
   test("saved results expose a consistent delivery warning message", () => {
     const saved = {
