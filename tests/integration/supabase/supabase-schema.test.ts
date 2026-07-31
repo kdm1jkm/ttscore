@@ -208,8 +208,25 @@ describe("integration / supabase / supabase schema", () => {
         assert.doesNotMatch(body, /realtime\.messages/);
         assert.doesNotMatch(body, /set_config\('realtime\.topic'/);
       }
-      assert.doesNotMatch(schema, /competitions_summary_broadcast/);
-      assert.doesNotMatch(schema, /publish_event_competition_summary/);
+      if (source === "snapshot") {
+        assert.doesNotMatch(schema, /competitions_summary_broadcast/);
+        assert.doesNotMatch(schema, /publish_event_competition_summary/);
+      } else {
+        assert.ok(
+          schema.lastIndexOf(
+            "drop trigger if exists competitions_summary_broadcast",
+          ) >
+            schema.lastIndexOf("create trigger competitions_summary_broadcast"),
+        );
+        assert.ok(
+          schema.lastIndexOf(
+            "drop function if exists public.publish_event_competition_summary",
+          ) >
+            schema.lastIndexOf(
+              "create or replace function public.publish_event_competition_summary",
+            ),
+        );
+      }
     });
 
     test(`${source} stores distinct access modes behind globally unique codes`, () => {
@@ -259,11 +276,15 @@ describe("integration / supabase / supabase schema", () => {
       );
     });
 
-    test(`${source} separates Event·Competition private Realtime topics`, () => {
+    test(`${source} authorizes receive-only Realtime bearer topics by resource kind`, () => {
+      assert.match(schema, /realtime\.topic\(\) like 'room:%'/);
       assert.match(schema, /realtime\.topic\(\) like 'event:%'/);
       assert.match(schema, /realtime\.topic\(\) like 'competition:%'/);
-      assert.match(schema, /'event:' \|\| p_event_code/);
-      assert.match(schema, /'competition:' \|\| p_competition_code/);
+      assert.doesNotMatch(schema, /auth\.uid\(\)/);
+      assert.doesNotMatch(
+        schema,
+        /on realtime\.messages for insert to authenticated/,
+      );
     });
   }
 });
