@@ -5,11 +5,11 @@ import {
   pushedScoreDigit,
   scoreTextValue,
 } from "../../../../components/ui/number-keypad-model.ts";
-import {
-  type DetailedSetResult,
-  isDetailedSetResult,
-  type ScoringRule,
+import type {
+  DetailedSetResult,
+  ScoringRule,
 } from "../../../../domain/match/types.ts";
+import type { MatchDraftSnapshot } from "../../../../domain/room/types.ts";
 import { saveMatchDraftAction } from "../../../_actions/room/actions.ts";
 import { matchDraftSaveWarningMessage } from "../m/[matchIndex]/match-score-sync-model";
 import {
@@ -22,6 +22,12 @@ import {
 import type { MatchDrafts, MatchTableMatch } from "./room-match-utils";
 
 export type { MatchSetEditPlayer } from "./match-set-editing";
+
+function isDetailedDraftSet(
+  set: MatchDraftSnapshot["sets"][number],
+): set is DetailedSetResult {
+  return set.playerAScore !== undefined && set.playerBScore !== undefined;
+}
 
 export type MatchSetEditTarget = {
   match: MatchTableMatch;
@@ -149,9 +155,7 @@ export function useMatchSetEditor({
       const savedTarget = {
         ...target,
         sets:
-          "draft" in result
-            ? result.draft.sets.filter(isDetailedSetResult)
-            : [],
+          "draft" in result ? result.draft.sets.filter(isDetailedDraftSet) : [],
       };
       setEditTarget((current) =>
         keptEditedTargetAfterSave(current, savedTarget),
