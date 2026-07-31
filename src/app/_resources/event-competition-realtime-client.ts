@@ -141,13 +141,17 @@ export function createSupabaseEventCompetitionRealtime(
         if (!isCurrent(ownedGeneration)) return;
 
         try {
-          const channel = client
-            .channel(eventCompetitionRealtimeTopic(resource), {
+          const channel = client.channel(
+            eventCompetitionRealtimeTopic(resource),
+            {
               config: {
                 broadcast: { self: true },
                 private: true,
               },
-            })
+            },
+          );
+          active = { channel, client, generation: ownedGeneration };
+          channel
             .on(
               "broadcast",
               { event: eventCompetitionRealtimeBroadcastEventNames.changed },
@@ -167,7 +171,6 @@ export function createSupabaseEventCompetitionRealtime(
                 fail(ownedGeneration, { code: "subscribe", status });
               }
             });
-          active = { channel, client, generation: ownedGeneration };
         } catch {
           fail(ownedGeneration, { code: "subscribe" });
         }

@@ -36,7 +36,7 @@ begin
         and next_link->>'competitionViewCode' = old_link->>'competitionViewCode'
         and next_link->>'competitionNameSnapshot' = old_link->>'competitionNameSnapshot'
     ) then
-      raise exception 'event competition attachment is immutable' using errcode = '42501';
+      raise exception 'event competition membership is immutable' using errcode = '42501';
     end if;
   end loop;
 
@@ -50,7 +50,7 @@ begin
         and previous_link->>'competitionViewCode' = old_link->>'competitionViewCode'
         and previous_link->>'competitionNameSnapshot' = old_link->>'competitionNameSnapshot'
     ) then
-      raise exception 'event competition attachment is immutable' using errcode = '42501';
+      raise exception 'event competition membership is immutable' using errcode = '42501';
     end if;
   end loop;
 

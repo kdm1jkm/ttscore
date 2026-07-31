@@ -25,6 +25,10 @@ const eventCompetitionRealtimePublisherCore = readFileSync(
   "src/server/data/realtime/event-competition-publisher.ts",
   "utf8",
 );
+const competitionActions = readFileSync(
+  "src/app/_actions/competition/actions.ts",
+  "utf8",
+);
 const roomApplicationService = readFileSync(
   "src/server/room/application-service.ts",
   "utf8",
@@ -200,6 +204,15 @@ describe("integration / supabase / realtime publish", () => {
     assert.match(
       eventCompetitionRealtimePublisherCore,
       /eventCompetitionRealtimeBroadcastEventNames\.changed/,
+    );
+  });
+
+  test("competition actions publish only the Competition revision domain", () => {
+    assert.doesNotMatch(competitionActions, /resource:\s*\{\s*kind:\s*"event"/);
+    assert.doesNotMatch(competitionActions, /ownerEventId/);
+    assert.match(
+      competitionActions,
+      /resource:\s*\{\s*kind:\s*"competition",\s*code:\s*record\.competitionId/,
     );
   });
 

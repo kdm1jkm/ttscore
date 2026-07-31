@@ -164,6 +164,73 @@ describe("domain / event / realtime lifecycle", () => {
     assert.deepEqual(client.removed, [first, second]);
   });
 
+  test("exhaustion invalidates a pending retry attempt", async () => {
+    const client = new MockRealtimeClient();
+    const lifecycle = new FakeLifecycle();
+    const unsubscribe = createSupabaseEventCompetitionRealtime(
+      () => client,
+      lifecycle.dependencies,
+    ).subscribe(resource, { onEvent: () => {} });
+    await flushPromises();
+
+    client.channels[0]?.emitStatus("CHANNEL_ERROR");
+    lifecycle.advance(1_000);
+    await flushPromises();
+    assert.equal(client.channels.length, 2);
+
+    lifecycle.advance(119_000);
+    await flushPromises();
+    assert.equal(client.removed.length, 2);
+    const channelsAtExhaustion = client.channels.length;
+    lifecycle.advance(120_000);
+    await flushPromises();
+    assert.equal(client.channels.length, channelsAtExhaustion);
+    unsubscribe();
+  });
+
+  test("disposing while a retry is pending prevents a replacement channel", async () => {
+    const client = new MockRealtimeClient();
+    const lifecycle = new FakeLifecycle();
+    const unsubscribe = createSupabaseEventCompetitionRealtime(
+      () => client,
+      lifecycle.dependencies,
+    ).subscribe(resource, { onEvent: () => {} });
+    await flushPromises();
+
+    client.channels[0]?.emitStatus("CHANNEL_ERROR");
+    unsubscribe();
+    lifecycle.advance(120_000);
+    await flushPromises();
+
+    assert.equal(client.channels.length, 1);
+    assert.equal(client.removed.length, 1);
+  });
+
+  test("Strict Mode setup cleanup setup keeps only the current channel", async () => {
+    const client = new MockRealtimeClient();
+    const firstSession = deferred<SessionResult>();
+    client.getSessionImpl = () => firstSession.promise;
+    const realtime = createSupabaseEventCompetitionRealtime(() => client);
+    const disposeFirst = realtime.subscribe(resource, { onEvent: () => {} });
+    disposeFirst();
+
+    client.getSessionImpl = async () => ({
+      data: { session: { access_token: "current-token" } },
+      error: null,
+    });
+    const disposeSecond = realtime.subscribe(resource, { onEvent: () => {} });
+    firstSession.resolve({
+      data: { session: { access_token: "stale-token" } },
+      error: null,
+    });
+    await flushPromises();
+
+    assert.equal(client.channels.length, 1);
+    disposeSecond();
+    await flushPromises();
+    assert.equal(client.removed.length, 1);
+  });
+
   test("disposing while authentication is pending prevents stale setup", async () => {
     const client = new MockRealtimeClient();
     const session = deferred<SessionResult>();
