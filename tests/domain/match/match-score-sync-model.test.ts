@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
+  applyCurrentSavedMatchResult,
   applyMatchRealtimeChange,
   applyMatchRealtimeSnapshot,
   applySavedMatchState,
@@ -216,7 +217,7 @@ describe("domain / match / match score sync model", () => {
     };
   }
 
-  test("delayed saved results cannot overwrite a newer live revision", () => {
+  test("delayed saved results read the live revision when they resolve", () => {
     const delayed = {
       draft,
       kind: "draft" as const,
@@ -224,9 +225,23 @@ describe("domain / match / match score sync model", () => {
       refreshRoom: false,
       revision: 2,
     };
+    let liveRevision = 1;
+    let applied = 0;
+    const applyDelayed = () =>
+      applyCurrentSavedMatchResult(
+        delayed,
+        () => liveRevision,
+        () => {
+          applied += 1;
+        },
+      );
 
-    assert.equal(isSavedMatchResultCurrent(delayed, 3), false);
-    assert.equal(isSavedMatchResultCurrent(delayed, 2), true);
+    liveRevision = 3;
+    assert.equal(applyDelayed(), false);
+    assert.equal(applied, 0);
+    liveRevision = 2;
+    assert.equal(applyDelayed(), true);
+    assert.equal(applied, 1);
     assert.equal(isSavedMatchResultCurrent(delayed, 1), true);
   });
 

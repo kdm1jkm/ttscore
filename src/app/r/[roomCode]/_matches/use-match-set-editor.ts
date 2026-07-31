@@ -11,9 +11,9 @@ import type {
 } from "../../../../domain/match/types.ts";
 import type { MatchDraftSnapshot } from "../../../../domain/room/types.ts";
 import { saveMatchDraftAction } from "../../../_actions/room/actions.ts";
-import { useRoomLiveState } from "../_live/room-live-state";
+import { useRoomLiveStoreApi } from "../_live/room-live-state";
 import {
-  isSavedMatchResultCurrent,
+  applyCurrentSavedMatchResult,
   matchDraftSaveWarningMessage,
 } from "../m/[matchIndex]/match-score-sync-model";
 import {
@@ -58,7 +58,7 @@ export function useMatchSetEditor({
   );
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
-  const liveRevision = useRoomLiveState().revision;
+  const liveStore = useRoomLiveStoreApi();
 
   function openSetEditor(match: MatchTableMatch, setIndex: number) {
     setEditTarget({
@@ -157,16 +157,23 @@ export function useMatchSetEditor({
           sets,
         }),
       );
-      if (!isSavedMatchResultCurrent(result, liveRevision)) return;
-      const savedTarget = {
-        ...target,
-        sets:
-          "draft" in result ? result.draft.sets.filter(isDetailedDraftSet) : [],
-      };
-      setEditTarget((current) =>
-        keptEditedTargetAfterSave(current, savedTarget),
+      applyCurrentSavedMatchResult(
+        result,
+        () => liveStore.getState().revision,
+        (currentResult) => {
+          const savedTarget = {
+            ...target,
+            sets:
+              "draft" in currentResult
+                ? currentResult.draft.sets.filter(isDetailedDraftSet)
+                : [],
+          };
+          setEditTarget((current) =>
+            keptEditedTargetAfterSave(current, savedTarget),
+          );
+          setSaveError(matchDraftSaveWarningMessage(currentResult));
+        },
       );
-      setSaveError(matchDraftSaveWarningMessage(result));
     } catch (error) {
       setSaveError(
         error instanceof Error ? error.message : "점수를 저장하지 못했습니다.",

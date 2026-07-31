@@ -10,12 +10,12 @@ import type {
 import type { RoomAccessMode } from "../../../../../domain/room/access.ts";
 import type { DraftSetScore } from "../../../../../domain/room/scoring.ts";
 import { selectMatchSetWinnerAction } from "../../../../_actions/room/actions.ts";
-import { useRoomLiveState } from "../../_live/room-live-state";
+import { useRoomLiveStoreApi } from "../../_live/room-live-state";
 import type { MatchTableMatch } from "../../_matches/room-match-utils";
 import { roomHref } from "../../_room/room-tabs";
 import {
+  applyCurrentSavedMatchResult,
   initialMatchRealtimeSnapshot,
-  isSavedMatchResultCurrent,
   type MatchRealtimeSnapshot,
   matchDraftSaveWarningMessage,
   matchRealtimeSnapshotFromSaved,
@@ -55,7 +55,7 @@ export function WinnerOnlyMatchInput({
   const [pending, startTransition] = useTransition();
   const [saveError, setSaveError] = useState("");
   const [roomCompleted, setRoomCompleted] = useState(initialRoomCompleted);
-  const liveRevision = useRoomLiveState().revision;
+  const liveStore = useRoomLiveStoreApi();
   const [surface, setSurface] = useState(() =>
     initialMatchRealtimeSnapshot(match, roomCode, initialRoomCompleted),
   );
@@ -103,10 +103,14 @@ export function WinnerOnlyMatchInput({
           setIndex: activeSetIndex,
           winner,
         });
-        if (isSavedMatchResultCurrent(result, liveRevision)) {
-          applySurface(matchRealtimeSnapshotFromSaved(surface, result));
-          setSaveError(matchDraftSaveWarningMessage(result));
-        }
+        applyCurrentSavedMatchResult(
+          result,
+          () => liveStore.getState().revision,
+          (current) => {
+            applySurface(matchRealtimeSnapshotFromSaved(surface, current));
+            setSaveError(matchDraftSaveWarningMessage(current));
+          },
+        );
       } catch (error) {
         setSaveError(
           error instanceof Error
