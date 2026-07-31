@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { competitionDocumentSchema } from "../../../domain/competition/types.ts";
 import type {
   EventCompetitionRealtimeEvent,
   EventCompetitionRealtimeMutation,
@@ -174,7 +173,7 @@ export async function startCompetitionAction(
 }
 
 async function publishCompetitionRealtime(
-  record: { competitionId: string; data: unknown; revision: number },
+  record: { competitionId: string; revision: number },
   mutation: EventCompetitionRealtimeMutation,
 ) {
   await publishEventCompetitionRealtime({
@@ -182,21 +181,6 @@ async function publishCompetitionRealtime(
     revision: record.revision,
     mutation,
   });
-
-  const parsed = competitionDocumentSchema.safeParse(record.data);
-  if (
-    parsed.success &&
-    parsed.data.competition.ownership.ownershipMode === "event_owned"
-  ) {
-    await publishEventCompetitionRealtime({
-      resource: {
-        kind: "event",
-        code: parsed.data.competition.ownership.ownerEventId,
-      },
-      revision: record.revision,
-      mutation,
-    });
-  }
 }
 
 async function publishEventCompetitionRealtime(

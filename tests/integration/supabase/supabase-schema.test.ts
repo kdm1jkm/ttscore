@@ -51,8 +51,6 @@ describe("integration / supabase / supabase schema", () => {
         "replace_event_document",
         "replace_competition_document",
         "create_competition_runtime_rooms",
-        "publish_event_competition_summary",
-        "broadcast_competition_summary_after_change",
       ]) {
         assert.match(
           schema,
@@ -193,22 +191,42 @@ describe("integration / supabase / supabase schema", () => {
       assert.doesNotMatch(body, /execute\s+format|execute\s+'|execute\s+"/i);
     });
 
-    test(`${source} broadcasts only the linked competition summary`, () => {
-      assert.match(
-        schema,
-        /create or replace function public\.publish_event_competition_summary\(/,
-      );
-      assert.match(schema, /event\.competition-summary-updated/);
-      assert.match(schema, /roomCounts/);
-      assert.match(schema, /create trigger competitions_summary_broadcast/);
-      assert.match(
-        schema,
-        /revoke all on function public\.publish_event_competition_summary\(/,
-      );
-      assert.doesNotMatch(
-        schema,
-        /publish_event_competition_summary[\s\S]*canonicalJson[\s\S]*entries/,
-      );
+    test(`${source} keeps Event Competition persistence decoupled from Broadcast`, () => {
+      for (const routine of [
+        "replace_event_document",
+        "replace_competition_document",
+        "create_competition_runtime_rooms",
+      ]) {
+        const functionStart = schema.lastIndexOf(
+          `create or replace function public.${routine}(`,
+        );
+        const functionEnd = schema.indexOf("$$;", functionStart);
+        const body = schema.slice(functionStart, functionEnd);
+
+        assert.ok(functionStart >= 0);
+        assert.ok(functionEnd > functionStart);
+        assert.doesNotMatch(body, /realtime\.messages/);
+        assert.doesNotMatch(body, /set_config\('realtime\.topic'/);
+      }
+      if (source === "snapshot") {
+        assert.doesNotMatch(schema, /competitions_summary_broadcast/);
+        assert.doesNotMatch(schema, /publish_event_competition_summary/);
+      } else {
+        assert.ok(
+          schema.lastIndexOf(
+            "drop trigger if exists competitions_summary_broadcast",
+          ) >
+            schema.lastIndexOf("create trigger competitions_summary_broadcast"),
+        );
+        assert.ok(
+          schema.lastIndexOf(
+            "drop function if exists public.publish_event_competition_summary",
+          ) >
+            schema.lastIndexOf(
+              "create or replace function public.publish_event_competition_summary",
+            ),
+        );
+      }
     });
 
     test(`${source} stores distinct access modes behind globally unique codes`, () => {
@@ -248,7 +266,7 @@ describe("integration / supabase / supabase schema", () => {
       );
       assert.match(schema, /create trigger rooms_owner_immutable/);
       assert.match(schema, /room ownership is immutable/);
-      assert.match(schema, /competition attachment is immutable/);
+      assert.match(schema, /competition membership is immutable/);
       assert.match(schema, /competition membership is immutable/);
       assert.match(schema, /link->>'competitionViewCode' = \(/);
       assert.match(schema, /from public\.competition_access_codes/);
@@ -258,11 +276,15 @@ describe("integration / supabase / supabase schema", () => {
       );
     });
 
-    test(`${source} separates Event·Competition private Realtime topics`, () => {
+    test(`${source} authorizes receive-only Realtime bearer topics by resource kind`, () => {
+      assert.match(schema, /realtime\.topic\(\) like 'room:%'/);
       assert.match(schema, /realtime\.topic\(\) like 'event:%'/);
       assert.match(schema, /realtime\.topic\(\) like 'competition:%'/);
-      assert.match(schema, /'event:' \|\| p_event_code/);
-      assert.match(schema, /'competition:' \|\| p_competition_code/);
+      assert.doesNotMatch(schema, /auth\.uid\(\)/);
+      assert.doesNotMatch(
+        schema,
+        /on realtime\.messages for insert to authenticated/,
+      );
     });
   }
 });

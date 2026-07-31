@@ -16,7 +16,7 @@ describe("integration / supabase / supabase migrations", () => {
   );
   const snapshot = read("supabase/schema.sql");
 
-  test("migration history preserves the ten reviewed schema boundaries", () => {
+  test("migration history preserves the reviewed schema boundaries", () => {
     assert.deepEqual(migrationFiles, [
       "20260714102125_create_room_storage.sql",
       "20260717120233_add_room_access_codes.sql",
@@ -28,6 +28,7 @@ describe("integration / supabase / supabase migrations", () => {
       "20260720100000_add_competition_runtime.sql",
       "20260720110000_add_event_competition_summary.sql",
       "20260724120000_allow_event_competition_realtime_topics.sql",
+      "20260730190000_decouple_event_competition_broadcast.sql",
     ]);
     assert.equal(
       new Set(migrationFiles.map((file) => file.slice(0, 14))).size,
@@ -35,7 +36,7 @@ describe("integration / supabase / supabase migrations", () => {
     );
     assert.equal(
       migrationFiles.at(-1),
-      "20260724120000_allow_event_competition_realtime_topics.sql",
+      "20260730190000_decouple_event_competition_broadcast.sql",
     );
 
     const packageJson = JSON.parse(read("package.json"));
@@ -114,7 +115,9 @@ describe("integration / supabase / supabase migrations", () => {
     const roomTournament = migration(
       "20260720093000_add_room_tournament_ownership.sql",
     );
-    const runtime = migration("20260720100000_add_competition_runtime.sql");
+    const runtime = migration(
+      "20260730190000_decouple_event_competition_broadcast.sql",
+    );
 
     for (const [name, source] of [
       ["rooms", initial],

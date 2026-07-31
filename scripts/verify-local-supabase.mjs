@@ -32,6 +32,7 @@ const roomColumns =
 const options = { auth: { autoRefreshToken: false, persistSession: false } };
 const admin = createClient(url, secretKey, options);
 const subscriberClient = createClient(url, publishableKey, options);
+const foreignSubscriberClient = createClient(url, publishableKey, options);
 const now = new Date("2026-07-17T00:00:00.000Z");
 const cleanupRoomIds = new Set([legacyRoomId, roomId]);
 const legacyDocument = createLegacyDocument();
@@ -48,8 +49,11 @@ const service = new RoomApplicationService(store, {
   },
 });
 let subscriber;
+let foreignSubscriber;
 let anonymousUserId;
+let foreignAnonymousUserId;
 let resolveNextPayload = () => {};
+let resolveNextForeignPayload = () => {};
 
 try {
   prepareAndBackfillLegacyRoom(legacyRoomId, legacyDocument);
@@ -190,7 +194,26 @@ try {
   anonymousUserId = anonymous.data.user?.id;
   await subscriberClient.realtime.setAuth(anonymous.data.session.access_token);
 
+  const foreignAnonymous =
+    await foreignSubscriberClient.auth.signInAnonymously();
+  assertSuccess(foreignAnonymous, "foreign anonymous auth");
+  if (!foreignAnonymous.data.session) {
+    throw new Error("foreign anonymous auth did not return a session");
+  }
+  foreignAnonymousUserId = foreignAnonymous.data.user?.id;
+  if (
+    !anonymousUserId ||
+    !foreignAnonymousUserId ||
+    anonymousUserId === foreignAnonymousUserId
+  ) {
+    throw new Error("foreign anonymous auth did not create a distinct session");
+  }
+  await foreignSubscriberClient.realtime.setAuth(
+    foreignAnonymous.data.session.access_token,
+  );
+
   const payloads = [];
+  const foreignPayloads = [];
   subscriber = subscriberClient
     .channel(topic, {
       config: { broadcast: { ack: true }, private: true },
@@ -201,11 +224,24 @@ try {
       resolveNextPayload = () => {};
     });
   await subscribe(subscriber, "Realtime subscriber");
+  foreignSubscriber = foreignSubscriberClient
+    .channel(topic, {
+      config: { broadcast: { ack: true }, private: true },
+    })
+    .on("broadcast", { event }, ({ payload }) => {
+      foreignPayloads.push(payload);
+      resolveNextForeignPayload();
+      resolveNextForeignPayload = () => {};
+    });
+  await subscribe(foreignSubscriber, "Foreign Realtime subscriber");
   assertCurrentRealtimeMessagesPartition();
   // A fresh self-hosted tenant starts its Broadcast replication slot lazily.
   await delay(500);
 
   const received = waitForNextPayload("direct private Realtime Broadcast");
+  const foreignReceived = waitForNextForeignPayload(
+    "foreign private Realtime Broadcast",
+  );
 
   const replaced = await admin
     .rpc("replace_room_document", {
@@ -260,7 +296,12 @@ try {
   };
   await sendDirectBroadcast(roomCode, event, authoritativePayload);
   await received;
+  await foreignReceived;
   assertDirectRoomEvent(payloads[0], { revision: 2, roomCode });
+  assertDirectRoomEvent(foreignPayloads[0], { revision: 2, roomCode });
+  console.log(
+    "Realtime topics are authenticated bearer capabilities: a distinct anonymous session with a known topic received the Broadcast.",
+  );
 
   dropCurrentRealtimeMessagesPartition();
   assertNoCurrentRealtimeMessagesPartition();
@@ -386,15 +427,22 @@ try {
   );
 } finally {
   if (subscriber) await subscriberClient.removeChannel(subscriber);
+  if (foreignSubscriber) {
+    await foreignSubscriberClient.removeChannel(foreignSubscriber);
+  }
   await admin.from("rate_limit_buckets").delete().eq("bucket_key", bucketKey);
   await admin
     .from("rooms")
     .delete()
     .in("room_id", [...cleanupRoomIds]);
   if (anonymousUserId) await admin.auth.admin.deleteUser(anonymousUserId);
+  if (foreignAnonymousUserId) {
+    await admin.auth.admin.deleteUser(foreignAnonymousUserId);
+  }
   await Promise.all([
     admin.realtime.disconnect(),
     subscriberClient.realtime.disconnect(),
+    foreignSubscriberClient.realtime.disconnect(),
   ]);
 }
 
@@ -1128,6 +1176,16 @@ function waitForNextPayload(description) {
   return withTimeout(
     new Promise((resolve) => {
       resolveNextPayload = resolve;
+    }),
+    10_000,
+    description,
+  );
+}
+
+function waitForNextForeignPayload(description) {
+  return withTimeout(
+    new Promise((resolve) => {
+      resolveNextForeignPayload = resolve;
     }),
     10_000,
     description,

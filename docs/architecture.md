@@ -225,6 +225,20 @@ DB 저장 실패·CAS 충돌
 - `broadcast.replay` 설정과 Replay recovery는 사용하지 않는다. 연결 종료·재연결에서는 구독 상태만 갱신하며 DB 자동 fetch, `router.refresh()` 또는 recovery query를 실행하지 않는다. 누락된 변경은 사용자가 전체 새로고침할 때 DB SOT로 수렴한다.
 - `/r/[roomCode]` 아래의 setup·현황·경기 입력 화면은 같은 room snapshot을 Zustand에서 읽는다. 경기 입력 화면은 별도 Realtime 채널을 만들지 않고 store의 match projection을 사용한다.
 
+## Event·Competition Realtime 일관성
+
+Event와 Competition의 최종 상태도 각각 `public.events`, `public.competitions`의 JSONB document와 `revision`이다. Realtime payload 자체를 화면 데이터로 사용하지 않고, `{resource, revision, mutation}` strict invalidation event를 받은 브라우저가 `router.refresh()`로 Server Component snapshot을 다시 읽는다.
+
+- Event·Competition DB RPC는 persistence와 CAS만 수행하고 `realtime.messages`를 insert하지 않는다. 저장 성공 뒤 Server Action 경계의 direct HTTP Broadcast publisher가 `event-competition:changed`를 한 번 발행한다.
+- Broadcast 실패는 저장 성공을 rollback하지 않는다. 현재 화면은 다음 Realtime 재구독, foreground polling 또는 visibility refresh에서 Postgres SOT로 수렴한다.
+- channel lifecycle은 resource별 generation을 소유한다. auth·channel 실패 또는 `CHANNEL_ERROR`, `TIMED_OUT`, `CLOSED`가 발생하면 stale callback을 무효화하고 1초부터 30초까지 exponential backoff로 재구독하며, 한 retry window는 120초로 제한한다.
+- 첫 연결과 재연결의 모든 `SUBSCRIBED`는 DB-backed `router.refresh()`를 요청한다. 이 refresh는 초기 Server Component 조회와 client subscription 사이 및 연결 단절 중 누락된 변경을 닫는다.
+- subscription effect는 revision이 아니라 정렬된 `kind:resourceId` membership에 의존한다. snapshot revision 변경이나 행사 내 대회 순서 변경만으로 channel을 다시 만들지 않는다.
+- `router.refresh()`는 completion promise를 제공하지 않으므로 짧은 pending coalescing과 jittered polling을 유지한다. 별도 event replay, client delta store 또는 outbox는 사용하지 않는다.
+- browser client는 anonymous authenticated JWT로 private channel에 receive-only 접근한다. 현재 RLS는 `room:`, `event:`, `competition:` prefix를 허용하며 topic UUID를 아는 session이 수신할 수 있는 bearer-capability 모델이다. 애플리케이션 table과 client Broadcast insert 권한은 계속 차단한다.
+- access code 보유자에게만 topic을 제한하려면 access code 검증 뒤 `auth.uid()`와 resource entitlement를 연결하는 별도 발급·만료 설계가 필요하다. UUID secrecy를 policy authorization으로 오인하지 않는다.
+- Next.js 인스턴스는 subscriber 목록, retry queue, 사용자 snapshot을 보관하지 않는다. 브라우저가 Supabase Realtime에 직접 연결하고 모든 durable 상태와 revision은 Postgres에 있으므로 Load Balancer 뒤에서도 sticky session이 필요하지 않다.
+
 ## 새 파일 배치 순서
 
 새 파일을 만들기 전에 다음 순서로 판단한다.

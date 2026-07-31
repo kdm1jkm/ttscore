@@ -77,6 +77,13 @@ export const eventCompetitionPollingPolicy = {
   pendingReleaseMs: 250,
 } as const;
 
+export const eventCompetitionRealtimeRetryPolicy = {
+  baseMs: 1_000,
+  jitterRatio: 0.2,
+  maxDelayMs: 30_000,
+  windowMs: 120_000,
+} as const;
+
 export function eventCompetitionPollingBackoffMs(errorCount: number) {
   const normalizedErrorCount = Math.max(0, Math.trunc(errorCount));
   return Math.min(
@@ -96,6 +103,46 @@ export function eventCompetitionPollingDelayMs(input: {
     eventCompetitionPollingPolicy.jitterRatio +
     normalizedRandom * eventCompetitionPollingPolicy.jitterRatio * 2;
   return Math.round(base * jitter);
+}
+
+export function eventCompetitionRealtimeRetryDelayMs(input: {
+  attempt: number;
+  random: number;
+}) {
+  const attempt = Math.max(0, Math.min(31, Math.trunc(input.attempt)));
+  const base = Math.min(
+    eventCompetitionRealtimeRetryPolicy.maxDelayMs,
+    eventCompetitionRealtimeRetryPolicy.baseMs * 2 ** attempt,
+  );
+  const normalizedRandom = Math.min(1, Math.max(0, input.random));
+  const jitter =
+    1 -
+    eventCompetitionRealtimeRetryPolicy.jitterRatio +
+    normalizedRandom * eventCompetitionRealtimeRetryPolicy.jitterRatio * 2;
+  return Math.min(
+    eventCompetitionRealtimeRetryPolicy.maxDelayMs,
+    Math.round(base * jitter),
+  );
+}
+
+export type EventCompetitionRealtimeRetrySchedule =
+  | { exhausted: true }
+  | { delayMs: number; exhausted: false };
+
+export function eventCompetitionRealtimeRetrySchedule(input: {
+  attempt: number;
+  now: number;
+  random: number;
+  startedAt: number;
+}): EventCompetitionRealtimeRetrySchedule {
+  const elapsed = Math.max(0, input.now - input.startedAt);
+  const remaining = eventCompetitionRealtimeRetryPolicy.windowMs - elapsed;
+  if (remaining <= 0) return { exhausted: true };
+
+  const delayMs = eventCompetitionRealtimeRetryDelayMs(input);
+  return delayMs >= remaining
+    ? { exhausted: true }
+    : { delayMs, exhausted: false };
 }
 
 export function eventCompetitionRealtimeTopic(

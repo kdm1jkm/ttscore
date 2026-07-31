@@ -7,6 +7,8 @@ import {
   eventCompetitionPollingDelayMs,
   eventCompetitionPollingPolicy,
   eventCompetitionRealtimeBroadcastEventNames,
+  eventCompetitionRealtimeRetryDelayMs,
+  eventCompetitionRealtimeRetrySchedule,
   eventCompetitionRealtimeTopic,
   isEventCompetitionSubscribeFailure,
   parseEventCompetitionRealtimeEvent,
@@ -165,6 +167,43 @@ describe("event and competition snapshot flow", () => {
     assert.equal(isEventCompetitionSubscribeFailure("SUBSCRIBED"), false);
   });
 
+  test("defines bounded realtime retry delays and exhaustion", () => {
+    assert.equal(
+      eventCompetitionRealtimeRetryDelayMs({ attempt: 0, random: 0 }),
+      800,
+    );
+    assert.equal(
+      eventCompetitionRealtimeRetryDelayMs({ attempt: 0, random: 0.5 }),
+      1_000,
+    );
+    assert.equal(
+      eventCompetitionRealtimeRetryDelayMs({ attempt: 0, random: 1 }),
+      1_200,
+    );
+    assert.equal(
+      eventCompetitionRealtimeRetryDelayMs({ attempt: 10, random: 1 }),
+      30_000,
+    );
+    assert.deepEqual(
+      eventCompetitionRealtimeRetrySchedule({
+        attempt: 1,
+        now: 1_000,
+        random: 0.5,
+        startedAt: 0,
+      }),
+      { delayMs: 2_000, exhausted: false },
+    );
+    assert.deepEqual(
+      eventCompetitionRealtimeRetrySchedule({
+        attempt: 0,
+        now: 119_000,
+        random: 0.5,
+        startedAt: 0,
+      }),
+      { exhausted: true },
+    );
+  });
+
   test("defines polling fallback interval, capped backoff, and jitter", () => {
     assert.equal(eventCompetitionPollingPolicy.baseIntervalMs, 10_000);
     assert.equal(eventCompetitionPollingPolicy.maxIntervalMs, 240_000);
@@ -210,6 +249,13 @@ describe("event and competition snapshot flow", () => {
     assert.match(eventCompetitionClient, /polling-visibility-paused/);
     assert.match(eventCompetitionClient, /pollingAnchorAt = Date\.now\(\)/);
     assert.match(eventCompetitionClient, /refreshPendingRef\.current = false/);
+    assert.match(eventCompetitionClient, /onSubscribed/);
+    assert.match(eventCompetitionClient, /requestRefresh\("realtime"\)/);
+    assert.match(eventCompetitionClient, /targetsRef\.current/);
+    assert.match(
+      eventCompetitionClient,
+      /eventCompetitionResourceKey\(targets\)/,
+    );
     assert.match(eventCompetitionDomain, /polling-timer-reset-after-success/);
     assert.doesNotMatch(
       eventCompetitionClient,
@@ -300,7 +346,7 @@ describe("event and competition snapshot flow", () => {
     );
     assert.equal(
       [...competitionActions.matchAll(/revision: record\.revision/g)].length,
-      6,
+      5,
     );
     assert.match(
       competitionConsole,
