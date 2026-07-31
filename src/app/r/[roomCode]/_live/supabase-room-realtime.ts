@@ -72,13 +72,22 @@ export function createSupabaseRoomRealtime(
   const lifecycle = { ...defaultLifecycleDependencies, ...dependencies };
 
   return {
-    subscribe(roomCode, { onConnectionState, onDiagnostic, onEvent }) {
+    subscribe(
+      roomCode,
+      {
+        onConnectionState,
+        onDiagnostic,
+        onEvent,
+        onSnapshotConvergenceRequested,
+      },
+    ) {
       let disposed = false;
       let generation = 0;
       let attempt = 0;
       let retryStartedAt: number | undefined;
       let retryTimer: unknown;
       let exhaustionTimer: unknown;
+      let attemptTimer: unknown;
       let lastConnectionState: RoomRealtimeConnectionState | undefined;
       let active:
         | {
@@ -97,12 +106,20 @@ export function createSupabaseRoomRealtime(
         generation += 1;
         clearRetryTimer();
         clearExhaustionTimer();
+        clearAttemptTimer();
         removeActiveChannel();
       };
 
       async function connect() {
         if (disposed) return;
         const ownedGeneration = ++generation;
+        attemptTimer = lifecycle.setTimeout(
+          () =>
+            scheduleRetry(ownedGeneration, {
+              code: active ? "subscribe" : "auth-session",
+            }),
+          roomSyncPolicy.realtimeAttemptTimeoutMs,
+        );
         let client: RoomRealtimeClient;
         try {
           client = getClient();
@@ -145,7 +162,12 @@ export function createSupabaseRoomRealtime(
               { event: roomRealtimeBroadcastEventNames.provisional },
               ({ payload }) => {
                 if (isCurrent(ownedGeneration)) {
-                  receiveLiveEvent(payload, roomCode, onEvent);
+                  receiveLiveEvent(
+                    payload,
+                    roomCode,
+                    onEvent,
+                    reportDiagnostic,
+                  );
                 }
               },
             )
@@ -154,7 +176,12 @@ export function createSupabaseRoomRealtime(
               { event: roomRealtimeBroadcastEventNames.authoritative },
               ({ payload }) => {
                 if (isCurrent(ownedGeneration)) {
-                  receiveLiveEvent(payload, roomCode, onEvent);
+                  receiveLiveEvent(
+                    payload,
+                    roomCode,
+                    onEvent,
+                    reportDiagnostic,
+                  );
                 }
               },
             )
@@ -163,7 +190,12 @@ export function createSupabaseRoomRealtime(
               { event: roomRealtimeBroadcastEventNames.rejected },
               ({ payload }) => {
                 if (isCurrent(ownedGeneration)) {
-                  receiveLiveEvent(payload, roomCode, onEvent);
+                  receiveLiveEvent(
+                    payload,
+                    roomCode,
+                    onEvent,
+                    reportDiagnostic,
+                  );
                 }
               },
             );
@@ -173,6 +205,7 @@ export function createSupabaseRoomRealtime(
             if (!isCurrent(ownedGeneration)) return;
             if (status === "SUBSCRIBED") {
               markConnected();
+              onSnapshotConvergenceRequested?.();
               return;
             }
             if (isSubscribeFailure(status)) {
@@ -193,6 +226,7 @@ export function createSupabaseRoomRealtime(
       ) {
         if (!isCurrent(failedGeneration)) return;
         reportDiagnostic(diagnostic);
+        clearAttemptTimer();
         generation += 1;
         removeActiveChannel(failedGeneration);
 
@@ -225,6 +259,7 @@ export function createSupabaseRoomRealtime(
       }
 
       function markConnected() {
+        clearAttemptTimer();
         attempt = 0;
         retryStartedAt = undefined;
         clearRetryTimer();
@@ -237,6 +272,7 @@ export function createSupabaseRoomRealtime(
         generation += 1;
         clearRetryTimer();
         clearExhaustionTimer();
+        clearAttemptTimer();
         removeActiveChannel();
         reportConnectionState("exhausted");
       }
@@ -258,6 +294,12 @@ export function createSupabaseRoomRealtime(
         if (retryTimer === undefined) return;
         lifecycle.clearTimeout(retryTimer);
         retryTimer = undefined;
+      }
+
+      function clearAttemptTimer() {
+        if (attemptTimer === undefined) return;
+        lifecycle.clearTimeout(attemptTimer);
+        attemptTimer = undefined;
       }
 
       function clearExhaustionTimer() {
@@ -289,9 +331,14 @@ function receiveLiveEvent(
   onEvent: (
     event: import("../../../../domain/room/events.ts").RoomRealtimeLiveEvent,
   ) => void,
+  onDiagnostic: (diagnostic: RoomRealtimeDiagnostic) => void,
 ) {
   const parsed = roomRealtimeLiveEventSchema.safeParse(payload);
-  if (parsed.success && parsed.data.roomCode === roomCode) onEvent(parsed.data);
+  if (!parsed.success) {
+    onDiagnostic({ code: "payload" });
+    return;
+  }
+  if (parsed.data.roomCode === roomCode) onEvent(parsed.data);
 }
 
 async function ensureSession(client: RoomRealtimeClient) {

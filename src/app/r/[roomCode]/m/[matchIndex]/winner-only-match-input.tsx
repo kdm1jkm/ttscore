@@ -10,11 +10,15 @@ import type {
 import type { RoomAccessMode } from "../../../../../domain/room/access.ts";
 import type { DraftSetScore } from "../../../../../domain/room/scoring.ts";
 import { selectMatchSetWinnerAction } from "../../../../_actions/room/actions.ts";
+import { useRoomLiveStoreApi } from "../../_live/room-live-state";
 import type { MatchTableMatch } from "../../_matches/room-match-utils";
 import { roomHref } from "../../_room/room-tabs";
 import {
+  applyCurrentSavedMatchResult,
   initialMatchRealtimeSnapshot,
   type MatchRealtimeSnapshot,
+  matchDraftSaveWarningMessage,
+  matchRealtimeSnapshotFromSaved,
 } from "./match-score-sync-model";
 import { WinnerOnlyMatchLayout } from "./winner-only-match-layout";
 import {
@@ -51,18 +55,23 @@ export function WinnerOnlyMatchInput({
   const [pending, startTransition] = useTransition();
   const [saveError, setSaveError] = useState("");
   const [roomCompleted, setRoomCompleted] = useState(initialRoomCompleted);
+  const liveStore = useRoomLiveStoreApi();
+  const [surface, setSurface] = useState(() =>
+    initialMatchRealtimeSnapshot(match, roomCode, initialRoomCompleted),
+  );
 
   const applySurface = useCallback(
-    (surface: MatchRealtimeSnapshot) => {
-      const nextSets = winnerOnlySets(surface.draft?.sets ?? []);
+    (nextSurface: MatchRealtimeSnapshot) => {
+      setSurface(nextSurface);
+      const nextSets = winnerOnlySets(nextSurface.draft?.sets ?? []);
 
-      setRoomCompleted(surface.roomCompleted);
-      setMatchStatus(surface.matchStatus);
+      setRoomCompleted(nextSurface.roomCompleted);
+      setMatchStatus(nextSurface.matchStatus);
       setSets(nextSets);
       setActiveSetIndex(
         winnerOnlyActiveSetIndex({
           bestOfSets,
-          matchStatus: surface.matchStatus,
+          matchStatus: nextSurface.matchStatus,
           sets: nextSets,
         }),
       );
@@ -88,13 +97,20 @@ export function WinnerOnlyMatchInput({
     startTransition(async () => {
       setSaveError("");
       try {
-        await selectMatchSetWinnerAction({
+        const result = await selectMatchSetWinnerAction({
           matchId: match.id,
           roomCode,
           setIndex: activeSetIndex,
           winner,
         });
-        setSaveError("");
+        applyCurrentSavedMatchResult(
+          result,
+          () => liveStore.getState().revision,
+          (current) => {
+            applySurface(matchRealtimeSnapshotFromSaved(surface, current));
+            setSaveError(matchDraftSaveWarningMessage(current));
+          },
+        );
       } catch (error) {
         setSaveError(
           error instanceof Error

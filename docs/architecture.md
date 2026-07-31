@@ -192,6 +192,7 @@ Client 1
      -> RoomApplicationService가 검증된 clientMutationId 또는 서버 생성 mutationId와
         typed provisional delta 생성
      -> 서버 전용 direct Broadcast: room:provisional
+        -> 각 HTTP 요청은 5초 안에 완료되거나 delivery failure로 격리된다.
         -> private room:{realtimeKey}의 Client 1·Client 2에 즉시 전달
         -> Client 1은 같은 mutationId의 server echo를 dedupe한다.
      -> replace_room_document RPC
@@ -200,6 +201,8 @@ Client 1
      -> authoritative mutable snapshot 투영
      -> 서버 전용 direct Broadcast: room:authoritative
         -> private room:{realtimeKey}의 연결된 client에 전달
+        -> 최신 snapshot이 포함한 match의 이전 pending full-state projection은 제거하고
+           다른 target의 pending만 새 baseline 위에 다시 적용한다.
 
 DB 저장 실패·CAS 충돌
   -> direct Broadcast: room:rejected
@@ -209,7 +212,7 @@ DB 저장 실패·CAS 충돌
 - 모든 공유 mutation은 `src/domain/room/events.ts`의 10개 typed change kind 중 하나를 사용한다. 범용 JSON Patch와 전체 경기방 JSON을 provisional delta로 전송하지 않는다.
 - provisional delta는 DB commit을 기다리지 않고 전송한다. 저장 성공 후에는 RPC가 반환한 row에서 공통 mutable room metadata·members·matches·standings를 투영한 authoritative 전체 snapshot을 전송한다. 저장 성공 뒤 별도 DB 재조회는 하지 않는다.
 - authoritative 전체 snapshot은 `archived`를 포함한 aggregate room 상태를 전달한다. 기존 저장 문서에 해당 값이 없으면 codec이 `false`로 보정한다.
-- `room:rejected`는 `conflict`, `storage-failed`, `broadcast-failed`를 구분한다. provisional Broadcast가 실패해도 DB 저장은 계속할 수 있고, authoritative Broadcast 실패도 이미 저장된 SOT를 rollback하지 않는다.
+- `room:rejected`는 `conflict`, `storage-failed`, `broadcast-failed`를 구분한다. provisional·authoritative direct Broadcast는 요청별 5초 deadline을 가지며, provisional 전송 실패도 DB 저장을 계속하고 authoritative 전송 실패도 이미 저장된 SOT를 rollback하지 않는다.
 - 편집·읽기 전용 URL의 access code는 서로 다르지만 같은 DB room UUID를 `realtimeKey`로 사용한다. 따라서 두 링크는 `room:{realtimeKey}` private 채널 하나를 구독하며 `room:provisional`, `room:authoritative`, `room:rejected` 세 event를 받는다.
 - authoritative snapshot에는 접속자별 `access`, `shareUrl`, `shareUrls`와 secret을 넣지 않는다. 클라이언트는 자신의 접속 정보를 보존하고 공통 mutable 상태만 교체한다.
 - 브라우저는 anonymous authenticated JWT로 private 채널을 구독하고 receive-only 권한을 가진다. client가 권위 있는 room mutation을 Broadcast로 직접 insert하는 정책은 두지 않는다.
@@ -220,10 +223,13 @@ DB 저장 실패·CAS 충돌
 
 - provisional delta는 mutationId로 중복을 제거하고 화면에 즉시 적용하지만 authoritative revision은 올리지 않는다.
 - authoritative snapshot은 pending mutation을 정리하고 실제 DB revision과 전체 mutable 상태를 확정한다. 과거 revision의 snapshot은 현재 revision을 뒤로 이동시키지 않는다.
-- rejected event는 해당 provisional 변경을 제거하고 authoritative baseline 위에서 남은 pending 변경만 다시 적용한다.
-- authoritative 적용 시 현재 client의 `access`, `shareUrl`, `shareUrls`는 보존한다. 초기 Server Component snapshot과 전체 새로고침만 DB snapshot을 다시 읽는 경계다.
-- `broadcast.replay` 설정과 Replay recovery는 사용하지 않는다. 연결 종료·재연결에서는 구독 상태만 갱신하며 DB 자동 fetch, `router.refresh()` 또는 recovery query를 실행하지 않는다. 누락된 변경은 사용자가 전체 새로고침할 때 DB SOT로 수렴한다.
-- `/r/[roomCode]` 아래의 setup·현황·경기 입력 화면은 같은 room snapshot을 Zustand에서 읽는다. 경기 입력 화면은 별도 Realtime 채널을 만들지 않고 store의 match projection을 사용한다.
+- rejected event는 해당 provisional 변경을 제거하고 authoritative baseline 위에서 남은 pending 변경만 다시 적용한다. `conflict`는 같은 logical mutation ID의 retry event를 받을 수 있는 non-terminal 상태다.
+- authoritative 적용 시 현재 client의 `access`, `shareUrl`, `shareUrls`는 보존한다. 최신 snapshot이 포함한 match의 더 오래된 pending full-state projection은 제거하고 다른 target pending만 rebase한다.
+- `broadcast.replay` 설정과 Replay recovery는 사용하지 않는다. 최초 연결과 재연결의 모든 current-generation `SUBSCRIBED`는 coalesced `router.refresh()`를 요청해 load-to-subscribe와 disconnect gap을 DB snapshot으로 닫는다.
+- Realtime 상태와 독립된 10초 ±20% foreground polling과 visibility refresh도 DB SOT를 확인한다. polling, visibility, `SUBSCRIBED` refresh는 새 snapshot 또는 bounded release까지 하나의 pending boundary에서 중복 요청을 합친다.
+- private channel 연결 attempt는 10초 deadline을 가진다. session, anonymous auth, `setAuth` 또는 subscribe status가 응답하지 않으면 bounded retry lifecycle로 이동하며 late completion은 generation guard가 폐기한다.
+- malformed Broadcast payload는 적용하지 않고 raw payload, room UUID와 token 없이 고정 `payload` diagnostic만 보고한다. 뒤따르는 정상 message는 계속 적용한다.
+- `/r/[roomCode]` 아래의 setup·현황·경기 입력 화면은 같은 room snapshot을 Zustand에서 읽는다. 경기 입력 화면은 별도 Realtime 채널을 만들지 않고 store의 match projection을 사용한다. 상세 점수·서브 변경, winner-only와 세트 편집은 Server Action이 반환한 canonical `MatchDraftSaveResult`를 initiating UI에 즉시 적용하고 Broadcast delivery warning을 표시한다.
 
 ## Event·Competition Realtime 일관성
 

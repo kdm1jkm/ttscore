@@ -10,6 +10,7 @@ type RoomPollingDependencies = {
 
 export type RoomPollingController = {
   dispose: () => void;
+  refreshRequested: () => void;
   snapshotReceived: () => void;
   visibilityChanged: () => void;
 };
@@ -30,6 +31,9 @@ export function createRoomPollingController(
       disposed = true;
       clearPollingTimer();
       releasePendingRefresh();
+    },
+    refreshRequested() {
+      requestRefresh();
     },
     snapshotReceived() {
       releasePendingRefresh();

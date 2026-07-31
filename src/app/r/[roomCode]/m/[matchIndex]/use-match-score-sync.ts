@@ -10,8 +10,11 @@ import {
 } from "./match-display-side";
 import type { MatchScorePort } from "./match-score-port";
 import {
+  applySavedMatchState,
   initialMatchRealtimeSnapshot,
+  isSavedMatchResultCurrent,
   type MatchRealtimeSnapshot,
+  matchDraftSaveWarningMessage,
   type SavedMatchStateTarget,
 } from "./match-score-sync-model";
 
@@ -65,11 +68,22 @@ export function useMatchScoreSync({
       setSaveError("");
       setServerPending(true);
       void mutation()
-        .then((result) => setSaveError(matchDraftSaveWarningMessage(result)))
+        .then((result) => {
+          if (
+            !isSavedMatchResultCurrent(result, liveStore.getState().revision)
+          ) {
+            return;
+          }
+          applySavedMatchState(result, {
+            clearRemoteDraft,
+            replaceWithRemote,
+          });
+          setSaveError(matchDraftSaveWarningMessage(result));
+        })
         .catch(handleSaveError)
         .finally(() => setServerPending(false));
     },
-    [handleSaveError],
+    [clearRemoteDraft, handleSaveError, liveStore, replaceWithRemote],
   );
 
   const ensureServer = useCallback(() => {
@@ -115,7 +129,18 @@ export function useMatchScoreSync({
 
       void scorePort
         .saveScore(payload)
-        .then((result) => setSaveError(matchDraftSaveWarningMessage(result)))
+        .then((result) => {
+          if (
+            !isSavedMatchResultCurrent(result, liveStore.getState().revision)
+          ) {
+            return;
+          }
+          applySavedMatchState(result, {
+            clearRemoteDraft,
+            replaceWithRemote,
+          });
+          setSaveError(matchDraftSaveWarningMessage(result));
+        })
         .catch((error: unknown) => {
           if (applyLocalOptimistic) {
             liveStore.getState().rejectLocalMutation(mutationId);
@@ -125,6 +150,7 @@ export function useMatchScoreSync({
     },
     [
       activeSetIndex,
+      clearRemoteDraft,
       currentSet,
       handleSaveError,
       match.id,
@@ -132,6 +158,7 @@ export function useMatchScoreSync({
       liveRoomCompleted,
       liveStore,
       optimisticEnabled,
+      replaceWithRemote,
       scorePort,
       swapped,
     ],
@@ -161,10 +188,4 @@ export function useMatchScoreSync({
     stepDisplaySide,
     swapServer,
   };
-}
-
-function matchDraftSaveWarningMessage(result: MatchDraftSaveResult) {
-  return result.realtimeWarning === "broadcast-delayed"
-    ? "점수는 저장됐지만 실시간 반영이 지연될 수 있습니다. 다른 기기는 새로고침하면 확인할 수 있습니다."
-    : "";
 }

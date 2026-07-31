@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
+  applyCurrentSavedMatchResult,
   applyMatchRealtimeChange,
   applyMatchRealtimeSnapshot,
   applySavedMatchState,
   initialMatchRealtimeSnapshot,
+  isSavedMatchResultCurrent,
+  matchDraftSaveWarningMessage,
   matchRealtimeSnapshotFromSaved,
 } from "../../../src/app/r/[roomCode]/m/[matchIndex]/match-score-sync-model.ts";
 import type {
@@ -213,6 +216,59 @@ describe("domain / match / match score sync model", () => {
       standings: [],
     };
   }
+
+  test("delayed saved results read the live revision when they resolve", () => {
+    const delayed = {
+      draft,
+      kind: "draft" as const,
+      matchId: "match",
+      refreshRoom: false,
+      revision: 2,
+    };
+    let liveRevision = 1;
+    let applied = 0;
+    const applyDelayed = () =>
+      applyCurrentSavedMatchResult(
+        delayed,
+        () => liveRevision,
+        () => {
+          applied += 1;
+        },
+      );
+
+    liveRevision = 3;
+    assert.equal(applyDelayed(), false);
+    assert.equal(applied, 0);
+    liveRevision = 2;
+    assert.equal(applyDelayed(), true);
+    assert.equal(applied, 1);
+    assert.equal(isSavedMatchResultCurrent(delayed, 1), true);
+  });
+
+  test("saved results expose a consistent delivery warning message", () => {
+    const saved = {
+      draft,
+      kind: "draft" as const,
+      matchId: "match",
+      realtimeWarning: "broadcast-delayed" as const,
+      refreshRoom: false,
+      revision: 2,
+    };
+    assert.equal(
+      matchDraftSaveWarningMessage(saved),
+      "점수는 저장됐지만 실시간 반영이 지연될 수 있습니다. 다른 기기는 새로고침하면 확인할 수 있습니다.",
+    );
+    assert.equal(
+      matchDraftSaveWarningMessage({
+        draft,
+        kind: "draft",
+        matchId: "match",
+        refreshRoom: false,
+        revision: 2,
+      }),
+      "",
+    );
+  });
 
   test("provisional match changes apply draft, clear, and final states", () => {
     let snapshot = initialMatchRealtimeSnapshot(match, roomCode, false);
