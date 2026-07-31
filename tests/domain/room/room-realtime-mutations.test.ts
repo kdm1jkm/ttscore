@@ -412,6 +412,43 @@ describe("domain / room / room realtime mutations", () => {
     );
   });
 
+  test("client mutation conflict retry preserves one logical mutation through authoritative success", async () => {
+    const store = new CapturingRoomDocumentStore();
+    const service = serviceWith(store);
+    const roomCode = await service.createRoom({ name: "Detailed" });
+    await service.addMember(roomCode, "Alpha");
+    await service.addMember(roomCode, "Beta");
+    await service.generateSchedule(roomCode);
+    const match = storedDocument(store).matches[0];
+    assert.ok(match);
+
+    const clientMutationId = "0190f000-0000-7000-8000-000000000090";
+    const eventsBeforeConflict = store.events.length;
+    store.conflictsRemaining = 1;
+
+    const result = await service.changeMatchDraftScore(roomCode, {
+      clientMutationId,
+      delta: 1,
+      intent: "step",
+      matchId: match.id,
+      observedScore: 0,
+      player: "A",
+      score: 1,
+      setIndex: 0,
+    });
+
+    const conflictEvents = store.events.slice(eventsBeforeConflict);
+    assert.deepEqual(
+      conflictEvents.map((event) => event.status),
+      ["provisional", "rejected", "provisional", "authoritative"],
+    );
+    assert.equal(
+      conflictEvents.every((event) => event.mutationId === clientMutationId),
+      true,
+    );
+    assert.equal(result.revision, store.record?.revision);
+  });
+
   test("sends provisional before persistence and authoritative after persistence", async () => {
     const store = new CapturingRoomDocumentStore();
     const service = serviceWith(store);

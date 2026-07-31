@@ -273,6 +273,62 @@ describe("domain / room / room live model", () => {
     assert.equal(receive(state, localEvent), state);
   });
 
+  test("newer authoritative match supersedes an older pending full-match projection", () => {
+    const pendingMutationId = "0190f000-0000-7000-8000-000000000099";
+    let state = reduceRoomLiveState(initialRoomLiveState(snapshotWithMatch()), {
+      input: {
+        delta: 1,
+        intent: "step",
+        matchId,
+        mutationId: pendingMutationId,
+        observedScore: 0,
+        player: "A",
+        roomCode: accessCode,
+        score: 1,
+        setIndex: 0,
+      },
+      type: "local-detailed-score-changed",
+    });
+    const canonical = snapshotWithMatch();
+    state = receive(
+      state,
+      authoritative("0190f000-0000-7000-8000-000000000100", {
+        revision: 2,
+        room: {
+          code: realtimeKey,
+          realtimeKey,
+          name: canonical.room.name,
+          archived: canonical.room.archived,
+          matchFormat: canonical.room.matchFormat,
+          phase: canonical.room.phase,
+          scoringRule: canonical.room.scoringRule,
+          handicap: canonical.room.handicap,
+          scoreMode: canonical.room.scoreMode,
+        },
+        members: canonical.members,
+        matches: [
+          {
+            ...canonical.matches[0],
+            draft: {
+              activeSetIndex: 0,
+              matchId,
+              roomCode: realtimeKey,
+              sets: [{ playerAScore: 2, playerBScore: 0 }],
+              updatedAt: 2,
+            },
+            sets: [],
+            status: "in_progress",
+          },
+        ],
+        standings: [],
+      }),
+    );
+
+    assert.equal(state.revision, 2);
+    assert.equal(state.pendingMutations.has(pendingMutationId), false);
+    assert.equal(state.snapshot.matches[0]?.draft?.sets[0]?.playerAScore, 2);
+  });
+
   test("local detailed score optimistic rollback removes pending draft", () => {
     const mutationId = "0190f000-0000-7000-8000-000000000099";
     const pending = reduceRoomLiveState(
@@ -320,6 +376,29 @@ describe("domain / room / room live model", () => {
     });
 
     assert.equal(state, initial);
+  });
+
+  test("conflict rejection permits the successful retry authoritative snapshot", () => {
+    const mutationId = "0190f000-0000-7000-8000-000000000099";
+    let state = receive(
+      initialRoomLiveState(initialSnapshot()),
+      provisional(mutationId, {
+        kind: "room.score-mode-updated",
+        scoreMode: "winner_only",
+      }),
+    );
+    state = receive(state, rejected(mutationId, "conflict"));
+    assert.equal(state.snapshot.room.scoreMode, "detailed");
+
+    state = receive(
+      state,
+      authoritative(
+        mutationId,
+        canonicalSnapshot({ scoreMode: "winner_only" }),
+      ),
+    );
+    assert.equal(state.revision, 2);
+    assert.equal(state.snapshot.room.scoreMode, "winner_only");
   });
 
   test("broadcast failure rejection permits the later authoritative snapshot", () => {

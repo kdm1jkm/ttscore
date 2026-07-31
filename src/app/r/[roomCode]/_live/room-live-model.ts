@@ -99,14 +99,14 @@ export function receiveRoomRealtimeLiveEvent<Snapshot>(
     return state;
   }
 
-  const pendingMutations = new Map(state.pendingMutations);
+  let pendingMutations = new Map(state.pendingMutations);
   pendingMutations.delete(event.mutationId);
-  const seenMutationIds = rememberMutationId(
-    state.seenMutationIds,
-    event.mutationId,
-  );
+  const seenMutationIds =
+    event.status === "rejected" && event.reason === "conflict"
+      ? forgetMutationId(state.seenMutationIds, event.mutationId)
+      : rememberMutationId(state.seenMutationIds, event.mutationId);
   const settledMutationIds =
-    event.status === "authoritative" || event.reason !== "broadcast-failed"
+    event.status === "authoritative" || event.reason === "storage-failed"
       ? rememberMutationId(state.settledMutationIds, event.mutationId)
       : state.settledMutationIds;
 
@@ -140,6 +140,7 @@ export function receiveRoomRealtimeLiveEvent<Snapshot>(
   );
   if (!incoming) return state;
 
+  pendingMutations = pendingAfterAuthoritativeSnapshot(pendingMutations, event);
   const revision = Math.max(state.revision, event.revision);
   return rebaseRoomRealtimeState(
     {
@@ -194,6 +195,29 @@ export function rejectRoomRealtimeMutation<Snapshot>(
   );
 }
 
+function pendingAfterAuthoritativeSnapshot(
+  pendingMutations: ReadonlyMap<
+    string,
+    Extract<RoomRealtimeLiveEvent, { status: "provisional" }>
+  >,
+  event: Extract<RoomRealtimeLiveEvent, { status: "authoritative" }>,
+) {
+  const authoritativeMatchIds = new Set(
+    event.snapshot.matches.map((match) => match.id),
+  );
+  const next = new Map(pendingMutations);
+  for (const [mutationId, pending] of next) {
+    if (
+      pending.baseRevision < event.revision &&
+      pending.change.kind === "match.updated" &&
+      authoritativeMatchIds.has(pending.change.match.id)
+    ) {
+      next.delete(mutationId);
+    }
+  }
+  return next;
+}
+
 function rebaseRoomRealtimeState<Snapshot>(
   state: RoomRealtimeState<Snapshot>,
   projection: RoomRealtimeProjection<Snapshot>,
@@ -229,6 +253,16 @@ function rememberMutationId(
   if (next.size > 256) {
     next.delete(next.values().next().value as string);
   }
+  return next;
+}
+
+function forgetMutationId(
+  ids: ReadonlySet<string>,
+  mutationId: string,
+): ReadonlySet<string> {
+  if (!ids.has(mutationId)) return ids;
+  const next = new Set(ids);
+  next.delete(mutationId);
   return next;
 }
 
