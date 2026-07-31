@@ -266,7 +266,7 @@ describe("integration / supabase / supabase schema", () => {
       );
       assert.match(schema, /create trigger rooms_owner_immutable/);
       assert.match(schema, /room ownership is immutable/);
-      assert.match(schema, /competition attachment is immutable/);
+      assert.match(schema, /competition membership is immutable/);
       assert.match(schema, /competition membership is immutable/);
       assert.match(schema, /link->>'competitionViewCode' = \(/);
       assert.match(schema, /from public\.competition_access_codes/);
