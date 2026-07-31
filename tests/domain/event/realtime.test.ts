@@ -346,7 +346,7 @@ describe("event and competition snapshot flow", () => {
     );
     assert.equal(
       [...competitionActions.matchAll(/revision: record\.revision/g)].length,
-      6,
+      5,
     );
     assert.match(
       competitionConsole,
