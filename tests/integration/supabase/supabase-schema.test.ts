@@ -51,8 +51,6 @@ describe("integration / supabase / supabase schema", () => {
         "replace_event_document",
         "replace_competition_document",
         "create_competition_runtime_rooms",
-        "publish_event_competition_summary",
-        "broadcast_competition_summary_after_change",
       ]) {
         assert.match(
           schema,
@@ -193,22 +191,25 @@ describe("integration / supabase / supabase schema", () => {
       assert.doesNotMatch(body, /execute\s+format|execute\s+'|execute\s+"/i);
     });
 
-    test(`${source} broadcasts only the linked competition summary`, () => {
-      assert.match(
-        schema,
-        /create or replace function public\.publish_event_competition_summary\(/,
-      );
-      assert.match(schema, /event\.competition-summary-updated/);
-      assert.match(schema, /roomCounts/);
-      assert.match(schema, /create trigger competitions_summary_broadcast/);
-      assert.match(
-        schema,
-        /revoke all on function public\.publish_event_competition_summary\(/,
-      );
-      assert.doesNotMatch(
-        schema,
-        /publish_event_competition_summary[\s\S]*canonicalJson[\s\S]*entries/,
-      );
+    test(`${source} keeps Event Competition persistence decoupled from Broadcast`, () => {
+      for (const routine of [
+        "replace_event_document",
+        "replace_competition_document",
+        "create_competition_runtime_rooms",
+      ]) {
+        const functionStart = schema.lastIndexOf(
+          `create or replace function public.${routine}(`,
+        );
+        const functionEnd = schema.indexOf("$$;", functionStart);
+        const body = schema.slice(functionStart, functionEnd);
+
+        assert.ok(functionStart >= 0);
+        assert.ok(functionEnd > functionStart);
+        assert.doesNotMatch(body, /realtime\.messages/);
+        assert.doesNotMatch(body, /set_config\('realtime\.topic'/);
+      }
+      assert.doesNotMatch(schema, /competitions_summary_broadcast/);
+      assert.doesNotMatch(schema, /publish_event_competition_summary/);
     });
 
     test(`${source} stores distinct access modes behind globally unique codes`, () => {
