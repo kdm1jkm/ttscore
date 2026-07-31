@@ -5,11 +5,13 @@ import {
   pushedScoreDigit,
   scoreTextValue,
 } from "../../../../components/ui/number-keypad-model.ts";
-import type {
-  DetailedSetResult,
-  ScoringRule,
+import {
+  type DetailedSetResult,
+  isDetailedSetResult,
+  type ScoringRule,
 } from "../../../../domain/match/types.ts";
 import { saveMatchDraftAction } from "../../../_actions/room/actions.ts";
+import { matchDraftSaveWarningMessage } from "../m/[matchIndex]/match-score-sync-model";
 import {
   editableSetsForMatch,
   keptEditedTargetAfterSave,
@@ -136,7 +138,7 @@ export function useMatchSetEditor({
     setSaveError("");
 
     try {
-      await saveMatchDraftAction(
+      const result = await saveMatchDraftAction(
         matchDraftSaveInput({
           match: target.match,
           roomCode,
@@ -144,7 +146,17 @@ export function useMatchSetEditor({
           sets,
         }),
       );
-      setEditTarget((current) => keptEditedTargetAfterSave(current, target));
+      const savedTarget = {
+        ...target,
+        sets:
+          "draft" in result
+            ? result.draft.sets.filter(isDetailedSetResult)
+            : [],
+      };
+      setEditTarget((current) =>
+        keptEditedTargetAfterSave(current, savedTarget),
+      );
+      setSaveError(matchDraftSaveWarningMessage(result));
     } catch (error) {
       setSaveError(
         error instanceof Error ? error.message : "점수를 저장하지 못했습니다.",

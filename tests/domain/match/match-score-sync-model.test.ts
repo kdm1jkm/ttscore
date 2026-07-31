@@ -5,6 +5,7 @@ import {
   applyMatchRealtimeSnapshot,
   applySavedMatchState,
   initialMatchRealtimeSnapshot,
+  matchDraftSaveWarningMessage,
   matchRealtimeSnapshotFromSaved,
 } from "../../../src/app/r/[roomCode]/m/[matchIndex]/match-score-sync-model.ts";
 import type {
@@ -213,6 +214,31 @@ describe("domain / match / match score sync model", () => {
       standings: [],
     };
   }
+
+  test("saved results expose a consistent delivery warning message", () => {
+    const saved = {
+      draft,
+      kind: "draft" as const,
+      matchId: "match",
+      realtimeWarning: "broadcast-delayed" as const,
+      refreshRoom: false,
+      revision: 2,
+    };
+    assert.equal(
+      matchDraftSaveWarningMessage(saved),
+      "점수는 저장됐지만 실시간 반영이 지연될 수 있습니다. 다른 기기는 새로고침하면 확인할 수 있습니다.",
+    );
+    assert.equal(
+      matchDraftSaveWarningMessage({
+        draft,
+        kind: "draft",
+        matchId: "match",
+        refreshRoom: false,
+        revision: 2,
+      }),
+      "",
+    );
+  });
 
   test("provisional match changes apply draft, clear, and final states", () => {
     let snapshot = initialMatchRealtimeSnapshot(match, roomCode, false);

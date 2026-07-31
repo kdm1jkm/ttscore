@@ -24,6 +24,12 @@ export type MatchRealtimeSnapshot = {
   roomCompleted: boolean;
 };
 
+export function matchDraftSaveWarningMessage(result: MatchDraftSaveResult) {
+  return result.realtimeWarning === "broadcast-delayed"
+    ? "점수는 저장됐지만 실시간 반영이 지연될 수 있습니다. 다른 기기는 새로고침하면 확인할 수 있습니다."
+    : "";
+}
+
 export function applySavedMatchState(
   saved: MatchDraftSaveResult,
   target: SavedMatchStateTarget,

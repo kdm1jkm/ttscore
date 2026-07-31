@@ -15,6 +15,8 @@ import { roomHref } from "../../_room/room-tabs";
 import {
   initialMatchRealtimeSnapshot,
   type MatchRealtimeSnapshot,
+  matchDraftSaveWarningMessage,
+  matchRealtimeSnapshotFromSaved,
 } from "./match-score-sync-model";
 import { WinnerOnlyMatchLayout } from "./winner-only-match-layout";
 import {
@@ -51,18 +53,22 @@ export function WinnerOnlyMatchInput({
   const [pending, startTransition] = useTransition();
   const [saveError, setSaveError] = useState("");
   const [roomCompleted, setRoomCompleted] = useState(initialRoomCompleted);
+  const [surface, setSurface] = useState(() =>
+    initialMatchRealtimeSnapshot(match, roomCode, initialRoomCompleted),
+  );
 
   const applySurface = useCallback(
-    (surface: MatchRealtimeSnapshot) => {
-      const nextSets = winnerOnlySets(surface.draft?.sets ?? []);
+    (nextSurface: MatchRealtimeSnapshot) => {
+      setSurface(nextSurface);
+      const nextSets = winnerOnlySets(nextSurface.draft?.sets ?? []);
 
-      setRoomCompleted(surface.roomCompleted);
-      setMatchStatus(surface.matchStatus);
+      setRoomCompleted(nextSurface.roomCompleted);
+      setMatchStatus(nextSurface.matchStatus);
       setSets(nextSets);
       setActiveSetIndex(
         winnerOnlyActiveSetIndex({
           bestOfSets,
-          matchStatus: surface.matchStatus,
+          matchStatus: nextSurface.matchStatus,
           sets: nextSets,
         }),
       );
@@ -88,13 +94,14 @@ export function WinnerOnlyMatchInput({
     startTransition(async () => {
       setSaveError("");
       try {
-        await selectMatchSetWinnerAction({
+        const result = await selectMatchSetWinnerAction({
           matchId: match.id,
           roomCode,
           setIndex: activeSetIndex,
           winner,
         });
-        setSaveError("");
+        applySurface(matchRealtimeSnapshotFromSaved(surface, result));
+        setSaveError(matchDraftSaveWarningMessage(result));
       } catch (error) {
         setSaveError(
           error instanceof Error
