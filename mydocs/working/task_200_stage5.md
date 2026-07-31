@@ -124,16 +124,24 @@ surface:
 
 공유 메뉴에서 read-only URL을 clipboard로 얻는 준비 단계에는 기존 Radix inline style CSP error가 2건 관찰됐다. 이는 Task #200 changed surface와 분리해 notepad에 pre-existing issue로 기록하고 scenario log를 초기화한 뒤 점수 입력 경로를 검증했다.
 
-### set editor 제한
+### set editor correction
 
-set editor browser 준비를 위해 detailed match 완료를 세 번 시도했으나 각 driver가 제품 결함 전 단계에서 별도 next-set flow/selector 가정 때문에 실패했다. 반복 실패 제한에 따라 추가 조작을 중단했다. set editor는 다음 증거로 검증했다.
+초기 driver가 set 전환·completion·route·dialog action을 잘못 가정해 제품 변경 전 단계에서 실패했다. 실제 DOM을 단계별로 확인해 사용자 동작을 다음과 같이 교정한 뒤 production surface를 다시 검증했다.
 
-- returned canonical draft를 local target에 적용하는 source wiring
-- `match-score-sync-model`·`match-set-editing` focused tests
-- corrected `DraftSetScore` type guard를 포함한 production TypeScript build
-- 전체 `pnpm verify`
+1. detailed match에서 Set Alpha가 S1을 11-0으로 저장한다.
+2. 실제 `2세트로 이동` control로 S2에 진입해 11-0을 저장한다.
+3. edit access의 `/matches`에서 `S1 세트 점수 수정` dialog를 연다.
+4. S1의 11점을 누르고 keypad에서 `모두 지우기` -> `9` -> `적용`을 실행한다. `적용`이 save action이며 parent dialog에는 별도 save button이 없다.
+5. 두 번째 격리 browser context에서 같은 edit access `/matches`를 연다.
 
-따라서 set editor의 실제 browser correction 시나리오는 잔여 manual QA gap으로 공개한다.
+관찰:
+
+- 첫 context의 `S1 세트 점수 수정`: `9-0`
+- 두 번째 context의 `S1 세트 점수 수정`: `9-0`
+- console error: 0
+- pageerror: 0
+- 결과 JSON과 두 screenshot을 생성해 notepad에 전사한 뒤 cleanup 정책에 따라 삭제했다.
+- read-only access는 `/matches` editor route를 제공하지 않으므로 editor-only surface의 cross-context 증거는 두 격리 edit context로 수집했다.
 
 ## Cleanup
 
@@ -163,12 +171,13 @@ set editor browser 준비를 위해 detailed match 완료를 세 번 시도했�
 - malformed payload diagnostic: PASS
 - detailed initiating UI와 viewer convergence: PASS
 - winner-only initiating UI와 viewer convergence: PASS
-- set editor canonical model/build: PASS, browser correction scenario gap 기록
+- set editor canonical model/build 및 두 격리 context correction 11-0 -> 9-0: PASS
 - full verify: PASS
 - local Supabase verifier: PASS
 - production build: PASS
 - runtime/temp cleanup: PASS
 - fresh LSP response: timeout, diagnostics 0 및 TypeScript compiler 대체 증거 기록
+- delayed lower-revision action result: mutable live-revision 회귀와 resolution-time store lookup으로 PASS
 
 ## 다음 단계
 

@@ -15,6 +15,7 @@ GitHub Issue: [#200](https://github.com/kdm1jkm/ttscore/issues/200)
 - initial/recovered `SUBSCRIBED`에서 existing polling boundary를 통해 DB-backed refresh를 요청한다.
 - malformed payload를 raw data 없이 fixed diagnostic으로 관측한다.
 - detailed score, winner-only와 set editor가 Server Action의 canonical save result와 delivery warning을 즉시 소비한다.
+- 늦게 도착한 save result는 promise resolution 시점의 live store revision과 비교해 더 최신 화면을 퇴행시키지 않는다.
 - 공식 아키텍처 문서를 실제 polling·reconnect·bounded failure 계약과 일치시켰다.
 
 ## 단계별 결과
@@ -189,9 +190,19 @@ Winner-only:
 
 LSP daemon이 changed-file 및 `src`/`tests` diagnostics에서 반복적으로 3초/30초 freshness timeout을 반환했다. 모든 반환 diagnostics 배열과 `totalDiagnostics`는 0이었지만 fresh completion은 확보하지 못했다. 대신 명시 production TypeScript build와 최종 `pnpm verify` compiler 결과를 검증 근거로 사용했다.
 
-### Set editor browser scenario
+### Set editor browser correction
 
-set editor correction dialog에 도달하기 위한 match completion QA driver가 별도 next-set flow/selector 가정에서 세 번 실패해 반복 실패 제한에 따라 중단했다. returned canonical draft wiring, match sync/editing tests, corrected type guard, production build와 full verify는 통과했다. 실제 correction dialog의 end-to-end browser 증거는 잔여 manual QA gap이다.
+초기 QA driver의 set 전환·completion·route 가정을 실제 DOM control에 맞게 교정한 뒤 production surface를 재검증했다.
+
+- S1 11-0 저장
+- 실제 `2세트로 이동` control로 S2 진입 후 11-0 저장
+- edit access `/matches`의 `S1 세트 점수 수정` dialog 진입
+- 11점 keypad에서 `모두 지우기` -> `9` -> `적용`
+- 첫 격리 edit context: S1 `9-0`
+- 두 번째 격리 edit context: S1 `9-0`
+- console error/pageerror: 0
+
+read-only access는 editor 전용 `/matches`를 제공하지 않으므로 이 surface의 cross-context 증거는 두 격리 edit context로 수집했다. JSON과 두 screenshot은 notepad에 결과를 전사한 뒤 cleanup 정책에 따라 삭제했다.
 
 ### 기존 공유 메뉴 CSP 오류
 
@@ -210,3 +221,6 @@ PR 본문은 `Closes #200`으로 Issue를 연결한다. Issue는 merge 뒤 GitHu
 - `5f9c911c Task #200 Stage 3: 구독 복구와 payload 진단 보강`
 - `ac7baca0 Task #200 Stage 4: 경기 입력 저장 결과 즉시 반영`
 - `c3aea4ff Task #200 Stage 5: 통합 검증과 아키텍처 계약 정합화`
+- `3879cbad Task #200: 최종 보고서 작성`
+- `a58baa57 Task #200: 지연 저장 응답의 revision 퇴행 방지`
+- `b28de269 Task #200: 저장 응답의 현재 revision 확인 보강`
