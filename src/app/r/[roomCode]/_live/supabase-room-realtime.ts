@@ -72,7 +72,15 @@ export function createSupabaseRoomRealtime(
   const lifecycle = { ...defaultLifecycleDependencies, ...dependencies };
 
   return {
-    subscribe(roomCode, { onConnectionState, onDiagnostic, onEvent }) {
+    subscribe(
+      roomCode,
+      {
+        onConnectionState,
+        onDiagnostic,
+        onEvent,
+        onSnapshotConvergenceRequested,
+      },
+    ) {
       let disposed = false;
       let generation = 0;
       let attempt = 0;
@@ -154,7 +162,12 @@ export function createSupabaseRoomRealtime(
               { event: roomRealtimeBroadcastEventNames.provisional },
               ({ payload }) => {
                 if (isCurrent(ownedGeneration)) {
-                  receiveLiveEvent(payload, roomCode, onEvent);
+                  receiveLiveEvent(
+                    payload,
+                    roomCode,
+                    onEvent,
+                    reportDiagnostic,
+                  );
                 }
               },
             )
@@ -163,7 +176,12 @@ export function createSupabaseRoomRealtime(
               { event: roomRealtimeBroadcastEventNames.authoritative },
               ({ payload }) => {
                 if (isCurrent(ownedGeneration)) {
-                  receiveLiveEvent(payload, roomCode, onEvent);
+                  receiveLiveEvent(
+                    payload,
+                    roomCode,
+                    onEvent,
+                    reportDiagnostic,
+                  );
                 }
               },
             )
@@ -172,7 +190,12 @@ export function createSupabaseRoomRealtime(
               { event: roomRealtimeBroadcastEventNames.rejected },
               ({ payload }) => {
                 if (isCurrent(ownedGeneration)) {
-                  receiveLiveEvent(payload, roomCode, onEvent);
+                  receiveLiveEvent(
+                    payload,
+                    roomCode,
+                    onEvent,
+                    reportDiagnostic,
+                  );
                 }
               },
             );
@@ -182,6 +205,7 @@ export function createSupabaseRoomRealtime(
             if (!isCurrent(ownedGeneration)) return;
             if (status === "SUBSCRIBED") {
               markConnected();
+              onSnapshotConvergenceRequested?.();
               return;
             }
             if (isSubscribeFailure(status)) {
@@ -307,9 +331,14 @@ function receiveLiveEvent(
   onEvent: (
     event: import("../../../../domain/room/events.ts").RoomRealtimeLiveEvent,
   ) => void,
+  onDiagnostic: (diagnostic: RoomRealtimeDiagnostic) => void,
 ) {
   const parsed = roomRealtimeLiveEventSchema.safeParse(payload);
-  if (parsed.success && parsed.data.roomCode === roomCode) onEvent(parsed.data);
+  if (!parsed.success) {
+    onDiagnostic({ code: "payload" });
+    return;
+  }
+  if (parsed.data.roomCode === roomCode) onEvent(parsed.data);
 }
 
 async function ensureSession(client: RoomRealtimeClient) {

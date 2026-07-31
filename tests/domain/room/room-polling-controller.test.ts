@@ -108,6 +108,25 @@ describe("domain / room / room polling controller", () => {
     polling.dispose();
   });
 
+  test("subscription convergence requests coalesce with pending polling refreshes", () => {
+    const lifecycle = new FakePollingLifecycle();
+    let refreshes = 0;
+    const polling = createRoomPollingController({
+      ...lifecycle.dependencies,
+      refresh: () => {
+        refreshes += 1;
+      },
+    });
+
+    polling.refreshRequested();
+    polling.refreshRequested();
+    assert.equal(refreshes, 1);
+    polling.snapshotReceived();
+    polling.refreshRequested();
+    assert.equal(refreshes, 2);
+    polling.dispose();
+  });
+
   test("synchronous refresh errors do not leave polling locked", () => {
     const lifecycle = new FakePollingLifecycle();
     let failures = 0;

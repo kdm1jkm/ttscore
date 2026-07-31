@@ -42,6 +42,8 @@ export function RoomRealtimeProvider({
       onConnectionState: (connectionState) =>
         store.getState().receiveConnectionState(connectionState),
       onEvent: (event) => store.getState().receiveEvent(event),
+      onSnapshotConvergenceRequested: () =>
+        pollingRef.current?.refreshRequested(),
     });
   }, [initialSnapshot.room.realtimeKey, realtime, store]);
 

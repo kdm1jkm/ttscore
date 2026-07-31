@@ -144,10 +144,20 @@ class FakeLifecycle {
 describe("domain / room / room realtime lifecycle", () => {
   test("runtime parsing subscribes to three private events without replay", async () => {
     const client = new MockRealtimeClient();
-    const realtime = createSupabaseRoomRealtime(() => client);
+    const lifecycle = new FakeLifecycle();
+    const realtime = createSupabaseRoomRealtime(
+      () => client,
+      lifecycle.dependencies,
+    );
     const events: unknown[] = [];
+    const diagnostics: unknown[] = [];
+    let convergenceRequests = 0;
     const unsubscribe = realtime.subscribe(roomCode, {
+      onDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
       onEvent: (event) => events.push(event),
+      onSnapshotConvergenceRequested: () => {
+        convergenceRequests += 1;
+      },
     });
     await flushPromises();
 
@@ -163,7 +173,9 @@ describe("domain / room / room realtime lifecycle", () => {
     assert.equal(client.channelOptions[0]?.config.broadcast.self, true);
 
     channel.emitStatus("SUBSCRIBED");
+    assert.equal(convergenceRequests, 1);
     channel.emitPayload("room:provisional", { invalid: true });
+    assert.deepEqual(diagnostics, [{ code: "payload" }]);
     channel.emitPayload("room:provisional", {
       status: "provisional",
       mutationId: "0190f000-0000-7000-8000-000000000099",
@@ -191,10 +203,18 @@ describe("domain / room / room realtime lifecycle", () => {
     assert.equal((events[0] as { status: string }).status, "provisional");
     assert.equal((events[1] as { status: string }).status, "rejected");
 
+    channel.emitStatus("CHANNEL_ERROR", new Error("socket"));
+    lifecycle.advance(1_000);
+    await flushPromises();
+    const recoveredChannel = client.channels[1];
+    assert.ok(recoveredChannel);
+    recoveredChannel.emitStatus("SUBSCRIBED");
+    assert.equal(convergenceRequests, 2);
+
     unsubscribe();
     unsubscribe();
     await flushPromises();
-    assert.deepEqual(client.removed, [channel]);
+    assert.deepEqual(client.removed, [channel, recoveredChannel]);
   });
 
   test("unmount while authentication is pending never creates a channel", async () => {
