@@ -6,11 +6,10 @@ import {
   eventCompetitionRealtimeTopic,
   parseEventCompetitionRealtimeEvent,
 } from "../../../domain/event/competition-realtime.ts";
-
-type RealtimeFetch = (
-  input: string | URL,
-  init?: RequestInit,
-) => Promise<Response>;
+import {
+  publishSupabaseRealtimeBroadcast,
+  type SupabaseBroadcastFetch,
+} from "./supabase-broadcast-request.ts";
 
 type RealtimeEnvironment = (name: string) => string;
 
@@ -19,7 +18,7 @@ export type EventCompetitionRealtimePublisher = {
 };
 
 export type SupabaseEventCompetitionRealtimePublisherOptions = {
-  fetchImpl?: RealtimeFetch;
+  fetchImpl?: SupabaseBroadcastFetch;
   getEnvironment?: RealtimeEnvironment;
 };
 
@@ -52,20 +51,14 @@ export function createSupabaseEventCompetitionRealtimePublisher(
       const secretKey = getEnvironment("SUPABASE_SECRET_KEY");
       const topic = eventCompetitionRealtimeTopic(parsed.resource);
       const eventName = eventCompetitionRealtimeBroadcastEventNames.changed;
-      const endpoint = new URL(
-        `/realtime/v1/api/broadcast/${encodeURIComponent(topic)}/events/${encodeURIComponent(eventName)}`,
-        supabaseUrl,
-      );
-      endpoint.searchParams.set("private", "true");
 
-      const response = await fetchImpl(endpoint, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${secretKey}`,
-          "Content-Type": "application/json",
-          apikey: secretKey,
-        },
-        body: JSON.stringify(parsed),
+      const response = await publishSupabaseRealtimeBroadcast({
+        body: parsed,
+        eventName,
+        fetchImpl,
+        secretKey,
+        supabaseUrl,
+        topic,
       });
 
       if (!response.ok) {

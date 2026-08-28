@@ -5,11 +5,10 @@ import {
   type RoomRealtimeLiveEvent,
   roomRealtimeBroadcastEventNames,
 } from "../../../domain/room/events.ts";
-
-type RealtimeFetch = (
-  input: string | URL,
-  init?: RequestInit,
-) => Promise<Response>;
+import {
+  publishSupabaseRealtimeBroadcast,
+  type SupabaseBroadcastFetch,
+} from "./supabase-broadcast-request.ts";
 
 type RealtimeEnvironment = (name: string) => string;
 
@@ -31,7 +30,7 @@ export type RoomRealtimePublisher = {
 
 export type SupabaseRoomRealtimePublisherOptions = {
   clearTimeout?: RealtimeTimer["clearTimeout"];
-  fetchImpl?: RealtimeFetch;
+  fetchImpl?: SupabaseBroadcastFetch;
   getEnvironment?: RealtimeEnvironment;
   requestTimeoutMs?: number;
   setTimeout?: RealtimeTimer["setTimeout"];
@@ -77,24 +76,18 @@ export function createSupabaseRoomRealtimePublisher(
       const secretKey = getEnvironment("SUPABASE_SECRET_KEY");
       const topic = `room:${parsed.roomCode}`;
       const eventName = roomRealtimeBroadcastEventNames[parsed.status];
-      const endpoint = new URL(
-        `/realtime/v1/api/broadcast/${encodeURIComponent(topic)}/events/${encodeURIComponent(eventName)}`,
-        supabaseUrl,
-      );
-      endpoint.searchParams.set("private", "true");
 
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), requestTimeoutMs);
       try {
-        const response = await fetchImpl(endpoint, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${secretKey}`,
-            "Content-Type": "application/json",
-            apikey: secretKey,
-          },
-          body: JSON.stringify(parsed),
+        const response = await publishSupabaseRealtimeBroadcast({
+          body: parsed,
+          eventName,
+          fetchImpl,
+          secretKey,
           signal: controller.signal,
+          supabaseUrl,
+          topic,
         });
 
         if (!response.ok) {
