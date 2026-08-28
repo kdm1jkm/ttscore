@@ -50,11 +50,15 @@ pnpm lint && pnpm test:coverage && pnpm test:coverage:core && pnpm build
   - cancelled 0
   - skipped 0
   - todo 0
-- overall coverage:
+- full coverage:
+  - lines 91.56%
+  - branches 83.49%
+  - functions 90.37%
+- core-focused coverage composition:
   - lines 94.49%
   - branches 86.79%
   - functions 95.65%
-- core coverage thresholds: OK
+- full/core coverage thresholds: OK
 - Next.js 16.2.10 production build:
   - compile OK
   - TypeScript OK
