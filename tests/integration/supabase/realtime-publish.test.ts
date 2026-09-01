@@ -25,6 +25,11 @@ const eventCompetitionRealtimePublisherCore = readFileSync(
   "src/server/data/realtime/event-competition-publisher.ts",
   "utf8",
 );
+const sharedRealtimePublisherPath =
+  "src/server/data/realtime/supabase-broadcast-request.ts";
+const sharedRealtimePublisher = existsSync(sharedRealtimePublisherPath)
+  ? readFileSync(sharedRealtimePublisherPath, "utf8")
+  : "";
 const competitionActions = readFileSync(
   "src/app/_actions/competition/actions.ts",
   "utf8",
@@ -216,7 +221,7 @@ describe("integration / supabase / realtime publish", () => {
     );
   });
 
-  test("server actions use a server-only direct Broadcast publisher boundary", () => {
+  test("server actions use one server-only Supabase Broadcast request boundary", () => {
     assert.doesNotMatch(
       actionMutators,
       /broadcastRoom|createRoomMutationPublisher|revalidatePath/,
@@ -224,12 +229,21 @@ describe("integration / supabase / realtime publish", () => {
     assert.equal(existsSync("src/server/data/realtime/composition.ts"), true);
     assert.equal(existsSync("src/server/room-mutation-publisher.ts"), false);
     assert.match(realtimePublisher, /import "server-only"/);
+    assert.equal(existsSync(sharedRealtimePublisherPath), true);
+    assert.match(sharedRealtimePublisher, /import "server-only"/);
+    assert.match(sharedRealtimePublisher, /realtime\/v1\/api\/broadcast/);
+    assert.match(sharedRealtimePublisher, /Authorization/);
+    assert.match(sharedRealtimePublisher, /"Content-Type"/);
+    assert.match(sharedRealtimePublisher, /apikey/);
+    assert.match(sharedRealtimePublisher, /JSON\.stringify/);
+    assert.match(sharedRealtimePublisher, /fetchImpl/);
     assert.match(realtimePublisherCore, /SUPABASE_SECRET_KEY/);
-    assert.match(realtimePublisherCore, /realtime\/v1\/api\/broadcast/);
-    assert.match(
-      eventCompetitionRealtimePublisherCore,
-      /realtime\/v1\/api\/broadcast/,
+    assert.match(realtimePublisherCore, /publishSupabaseRealtimeBroadcast/);
+    assert.doesNotMatch(
+      realtimePublisherCore,
+      /realtime\/v1\/api\/broadcast|Authorization|apikey|"Content-Type"/,
     );
+    assert.match(realtimePublisherCore, /AbortController/);
     assert.match(
       eventCompetitionRealtimePublisherCore,
       /eventCompetitionRealtimeBroadcastEventNames\.changed/,
@@ -237,6 +251,14 @@ describe("integration / supabase / realtime publish", () => {
     assert.match(
       eventCompetitionRealtimePublisherCore,
       /eventCompetitionRealtimeTopic\(parsed\.resource\)/,
+    );
+    assert.match(
+      eventCompetitionRealtimePublisherCore,
+      /publishSupabaseRealtimeBroadcast/,
+    );
+    assert.doesNotMatch(
+      eventCompetitionRealtimePublisherCore,
+      /realtime\/v1\/api\/broadcast|Authorization|apikey|"Content-Type"|AbortController/,
     );
   });
 
