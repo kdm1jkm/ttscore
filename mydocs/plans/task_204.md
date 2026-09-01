@@ -34,7 +34,7 @@ Issue #204의 수용 기준에 따라 기존 `production` environment와 `SUPABA
 ## 설계 방향
 
 - migration 배포와 독립된 `.github/workflows/keep-supabase-active.yml`을 추가한다.
-- GitHub Actions의 cron은 5일 간격에 해당하는 주 2회 일정으로 설정해 7일보다 짧은 간격을 유지한다.
+- GitHub Actions의 cron은 월·수·금 주 3회로 설정한다. 한 번 실행이 실패해도 다음 성공까지 최대 5일이므로 7일 임계점에 2일의 여유를 유지한다.
 - workflow 권한은 `contents: read`로 제한하고, `production` environment의 기존 `SUPABASE_DB_URL`만 사용한다.
 - 쿼리 전에 secret 존재 여부와 PostgreSQL URL scheme을 검증한다.
 - runner에 제공되는 PostgreSQL client로 `SELECT 1`만 실행하며 migration CLI와 애플리케이션 secret은 사용하지 않는다.
@@ -114,7 +114,7 @@ Issue #204의 수용 기준에 따라 기존 `production` environment와 `SUPABA
 
 ## 리스크
 
-- **GitHub cron 지연**: schedule 실행 시각은 보장되지 않으므로 7일 경계보다 충분히 짧은 주 2회 간격을 사용한다.
+- **GitHub cron 지연·단일 실패**: schedule 실행 시각은 보장되지 않으므로 월·수·금 주 3회로 실행해 한 번 실패해도 다음 성공까지 최대 5일을 유지한다.
 - **secret 형식 오류**: 쿼리 전 scheme 검증으로 잘못된 값의 사용을 차단한다.
 - **migration 결합 위험**: keep-alive를 별도 workflow로 분리하고 기존 deploy workflow 파일을 수정하지 않는다.
 - **쓰기 쿼리 위험**: 고정된 `SELECT 1`만 실행하도록 테스트와 리뷰에서 검증한다.
@@ -122,7 +122,7 @@ Issue #204의 수용 기준에 따라 기존 `production` environment와 `SUPABA
 
 ## 승인 요청 사항
 
-- 별도 workflow 분리, 주 2회 cron, 기존 production DB secret 재사용, `SELECT 1` read-only 쿼리 방향
+- 별도 workflow 분리, 주 3회 cron, 기존 production DB secret 재사용, `SELECT 1` read-only 쿼리 방향
 - 애플리케이션·schema·migration workflow 변경 제외
 - Issue 등록부터 PR merge까지 수행하라는 현재 스레드의 명시 지시에 따라 후속 Hyper-Waterfall 단계 산출물과 검증을 연속 수행
 

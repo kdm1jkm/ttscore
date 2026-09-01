@@ -39,7 +39,7 @@ GitHub Issue: [#204](https://github.com/kdm1jkm/ttscore/issues/204)
 
 - 기존 deploy workflow 계약 테스트를 변경 전 PIN GREEN으로 기록한다.
 - 새 계약 테스트를 먼저 작성해 workflow 부재로 인한 RED를 확인한다.
-- 주 2회 cron과 수동 실행 트리거를 제공하는 별도 workflow를 추가한다.
+- 월·수·금 주 3회 cron과 수동 실행 트리거를 제공하는 별도 workflow를 추가한다.
 - `contents: read`, `production` environment, `SUPABASE_DB_URL` 검증, 고정 `SELECT 1` 계약을 테스트한다.
 - 기존 migration workflow 파일은 수정하지 않는다.
 
@@ -97,6 +97,7 @@ Task #204 Stage 2: 통합 및 보안 검증 완료
 
 - 목표·제약, 코드 품질, 보안, hands-on QA, 저장소 맥락을 독립 검토한다.
 - 각 finding을 직접 확인하고 success criterion을 막는 finding을 모두 해소한다.
+- cron 표현을 정확히 고정하고 한 번 실행 실패 후에도 다음 성공까지 최대 5일인 주 3회 cadence로 보강한다.
 - 최종 diff, diagnostics, 전체 검증, clean working tree를 확인한다.
 - merge 후 main에서 실행할 `workflow_dispatch` 시나리오를 확정한다.
 
@@ -138,7 +139,7 @@ Task #204 Stage 3: 최종 QA 및 게시 준비 완료
 
 ## 위험과 대응
 
-- **cron 간격 오류**: 테스트에서 schedule 표현을 고정하고 7일보다 짧은 주 2회 실행을 검증한다.
+- **cron 간격 오류·단일 실패**: 테스트에서 `17 3 * * 1,3,5` 표현을 고정하고, 한 번 실패해도 다음 성공까지 최대 5일인 주 3회 실행을 검증한다.
 - **secret 노출**: workflow와 로그에서 URL을 출력하지 않고 GitHub secret expression만 사용한다.
 - **쓰기 작업 혼입**: 쿼리를 고정 `SELECT 1`로 제한하고 mutation keyword 부재를 테스트한다.
 - **배포 회귀**: 기존 deploy workflow 파일 비변경과 기존 계약 테스트 GREEN을 확인한다.

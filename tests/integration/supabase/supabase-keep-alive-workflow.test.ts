@@ -7,7 +7,7 @@ const workflow = readFileSync(path, "utf8");
 const matches = (pattern: RegExp) => assert.match(workflow, pattern);
 const excludes = (pattern: RegExp) => assert.doesNotMatch(workflow, pattern);
 
-test("scheduled trigger", () => matches(/schedule:\n\s+- cron: "[^"]+"/));
+test("scheduled trigger", () => matches(/cron: "17 3 \* \* 1,3,5"/));
 test("manual trigger", () => matches(/workflow_dispatch:/));
 test("production environment", () => matches(/environment: production/));
 test("bounded runtime", () => matches(/timeout-minutes: 5/));
