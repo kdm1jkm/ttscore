@@ -147,6 +147,20 @@ pnpm supabase:verify -- -p ttscore-supabase-207
 raw evidence는 `/tmp/ttscore-task207-evidence/stage1`부터 `stage4`에 있고, committed 요약은
 Stage 보고서에 남겼다.
 
+최종 post-implementation review:
+
+| Lane | Verdict | 근거 |
+|---|---|---|
+| 목표·제약 | PASS | full acceptance, reports, base/scope, `pnpm verify`, PR-readiness |
+| 코드 품질·concurrency | PASS | Auth waiter/refcount, staggered timeout, desired-token serialization, refresh single completion |
+| 보안 | PASS | 80/80 security/lifecycle/schema, private receive-only, secret·routing·DB separation |
+| 실행 QA | PASS | 30/30 Event tests, lint, typecheck, retained browser/visual/cleanup hashes |
+| context/history | PASS | Task #42/#118, Korean docs, c673eba0 implementation candidate, unexpected paths 0 |
+
+1차·delta review에서 찾은 hung flight, duplicate completion, cross-disposal flight eviction,
+staggered waiter retry와 newest-token ordering blocker는 모두 같은 Stage에서 RED→GREEN으로
+수정했다. 최종 valid lane은 모두 PASS이며 blocker는 0이다.
+
 ## 잔여 위험과 후속 작업
 
 ### 잔여 위험

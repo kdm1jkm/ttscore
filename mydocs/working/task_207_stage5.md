@@ -152,6 +152,32 @@ Stage 5·최종 보고서가 포함된 candidate commit에서 동일 goal·code�
 reviewer에게 delta 재검토를 요청한다. criterion blocker가 0이고 모든 유효 lane이 PASS인
 상태만 최종 보고서 commit과 PR 게시로 진행한다.
 
+최종 review candidate:
+
+```text
+d13bdb2f5c9d7c7c01995291c401401c5b927f44
+```
+
+| Lane | 최종 결과 | 핵심 근거 |
+|---|---|---|
+| 목표·제약 | PASS | 모든 기술 기준, reports, exact base/scope, `pnpm verify`와 publication readiness 확인 |
+| 코드 품질·concurrency | PASS | refcount, staggered timeout, desired-token queue, single completion signal interleaving 검토 |
+| 보안 | PASS | Auth lifecycle, private RLS, secret, strict payload, owner routing, abortable lookup, client denial, DB separation 확인 |
+| 실행 QA | PASS | Event tests 30/30, lint, typecheck, exact scope, browser hashes·metrics·cleanup 재검증 |
+| context/history | PASS | Task #42/#118, Korean 위치, architecture, implementation candidate scope, PR behavior 정합성 확인 |
+
+추가 검증:
+
+- fresh concurrency/code gate: PASS
+- fresh security gate: change-specific tests 80/80
+- fresh goal/package gate: focused 37/37, `pnpm verify` 576 tests
+- replacement QA gate: 30/30
+- context gate: unexpected paths 0
+- visual reviewers: PASS/GOOD, blocker 0
+
+provider-limit로 실패한 reviewer lane은 최종 verdict에 포함하지 않았고, 같은 역할의
+replacement reviewer PASS만 유효 evidence로 사용했다.
+
 ### base-to-HEAD scope inventory
 
 - base: `9406ee7c724b13093de41d88ae43292dee77d4e1`
@@ -176,7 +202,7 @@ reviewer에게 delta 재검토를 요청한다. criterion blocker가 0이고 모
 
 ## 다음 단계 영향
 
-- 동일 reviewer의 재검토 PASS를 final report에 반영한다.
+- 최종 5-lane review PASS를 final report에 반영했다.
 - final commit 뒤 `git status --short`가 비어 있는지 확인하고 `git fetch origin`을
   실행한다.
 - 최초 게시 전 `pnpm verify`를 exact final commit에서 다시 실행한다.
