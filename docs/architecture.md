@@ -192,7 +192,8 @@ Client 1
      -> RoomApplicationService가 검증된 clientMutationId 또는 서버 생성 mutationId와
         typed provisional delta 생성
      -> 서버 전용 direct Broadcast: room:provisional
-        -> 각 HTTP 요청은 5초 안에 완료되거나 delivery failure로 격리된다.
+        -> logical mutation과 모든 CAS retry가 500ms publication budget 하나를 공유한다.
+        -> transport 요청 자체의 5초 safety deadline보다 logical budget을 우선한다.
         -> private room:{realtimeKey}의 Client 1·Client 2에 즉시 전달
         -> Client 1은 같은 mutationId의 server echo를 dedupe한다.
      -> replace_room_document RPC
@@ -212,7 +213,7 @@ DB 저장 실패·CAS 충돌
 - 모든 공유 mutation은 `src/domain/room/events.ts`의 10개 typed change kind 중 하나를 사용한다. 범용 JSON Patch와 전체 경기방 JSON을 provisional delta로 전송하지 않는다.
 - provisional delta는 DB commit을 기다리지 않고 전송한다. 저장 성공 후에는 RPC가 반환한 row에서 공통 mutable room metadata·members·matches·standings를 투영한 authoritative 전체 snapshot을 전송한다. 저장 성공 뒤 별도 DB 재조회는 하지 않는다.
 - authoritative 전체 snapshot은 `archived`를 포함한 aggregate room 상태를 전달한다. 기존 저장 문서에 해당 값이 없으면 codec이 `false`로 보정한다.
-- `room:rejected`는 `conflict`, `storage-failed`, `broadcast-failed`를 구분한다. provisional·authoritative direct Broadcast는 요청별 5초 deadline을 가지며, provisional 전송 실패도 DB 저장을 계속하고 authoritative 전송 실패도 이미 저장된 SOT를 rollback하지 않는다.
+- `room:rejected`는 `conflict`, `storage-failed`, `broadcast-failed`를 구분한다. provisional·rejected·authoritative direct Broadcast와 모든 CAS retry는 logical mutation별 500ms budget을 공유한다. budget 소진 뒤 남은 전송은 즉시 delivery failure로 수렴하지만 DB CAS는 계속하며, 이미 저장된 SOT를 rollback하지 않는다.
 - 편집·읽기 전용 URL의 access code는 서로 다르지만 같은 DB room UUID를 `realtimeKey`로 사용한다. 따라서 두 링크는 `room:{realtimeKey}` private 채널 하나를 구독하며 `room:provisional`, `room:authoritative`, `room:rejected` 세 event를 받는다.
 - authoritative snapshot에는 접속자별 `access`, `shareUrl`, `shareUrls`와 secret을 넣지 않는다. 클라이언트는 자신의 접속 정보를 보존하고 공통 mutable 상태만 교체한다.
 - 브라우저는 anonymous authenticated JWT로 private 채널을 구독하고 receive-only 권한을 가진다. client가 권위 있는 room mutation을 Broadcast로 직접 insert하는 정책은 두지 않는다.
@@ -222,7 +223,7 @@ DB 저장 실패·CAS 충돌
 클라이언트는 provisional pending mutation과 authoritative revision을 분리해 관리한다.
 
 - provisional delta는 mutationId로 중복을 제거하고 화면에 즉시 적용하지만 authoritative revision은 올리지 않는다.
-- authoritative snapshot은 pending mutation을 정리하고 실제 DB revision과 전체 mutable 상태를 확정한다. 과거 revision의 snapshot은 현재 revision을 뒤로 이동시키지 않는다.
+- authoritative snapshot은 pending mutation을 정리하고 실제 DB revision과 전체 mutable 상태를 확정한다. 과거 revision의 snapshot은 현재 revision을 뒤로 이동시키지 않는다. DB-backed snapshot의 revision이 현재와 같아도 rejection을 놓친 speculation을 제거하는 canonical convergence source로 적용한다.
 - rejected event는 해당 provisional 변경을 제거하고 authoritative baseline 위에서 남은 pending 변경만 다시 적용한다. `conflict`는 같은 logical mutation ID의 retry event를 받을 수 있는 non-terminal 상태다.
 - authoritative 적용 시 현재 client의 `access`, `shareUrl`, `shareUrls`는 보존한다. 최신 snapshot이 포함한 match의 더 오래된 pending full-state projection은 제거하고 다른 target pending만 rebase한다.
 - `broadcast.replay` 설정과 Replay recovery는 사용하지 않는다. 최초 연결과 재연결의 모든 current-generation `SUBSCRIBED`는 coalesced `router.refresh()`를 요청해 load-to-subscribe와 disconnect gap을 DB snapshot으로 닫는다.
@@ -230,17 +231,23 @@ DB 저장 실패·CAS 충돌
 - private channel 연결 attempt는 10초 deadline을 가진다. session, anonymous auth, `setAuth` 또는 subscribe status가 응답하지 않으면 bounded retry lifecycle로 이동하며 late completion은 generation guard가 폐기한다.
 - malformed Broadcast payload는 적용하지 않고 raw payload, room UUID와 token 없이 고정 `payload` diagnostic만 보고한다. 뒤따르는 정상 message는 계속 적용한다.
 - `/r/[roomCode]` 아래의 setup·현황·경기 입력 화면은 같은 room snapshot을 Zustand에서 읽는다. 경기 입력 화면은 별도 Realtime 채널을 만들지 않고 store의 match projection을 사용한다. 상세 점수·서브 변경, winner-only와 세트 편집은 Server Action이 반환한 canonical `MatchDraftSaveResult`를 initiating UI에 즉시 적용하고 Broadcast delivery warning을 표시한다.
+- 경기 입력 surface는 자신이 적용한 가장 높은 canonical revision을 별도로 기억한다. shared Room revision이 아직 뒤에 있어도 이미 적용한 `R+2`보다 늦게 도착한 `R+1` 응답은 UI에 적용하지 않는다.
+- competition-owned Room의 canonical metadata phase가 `setup`, `league`, `completed` 사이에서 실제로 바뀌면 DB commit 뒤 같은 500ms signal로 Competition ownership을 조회하고 `competition.room-updated` invalidation을 Competition topic과 owner Event topic에 전송한다. 점수·멤버·설정처럼 phase가 바뀌지 않는 commit은 parent invalidation을 만들지 않으며, lookup·Broadcast 실패는 Room 저장을 rollback하지 않는다.
 
 ## Event·Competition Realtime 일관성
 
 Event와 Competition의 최종 상태도 각각 `public.events`, `public.competitions`의 JSONB document와 `revision`이다. Realtime payload 자체를 화면 데이터로 사용하지 않고, `{resource, revision, mutation}` strict invalidation event를 받은 브라우저가 `router.refresh()`로 Server Component snapshot을 다시 읽는다.
 
-- Event·Competition DB RPC는 persistence와 CAS만 수행하고 `realtime.messages`를 insert하지 않는다. 저장 성공 뒤 Server Action 경계의 direct HTTP Broadcast publisher가 `event-competition:changed`를 한 번 발행한다.
+- Event·Competition DB RPC는 persistence와 CAS만 수행하고 `realtime.messages`를 insert하지 않는다. 저장 성공 뒤 Server Action 경계의 direct HTTP Broadcast publisher가 `event-competition:changed`를 발행한다. Competition payload의 `resource`는 계속 Competition으로 유지하고, event-owned Competition이면 routing option으로 own Competition topic과 owner Event topic에 strict 동일 payload를 병렬 전송한다. transport topic과 owner Event ID는 payload에 넣지 않는다.
+- publisher는 모든 topic 요청을 한 AbortController와 1초 deadline으로 묶고 `Promise.allSettled` 뒤 실패를 보고한다. 한 route의 즉시 실패가 다른 route 전송을 취소하지 않으며, caller signal이 이미 abort됐으면 timer나 HTTP 요청을 시작하지 않는다.
 - Broadcast 실패는 저장 성공을 rollback하지 않는다. 현재 화면은 다음 Realtime 재구독, foreground polling 또는 visibility refresh에서 Postgres SOT로 수렴한다.
-- channel lifecycle은 resource별 generation을 소유한다. auth·channel 실패 또는 `CHANNEL_ERROR`, `TIMED_OUT`, `CLOSED`가 발생하면 stale callback을 무효화하고 1초부터 30초까지 exponential backoff로 재구독하며, 한 retry window는 120초로 제한한다.
+- channel lifecycle은 subscription resource별 generation을 소유한다. session lookup·anonymous sign-in·`setAuth`·subscribe status는 generation별 10초 attempt deadline 하나를 공유한다. 같은 browser client의 concurrent subscription은 anonymous Auth와 `setAuth` in-flight promise를 공유하며 settle 뒤 cache를 비운다. auth·channel 실패 또는 `CHANNEL_ERROR`, `TIMED_OUT`, `CLOSED`가 발생하면 stale callback을 무효화하고 1초부터 30초까지 exponential backoff로 재구독하며, 한 retry window는 120초로 제한한다.
+- retry window exhaustion은 영구 terminal 상태가 아니다. visibility foreground와 browser `online` event가 callable subscription handle의 `resume()`을 호출해 새 generation 하나를 시작하며 dispose 뒤에는 재시작하지 않는다.
 - 첫 연결과 재연결의 모든 `SUBSCRIBED`는 DB-backed `router.refresh()`를 요청한다. 이 refresh는 초기 Server Component 조회와 client subscription 사이 및 연결 단절 중 누락된 변경을 닫는다.
-- subscription effect는 revision이 아니라 정렬된 `kind:resourceId` membership에 의존한다. snapshot revision 변경이나 행사 내 대회 순서 변경만으로 channel을 다시 만들지 않는다.
-- `router.refresh()`는 completion promise를 제공하지 않으므로 짧은 pending coalescing과 jittered polling을 유지한다. 별도 event replay, client delta store 또는 outbox는 사용하지 않는다.
+- Event 페이지는 `event:{eventId}` topic 하나만 구독하고 Event와 linked Competition revision을 observed resource로 관리한다. Competition 페이지는 `competition:{competitionId}` topic 하나를 구독한다. strict payload parse 뒤 observed resource predicate가 linked Competition만 허용하므로 transport topic과 payload resource가 달라도 unlinked payload는 refresh하지 않는다.
+- subscription effect는 revision이 아니라 정렬된 subscription `kind:resourceId` membership에 의존한다. snapshot revision이나 Event roomCounts·Competition node roomPhase aggregate key 변화는 channel을 다시 만들지 않고 refresh completion만 알린다.
+- normal mutation은 observed resource의 `event.revision > current.revision`일 때만 refresh한다. `competition.room-updated`는 Room phase edge event라 Competition revision을 증가시키지 않으므로 같은 Competition이면 revision보다 낮거나 같아도 refresh한다.
+- `router.refresh()`는 completion promise를 제공하지 않으므로 React transition pending 종료와 snapshot·aggregate key 변화를 completion signal로 사용한다. pending 중 event는 dirty 하나로 합치고 completion 또는 250ms hard fallback에서 trailing refresh를 정확히 한 번 시작한다. jittered foreground polling은 최종 recovery로 유지한다. 별도 event replay, client delta store 또는 outbox는 사용하지 않는다.
 - browser client는 anonymous authenticated JWT로 private channel에 receive-only 접근한다. 현재 RLS는 `room:`, `event:`, `competition:` prefix를 허용하며 topic UUID를 아는 session이 수신할 수 있는 bearer-capability 모델이다. 애플리케이션 table과 client Broadcast insert 권한은 계속 차단한다.
 - access code 보유자에게만 topic을 제한하려면 access code 검증 뒤 `auth.uid()`와 resource entitlement를 연결하는 별도 발급·만료 설계가 필요하다. UUID secrecy를 policy authorization으로 오인하지 않는다.
 - Next.js 인스턴스는 subscriber 목록, retry queue, 사용자 snapshot을 보관하지 않는다. 브라우저가 Supabase Realtime에 직접 연결하고 모든 durable 상태와 revision은 Postgres에 있으므로 Load Balancer 뒤에서도 sticky session이 필요하지 않다.
