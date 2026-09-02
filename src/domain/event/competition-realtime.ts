@@ -78,7 +78,7 @@ export const eventCompetitionPollingPolicy = {
 } as const;
 
 export const eventCompetitionRefreshPolicy = {
-  hardFallbackMs: 5_000,
+  hardFallbackMs: 250,
 } as const;
 
 export const eventCompetitionRealtimeRetryPolicy = {

@@ -1,7 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import {
   type EventCompetitionRealtimeDiagnostic,
   type EventCompetitionRealtimeResource,
@@ -40,6 +46,7 @@ export function EventCompetitionRealtimeRefresh({
   subscriptionResources: readonly EventCompetitionRealtimeResource[];
 }) {
   const router = useRouter();
+  const [refreshPending, startRefresh] = useTransition();
   const refreshControllerRef = useRef<EventCompetitionRefreshController | null>(
     null,
   );
@@ -124,7 +131,7 @@ export function EventCompetitionRealtimeRefresh({
 
     function performRefresh(source: EventCompetitionRefreshSource) {
       try {
-        router.refresh();
+        startRefresh(() => router.refresh());
         consecutivePollingErrors = 0;
         pollingAnchorAt = Date.now();
       } catch {
@@ -193,6 +200,12 @@ export function EventCompetitionRealtimeRefresh({
   useEffect(() => {
     refreshControllerRef.current?.snapshotReceived();
   }, [snapshotKey]);
+
+  useEffect(() => {
+    if (!refreshPending) {
+      refreshControllerRef.current?.snapshotReceived();
+    }
+  }, [refreshPending]);
 
   return (
     <>

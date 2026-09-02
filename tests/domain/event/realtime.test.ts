@@ -10,6 +10,7 @@ import {
   eventCompetitionRealtimeRetryDelayMs,
   eventCompetitionRealtimeRetrySchedule,
   eventCompetitionRealtimeTopic,
+  eventCompetitionRefreshPolicy,
   isEventCompetitionSubscribeFailure,
   parseEventCompetitionRealtimeEvent,
   shouldRefreshEventCompetitionSnapshot,
@@ -29,6 +30,7 @@ const mutations: EventCompetitionRealtimeMutation[] = [
   "competition.started",
   "competition.name-updated",
   "competition.room-advanced",
+  "competition.room-updated",
 ];
 
 describe("event and competition snapshot flow", () => {
@@ -288,6 +290,7 @@ describe("event and competition snapshot flow", () => {
       eventCompetitionPollingDelayMs({ errorCount: 1, random: 0.5 }),
       20_000,
     );
+    assert.equal(eventCompetitionRefreshPolicy.hardFallbackMs, 250);
   });
 
   test("keeps polling fallback diagnostics separate from realtime delivery", () => {
@@ -308,6 +311,12 @@ describe("event and competition snapshot flow", () => {
     assert.match(eventCompetitionClient, /pollingAnchorAt = Date\.now\(\)/);
     assert.match(eventCompetitionClient, /onSubscribed/);
     assert.match(eventCompetitionClient, /requestRefresh\("realtime"\)/);
+    assert.match(eventCompetitionClient, /useTransition/);
+    assert.match(eventCompetitionClient, /startRefresh/);
+    assert.match(eventCompetitionClient, /if \(!refreshPending\)/);
+    assert.match(eventCompetitionClient, /useTransition/);
+    assert.match(eventCompetitionClient, /startRefresh/);
+    assert.match(eventCompetitionClient, /if \(!refreshPending\)/);
     assert.match(eventCompetitionClient, /observedResourcesRef\.current/);
     assert.match(
       eventCompetitionClient,
