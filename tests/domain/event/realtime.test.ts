@@ -311,12 +311,10 @@ describe("event and competition snapshot flow", () => {
     assert.match(eventCompetitionClient, /pollingAnchorAt = Date\.now\(\)/);
     assert.match(eventCompetitionClient, /onSubscribed/);
     assert.match(eventCompetitionClient, /requestRefresh\("realtime"\)/);
-    assert.match(eventCompetitionClient, /useTransition/);
-    assert.match(eventCompetitionClient, /startRefresh/);
-    assert.match(eventCompetitionClient, /if \(!refreshPending\)/);
-    assert.match(eventCompetitionClient, /useTransition/);
-    assert.match(eventCompetitionClient, /startRefresh/);
-    assert.match(eventCompetitionClient, /if \(!refreshPending\)/);
+    assert.equal(
+      eventCompetitionClient.match(/snapshotReceived\(\)/g)?.length,
+      1,
+    );
     assert.match(eventCompetitionClient, /observedResourcesRef\.current/);
     assert.match(
       eventCompetitionClient,

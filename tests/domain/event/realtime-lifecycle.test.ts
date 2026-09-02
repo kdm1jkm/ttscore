@@ -58,6 +58,7 @@ class MockRealtimeClient {
   removed: TestRealtimeChannel[] = [];
   topics: string[] = [];
   anonymousCalls = 0;
+  getSessionCalls = 0;
   setAuthCalls = 0;
   getSessionImpl: () => Promise<SessionResult> = async () => ({
     data: { session: { access_token: "existing-token" } },
@@ -70,7 +71,10 @@ class MockRealtimeClient {
   setAuthImpl: (_token: string) => Promise<void> = async () => undefined;
 
   auth = {
-    getSession: () => this.getSessionImpl(),
+    getSession: () => {
+      this.getSessionCalls += 1;
+      return this.getSessionImpl();
+    },
     signInAnonymously: () => {
       this.anonymousCalls += 1;
       return this.signInAnonymouslyImpl();
@@ -203,6 +207,33 @@ describe("domain / event / realtime lifecycle", () => {
       assert.deepEqual(lifecycle.pendingDelays(), []);
     });
   }
+
+  test("timed-out Auth flights are replaced for retry and resume", async () => {
+    const client = new MockRealtimeClient();
+    const lifecycle = new FakeLifecycle();
+    client.getSessionImpl = () => deferred<SessionResult>().promise;
+    const subscription = createSupabaseEventCompetitionRealtime(
+      () => client,
+      lifecycle.dependencies,
+    ).subscribe(resource, { onEvent: () => {} });
+    await flushPromises();
+    assert.equal(client.getSessionCalls, 1);
+
+    lifecycle.advance(10_000);
+    lifecycle.advance(1_000);
+    await flushPromises();
+    assert.equal(client.getSessionCalls, 2);
+
+    lifecycle.advance(119_000);
+    await flushPromises();
+    const callsAtExhaustion = client.getSessionCalls;
+    subscription.resume();
+    await flushPromises();
+    assert.equal(client.getSessionCalls, callsAtExhaustion + 1);
+
+    subscription();
+    assert.deepEqual(lifecycle.pendingDelays(), []);
+  });
 
   test("concurrent no-session subscriptions share anonymous and realtime Auth setup", async () => {
     // Given

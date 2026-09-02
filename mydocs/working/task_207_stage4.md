@@ -19,7 +19,7 @@ temporary shim을 종료·삭제한 뒤 전체 `pnpm verify`를 통과한다.
 
 | 파일 | 변경 요약 |
 |---|---|
-| `src/app/_resources/event-competition-realtime.tsx` | `router.refresh()`를 React transition으로 실행하고 transition 종료를 refresh controller의 snapshot completion 신호로 연결한다. |
+| `src/app/_resources/event-competition-realtime.tsx` | snapshot·aggregate key를 refresh controller의 단일 completion 신호로 유지한다. |
 | `src/domain/event/competition-realtime.ts` | dirty trailing refresh hard fallback을 5초에서 250ms로 줄여 in-flight refresh 중 aggregate event의 최악 지연을 제한한다. |
 | `tests/domain/event/realtime.test.ts` | transition completion wiring과 250ms hard fallback policy를 고정한다. |
 | `/tmp/ttscore-task207-evidence/stage4/latency-50.json` | 50회 Room click-to-independent-view DOM latency 원시 수치와 통계를 기록한다. |
@@ -37,8 +37,8 @@ temporary shim을 종료·삭제한 뒤 전체 `pnpm verify`를 통과한다.
 - Event·Competition strict payload, observed-resource gate, one-channel routing을 유지한다.
 - dirty event를 보존하는 trailing refresh contract를 유지한 채 completion signal과
   fallback 상한만 보강한다.
-- `router.refresh()`가 completion promise를 반환하지 않는 Next.js 16 계약을
-  `useTransition` pending state로 관찰한다.
+- `router.refresh()`가 completion promise를 반환하지 않는 Next.js 16 계약에서
+  snapshot·aggregate key 변화만 authoritative completion으로 사용한다.
 - UI layout, copy, theme, score interaction과 accessibility label은 변경하지 않는다.
 - DB schema, migration, private topic RLS는 변경하지 않는다.
 
@@ -139,7 +139,9 @@ hard fallback 또는 polling까지 기다렸다.
 - Competition click-to-RSC 1930.8ms — FAIL
 
 다른 in-flight refresh가 있을 때도 bounded trailing을 보장하도록 dirty hard fallback을
-250ms로 줄였다.
+250ms로 줄였다. 최종 review에서 transition completion effect와 snapshot key effect를
+동시에 사용하면 trailing refresh generation을 중복 정리할 수 있음을 확인해,
+snapshot key 하나만 completion signal로 남겼다.
 
 근거:
 

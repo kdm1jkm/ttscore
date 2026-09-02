@@ -108,6 +108,15 @@ export function createSupabaseEventCompetitionRealtime<
     AuthenticationFlight
   >();
 
+  function clearAuthenticationFlight(
+    client: EventCompetitionRealtimeClient<Channel>,
+    flight: AuthenticationFlight,
+  ) {
+    if (authenticationFlights.get(client) === flight) {
+      authenticationFlights.delete(client);
+    }
+  }
+
   function getAuthenticationFlight(
     client: EventCompetitionRealtimeClient<Channel>,
   ): AuthenticationFlight {
@@ -136,11 +145,7 @@ export function createSupabaseEventCompetitionRealtime<
     })();
     const flight = { diagnostic: () => diagnostic, promise };
     authenticationFlights.set(client, flight);
-    const clearFlight = () => {
-      if (authenticationFlights.get(client) === flight) {
-        authenticationFlights.delete(client);
-      }
-    };
+    const clearFlight = () => clearAuthenticationFlight(client, flight);
     void promise.then(clearFlight, clearFlight);
     return flight;
   }
@@ -158,6 +163,13 @@ export function createSupabaseEventCompetitionRealtime<
       let exhaustionTimer: unknown;
       let attemptTimer: unknown;
       let exhausted = false;
+      let activeAuthentication:
+        | {
+            client: EventCompetitionRealtimeClient<Channel>;
+            flight: AuthenticationFlight;
+            generation: number;
+          }
+        | undefined;
       let active:
         | {
             channel: Channel;
@@ -173,6 +185,7 @@ export function createSupabaseEventCompetitionRealtime<
         clearRetryTimer();
         clearExhaustionTimer();
         clearAttemptTimer();
+        clearActiveAuthentication();
         removeActiveChannel();
       };
       subscription.resume = () => {
@@ -197,6 +210,7 @@ export function createSupabaseEventCompetitionRealtime<
         };
         clearAttemptTimer();
         attemptTimer = lifecycle.setTimeout(() => {
+          clearActiveAuthentication(ownedGeneration);
           fail(
             ownedGeneration,
             authentication?.diagnostic() ?? attemptDiagnostic,
@@ -212,13 +226,20 @@ export function createSupabaseEventCompetitionRealtime<
         }
 
         authentication = getAuthenticationFlight(client);
+        activeAuthentication = {
+          client,
+          flight: authentication,
+          generation: ownedGeneration,
+        };
         let result: AuthenticationResult;
         try {
           result = await authentication.promise;
         } catch {
+          clearActiveAuthenticationReference(ownedGeneration);
           fail(ownedGeneration, authentication.diagnostic());
           return;
         }
+        clearActiveAuthenticationReference(ownedGeneration);
         if (!isCurrent(ownedGeneration)) return;
         if (!result.ok) {
           fail(ownedGeneration, { code: result.code });
@@ -329,6 +350,7 @@ export function createSupabaseEventCompetitionRealtime<
         clearRetryTimer();
         clearExhaustionTimer();
         clearAttemptTimer();
+        clearActiveAuthentication();
         removeActiveChannel();
       }
 
@@ -361,6 +383,25 @@ export function createSupabaseEventCompetitionRealtime<
         if (attemptTimer === undefined) return;
         lifecycle.clearTimeout(attemptTimer);
         attemptTimer = undefined;
+      }
+
+      function clearActiveAuthentication(expectedGeneration?: number) {
+        const owned = activeAuthentication;
+        if (
+          !owned ||
+          (expectedGeneration !== undefined &&
+            owned.generation !== expectedGeneration)
+        ) {
+          return;
+        }
+        activeAuthentication = undefined;
+        clearAuthenticationFlight(owned.client, owned.flight);
+      }
+
+      function clearActiveAuthenticationReference(expectedGeneration: number) {
+        if (activeAuthentication?.generation === expectedGeneration) {
+          activeAuthentication = undefined;
+        }
       }
 
       function isCurrent(ownedGeneration: number) {
