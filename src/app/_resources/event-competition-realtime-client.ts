@@ -52,6 +52,7 @@ type EventCompetitionRealtimeClient<
 };
 
 export type EventCompetitionRealtimeHandlers = {
+  isObservedResource?: (resource: EventCompetitionRealtimeResource) => boolean;
   onDiagnostic?: (diagnostic: EventCompetitionRealtimeDiagnostic) => void;
   onEvent: (event: EventCompetitionRealtimeEvent) => void;
   onSubscribed?: () => void;
@@ -145,7 +146,10 @@ export function createSupabaseEventCompetitionRealtime<
   }
 
   return {
-    subscribe(resource, { onDiagnostic, onEvent, onSubscribed }) {
+    subscribe(
+      resource,
+      { isObservedResource, onDiagnostic, onEvent, onSubscribed },
+    ) {
       let disposed = false;
       let generation = 0;
       let attempt = 0;
@@ -240,7 +244,17 @@ export function createSupabaseEventCompetitionRealtime<
               { event: eventCompetitionRealtimeBroadcastEventNames.changed },
               ({ payload }) => {
                 if (!isCurrent(ownedGeneration)) return;
-                receiveEvent(payload, resource, onEvent, reportDiagnostic);
+                const parsed =
+                  eventCompetitionRealtimeEventSchema.safeParse(payload);
+                if (!parsed.success) {
+                  reportDiagnostic({ code: "payload" });
+                  return;
+                }
+                const observed = isObservedResource
+                  ? isObservedResource(parsed.data.resource)
+                  : parsed.data.resource.kind === resource.kind &&
+                    parsed.data.resource.code === resource.code;
+                if (observed) onEvent(parsed.data);
               },
             )
             .subscribe((status) => {
@@ -360,25 +374,6 @@ export function createSupabaseEventCompetitionRealtime<
       }
     },
   };
-}
-
-function receiveEvent(
-  payload: unknown,
-  resource: EventCompetitionRealtimeResource,
-  onEvent: (event: EventCompetitionRealtimeEvent) => void,
-  onDiagnostic: (diagnostic: EventCompetitionRealtimeDiagnostic) => void,
-) {
-  const parsed = eventCompetitionRealtimeEventSchema.safeParse(payload);
-  if (!parsed.success) {
-    onDiagnostic({ code: "payload" });
-    return;
-  }
-  if (
-    parsed.data.resource.kind === resource.kind &&
-    parsed.data.resource.code === resource.code
-  ) {
-    onEvent(parsed.data);
-  }
 }
 
 export const supabaseEventCompetitionRealtime =

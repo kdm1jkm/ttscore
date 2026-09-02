@@ -189,7 +189,7 @@ const roomRealtimeSnapshotSchema = z
         competition: z
           .object({
             name: z.string().min(1).max(120),
-            viewUrl: z.string().url(),
+            viewUrl: z.string().regex(/^\/c\/[A-Za-z0-9_-]{22}$/),
           })
           .strict()
           .optional(),

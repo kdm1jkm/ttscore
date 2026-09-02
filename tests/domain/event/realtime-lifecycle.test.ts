@@ -328,6 +328,50 @@ describe("domain / event / realtime lifecycle", () => {
     assert.deepEqual(client.removed, [first, second]);
   });
 
+  test("an Event topic accepts only strict observed Competition payloads", async () => {
+    // Given
+    const linkedCompetitionCode = "0190f000-0000-7000-8000-000000000199";
+    const client = new MockRealtimeClient();
+    const events: unknown[] = [];
+    const diagnostics: unknown[] = [];
+    const realtime = createSupabaseEventCompetitionRealtime(() => client);
+    const unsubscribe = realtime.subscribe(resource, {
+      isObservedResource: (candidate) =>
+        candidate.kind === "competition" &&
+        candidate.code === linkedCompetitionCode,
+      onDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
+      onEvent: (event) => events.push(event),
+    });
+    await flushPromises();
+    const channel = client.channels[0];
+    assert.ok(channel);
+    const linkedPayload = {
+      resource: {
+        kind: "competition" as const,
+        code: linkedCompetitionCode,
+      },
+      revision: 4,
+      mutation: "competition.name-updated" as const,
+    };
+
+    // When
+    channel.emitPayload(linkedPayload);
+    channel.emitPayload({
+      resource: {
+        kind: "competition",
+        code: "0190f000-0000-7000-8000-000000000200",
+      },
+      revision: 4,
+      mutation: "competition.name-updated",
+    });
+    channel.emitPayload({ ...linkedPayload, snapshot: { name: "leak" } });
+    unsubscribe();
+
+    // Then
+    assert.deepEqual(events, [linkedPayload]);
+    assert.deepEqual(diagnostics, [{ code: "payload" }]);
+  });
+
   test("exhaustion invalidates a pending retry attempt", async () => {
     const client = new MockRealtimeClient();
     const lifecycle = new FakeLifecycle();

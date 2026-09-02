@@ -27,22 +27,28 @@ export type EventCompetitionRealtimeTarget =
   };
 
 export function EventCompetitionRealtimeRefresh({
+  aggregateKey,
   children,
+  observedResources,
   realtime = supabaseEventCompetitionRealtime,
-  targets,
+  subscriptionResources,
 }: {
+  aggregateKey: string;
   children: ReactNode;
+  observedResources: readonly EventCompetitionRealtimeTarget[];
   realtime?: EventCompetitionRealtimePort;
-  targets: EventCompetitionRealtimeTarget[];
+  subscriptionResources: readonly EventCompetitionRealtimeResource[];
 }) {
   const router = useRouter();
   const refreshControllerRef = useRef<EventCompetitionRefreshController | null>(
     null,
   );
-  const targetsRef = useRef(targets);
-  targetsRef.current = targets;
-  const resourceKey = eventCompetitionResourceKey(targets);
-  const snapshotKey = eventCompetitionSnapshotKey(targets);
+  const observedResourcesRef = useRef(observedResources);
+  observedResourcesRef.current = observedResources;
+  const subscriptionResourcesRef = useRef(subscriptionResources);
+  subscriptionResourcesRef.current = subscriptionResources;
+  const resourceKey = eventCompetitionResourceKey(subscriptionResources);
+  const snapshotKey = `${eventCompetitionSnapshotKey(observedResources)}|${aggregateKey}`;
   const [diagnostic, setDiagnostic] =
     useState<EventCompetitionRealtimeDiagnostic | null>(null);
 
@@ -51,8 +57,8 @@ export function EventCompetitionRealtimeRefresh({
     let pollingTimer: number | undefined;
     let consecutivePollingErrors = 0;
     let pollingAnchorAt = Date.now();
-    const subscribedTargets = targetsRef.current;
-    const hasTargets = resourceKey.length > 0;
+    const subscribedResources = subscriptionResourcesRef.current;
+    const hasSubscriptions = resourceKey.length > 0;
     const refreshController = createEventCompetitionRefreshController({
       clearTimeout: (timer) => window.clearTimeout(timer as number),
       pendingReleaseMs: eventCompetitionRefreshPolicy.hardFallbackMs,
@@ -61,15 +67,21 @@ export function EventCompetitionRealtimeRefresh({
     });
     refreshControllerRef.current = refreshController;
 
-    const disposers = subscribedTargets.map((target) =>
-      realtime.subscribe(target, {
+    const disposers = subscribedResources.map((resource) =>
+      realtime.subscribe(resource, {
+        isObservedResource: (candidate) =>
+          observedResourcesRef.current.some(
+            (observed) =>
+              observed.kind === candidate.kind &&
+              observed.code === candidate.code,
+          ),
         onDiagnostic: setDiagnostic,
         onSubscribed: () => {
           requestRefresh("realtime");
           scheduleNextPolling();
         },
         onEvent: (event) => {
-          const current = targetsRef.current.find(
+          const current = observedResourcesRef.current.find(
             (candidate) =>
               candidate.kind === event.resource.kind &&
               candidate.code === event.resource.code,
@@ -128,7 +140,7 @@ export function EventCompetitionRealtimeRefresh({
 
     function scheduleNextPolling() {
       clearPollingTimer();
-      if (disposed || !hasTargets) return;
+      if (disposed || !hasSubscriptions) return;
       if (document.visibilityState === "hidden") {
         setDiagnostic({ code: "polling-visibility-paused" });
         return;
@@ -195,7 +207,7 @@ export function EventCompetitionRealtimeRefresh({
 }
 
 function eventCompetitionResourceKey(
-  targets: readonly EventCompetitionRealtimeTarget[],
+  targets: readonly EventCompetitionRealtimeResource[],
 ) {
   return targets
     .map(({ code, kind }) => `${kind}:${code}`)

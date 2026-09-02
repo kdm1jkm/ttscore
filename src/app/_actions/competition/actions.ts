@@ -173,21 +173,35 @@ export async function startCompetitionAction(
 }
 
 async function publishCompetitionRealtime(
-  record: { competitionId: string; revision: number },
+  record: {
+    competitionId: string;
+    ownerEventId?: string;
+    revision: number;
+  },
   mutation: EventCompetitionRealtimeMutation,
 ) {
-  await publishEventCompetitionRealtime({
-    resource: { kind: "competition", code: record.competitionId },
-    revision: record.revision,
-    mutation,
-  });
+  await publishEventCompetitionRealtime(
+    {
+      resource: { kind: "competition", code: record.competitionId },
+      revision: record.revision,
+      mutation,
+    },
+    record.ownerEventId
+      ? {
+          topics: [{ kind: "event", code: record.ownerEventId }],
+        }
+      : undefined,
+  );
 }
 
 async function publishEventCompetitionRealtime(
   event: EventCompetitionRealtimeEvent,
+  options?: Parameters<
+    typeof supabaseEventCompetitionRealtimePublisher.publish
+  >[1],
 ) {
   try {
-    await supabaseEventCompetitionRealtimePublisher.publish(event);
+    await supabaseEventCompetitionRealtimePublisher.publish(event, options);
   } catch (error) {
     const status =
       error instanceof SupabaseEventCompetitionRealtimeBroadcastError

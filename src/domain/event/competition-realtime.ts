@@ -25,6 +25,7 @@ export const eventCompetitionRealtimeMutationSchema = z.enum([
   "competition.started",
   "competition.name-updated",
   "competition.room-advanced",
+  "competition.room-updated",
 ]);
 
 export const eventCompetitionRealtimeEventSchema = z
@@ -167,10 +168,14 @@ export function shouldRefreshEventCompetitionSnapshot(input: {
   event: EventCompetitionRealtimeEvent;
   current: EventCompetitionRealtimeResource & { revision: number };
 }) {
-  return (
+  const sameResource =
     input.event.resource.kind === input.current.kind &&
-    input.event.resource.code === input.current.code &&
-    input.event.revision > input.current.revision
+    input.event.resource.code === input.current.code;
+  return (
+    sameResource &&
+    ((input.current.kind === "competition" &&
+      input.event.mutation === "competition.room-updated") ||
+      input.event.revision > input.current.revision)
   );
 }
 

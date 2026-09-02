@@ -112,8 +112,14 @@ const defaultPublicationTimer: PublicationTimer = {
   setTimeout: (callback, delayMs) => globalThis.setTimeout(callback, delayMs),
 };
 
+type CompetitionPhaseInvalidator = (
+  invalidation: { readonly competitionId: string },
+  options?: { readonly signal?: AbortSignal },
+) => Promise<void>;
+
 type RoomApplicationServiceDependencies = {
   clearTimeout?: PublicationTimer["clearTimeout"];
+  competitionPhaseInvalidator?: CompetitionPhaseInvalidator;
   createUuid?: () => string;
   createMutationId?: () => string;
   createRoomAccessCode?: () => string;
@@ -978,7 +984,7 @@ export class RoomApplicationService {
             realtimeKey: target.realtimeKey,
             record: saved,
           });
-          const authoritativeStatus = await publishRoomRealtimeEvent(
+          const authoritativePublication = publishRoomRealtimeEvent(
             this.publisher,
             {
               mutationId,
@@ -989,6 +995,40 @@ export class RoomApplicationService {
             },
             publicationBudget.controller.signal,
           );
+          const competitionPhaseInvalidator =
+            this.dependencies.competitionPhaseInvalidator;
+          const competitionId =
+            saved.metadata.schemaVersion === 4 &&
+            saved.metadata.ownershipMode === "competition_owned"
+              ? saved.metadata.ownerCompetitionId
+              : null;
+          const publicationSignal = publicationBudget.controller.signal;
+          const competitionInvalidation =
+            current.metadata.phase !== saved.metadata.phase &&
+            competitionId !== null &&
+            competitionPhaseInvalidator
+              ? Promise.resolve()
+                  .then(() =>
+                    competitionPhaseInvalidator(
+                      { competitionId },
+                      { signal: publicationSignal },
+                    ),
+                  )
+                  .then<RoomRealtimeDeliveryStatus, RoomRealtimeDeliveryStatus>(
+                    () => "sent",
+                    () => "failed",
+                  )
+              : Promise.resolve<RoomRealtimeDeliveryStatus>("skipped");
+          const [roomAuthoritativeStatus, competitionInvalidationStatus] =
+            await Promise.all([
+              authoritativePublication,
+              competitionInvalidation,
+            ]);
+          const authoritativeStatus =
+            roomAuthoritativeStatus === "failed" ||
+            competitionInvalidationStatus === "failed"
+              ? "failed"
+              : roomAuthoritativeStatus;
           return {
             changed: true,
             realtime: {

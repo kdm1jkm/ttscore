@@ -39,6 +39,56 @@ describe("event and competition UI", () => {
     assert.match(source, /disabled=\{locked\}/);
   });
 
+  test("configures one Event aggregate subscription with all observed revisions", () => {
+    // Given
+    const source = readFileSync(
+      "src/app/e/[eventCode]/event-console.tsx",
+      "utf8",
+    );
+
+    // When
+    const aggregateConfiguration = source;
+
+    // Then
+    assert.match(
+      aggregateConfiguration,
+      /subscriptionResources=\{\[\s*\{\s*kind: "event",\s*code: realtimeKey\s*\},?\s*\]\}/,
+    );
+    assert.match(
+      aggregateConfiguration,
+      /observedResources=\{realtimeTargets\}/,
+    );
+    assert.match(
+      aggregateConfiguration,
+      /aggregateKey=\{[\s\S]{0,200}competition\.roomCounts/,
+    );
+  });
+
+  test("keeps one Competition subscription and observes room phase aggregates", () => {
+    // Given
+    const source = readFileSync(
+      "src/app/c/[competitionCode]/competition-console.tsx",
+      "utf8",
+    );
+
+    // When
+    const aggregateConfiguration = source;
+
+    // Then
+    assert.match(
+      aggregateConfiguration,
+      /subscriptionResources=\{\[\s*\{\s*kind: "competition",\s*code: model\.realtimeKey\s*\},?\s*\]\}/,
+    );
+    assert.match(
+      aggregateConfiguration,
+      /observedResources=\{realtimeTargets\}/,
+    );
+    assert.match(
+      aggregateConfiguration,
+      /aggregateKey=\{[\s\S]{0,240}node\.roomPhase/,
+    );
+  });
+
   test("keeps polling diagnostics in the shared realtime boundary", () => {
     const liveBoundary = readFileSync(
       "src/app/_resources/event-competition-realtime.tsx",

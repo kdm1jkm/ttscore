@@ -13,6 +13,46 @@ import type {
 
 describe("domain / room / room realtime mutations", () => {
   const now = new Date("2026-07-17T00:00:00.000Z");
+  const ownerCompetitionId = "0190f000-0000-7000-8000-000000000777";
+
+  type CompetitionPhaseInvalidation = {
+    readonly competitionId: string;
+  };
+  type CompetitionPhaseInvalidator = (
+    invalidation: CompetitionPhaseInvalidation,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<void>;
+  type FutureRoomApplicationServiceDependencies = NonNullable<
+    ConstructorParameters<typeof RoomApplicationService>[1]
+  > & {
+    readonly competitionPhaseInvalidator: CompetitionPhaseInvalidator;
+  };
+
+  class FakePublicationTimers {
+    private nextId = 1;
+    private readonly timers = new Map<number, () => void>();
+
+    setTimeout(callback: () => void, delayMs: number) {
+      assert.equal(delayMs, 500);
+      const id = this.nextId++;
+      this.timers.set(id, callback);
+      return id;
+    }
+
+    clearTimeout(timer: unknown) {
+      if (typeof timer === "number") this.timers.delete(timer);
+    }
+
+    advanceToBudgetExhaustion() {
+      const pending = [...this.timers.values()];
+      this.timers.clear();
+      for (const callback of pending) callback();
+    }
+
+    size() {
+      return this.timers.size;
+    }
+  }
 
   class CapturingRoomDocumentStore implements RoomDocumentStore {
     accessCodes = new Map<string, RoomAccessRecord>();
@@ -112,6 +152,49 @@ describe("domain / room / room realtime mutations", () => {
       publisher: store.publisher,
       randomInt: () => 0,
     });
+  }
+
+  function serviceWithPhaseInvalidator(
+    store: CapturingRoomDocumentStore,
+    competitionPhaseInvalidator: CompetitionPhaseInvalidator,
+    timers = new FakePublicationTimers(),
+  ) {
+    let id = 1;
+    const dependencies = {
+      clearTimeout: (timer: unknown) => timers.clearTimeout(timer),
+      competitionPhaseInvalidator,
+      createUuid: () =>
+        `0190f000-0000-7000-8000-${String(id++).padStart(12, "0")}`,
+      now: () => now,
+      publicationBudgetMs: 500,
+      publisher: store.publisher,
+      randomInt: () => 0,
+      setTimeout: (callback: () => void, delayMs: number) =>
+        timers.setTimeout(callback, delayMs),
+    } satisfies FutureRoomApplicationServiceDependencies;
+    return {
+      service: new RoomApplicationService(store, dependencies),
+      timers,
+    };
+  }
+
+  function phaseInvalidationRoomInput(
+    overrides: {
+      readonly detailedScoreEnabled?: boolean;
+      readonly matchFormat?: "FT1" | "FT2";
+      readonly scheduleKind?: "round_robin" | "single_elimination";
+    } = {},
+  ) {
+    return {
+      name: "Phase invalidation room",
+      ownership: {
+        ownershipMode: "competition_owned" as const,
+        ownerCompetitionId,
+        ownerCompetitionViewCode: "C".repeat(22),
+        ownerCompetitionNameSnapshot: "Competition",
+      },
+      ...overrides,
+    };
   }
 
   test("setup mutations commit authoritative member and setting deltas", async () => {
@@ -239,7 +322,7 @@ describe("domain / room / room realtime mutations", () => {
     await detailedService.saveMatchDraft(detailedRoom, {
       activeSetIndex: 0,
       matchId: match.id,
-      sets: [{ playerAScore: 1 }],
+      sets: [{ playerAScore: 1, playerBScore: 0 }],
     });
     assert.deepEqual(lastProvisionalChange(detailedStore), {
       kind: "match.updated",
@@ -413,34 +496,6 @@ describe("domain / room / room realtime mutations", () => {
   });
 
   test("one logical mutation shares a 500ms publication budget across a CAS retry", async () => {
-    class FakePublicationTimers {
-      private nextId = 1;
-      private readonly timers = new Map<number, () => void>();
-
-      setTimeout(callback: () => void, delayMs: number) {
-        assert.equal(delayMs, 500);
-        const id = this.nextId++;
-        this.timers.set(id, callback);
-        return id;
-      }
-
-      clearTimeout(timer: unknown) {
-        this.timers.delete(timer as number);
-      }
-
-      advanceToBudgetExhaustion() {
-        const pending = [...this.timers.values()];
-        this.timers.clear();
-        for (const callback of pending) {
-          callback();
-        }
-      }
-
-      size() {
-        return this.timers.size;
-      }
-    }
-
     class StalledFirstPublisher implements RoomRealtimePublisher {
       readonly statuses: RoomRealtimeLiveEvent["status"][] = [];
       private readonly firstPublicationStarted: Promise<void>;
@@ -510,6 +565,281 @@ describe("domain / room / room realtime mutations", () => {
     assert.deepEqual(publisher.statuses, ["provisional"]);
     assert.equal(result.realtime.provisional, "failed");
     assert.equal(result.realtime.authoritative, "failed");
+    assert.equal(timers.size(), 0);
+  });
+
+  test("competition-owned authoritative snapshots use the app-relative Competition route", async () => {
+    const store = new CapturingRoomDocumentStore();
+    const service = serviceWith(store);
+    const roomCode = await service.createRoom(phaseInvalidationRoomInput());
+
+    await service.addMember(roomCode, "Alpha");
+
+    const authoritative = store.events.at(-1);
+    assert.equal(authoritative?.status, "authoritative");
+    if (authoritative?.status !== "authoritative") return;
+    assert.equal(
+      authoritative.snapshot.room.competition?.viewUrl,
+      `/c/${"C".repeat(22)}`,
+    );
+  });
+
+  test("unchanged canonical phase skips competition invalidation for member, settings, and score commits", async () => {
+    const store = new CapturingRoomDocumentStore();
+    const invalidations: CompetitionPhaseInvalidation[] = [];
+    const { service, timers } = serviceWithPhaseInvalidator(
+      store,
+      async (invalidation) => {
+        invalidations.push(invalidation);
+      },
+    );
+    const roomCode = await service.createRoom(phaseInvalidationRoomInput());
+
+    // Given setup-phase member and settings commits
+    await service.addMember(roomCode, "Alpha");
+    const alpha = storedDocument(store).members[0];
+    assert.ok(alpha);
+    await service.updateMemberSkillLevel(roomCode, alpha.id, 8);
+    await service.updateRoomDetailedScoreSetting(roomCode, false);
+    assert.equal(invalidations.length, 0);
+
+    // Given a league room whose schedule transition has already invalidated
+    await service.addMember(roomCode, "Beta");
+    await service.generateSchedule(roomCode);
+    const invalidationsAfterSchedule = invalidations.length;
+    const match = storedDocument(store).matches[0];
+    assert.ok(match);
+
+    // When a score commit leaves the canonical league phase unchanged
+    await service.selectMatchSetWinner(roomCode, {
+      matchId: match.id,
+      setIndex: 0,
+      winner: "A",
+    });
+
+    // Then no additional competition invalidation is emitted
+    assert.equal(invalidations.length, invalidationsAfterSchedule);
+    assert.equal(timers.size(), 0);
+  });
+
+  test("setup to league schedule generation invalidates exactly once after commit", async () => {
+    const store = new CapturingRoomDocumentStore();
+    const observations: Array<
+      CompetitionPhaseInvalidation & {
+        readonly committedPhase: "setup" | "league" | "completed";
+        readonly committedRevision: number | undefined;
+      }
+    > = [];
+    const { service, timers } = serviceWithPhaseInvalidator(
+      store,
+      async (invalidation) => {
+        store.timeline.push("competition:invalidate");
+        observations.push({
+          ...invalidation,
+          committedPhase: storedDocument(store).room.phase,
+          committedRevision: store.record?.revision,
+        });
+      },
+    );
+    const roomCode = await service.createRoom(phaseInvalidationRoomInput());
+    await service.addMember(roomCode, "Alpha");
+    await service.addMember(roomCode, "Beta");
+    store.timeline.length = 0;
+
+    // When setup commits a generated schedule
+    await service.generateSchedule(roomCode);
+
+    // Then invalidation sees the canonical post-commit league row exactly once
+    assert.deepEqual(observations, [
+      {
+        committedPhase: "league",
+        committedRevision: 4,
+        competitionId: ownerCompetitionId,
+      },
+    ]);
+    assert.ok(
+      store.timeline.indexOf("database:replace") <
+        store.timeline.indexOf("competition:invalidate"),
+    );
+    assert.equal(timers.size(), 0);
+  });
+
+  test("explicit room completion invalidates exactly once after its commit", async () => {
+    const store = new CapturingRoomDocumentStore();
+    const invalidations: CompetitionPhaseInvalidation[] = [];
+    const { service, timers } = serviceWithPhaseInvalidator(
+      store,
+      async (invalidation) => {
+        invalidations.push(invalidation);
+      },
+    );
+    const roomCode = await service.createRoom(phaseInvalidationRoomInput());
+    await service.addMember(roomCode, "Alpha");
+    await service.addMember(roomCode, "Beta");
+    await service.generateSchedule(roomCode);
+    const beforeCompletion = invalidations.length;
+
+    // When the room is explicitly completed
+    await service.completeRoom(roomCode);
+
+    // Then only that phase-changing commit adds one completed invalidation
+    assert.deepEqual(invalidations.slice(beforeCompletion), [
+      {
+        competitionId: ownerCompetitionId,
+      },
+    ]);
+    assert.equal(timers.size(), 0);
+  });
+
+  test("automatic single-elimination completion invalidates exactly once", async () => {
+    const store = new CapturingRoomDocumentStore();
+    const invalidations: CompetitionPhaseInvalidation[] = [];
+    const { service, timers } = serviceWithPhaseInvalidator(
+      store,
+      async (invalidation) => {
+        invalidations.push(invalidation);
+      },
+    );
+    const roomCode = await service.createRoom(
+      phaseInvalidationRoomInput({
+        detailedScoreEnabled: false,
+        matchFormat: "FT1",
+        scheduleKind: "single_elimination",
+      }),
+    );
+    await service.addMember(roomCode, "Alpha");
+    await service.addMember(roomCode, "Beta");
+    await service.generateSchedule(roomCode);
+    const match = storedDocument(store).matches[0];
+    assert.ok(match);
+    const beforeFinal = invalidations.length;
+
+    // When the only elimination match produces the champion
+    await service.selectMatchSetWinner(roomCode, {
+      matchId: match.id,
+      setIndex: 0,
+      winner: "A",
+    });
+
+    // Then automatic league-to-completed invalidation is emitted once
+    assert.equal(storedDocument(store).room.phase, "completed");
+    assert.deepEqual(invalidations.slice(beforeFinal), [
+      {
+        competitionId: ownerCompetitionId,
+      },
+    ]);
+    assert.equal(timers.size(), 0);
+  });
+
+  test("CAS conflicts invalidate only the successful phase-changing commit", async () => {
+    const store = new CapturingRoomDocumentStore();
+    const invalidations: CompetitionPhaseInvalidation[] = [];
+    const { service, timers } = serviceWithPhaseInvalidator(
+      store,
+      async (invalidation) => {
+        store.timeline.push("competition:invalidate");
+        invalidations.push(invalidation);
+      },
+    );
+    const roomCode = await service.createRoom(phaseInvalidationRoomInput());
+    await service.addMember(roomCode, "Alpha");
+    await service.addMember(roomCode, "Beta");
+    store.conflictsRemaining = 1;
+    store.timeline.length = 0;
+
+    // When schedule generation retries one CAS conflict
+    await service.generateSchedule(roomCode);
+
+    // Then the failed attempt does not invalidate and the committed retry does
+    assert.deepEqual(invalidations, [
+      {
+        competitionId: ownerCompetitionId,
+      },
+    ]);
+    assert.equal(
+      store.timeline.filter((entry) => entry === "database:replace").length,
+      2,
+    );
+    assert.equal(store.commits.length, 3);
+    assert.equal(store.timeline.at(-1), "competition:invalidate");
+    assert.equal(timers.size(), 0);
+  });
+
+  test("invalidator rejection preserves the committed Room row without another write", async () => {
+    const store = new CapturingRoomDocumentStore();
+    const invalidations: CompetitionPhaseInvalidation[] = [];
+    const { service, timers } = serviceWithPhaseInvalidator(
+      store,
+      async (invalidation) => {
+        invalidations.push(invalidation);
+        throw new Error("forced invalidation failure");
+      },
+    );
+    const roomCode = await service.createRoom(phaseInvalidationRoomInput());
+    await service.addMember(roomCode, "Alpha");
+    await service.addMember(roomCode, "Beta");
+    const commitsBeforeSchedule = store.commits.length;
+
+    // When post-commit competition invalidation rejects
+    const result = await service.generateSchedule(roomCode);
+
+    // Then the Room commit remains authoritative and is not written again
+    assert.equal(result.changed, true);
+    assert.equal(result.realtime.authoritative, "failed");
+    assert.equal(storedDocument(store).room.phase, "league");
+    assert.equal(store.commits.length, commitsBeforeSchedule + 1);
+    assert.equal(invalidations.length, 1);
+    assert.equal(timers.size(), 0);
+  });
+
+  test("invalidation budget exhaustion preserves one Room commit and clears timers", async () => {
+    const store = new CapturingRoomDocumentStore();
+    const timers = new FakePublicationTimers();
+    let resolveInvalidationStarted: (() => void) | undefined;
+    const invalidationStarted = new Promise<void>((resolve) => {
+      resolveInvalidationStarted = resolve;
+    });
+    const signals: AbortSignal[] = [];
+    const { service } = serviceWithPhaseInvalidator(
+      store,
+      async (_invalidation, options) => {
+        resolveInvalidationStarted?.();
+        const signal = options?.signal;
+        if (!signal) throw new Error("missing publication budget signal");
+        signals.push(signal);
+        await new Promise<void>((_resolve, reject) => {
+          signal.addEventListener(
+            "abort",
+            () => reject(new Error("invalidation budget exhausted")),
+            { once: true },
+          );
+        });
+      },
+      timers,
+    );
+    const roomCode = await service.createRoom(phaseInvalidationRoomInput());
+    await service.addMember(roomCode, "Alpha");
+    await service.addMember(roomCode, "Beta");
+    const commitsBeforeSchedule = store.commits.length;
+
+    // When invalidation consumes the remaining shared publication budget
+    const mutation = service.generateSchedule(roomCode);
+    const firstCompletion = await Promise.race([
+      invalidationStarted.then(() => "invalidation-started" as const),
+      mutation.then(() => "mutation-completed" as const),
+    ]);
+    assert.equal(firstCompletion, "invalidation-started");
+    assert.equal(timers.size(), 1);
+    timers.advanceToBudgetExhaustion();
+    const result = await mutation;
+
+    // Then timeout is best-effort and cannot roll back or repeat the Room write
+    assert.equal(result.changed, true);
+    assert.equal(result.realtime.authoritative, "failed");
+    assert.equal(storedDocument(store).room.phase, "league");
+    assert.equal(store.commits.length, commitsBeforeSchedule + 1);
+    assert.equal(signals.length, 1);
+    assert.equal(signals[0]?.aborted, true);
     assert.equal(timers.size(), 0);
   });
 

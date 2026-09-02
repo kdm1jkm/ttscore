@@ -2,9 +2,11 @@ import "server-only";
 
 import {
   type EventCompetitionRealtimeEvent,
+  type EventCompetitionRealtimeResource,
   eventCompetitionRealtimeBroadcastEventNames,
   eventCompetitionRealtimeTopic,
   parseEventCompetitionRealtimeEvent,
+  parseEventCompetitionRealtimeResource,
 } from "../../../domain/event/competition-realtime.ts";
 import {
   publishSupabaseRealtimeBroadcast,
@@ -25,8 +27,16 @@ const defaultTimer: RealtimeTimer = {
   setTimeout: (callback, delayMs) => globalThis.setTimeout(callback, delayMs),
 };
 
+export type EventCompetitionRealtimePublishOptions = {
+  readonly signal?: AbortSignal;
+  readonly topics?: readonly EventCompetitionRealtimeResource[];
+};
+
 export type EventCompetitionRealtimePublisher = {
-  publish: (event: EventCompetitionRealtimeEvent) => Promise<void>;
+  publish: (
+    event: EventCompetitionRealtimeEvent,
+    options?: EventCompetitionRealtimePublishOptions,
+  ) => Promise<void>;
 };
 
 export type SupabaseEventCompetitionRealtimePublisherOptions = {
@@ -71,44 +81,63 @@ export function createSupabaseEventCompetitionRealtimePublisher(
   const setTimeout = options.setTimeout ?? defaultTimer.setTimeout;
 
   return {
-    async publish(event) {
+    async publish(event, publishOptions) {
+      const callerSignal = publishOptions?.signal;
+      if (callerSignal?.aborted) throw callerSignal.reason;
+
       const parsed = parseEventCompetitionRealtimeEvent(event);
+      const topics = new Set([
+        eventCompetitionRealtimeTopic(parsed.resource),
+        ...(publishOptions?.topics ?? []).map((resource) =>
+          eventCompetitionRealtimeTopic(
+            parseEventCompetitionRealtimeResource(resource),
+          ),
+        ),
+      ]);
       const supabaseUrl = getEnvironment("NEXT_PUBLIC_SUPABASE_URL");
       const secretKey = getEnvironment("SUPABASE_SECRET_KEY");
-      const topic = eventCompetitionRealtimeTopic(parsed.resource);
       const eventName = eventCompetitionRealtimeBroadcastEventNames.changed;
 
       const controller = new AbortController();
+      const abortFromCaller = () => controller.abort(callerSignal?.reason);
+      callerSignal?.addEventListener("abort", abortFromCaller, { once: true });
       let requestTimedOut = false;
       const timeout = setTimeout(() => {
         requestTimedOut = true;
         controller.abort();
       }, requestTimeoutMs);
       try {
-        const response = await publishSupabaseRealtimeBroadcast({
-          body: parsed,
-          eventName,
-          fetchImpl,
-          secretKey,
-          signal: controller.signal,
-          supabaseUrl,
-          topic,
-        });
-
-        if (!response.ok) {
-          throw new SupabaseEventCompetitionRealtimeBroadcastError({
-            status: response.status,
-          });
-        }
-      } catch (error) {
+        const results = await Promise.allSettled(
+          [...topics].map(async (topic) => {
+            const response = await publishSupabaseRealtimeBroadcast({
+              body: parsed,
+              eventName,
+              fetchImpl,
+              secretKey,
+              signal: controller.signal,
+              supabaseUrl,
+              topic,
+            });
+            if (!response.ok) {
+              throw new SupabaseEventCompetitionRealtimeBroadcastError({
+                status: response.status,
+              });
+            }
+          }),
+        );
         if (requestTimedOut) {
           throw new SupabaseEventCompetitionRealtimeBroadcastError({
             code: "timeout",
           });
         }
-        throw error;
+        const firstFailure = results.find(
+          (result): result is PromiseRejectedResult =>
+            result.status === "rejected",
+        );
+        if (firstFailure) throw firstFailure.reason;
       } finally {
         clearTimeout(timeout);
+        callerSignal?.removeEventListener("abort", abortFromCaller);
       }
     },
   };
