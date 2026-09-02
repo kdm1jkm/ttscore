@@ -40,7 +40,7 @@ export function MatchSetStrip({
           return (
             <button
               aria-current={active ? "step" : undefined}
-              className={`min-h-11 w-16 rounded-lg border px-1.5 py-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 [@media(max-height:520px)]:min-h-10 lg:w-20 lg:px-2 ${
+              className={`min-h-11 w-16 rounded-lg border px-1.5 py-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 lg:w-20 lg:px-2 ${
                 active
                   ? "border-primary bg-accent text-foreground"
                   : hasResult
@@ -76,7 +76,7 @@ export function MatchInputToolbar({ onBack }: { onBack: () => void }) {
     <div className="flex min-w-0 items-center gap-2">
       <Button
         aria-label="돌아가기"
-        className="size-11 [@media(max-height:520px)]:size-10"
+        className="size-11"
         onClick={onBack}
         size="icon"
         title="돌아가기"
@@ -106,7 +106,7 @@ export function MatchScoreboardToolbar({
     <div className="flex min-w-0 items-center justify-between gap-2">
       {onReturnToInput ? (
         <Button
-          className="h-11 px-3 [@media(max-height:520px)]:h-10"
+          className="h-11 px-3"
           onClick={() => void onReturnToInput()}
           type="button"
           variant="outline"
@@ -117,7 +117,7 @@ export function MatchScoreboardToolbar({
       ) : onBack ? (
         <Button
           aria-label="돌아가기"
-          className="size-11 [@media(max-height:520px)]:size-10"
+          className="size-11"
           onClick={onBack}
           size="icon"
           title="돌아가기"
@@ -131,7 +131,7 @@ export function MatchScoreboardToolbar({
       )}
       <Button
         aria-label={isFullscreen ? "전체화면 해제" : "전체화면"}
-        className="size-11 [@media(max-height:520px)]:size-10"
+        className="size-11"
         disabled={!fullscreenAvailable}
         onClick={onToggleFullscreen}
         size="icon"
@@ -161,7 +161,7 @@ export function MatchInputActions({
   serverSwapDisabled?: boolean;
 }) {
   const utilityButtonClassName =
-    "h-11 min-w-0 gap-1 px-1 text-[11px] leading-none [@media(max-height:520px)]:h-10 lg:h-12 lg:justify-start lg:gap-2 lg:px-3 lg:text-sm";
+    "h-11 min-w-0 gap-1 px-1 text-[11px] leading-none lg:h-12 lg:justify-start lg:gap-2 lg:px-3 lg:text-sm";
 
   return (
     <section
@@ -207,7 +207,7 @@ export function MatchInputActions({
               ? "다음 세트"
               : `${nextSetIndex + 1}세트로 이동`
           }
-          className="h-11 w-full [@media(max-height:520px)]:h-10 lg:h-12 disabled:border-border disabled:bg-card disabled:text-muted-foreground disabled:opacity-100"
+          className="h-11 w-full lg:h-12 disabled:border-border disabled:bg-card disabled:text-muted-foreground disabled:opacity-100"
           disabled={nextSetIndex === null}
           onClick={() => {
             if (nextSetIndex !== null) onSelectSet(nextSetIndex);

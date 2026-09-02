@@ -94,7 +94,7 @@ function ScoreStepButton({
   return (
     <button
       aria-label={`${label} ${action}`}
-      className={`grid h-11 min-w-0 grid-cols-[auto_auto] place-content-center items-center gap-1 rounded-lg border bg-card px-1 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20 [@media(max-height:520px)]:h-10 lg:h-12 ${
+      className={`grid h-11 min-w-0 grid-cols-[auto_auto] place-content-center items-center gap-1 rounded-lg border bg-card px-1 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20 lg:h-12 ${
         sign === "+"
           ? "border-primary/45 text-primary"
           : "border-border text-muted-foreground"
@@ -123,7 +123,7 @@ function ScoreStepButtons({
   onPlus: () => void;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid grid-cols-1 gap-2 min-[390px]:grid-cols-2">
       <ScoreStepButton label={label} sign="-" onClick={onMinus} />
       <ScoreStepButton label={label} sign="+" onClick={onPlus} />
     </div>

@@ -83,7 +83,7 @@ describe("ui / detailed score ux", () => {
     assert.match(controls, /h-\[clamp\(6rem,24vmin,11rem\)\]/);
     assert.match(controls, /w-full/);
     assert.match(controls, /<ScoreStepButtons/);
-    assert.match(controls, /grid-cols-2/);
+    assert.match(controls, /grid-cols-1 gap-2 min-\[390px\]:grid-cols-2/);
     assert.match(controls, /점수 수정/);
     assert.doesNotMatch(controls, /aspect-\[4\/3\]/);
   });
@@ -121,8 +121,16 @@ describe("ui / detailed score ux", () => {
     assert.match(layout, /lg:flex lg:h-full lg:items-end/);
     assert.match(layout, /lg:grid-cols-1 lg:gap-2/);
     assert.match(layout, /lg:w-20 lg:px-2/);
+    assert.doesNotMatch(
+      layout,
+      /\[@media\(max-height:520px\)\]:(?:h|min-h|size)-10/,
+    );
     assert.match(controls, /grid min-h-0 min-w-0 gap-2 lg:gap-3/);
     assert.match(controls, /h-\[clamp\(6rem,24vmin,11rem\)\] w-full/);
+    assert.doesNotMatch(
+      controls,
+      /\[@media\(max-height:520px\)\]:(?:h|min-h|size)-10/,
+    );
     assert.match(controls, /focus-visible:ring-3/);
     assert.match(controls, /lg:h-12/);
   });
@@ -182,6 +190,7 @@ describe("ui / detailed score ux", () => {
     assert.match(scoreboard, /from "\.\/match-scoreboard-surface"/);
     assert.match(editable, /<MatchScoreGrid/);
     assert.match(scoreboard, /<MatchScoreGrid/);
+    assert.match(editable, /grid-template-rows:max-content_auto/);
     assert.match(
       editable,
       /leftPoint=\{[\s\S]*leftSet=\{[\s\S]*rightSet=\{[\s\S]*rightPoint=\{/,
