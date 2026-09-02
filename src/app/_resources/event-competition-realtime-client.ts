@@ -84,6 +84,12 @@ type AuthenticationFlight = {
   waiters: number;
 };
 
+type RealtimeAuthApplication = {
+  appliedToken?: string;
+  applying?: Promise<void>;
+  desiredToken?: string;
+};
+
 type RealtimeLifecycle = {
   clearTimeout: (timer: unknown) => void;
   now: () => number;
@@ -109,10 +115,39 @@ export function createSupabaseEventCompetitionRealtime<
     EventCompetitionRealtimeClient<Channel>,
     AuthenticationFlight
   >();
-  const latestAuthTokens = new WeakMap<
+  const realtimeAuthApplications = new WeakMap<
     EventCompetitionRealtimeClient<Channel>,
-    string
+    RealtimeAuthApplication
   >();
+
+  async function applyRealtimeAuth(
+    client: EventCompetitionRealtimeClient<Channel>,
+    token: string,
+  ) {
+    const application = realtimeAuthApplications.get(client) ?? {};
+    application.desiredToken = token;
+    realtimeAuthApplications.set(client, application);
+
+    while (application.appliedToken !== application.desiredToken) {
+      if (!application.applying) {
+        const targetToken = application.desiredToken;
+        const applying = (async () => {
+          await client.realtime.setAuth(targetToken);
+          application.appliedToken = targetToken;
+        })();
+        application.applying = applying;
+      }
+
+      const applying = application.applying;
+      try {
+        await applying;
+      } finally {
+        if (application.applying === applying) {
+          application.applying = undefined;
+        }
+      }
+    }
+  }
 
   function clearAuthenticationFlight(
     client: EventCompetitionRealtimeClient<Channel>,
@@ -161,13 +196,8 @@ export function createSupabaseEventCompetitionRealtime<
 
       diagnostic = { code: "realtime-auth" };
       if (state.invalidated) throw new Error("Auth flight invalidated");
-      await client.realtime.setAuth(accessToken);
-      if (state.invalidated) {
-        const latestToken = latestAuthTokens.get(client);
-        if (latestToken) await client.realtime.setAuth(latestToken);
-        throw new Error("Auth flight invalidated");
-      }
-      latestAuthTokens.set(client, accessToken);
+      await applyRealtimeAuth(client, accessToken);
+      if (state.invalidated) throw new Error("Auth flight invalidated");
       return { ok: true };
     })();
     const flight = {
@@ -242,7 +272,7 @@ export function createSupabaseEventCompetitionRealtime<
         };
         clearAttemptTimer();
         attemptTimer = lifecycle.setTimeout(() => {
-          releaseActiveAuthentication(ownedGeneration);
+          releaseActiveAuthentication(ownedGeneration, true);
           fail(
             ownedGeneration,
             authentication?.diagnostic() ?? attemptDiagnostic,
@@ -382,7 +412,7 @@ export function createSupabaseEventCompetitionRealtime<
         clearRetryTimer();
         clearExhaustionTimer();
         clearAttemptTimer();
-        releaseActiveAuthentication();
+        releaseActiveAuthentication(undefined, true);
         removeActiveChannel();
       }
 
@@ -417,7 +447,10 @@ export function createSupabaseEventCompetitionRealtime<
         attemptTimer = undefined;
       }
 
-      function releaseActiveAuthentication(expectedGeneration?: number) {
+      function releaseActiveAuthentication(
+        expectedGeneration?: number,
+        invalidateForFutureCallers = false,
+      ) {
         const owned = activeAuthentication;
         if (
           !owned ||
@@ -428,7 +461,7 @@ export function createSupabaseEventCompetitionRealtime<
         }
         activeAuthentication = undefined;
         owned.flight.waiters = Math.max(0, owned.flight.waiters - 1);
-        if (owned.flight.waiters === 0) {
+        if (invalidateForFutureCallers || owned.flight.waiters === 0) {
           invalidateAuthenticationFlight(owned.client, owned.flight);
         }
       }

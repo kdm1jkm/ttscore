@@ -131,13 +131,16 @@ pnpm exec tsc --noEmit
 - 위험 — 삭제된 old flight가 늦게 `setAuth`를 끝내 replacement token을 덮을 수 있다.
 - GREEN — flight에 waiter count와 invalidation state를 둔다. subscription cleanup은 자기
   waiter만 release하고 마지막 waiter일 때만 flight를 invalidate한다.
-- GREEN — latest successful token을 client WeakMap에 보관한다. invalidated old `setAuth`
-  completion은 latest token을 다시 적용한 뒤 실패 처리한다.
-- GREEN — disposal-sharing, retry/resume replacement, late-token repair tests를 추가했다.
+- GREEN — per-client desired-token drain이 `setAuth`를 직렬화한다. 새 token이 pending 중
+  추가되면 이전 call이 끝난 뒤 가장 최신 desired token만 이어서 적용한다.
+- GREEN — timeout은 remaining waiter와 무관하게 future caller용 WeakMap entry를
+  invalidate하고, 기존 waiter는 old reference를 정리할 때까지 보유한다.
+- GREEN — disposal-sharing, staggered timeout, retry/resume replacement,
+  serialized token ordering tests를 추가했다.
 
 결과:
 
-- lifecycle tests 15/15
+- lifecycle tests 16/16
 - TypeScript exit 0
 - 근거:
   - `/tmp/ttscore-task207-evidence/stage5/shared-flight-red.log`
@@ -152,10 +155,10 @@ reviewer에게 delta 재검토를 요청한다. criterion blocker가 0이고 모
 ### base-to-HEAD scope inventory
 
 - base: `9406ee7c724b13093de41d88ae43292dee77d4e1`
-- Stage 5 candidate: `7bd96c09ee01a6cca13d47984c85868237b8428b`
+- Stage 5.2 candidate: `dd40c9f232aa01330f24c907b50a50d3db0b69aa`
 - merge-base: base와 동일
 - changed files 42
-- added 4,138 / deleted 353
+- added 4,279 / deleted 353
 - 예상 밖 경로 0
 - origin/main merge·rebase·squash·unrelated revert 없음
 - 근거: `/tmp/ttscore-task207-evidence/stage5/scope-inventory.log`

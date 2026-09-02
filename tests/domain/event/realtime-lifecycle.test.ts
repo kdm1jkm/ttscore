@@ -296,7 +296,44 @@ describe("domain / event / realtime lifecycle", () => {
     assert.equal(getSessionCallsAfterThirdSubscribe, 1);
   });
 
-  test("late invalidated setAuth reapplies the latest successful token", async () => {
+  test("a timed-out staggered waiter starts a replacement flight", async () => {
+    const client = new MockRealtimeClient();
+    const lifecycle = new FakeLifecycle();
+    const sessions: Array<ReturnType<typeof deferred<SessionResult>>> = [];
+    client.getSessionImpl = () => {
+      const session = deferred<SessionResult>();
+      sessions.push(session);
+      return session.promise;
+    };
+    const realtime = createSupabaseEventCompetitionRealtime(
+      () => client,
+      lifecycle.dependencies,
+    );
+    const disposeFirst = realtime.subscribe(resource, { onEvent: () => {} });
+    await flushPromises();
+    lifecycle.advance(5_000);
+    const disposeSecond = realtime.subscribe(resource, { onEvent: () => {} });
+    await flushPromises();
+    assert.equal(client.getSessionCalls, 1);
+
+    lifecycle.advance(5_000);
+    lifecycle.advance(1_000);
+    await flushPromises();
+    const callsAfterFirstRetry = client.getSessionCalls;
+
+    for (const session of sessions) {
+      session.resolve({
+        data: { session: { access_token: "replacement-token" } },
+        error: null,
+      });
+    }
+    await flushPromises();
+    disposeFirst();
+    disposeSecond();
+    assert.equal(callsAfterFirstRetry, 2);
+  });
+
+  test("serialized setAuth applies the replacement token after an invalidated call settles", async () => {
     const client = new MockRealtimeClient();
     const lifecycle = new FakeLifecycle();
     const oldSetAuth = deferred<void>();
@@ -321,16 +358,13 @@ describe("domain / event / realtime lifecycle", () => {
     lifecycle.advance(10_000);
     lifecycle.advance(1_000);
     await flushPromises();
-    assert.deepEqual(client.authTokens, ["old-token", "new-token"]);
-    assert.equal(client.channels.length, 1);
+    assert.deepEqual(client.authTokens, ["old-token"]);
+    assert.equal(client.channels.length, 0);
 
     oldSetAuth.resolve();
     await flushPromises();
-    assert.deepEqual(client.authTokens, [
-      "old-token",
-      "new-token",
-      "new-token",
-    ]);
+    assert.deepEqual(client.authTokens, ["old-token", "new-token"]);
+    assert.equal(client.channels.length, 1);
 
     subscription();
     await flushPromises();
