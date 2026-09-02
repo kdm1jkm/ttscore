@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import type {
   MatchStatus,
   SetScore,
@@ -56,6 +56,7 @@ export function WinnerOnlyMatchInput({
   const [saveError, setSaveError] = useState("");
   const [roomCompleted, setRoomCompleted] = useState(initialRoomCompleted);
   const liveStore = useRoomLiveStoreApi();
+  const highestAppliedRevision = useRef<number | null>(null);
   const [surface, setSurface] = useState(() =>
     initialMatchRealtimeSnapshot(match, roomCode, initialRoomCompleted),
   );
@@ -106,6 +107,7 @@ export function WinnerOnlyMatchInput({
         applyCurrentSavedMatchResult(
           result,
           () => liveStore.getState().revision,
+          highestAppliedRevision,
           (current) => {
             applySurface(matchRealtimeSnapshotFromSaved(surface, current));
             setSaveError(matchDraftSaveWarningMessage(current));

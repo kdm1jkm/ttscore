@@ -412,6 +412,107 @@ describe("domain / room / room realtime mutations", () => {
     );
   });
 
+  test("one logical mutation shares a 500ms publication budget across a CAS retry", async () => {
+    class FakePublicationTimers {
+      private nextId = 1;
+      private readonly timers = new Map<number, () => void>();
+
+      setTimeout(callback: () => void, delayMs: number) {
+        assert.equal(delayMs, 500);
+        const id = this.nextId++;
+        this.timers.set(id, callback);
+        return id;
+      }
+
+      clearTimeout(timer: unknown) {
+        this.timers.delete(timer as number);
+      }
+
+      advanceToBudgetExhaustion() {
+        const pending = [...this.timers.values()];
+        this.timers.clear();
+        for (const callback of pending) {
+          callback();
+        }
+      }
+
+      size() {
+        return this.timers.size;
+      }
+    }
+
+    class StalledFirstPublisher implements RoomRealtimePublisher {
+      readonly statuses: RoomRealtimeLiveEvent["status"][] = [];
+      private readonly firstPublicationStarted: Promise<void>;
+      private resolveFirstPublicationStarted: (() => void) | undefined;
+
+      constructor() {
+        this.firstPublicationStarted = new Promise((resolve) => {
+          this.resolveFirstPublicationStarted = resolve;
+        });
+      }
+
+      async waitForFirstPublication() {
+        await this.firstPublicationStarted;
+      }
+
+      publish(
+        event: RoomRealtimeLiveEvent,
+        options?: { signal?: AbortSignal },
+      ) {
+        this.statuses.push(event.status);
+        if (this.statuses.length === 1) {
+          this.resolveFirstPublicationStarted?.();
+        }
+        if (options?.signal?.aborted) {
+          return Promise.reject(new Error("publication budget exhausted"));
+        }
+        return new Promise<void>((_resolve, reject) => {
+          options?.signal?.addEventListener(
+            "abort",
+            () => reject(new Error("publication budget exhausted")),
+            { once: true },
+          );
+        });
+      }
+    }
+
+    const timers = new FakePublicationTimers();
+    const publisher = new StalledFirstPublisher();
+    const store = new CapturingRoomDocumentStore();
+    store.publisher = publisher;
+    let id = 1;
+    const service = new RoomApplicationService(store, {
+      clearTimeout: (timer: unknown) => timers.clearTimeout(timer),
+      createUuid: () =>
+        `0190f000-0000-7000-8000-${String(id++).padStart(12, "0")}`,
+      now: () => now,
+      publicationBudgetMs: 500,
+      publisher,
+      randomInt: () => 0,
+      setTimeout: (callback: () => void, delayMs: number) =>
+        timers.setTimeout(callback, delayMs),
+    });
+    const roomCode = await service.createRoom({ name: "League" });
+    store.conflictsRemaining = 1;
+
+    const mutation = service.updateRoomMatchFormat(roomCode, {
+      matchFormat: "FT3",
+      scoringRule: { targetPoints: 11, winBy: 2, bestOfSets: 5 },
+    });
+    await publisher.waitForFirstPublication();
+    assert.equal(timers.size(), 1);
+
+    timers.advanceToBudgetExhaustion();
+    const result = await mutation;
+
+    assert.equal(store.commits.length, 1);
+    assert.deepEqual(publisher.statuses, ["provisional"]);
+    assert.equal(result.realtime.provisional, "failed");
+    assert.equal(result.realtime.authoritative, "failed");
+    assert.equal(timers.size(), 0);
+  });
+
   test("client mutation conflict retry preserves one logical mutation through authoritative success", async () => {
     const store = new CapturingRoomDocumentStore();
     const service = serviceWith(store);

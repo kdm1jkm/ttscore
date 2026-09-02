@@ -25,7 +25,10 @@ const defaultTimer: RealtimeTimer = {
 };
 
 export type RoomRealtimePublisher = {
-  publish: (event: RoomRealtimeLiveEvent) => Promise<void>;
+  publish: (
+    event: RoomRealtimeLiveEvent,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<void>;
 };
 
 export type SupabaseRoomRealtimePublisherOptions = {
@@ -70,7 +73,7 @@ export function createSupabaseRoomRealtimePublisher(
   const setTimeout = options.setTimeout ?? defaultTimer.setTimeout;
 
   return {
-    async publish(event) {
+    async publish(event, publishOptions) {
       const parsed = parseRoomRealtimeLiveEvent(event);
       const supabaseUrl = getEnvironment("NEXT_PUBLIC_SUPABASE_URL");
       const secretKey = getEnvironment("SUPABASE_SECRET_KEY");
@@ -78,7 +81,20 @@ export function createSupabaseRoomRealtimePublisher(
       const eventName = roomRealtimeBroadcastEventNames[parsed.status];
 
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), requestTimeoutMs);
+      const callerSignal = publishOptions?.signal;
+      const abortFromCaller = () => controller.abort(callerSignal?.reason);
+      if (callerSignal?.aborted) {
+        abortFromCaller();
+      } else {
+        callerSignal?.addEventListener("abort", abortFromCaller, {
+          once: true,
+        });
+      }
+      let requestTimedOut = false;
+      const timeout = setTimeout(() => {
+        requestTimedOut = true;
+        controller.abort();
+      }, requestTimeoutMs);
       try {
         const response = await publishSupabaseRealtimeBroadcast({
           body: parsed,
@@ -94,12 +110,13 @@ export function createSupabaseRoomRealtimePublisher(
           throw new SupabaseRealtimeBroadcastError({ status: response.status });
         }
       } catch (error) {
-        if (controller.signal.aborted) {
+        if (requestTimedOut) {
           throw new SupabaseRealtimeBroadcastError({ code: "timeout" });
         }
         throw error;
       } finally {
         clearTimeout(timeout);
+        callerSignal?.removeEventListener("abort", abortFromCaller);
       }
     },
   };

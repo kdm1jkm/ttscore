@@ -18,6 +18,10 @@ export type SavedMatchStateTarget = {
   replaceWithRemote: (draft: MatchDraft) => void;
 };
 
+export type HighestAppliedRevision = {
+  current: number | null;
+};
+
 export type MatchRealtimeSnapshot = {
   draft: MatchDraft | null;
   matchStatus: MatchStatus;
@@ -34,10 +38,19 @@ export function isSavedMatchResultCurrent(
 export function applyCurrentSavedMatchResult(
   result: MatchDraftSaveResult,
   getLiveRevision: () => number,
+  highestAppliedRevision: HighestAppliedRevision,
   apply: (result: MatchDraftSaveResult) => void,
 ) {
-  if (!isSavedMatchResultCurrent(result, getLiveRevision())) return false;
+  if (
+    !isSavedMatchResultCurrent(result, getLiveRevision()) ||
+    (highestAppliedRevision.current !== null &&
+      result.revision <= highestAppliedRevision.current)
+  ) {
+    return false;
+  }
+
   apply(result);
+  highestAppliedRevision.current = result.revision;
   return true;
 }
 
