@@ -74,10 +74,14 @@ export const eventCompetitionPollingPolicy = {
   baseIntervalMs: 10_000,
   maxIntervalMs: 240_000,
   jitterRatio: 0.2,
-  pendingReleaseMs: 250,
+} as const;
+
+export const eventCompetitionRefreshPolicy = {
+  hardFallbackMs: 5_000,
 } as const;
 
 export const eventCompetitionRealtimeRetryPolicy = {
+  attemptMs: 10_000,
   baseMs: 1_000,
   jitterRatio: 0.2,
   maxDelayMs: 30_000,

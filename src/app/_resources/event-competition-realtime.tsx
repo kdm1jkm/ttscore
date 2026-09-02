@@ -6,13 +6,18 @@ import {
   type EventCompetitionRealtimeDiagnostic,
   type EventCompetitionRealtimeResource,
   eventCompetitionPollingDelayMs,
-  eventCompetitionPollingPolicy,
+  eventCompetitionRefreshPolicy,
   shouldRefreshEventCompetitionSnapshot,
 } from "../../domain/event/competition-realtime.ts";
 import {
   type EventCompetitionRealtimePort,
   supabaseEventCompetitionRealtime,
 } from "./event-competition-realtime-client.ts";
+import {
+  createEventCompetitionRefreshController,
+  type EventCompetitionRefreshController,
+  type EventCompetitionRefreshSource,
+} from "./event-competition-refresh-controller.ts";
 
 export type { EventCompetitionRealtimePort } from "./event-competition-realtime-client.ts";
 
@@ -31,21 +36,30 @@ export function EventCompetitionRealtimeRefresh({
   targets: EventCompetitionRealtimeTarget[];
 }) {
   const router = useRouter();
-  const refreshPendingRef = useRef(false);
+  const refreshControllerRef = useRef<EventCompetitionRefreshController | null>(
+    null,
+  );
   const targetsRef = useRef(targets);
   targetsRef.current = targets;
   const resourceKey = eventCompetitionResourceKey(targets);
+  const snapshotKey = eventCompetitionSnapshotKey(targets);
   const [diagnostic, setDiagnostic] =
     useState<EventCompetitionRealtimeDiagnostic | null>(null);
 
   useEffect(() => {
     let disposed = false;
     let pollingTimer: number | undefined;
-    let pendingReleaseTimer: number | undefined;
     let consecutivePollingErrors = 0;
     let pollingAnchorAt = Date.now();
     const subscribedTargets = targetsRef.current;
     const hasTargets = resourceKey.length > 0;
+    const refreshController = createEventCompetitionRefreshController({
+      clearTimeout: (timer) => window.clearTimeout(timer as number),
+      pendingReleaseMs: eventCompetitionRefreshPolicy.hardFallbackMs,
+      refresh: performRefresh,
+      setTimeout: (callback, delayMs) => window.setTimeout(callback, delayMs),
+    });
+    refreshControllerRef.current = refreshController;
 
     const disposers = subscribedTargets.map((target) =>
       realtime.subscribe(target, {
@@ -75,25 +89,28 @@ export function EventCompetitionRealtimeRefresh({
 
     scheduleNextPolling();
     window.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("online", handleOnline);
 
     return () => {
       disposed = true;
       clearPollingTimer();
-      clearPendingReleaseTimer();
-      refreshPendingRef.current = false;
+      if (refreshControllerRef.current === refreshController) {
+        refreshControllerRef.current = null;
+      }
+      refreshController.dispose();
       window.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("online", handleOnline);
       for (const dispose of disposers) dispose();
     };
 
-    function requestRefresh(source: "polling" | "realtime" | "visibility") {
-      if (refreshPendingRef.current) {
-        if (source !== "realtime") {
-          setDiagnostic({ code: "polling-skipped-in-flight" });
-        }
-        return;
+    function requestRefresh(source: EventCompetitionRefreshSource) {
+      const request = refreshController.request(source);
+      if (request === "coalesced" && source !== "realtime") {
+        setDiagnostic({ code: "polling-skipped-in-flight" });
       }
+    }
 
-      refreshPendingRef.current = true;
+    function performRefresh(source: EventCompetitionRefreshSource) {
       try {
         router.refresh();
         consecutivePollingErrors = 0;
@@ -106,11 +123,6 @@ export function EventCompetitionRealtimeRefresh({
           consecutivePollingErrors += 1;
           setDiagnostic({ code: "polling-refresh-error" });
         }
-      } finally {
-        clearPendingReleaseTimer();
-        pendingReleaseTimer = window.setTimeout(() => {
-          refreshPendingRef.current = false;
-        }, eventCompetitionPollingPolicy.pendingReleaseMs);
       }
     }
 
@@ -143,8 +155,19 @@ export function EventCompetitionRealtimeRefresh({
         return;
       }
 
+      resumeSubscriptions();
       requestRefresh("visibility");
       scheduleNextPolling();
+    }
+
+    function handleOnline() {
+      resumeSubscriptions();
+      requestRefresh("online");
+      scheduleNextPolling();
+    }
+
+    function resumeSubscriptions() {
+      for (const subscription of disposers) subscription.resume();
     }
 
     function clearPollingTimer() {
@@ -152,13 +175,12 @@ export function EventCompetitionRealtimeRefresh({
       window.clearTimeout(pollingTimer);
       pollingTimer = undefined;
     }
-
-    function clearPendingReleaseTimer() {
-      if (pendingReleaseTimer === undefined) return;
-      window.clearTimeout(pendingReleaseTimer);
-      pendingReleaseTimer = undefined;
-    }
   }, [realtime, resourceKey, router]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: snapshotKey intentionally tracks server snapshot revisions.
+  useEffect(() => {
+    refreshControllerRef.current?.snapshotReceived();
+  }, [snapshotKey]);
 
   return (
     <>
@@ -177,6 +199,15 @@ function eventCompetitionResourceKey(
 ) {
   return targets
     .map(({ code, kind }) => `${kind}:${code}`)
+    .sort()
+    .join("|");
+}
+
+function eventCompetitionSnapshotKey(
+  targets: readonly EventCompetitionRealtimeTarget[],
+) {
+  return targets
+    .map(({ code, kind, revision }) => `${kind}:${code}:${revision}`)
     .sort()
     .join("|");
 }

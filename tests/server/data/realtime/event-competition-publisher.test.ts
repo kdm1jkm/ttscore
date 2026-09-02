@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { register } from "node:module";
-import { describe, test } from "node:test";
+import { describe, mock, test } from "node:test";
 
 const serverOnlyHook = `
 export async function resolve(specifier, context, nextResolve) {
@@ -62,7 +62,7 @@ describe("server / realtime / event competition publisher", () => {
       },
     );
     assert.equal(capturedInit.body, JSON.stringify(event));
-    assert.equal(capturedInit.signal, undefined);
+    assert.ok(capturedInit.signal instanceof AbortSignal);
   });
 
   test("event competition publisher maps a non-OK response to its typed HTTP error", async () => {
@@ -81,5 +81,71 @@ describe("server / realtime / event competition publisher", () => {
         error.code === "http" &&
         error.status === 502,
     );
+  });
+
+  test("event competition publisher aborts a Broadcast request at its deadline", async () => {
+    mock.timers.enable({ apis: ["setTimeout"] });
+    const timerDelays: number[] = [];
+    const activeTimers = new Set<
+      ReturnType<typeof setTimeout> | number | undefined
+    >();
+    let signal: AbortSignal = new AbortController().signal;
+    const publisherOptions = {
+      clearTimeout: (
+        timer: ReturnType<typeof setTimeout> | number | undefined,
+      ) => {
+        activeTimers.delete(timer);
+        clearTimeout(timer);
+      },
+      fetchImpl: async (_input: string | URL, init?: RequestInit) => {
+        signal = init?.signal ?? signal;
+        return await new Promise<never>((_resolve, reject) => {
+          signal.addEventListener(
+            "abort",
+            () => reject(new DOMException("aborted", "AbortError")),
+            { once: true },
+          );
+        });
+      },
+      getEnvironment: (name: string) =>
+        name === "NEXT_PUBLIC_SUPABASE_URL"
+          ? "https://example.supabase.co/base"
+          : "server-secret",
+      requestTimeoutMs: 1_000,
+      setTimeout: (callback: () => void, delay: number) => {
+        timerDelays.push(delay);
+        const timer = setTimeout(callback, delay);
+        activeTimers.add(timer);
+        return timer;
+      },
+    } as Parameters<
+      typeof createSupabaseEventCompetitionRealtimePublisher
+    >[0] & {
+      readonly requestTimeoutMs: number;
+    };
+
+    try {
+      const publisher =
+        createSupabaseEventCompetitionRealtimePublisher(publisherOptions);
+      const pending = publisher.publish(event);
+
+      assert.deepEqual(timerDelays, [1_000]);
+      assert.equal(activeTimers.size, 1);
+      assert.equal(signal.aborted, false);
+      mock.timers.tick(1_000);
+
+      await assert.rejects(pending, (error: unknown) => {
+        if (
+          !(error instanceof SupabaseEventCompetitionRealtimeBroadcastError)
+        ) {
+          return false;
+        }
+        return error.code === "timeout";
+      });
+      assert.equal(signal.aborted, true);
+      assert.equal(activeTimers.size, 0);
+    } finally {
+      mock.timers.reset();
+    }
   });
 });

@@ -11,6 +11,7 @@ import {
 } from "../../domain/event/competition-realtime.ts";
 import { getSupabaseBrowser } from "../_client/supabase-browser.ts";
 
+// allow: SIZE_OK - client Auth and generation state must share one lifecycle closure.
 type RealtimeChannel = {
   on: (
     type: "broadcast",
@@ -22,7 +23,9 @@ type RealtimeChannel = {
   ) => RealtimeChannel;
 };
 
-type EventCompetitionRealtimeClient = {
+type EventCompetitionRealtimeClient<
+  Channel extends RealtimeChannel = RealtimeChannel,
+> = {
   auth: {
     getSession: () => Promise<{
       data: { session: { access_token: string } | null };
@@ -41,11 +44,11 @@ type EventCompetitionRealtimeClient = {
         private: true;
       };
     },
-  ) => RealtimeChannel;
+  ) => Channel;
   realtime: {
     setAuth: (token: string) => Promise<void>;
   };
-  removeChannel: (channel: RealtimeChannel) => Promise<unknown>;
+  removeChannel: (channel: Channel) => Promise<unknown>;
 };
 
 export type EventCompetitionRealtimeHandlers = {
@@ -54,11 +57,28 @@ export type EventCompetitionRealtimeHandlers = {
   onSubscribed?: () => void;
 };
 
+export type EventCompetitionRealtimeSubscription = {
+  (): void;
+  readonly resume: () => void;
+};
+
 export type EventCompetitionRealtimePort = {
   subscribe: (
     resource: EventCompetitionRealtimeResource,
     handlers: EventCompetitionRealtimeHandlers,
-  ) => () => void;
+  ) => EventCompetitionRealtimeSubscription;
+};
+
+type AuthenticationResult =
+  | { readonly ok: true }
+  | {
+      readonly code: "auth-anonymous" | "auth-session";
+      readonly ok: false;
+    };
+
+type AuthenticationFlight = {
+  readonly diagnostic: () => EventCompetitionRealtimeDiagnostic;
+  readonly promise: Promise<AuthenticationResult>;
 };
 
 type RealtimeLifecycle = {
@@ -76,10 +96,54 @@ const defaultLifecycle: RealtimeLifecycle = {
   setTimeout: (callback, delayMs) => globalThis.setTimeout(callback, delayMs),
 };
 
-export function createSupabaseEventCompetitionRealtime(
-  getClient: () => EventCompetitionRealtimeClient,
+export function createSupabaseEventCompetitionRealtime<
+  Channel extends RealtimeChannel,
+>(
+  getClient: () => EventCompetitionRealtimeClient<Channel>,
   lifecycle: RealtimeLifecycle = defaultLifecycle,
 ): EventCompetitionRealtimePort {
+  const authenticationFlights = new WeakMap<
+    EventCompetitionRealtimeClient<Channel>,
+    AuthenticationFlight
+  >();
+
+  function getAuthenticationFlight(
+    client: EventCompetitionRealtimeClient<Channel>,
+  ): AuthenticationFlight {
+    const pending = authenticationFlights.get(client);
+    if (pending) return pending;
+
+    let diagnostic: EventCompetitionRealtimeDiagnostic = {
+      code: "auth-session",
+    };
+    const promise = (async (): Promise<AuthenticationResult> => {
+      const existing = await client.auth.getSession();
+      let accessToken = existing.data.session?.access_token;
+      if (!accessToken) {
+        if (existing.error) return { code: "auth-session", ok: false };
+        diagnostic = { code: "auth-anonymous" };
+        const anonymous = await client.auth.signInAnonymously();
+        accessToken = anonymous.data.session?.access_token;
+        if (anonymous.error || !accessToken) {
+          return { code: "auth-anonymous", ok: false };
+        }
+      }
+
+      diagnostic = { code: "realtime-auth" };
+      await client.realtime.setAuth(accessToken);
+      return { ok: true };
+    })();
+    const flight = { diagnostic: () => diagnostic, promise };
+    authenticationFlights.set(client, flight);
+    const clearFlight = () => {
+      if (authenticationFlights.get(client) === flight) {
+        authenticationFlights.delete(client);
+      }
+    };
+    void promise.then(clearFlight, clearFlight);
+    return flight;
+  }
+
   return {
     subscribe(resource, { onDiagnostic, onEvent, onSubscribed }) {
       let disposed = false;
@@ -88,58 +152,77 @@ export function createSupabaseEventCompetitionRealtime(
       let retryStartedAt: number | undefined;
       let retryTimer: unknown;
       let exhaustionTimer: unknown;
+      let attemptTimer: unknown;
+      let exhausted = false;
       let active:
         | {
-            channel: RealtimeChannel;
-            client: EventCompetitionRealtimeClient;
+            channel: Channel;
+            client: EventCompetitionRealtimeClient<Channel>;
             generation: number;
           }
         | undefined;
 
-      void connect();
-
-      return () => {
+      const subscription = () => {
         if (disposed) return;
         disposed = true;
         generation += 1;
         clearRetryTimer();
         clearExhaustionTimer();
+        clearAttemptTimer();
         removeActiveChannel();
       };
+      subscription.resume = () => {
+        if (disposed || !exhausted) return;
+        exhausted = false;
+        attempt = 0;
+        retryStartedAt = undefined;
+        void connect();
+      };
+
+      void connect();
+
+      return subscription;
 
       async function connect() {
         if (disposed) return;
         const ownedGeneration = generation + 1;
         generation = ownedGeneration;
-        let client: EventCompetitionRealtimeClient;
+        let authentication: AuthenticationFlight | undefined;
+        let attemptDiagnostic: EventCompetitionRealtimeDiagnostic = {
+          code: "auth-session",
+        };
+        clearAttemptTimer();
+        attemptTimer = lifecycle.setTimeout(() => {
+          fail(
+            ownedGeneration,
+            authentication?.diagnostic() ?? attemptDiagnostic,
+          );
+        }, eventCompetitionRealtimeRetryPolicy.attemptMs);
+
+        let client: EventCompetitionRealtimeClient<Channel>;
         try {
           client = getClient();
         } catch {
-          fail(ownedGeneration, { code: "auth-session" });
+          fail(ownedGeneration, attemptDiagnostic);
           return;
         }
 
-        let session: Awaited<ReturnType<typeof ensureSession>>;
+        authentication = getAuthenticationFlight(client);
+        let result: AuthenticationResult;
         try {
-          session = await ensureSession(client);
+          result = await authentication.promise;
         } catch {
-          fail(ownedGeneration, { code: "auth-session" });
+          fail(ownedGeneration, authentication.diagnostic());
           return;
         }
         if (!isCurrent(ownedGeneration)) return;
-        if (!session.ok) {
-          fail(ownedGeneration, { code: session.code });
+        if (!result.ok) {
+          fail(ownedGeneration, { code: result.code });
           return;
         }
 
-        try {
-          await client.realtime.setAuth(session.accessToken);
-        } catch {
-          fail(ownedGeneration, { code: "realtime-auth" });
-          return;
-        }
-        if (!isCurrent(ownedGeneration)) return;
-
+        authentication = undefined;
+        attemptDiagnostic = { code: "subscribe" };
         try {
           const channel = client.channel(
             eventCompetitionRealtimeTopic(resource),
@@ -182,6 +265,7 @@ export function createSupabaseEventCompetitionRealtime(
       ) {
         if (!isCurrent(ownedGeneration)) return;
         reportDiagnostic(diagnostic);
+        clearAttemptTimer();
         generation += 1;
         removeActiveChannel(ownedGeneration);
         scheduleRetry();
@@ -221,13 +305,16 @@ export function createSupabaseEventCompetitionRealtime(
         retryStartedAt = undefined;
         clearRetryTimer();
         clearExhaustionTimer();
+        clearAttemptTimer();
       }
 
       function exhaust() {
         if (disposed || retryStartedAt === undefined) return;
+        exhausted = true;
         generation += 1;
         clearRetryTimer();
         clearExhaustionTimer();
+        clearAttemptTimer();
         removeActiveChannel();
       }
 
@@ -254,6 +341,12 @@ export function createSupabaseEventCompetitionRealtime(
         if (exhaustionTimer === undefined) return;
         lifecycle.clearTimeout(exhaustionTimer);
         exhaustionTimer = undefined;
+      }
+
+      function clearAttemptTimer() {
+        if (attemptTimer === undefined) return;
+        lifecycle.clearTimeout(attemptTimer);
+        attemptTimer = undefined;
       }
 
       function isCurrent(ownedGeneration: number) {
@@ -288,24 +381,5 @@ function receiveEvent(
   }
 }
 
-async function ensureSession(client: EventCompetitionRealtimeClient) {
-  const existing = await client.auth.getSession();
-  if (existing.data.session) {
-    return {
-      accessToken: existing.data.session.access_token,
-      ok: true,
-    } as const;
-  }
-  if (existing.error) return { code: "auth-session", ok: false } as const;
-
-  const anonymous = await client.auth.signInAnonymously();
-  const accessToken = anonymous.data.session?.access_token;
-  return anonymous.error || !accessToken
-    ? ({ code: "auth-anonymous", ok: false } as const)
-    : ({ accessToken, ok: true } as const);
-}
-
 export const supabaseEventCompetitionRealtime =
-  createSupabaseEventCompetitionRealtime(
-    () => getSupabaseBrowser() as unknown as EventCompetitionRealtimeClient,
-  );
+  createSupabaseEventCompetitionRealtime(() => getSupabaseBrowser());
