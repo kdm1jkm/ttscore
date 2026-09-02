@@ -7,6 +7,7 @@ import {
   optionalScoreTextValue,
 } from "../../../../../components/ui/number-keypad-model.ts";
 import { scoreControlDisplayValue } from "./match-display-side";
+import { scoreboardPointCardClassName } from "./match-scoreboard-surface";
 
 export function ScoreSide({
   label,
@@ -14,14 +15,12 @@ export function ScoreSide({
   onScoreChange,
   onMinus,
   onPlus,
-  serving = false,
 }: {
   label: string;
   score: number | undefined;
   onScoreChange: (score: number | undefined) => void;
   onMinus: () => void;
   onPlus: () => void;
-  serving?: boolean;
 }) {
   const [keypadOpen, setKeypadOpen] = useState(false);
   const [draftScore, setDraftScore] = useState("");
@@ -50,30 +49,14 @@ export function ScoreSide({
   }
 
   return (
-    <div
-      className={`relative mx-auto grid min-h-0 w-full max-w-sm min-w-0 self-center gap-2 rounded-xl border p-2 text-foreground [grid-template-rows:auto_auto_auto] [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:p-1.5 lg:max-w-md lg:gap-3 lg:rounded-2xl lg:p-4 ${
-        serving
-          ? "border-primary/65 bg-primary/5 shadow-md"
-          : "border-border bg-card"
-      }`}
-    >
-      {serving ? (
-        <span className="pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-primary/35 bg-background px-1.5 py-0.5 text-[10px] font-black leading-none text-primary [@media(max-height:520px)]:px-1 [@media(max-height:520px)]:text-[9px]">
-          현재 서브
-        </span>
-      ) : null}
-      <div className="flex min-w-0 items-center justify-center gap-1.5">
-        <strong className="min-w-0 truncate text-center text-base font-extrabold sm:text-lg [@media(max-height:520px)]:text-sm lg:text-xl">
-          {label}
-        </strong>
-      </div>
+    <div className="grid min-h-0 min-w-0 gap-2 lg:gap-3">
       <button
         aria-label={`${label} 점수 수정, ${score === undefined ? "현재 입력 안 됨" : `현재 ${score}점`}`}
-        className="mx-auto grid h-[clamp(4rem,18vmin,7rem)] w-[min(100%,7rem)] cursor-pointer grid-rows-[minmax(0,1fr)_auto] place-items-center rounded-lg border border-border bg-background px-2 py-1 text-center text-foreground outline-none transition-colors hover:border-primary/45 hover:bg-accent/55 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-ring/25 [@media(max-height:520px)]:h-14 lg:h-[clamp(7rem,24vh,11rem)] lg:w-40 lg:rounded-xl"
+        className={`${scoreboardPointCardClassName} h-[clamp(6rem,24vmin,11rem)] w-full cursor-pointer grid-rows-[minmax(0,1fr)_auto] py-1 text-center outline-none transition-colors hover:border-primary/45 hover:bg-accent/55 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-ring/25`}
         onClick={openKeypad}
         type="button"
       >
-        <span className="self-center font-mono text-[clamp(40px,13vmin,72px)] font-black leading-none [@media(max-height:520px)]:text-5xl">
+        <span className="self-center font-mono text-[clamp(48px,14vmin,96px)] font-black leading-none">
           {displayScore}
         </span>
         <span className="text-[11px] font-extrabold text-muted-foreground">

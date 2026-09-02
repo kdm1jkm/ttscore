@@ -3,12 +3,15 @@ import type { DraftSetScore } from "../../../../../domain/room/scoring.ts";
 import type { DisplaySide } from "./match-display-side";
 import { MatchScoreboardToolbar } from "./match-input-layout";
 import { type ReadOnlyScore, setWinsForDisplay } from "./match-read-only-model";
-
-type SetCard = {
-  index: number;
-  leftScore?: number;
-  rightScore?: number;
-};
+import {
+  MatchScoreGrid,
+  ReadOnlyPointScoreCard,
+  ScoreboardMatchMeta,
+  ScoreboardPlayerHeader,
+  type ScoreboardSetCard,
+  ScoreboardSetScoreCard,
+  ScoreboardSetSummary,
+} from "./match-scoreboard-surface";
 
 export function MatchReadOnlyScreen({
   activeSetIndex,
@@ -37,7 +40,7 @@ export function MatchReadOnlyScreen({
   scoreboardScore?: ReadOnlyScore;
   scoringRule?: ScoringRule;
   sets: DraftSetScore[];
-  setCards: SetCard[];
+  setCards: ScoreboardSetCard[];
   servingSide?: DisplaySide;
   swapped: boolean;
 }) {
@@ -84,7 +87,7 @@ function ReadOnlyMatchResult({
   rightName: string;
   scoreboardScore?: ReadOnlyScore;
   scoringRule?: ScoringRule;
-  setCards: SetCard[];
+  setCards: ScoreboardSetCard[];
   sets: DraftSetScore[];
   servingSide?: DisplaySide;
   swapped: boolean;
@@ -100,31 +103,40 @@ function ReadOnlyMatchResult({
     >
       <div className="grid aspect-[3/2] w-[min(100%,150cqh,72rem)] min-w-0 grid-rows-[minmax(0,1fr)_auto] overflow-hidden rounded-2xl border-2 border-border bg-card shadow-lg">
         <div className="grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)] gap-2 p-2 sm:gap-3 sm:p-3 [@media(max-height:520px)]:gap-1.5 [@media(max-height:520px)]:p-1.5">
-          <div className="grid min-w-0 grid-cols-2 gap-2">
-            <ScoreboardPlayerHeader
-              isServing={servingSide === "left"}
-              name={leftName}
-            />
-            <ScoreboardPlayerHeader
-              isServing={servingSide === "right"}
-              name={rightName}
-            />
-          </div>
-
-          <div className="grid min-h-0 items-start gap-1 [grid-template-columns:minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,0.6fr)_minmax(0,1fr)] sm:gap-2">
-            <PointScoreCard
-              kind={scoreKind}
-              name={leftName}
-              score={mainScore.left}
-            />
-            <SetScoreCard name={leftName} score={setScore.left} />
-            <SetScoreCard name={rightName} score={setScore.right} />
-            <PointScoreCard
-              kind={scoreKind}
-              name={rightName}
-              score={mainScore.right}
-            />
-          </div>
+          <MatchScoreGrid
+            leftHeader={
+              <ScoreboardPlayerHeader
+                isServing={servingSide === "left"}
+                name={leftName}
+              />
+            }
+            leftPoint={
+              <ReadOnlyPointScoreCard
+                kind={scoreKind}
+                name={leftName}
+                score={mainScore.left}
+              />
+            }
+            leftSet={
+              <ScoreboardSetScoreCard name={leftName} score={setScore.left} />
+            }
+            rightSet={
+              <ScoreboardSetScoreCard name={rightName} score={setScore.right} />
+            }
+            rightPoint={
+              <ReadOnlyPointScoreCard
+                kind={scoreKind}
+                name={rightName}
+                score={mainScore.right}
+              />
+            }
+            rightHeader={
+              <ScoreboardPlayerHeader
+                isServing={servingSide === "right"}
+                name={rightName}
+              />
+            }
+          />
         </div>
 
         <div className="grid min-w-0 gap-2 border-t-2 border-border bg-background/70 p-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-3 sm:p-3 [@media(max-height:520px)]:gap-2 [@media(max-height:520px)]:py-1.5">
@@ -139,120 +151,5 @@ function ReadOnlyMatchResult({
         </div>
       </div>
     </section>
-  );
-}
-
-function ScoreboardPlayerHeader({
-  isServing,
-  name,
-}: {
-  isServing: boolean;
-  name: string;
-}) {
-  return (
-    <div className="flex min-w-0 items-center justify-center gap-1.5 px-1 text-center sm:gap-2">
-      {isServing ? (
-        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] font-black leading-none text-primary sm:text-xs">
-          <span aria-hidden="true" className="size-2 rounded-full bg-primary" />
-          현재 서브
-        </span>
-      ) : null}
-      <strong className="min-w-0 truncate text-sm font-black text-foreground sm:text-xl [@media(max-height:520px)]:text-xs">
-        {name}
-      </strong>
-    </div>
-  );
-}
-
-function PointScoreCard({
-  kind,
-  name,
-  score,
-}: {
-  kind: "포인트" | "경기 점수";
-  name: string;
-  score: number;
-}) {
-  return (
-    <div className="grid h-full min-h-0 min-w-0 place-items-center overflow-hidden rounded-lg border border-border bg-card px-1 text-foreground shadow-sm">
-      <span className="sr-only">
-        {name} {kind} {score}
-      </span>
-      <span
-        aria-hidden="true"
-        className="font-mono text-[clamp(64px,24vmin,180px)] font-black leading-none"
-      >
-        {score}
-      </span>
-    </div>
-  );
-}
-
-function SetScoreCard({ name, score }: { name: string; score: number }) {
-  return (
-    <div className="grid h-2/3 min-h-0 min-w-0 place-items-center overflow-hidden rounded-md border border-border bg-muted/55 px-0.5 text-foreground shadow-sm">
-      <span className="sr-only">
-        {name} 세트 {score}
-      </span>
-      <span
-        aria-hidden="true"
-        className="font-mono text-[clamp(32px,12vmin,90px)] font-black leading-none"
-      >
-        {score}
-      </span>
-    </div>
-  );
-}
-
-function ScoreboardMatchMeta({
-  activeSetIndex,
-  scoringRule,
-}: {
-  activeSetIndex: number;
-  scoringRule?: ScoringRule;
-}) {
-  return (
-    <div className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-muted px-2 py-1.5 text-xs font-extrabold text-muted-foreground sm:text-sm [@media(max-height:520px)]:py-1">
-      <strong className="text-foreground">{activeSetIndex + 1}세트</strong>
-      {scoringRule ? (
-        <>
-          <span aria-hidden="true">·</span>
-          <span>
-            {scoringRule.targetPoints}점 · {scoringRule.winBy}점 차
-          </span>
-        </>
-      ) : null}
-    </div>
-  );
-}
-
-function ScoreboardSetSummary({
-  activeSetIndex,
-  setCards,
-}: {
-  activeSetIndex: number;
-  setCards: SetCard[];
-}) {
-  return (
-    <ol
-      aria-label="세트별 점수"
-      className="flex min-w-0 list-none justify-center gap-1.5 overflow-x-auto p-0 sm:justify-end"
-    >
-      {setCards.map((set) => (
-        <li
-          className={`flex min-h-9 min-w-12 items-center justify-center gap-1 rounded-md border px-2 py-1 font-mono text-xs font-extrabold ${
-            set.index === activeSetIndex
-              ? "border-primary bg-accent text-foreground"
-              : "border-border bg-card text-muted-foreground"
-          }`}
-          key={set.index}
-        >
-          <span className="font-sans text-[11px]">S{set.index + 1}</span>
-          <span>
-            {set.leftScore ?? "-"}:{set.rightScore ?? "-"}
-          </span>
-        </li>
-      ))}
-    </ol>
   );
 }

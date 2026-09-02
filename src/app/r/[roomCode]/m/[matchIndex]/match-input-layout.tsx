@@ -40,7 +40,6 @@ export function MatchSetStrip({
           return (
             <button
               aria-current={active ? "step" : undefined}
-              aria-pressed={active}
               className={`min-h-11 w-16 rounded-lg border px-1.5 py-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 [@media(max-height:520px)]:min-h-10 lg:w-20 lg:px-2 ${
                 active
                   ? "border-primary bg-accent text-foreground"
