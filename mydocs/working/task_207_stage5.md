@@ -122,11 +122,43 @@ pnpm exec tsc --noEmit
 - OK — `git diff --check`
 - 근거: `/tmp/ttscore-task207-evidence/stage5/reviewer-blockers-green.log`
 
+### security/goal delta blocker RED→GREEN
+
+1차 code blocker fix 뒤 security·goal re-review에서 cross-subscription race를 추가로 찾았다.
+
+- RED — A·B가 Auth flight를 공유하는 동안 A를 dispose하면 WeakMap flight를 삭제해
+  C가 두 번째 `getSession`을 시작했다. actual 2, expected 1.
+- 위험 — 삭제된 old flight가 늦게 `setAuth`를 끝내 replacement token을 덮을 수 있다.
+- GREEN — flight에 waiter count와 invalidation state를 둔다. subscription cleanup은 자기
+  waiter만 release하고 마지막 waiter일 때만 flight를 invalidate한다.
+- GREEN — latest successful token을 client WeakMap에 보관한다. invalidated old `setAuth`
+  completion은 latest token을 다시 적용한 뒤 실패 처리한다.
+- GREEN — disposal-sharing, retry/resume replacement, late-token repair tests를 추가했다.
+
+결과:
+
+- lifecycle tests 15/15
+- TypeScript exit 0
+- 근거:
+  - `/tmp/ttscore-task207-evidence/stage5/shared-flight-red.log`
+  - `/tmp/ttscore-task207-evidence/stage5/shared-flight-green.log`
+
 ### review 재검토 gate
 
 Stage 5·최종 보고서가 포함된 candidate commit에서 동일 goal·code·security·QA·context
 reviewer에게 delta 재검토를 요청한다. criterion blocker가 0이고 모든 유효 lane이 PASS인
 상태만 최종 보고서 commit과 PR 게시로 진행한다.
+
+### base-to-HEAD scope inventory
+
+- base: `9406ee7c724b13093de41d88ae43292dee77d4e1`
+- Stage 5 candidate: `7bd96c09ee01a6cca13d47984c85868237b8428b`
+- merge-base: base와 동일
+- changed files 42
+- added 4,138 / deleted 353
+- 예상 밖 경로 0
+- origin/main merge·rebase·squash·unrelated revert 없음
+- 근거: `/tmp/ttscore-task207-evidence/stage5/scope-inventory.log`
 
 ## 잔여 위험
 

@@ -42,8 +42,15 @@ outbox·replay log·다른 broker는 운영 요구가 없어 도입하지 않았
 | 공식 문서 | `docs/architecture.md` | 실제 SOT·deadline·routing·recovery 계약 반영 |
 | 작업 문서 | Task #207 plans, Stage 1~5, final report | 승인·RED→GREEN·검증·cleanup·PR 근거 |
 
-전체 Task diff는 40개 파일, 3,755줄 추가, 353줄 삭제다. 대부분은 계획·Stage 보고서와
+Stage 5 candidate `7bd96c09` 기준 전체 Task diff는 42개 파일, 4,138줄 추가, 353줄 삭제다. 대부분은 계획·Stage 보고서와
 deterministic test coverage다.
+
+branch base는 `9406ee7c724b13093de41d88ae43292dee77d4e1`이며
+`git merge-base HEAD origin/main`도 같은 SHA다. base→candidate 42개 경로는
+`docs/architecture.md`, Task #207 문서, 승인된 `src/app`·`src/domain`·`src/server`
+Realtime surface와 focused tests로만 구성되고 예상 밖 경로는 0개다.
+
+scope inventory: `/tmp/ttscore-task207-evidence/stage5/scope-inventory.log`
 
 ## 문서 위치 검증
 
@@ -98,6 +105,7 @@ build와 local loopback Supabase에서 수행했으며 hosted WAN 성능으로 �
 - OK — `R+2` 뒤 `R+1` response가 initiating UI를 회귀시키지 않음
 - OK — pending refresh 중 event가 dirty trailing refresh 하나로 수렴
 - OK — session/Auth/subscribe 10초 attempt와 Auth single-flight
+- OK — shared Auth flight waiter refcount, retry/resume replacement, late old-token repair
 - OK — retry exhaustion 뒤 visibility·online resume, dispose 뒤 재시작 없음
 - OK — Event one-channel aggregate와 Competition/owner Event dual-topic payload
 - OK — private receive-only, anonymous publish non-OK, known-topic bearer model 유지

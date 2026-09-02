@@ -80,6 +80,8 @@ type AuthenticationResult =
 type AuthenticationFlight = {
   readonly diagnostic: () => EventCompetitionRealtimeDiagnostic;
   readonly promise: Promise<AuthenticationResult>;
+  readonly state: { invalidated: boolean };
+  waiters: number;
 };
 
 type RealtimeLifecycle = {
@@ -107,6 +109,10 @@ export function createSupabaseEventCompetitionRealtime<
     EventCompetitionRealtimeClient<Channel>,
     AuthenticationFlight
   >();
+  const latestAuthTokens = new WeakMap<
+    EventCompetitionRealtimeClient<Channel>,
+    string
+  >();
 
   function clearAuthenticationFlight(
     client: EventCompetitionRealtimeClient<Channel>,
@@ -117,22 +123,36 @@ export function createSupabaseEventCompetitionRealtime<
     }
   }
 
+  function invalidateAuthenticationFlight(
+    client: EventCompetitionRealtimeClient<Channel>,
+    flight: AuthenticationFlight,
+  ) {
+    flight.state.invalidated = true;
+    clearAuthenticationFlight(client, flight);
+  }
+
   function getAuthenticationFlight(
     client: EventCompetitionRealtimeClient<Channel>,
   ): AuthenticationFlight {
     const pending = authenticationFlights.get(client);
-    if (pending) return pending;
+    if (pending) {
+      pending.waiters += 1;
+      return pending;
+    }
 
     let diagnostic: EventCompetitionRealtimeDiagnostic = {
       code: "auth-session",
     };
+    const state = { invalidated: false };
     const promise = (async (): Promise<AuthenticationResult> => {
       const existing = await client.auth.getSession();
+      if (state.invalidated) throw new Error("Auth flight invalidated");
       let accessToken = existing.data.session?.access_token;
       if (!accessToken) {
         if (existing.error) return { code: "auth-session", ok: false };
         diagnostic = { code: "auth-anonymous" };
         const anonymous = await client.auth.signInAnonymously();
+        if (state.invalidated) throw new Error("Auth flight invalidated");
         accessToken = anonymous.data.session?.access_token;
         if (anonymous.error || !accessToken) {
           return { code: "auth-anonymous", ok: false };
@@ -140,10 +160,22 @@ export function createSupabaseEventCompetitionRealtime<
       }
 
       diagnostic = { code: "realtime-auth" };
+      if (state.invalidated) throw new Error("Auth flight invalidated");
       await client.realtime.setAuth(accessToken);
+      if (state.invalidated) {
+        const latestToken = latestAuthTokens.get(client);
+        if (latestToken) await client.realtime.setAuth(latestToken);
+        throw new Error("Auth flight invalidated");
+      }
+      latestAuthTokens.set(client, accessToken);
       return { ok: true };
     })();
-    const flight = { diagnostic: () => diagnostic, promise };
+    const flight = {
+      diagnostic: () => diagnostic,
+      promise,
+      state,
+      waiters: 1,
+    };
     authenticationFlights.set(client, flight);
     const clearFlight = () => clearAuthenticationFlight(client, flight);
     void promise.then(clearFlight, clearFlight);
@@ -185,7 +217,7 @@ export function createSupabaseEventCompetitionRealtime<
         clearRetryTimer();
         clearExhaustionTimer();
         clearAttemptTimer();
-        clearActiveAuthentication();
+        releaseActiveAuthentication();
         removeActiveChannel();
       };
       subscription.resume = () => {
@@ -210,7 +242,7 @@ export function createSupabaseEventCompetitionRealtime<
         };
         clearAttemptTimer();
         attemptTimer = lifecycle.setTimeout(() => {
-          clearActiveAuthentication(ownedGeneration);
+          releaseActiveAuthentication(ownedGeneration);
           fail(
             ownedGeneration,
             authentication?.diagnostic() ?? attemptDiagnostic,
@@ -235,11 +267,11 @@ export function createSupabaseEventCompetitionRealtime<
         try {
           result = await authentication.promise;
         } catch {
-          clearActiveAuthenticationReference(ownedGeneration);
+          releaseActiveAuthentication(ownedGeneration);
           fail(ownedGeneration, authentication.diagnostic());
           return;
         }
-        clearActiveAuthenticationReference(ownedGeneration);
+        releaseActiveAuthentication(ownedGeneration);
         if (!isCurrent(ownedGeneration)) return;
         if (!result.ok) {
           fail(ownedGeneration, { code: result.code });
@@ -350,7 +382,7 @@ export function createSupabaseEventCompetitionRealtime<
         clearRetryTimer();
         clearExhaustionTimer();
         clearAttemptTimer();
-        clearActiveAuthentication();
+        releaseActiveAuthentication();
         removeActiveChannel();
       }
 
@@ -385,7 +417,7 @@ export function createSupabaseEventCompetitionRealtime<
         attemptTimer = undefined;
       }
 
-      function clearActiveAuthentication(expectedGeneration?: number) {
+      function releaseActiveAuthentication(expectedGeneration?: number) {
         const owned = activeAuthentication;
         if (
           !owned ||
@@ -395,12 +427,9 @@ export function createSupabaseEventCompetitionRealtime<
           return;
         }
         activeAuthentication = undefined;
-        clearAuthenticationFlight(owned.client, owned.flight);
-      }
-
-      function clearActiveAuthenticationReference(expectedGeneration: number) {
-        if (activeAuthentication?.generation === expectedGeneration) {
-          activeAuthentication = undefined;
+        owned.flight.waiters = Math.max(0, owned.flight.waiters - 1);
+        if (owned.flight.waiters === 0) {
+          invalidateAuthenticationFlight(owned.client, owned.flight);
         }
       }
 

@@ -58,6 +58,7 @@ class MockRealtimeClient {
   removed: TestRealtimeChannel[] = [];
   topics: string[] = [];
   anonymousCalls = 0;
+  authTokens: string[] = [];
   getSessionCalls = 0;
   setAuthCalls = 0;
   getSessionImpl: () => Promise<SessionResult> = async () => ({
@@ -84,6 +85,7 @@ class MockRealtimeClient {
   realtime = {
     setAuth: (token: string) => {
       this.setAuthCalls += 1;
+      this.authTokens.push(token);
       return this.setAuthImpl(token);
     },
   };
@@ -261,6 +263,76 @@ describe("domain / event / realtime lifecycle", () => {
     assert.equal(client.channels.length, 2);
     disposeFirst();
     disposeSecond();
+    await flushPromises();
+    assert.deepEqual(client.removed, client.channels);
+  });
+
+  test("disposing one Auth waiter preserves the flight for remaining subscribers", async () => {
+    const client = new MockRealtimeClient();
+    const session = deferred<SessionResult>();
+    client.getSessionImpl = () => session.promise;
+    const realtime = createSupabaseEventCompetitionRealtime(() => client);
+    const disposeFirst = realtime.subscribe(resource, { onEvent: () => {} });
+    const disposeSecond = realtime.subscribe(resource, { onEvent: () => {} });
+    await flushPromises();
+    assert.equal(client.getSessionCalls, 1);
+
+    disposeFirst();
+    const disposeThird = realtime.subscribe(resource, { onEvent: () => {} });
+    await flushPromises();
+    const getSessionCallsAfterThirdSubscribe = client.getSessionCalls;
+
+    session.resolve({
+      data: { session: { access_token: "shared-token" } },
+      error: null,
+    });
+    await flushPromises();
+    assert.equal(client.channels.length, 2);
+
+    disposeSecond();
+    disposeThird();
+    await flushPromises();
+    assert.deepEqual(client.removed, client.channels);
+    assert.equal(getSessionCallsAfterThirdSubscribe, 1);
+  });
+
+  test("late invalidated setAuth reapplies the latest successful token", async () => {
+    const client = new MockRealtimeClient();
+    const lifecycle = new FakeLifecycle();
+    const oldSetAuth = deferred<void>();
+    client.getSessionImpl = async () => ({
+      data: {
+        session: {
+          access_token:
+            client.getSessionCalls === 1 ? "old-token" : "new-token",
+        },
+      },
+      error: null,
+    });
+    client.setAuthImpl = (token) =>
+      token === "old-token" ? oldSetAuth.promise : Promise.resolve();
+    const subscription = createSupabaseEventCompetitionRealtime(
+      () => client,
+      lifecycle.dependencies,
+    ).subscribe(resource, { onEvent: () => {} });
+    await flushPromises();
+    assert.deepEqual(client.authTokens, ["old-token"]);
+
+    lifecycle.advance(10_000);
+    lifecycle.advance(1_000);
+    await flushPromises();
+    assert.deepEqual(client.authTokens, ["old-token", "new-token"]);
+    assert.equal(client.channels.length, 1);
+
+    oldSetAuth.resolve();
+    await flushPromises();
+    assert.deepEqual(client.authTokens, [
+      "old-token",
+      "new-token",
+      "new-token",
+    ]);
+
+    subscription();
     await flushPromises();
     assert.deepEqual(client.removed, client.channels);
   });
