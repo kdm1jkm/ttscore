@@ -42,13 +42,17 @@ outbox·replay log·다른 broker는 운영 요구가 없어 도입하지 않았
 | 공식 문서 | `docs/architecture.md` | 실제 SOT·deadline·routing·recovery 계약 반영 |
 | 작업 문서 | Task #207 plans, Stage 1~5, final report | 승인·RED→GREEN·검증·cleanup·PR 근거 |
 
-Stage 5.2 candidate `dd40c9f2` 기준 전체 Task diff는 42개 파일, 4,279줄 추가, 353줄 삭제다. 대부분은 계획·Stage 보고서와
+최종 문서 commit을 제외한 implementation candidate `c673eba0` 기준 전체 Task diff는
+42개 파일, 4,349줄 추가, 353줄 삭제다. 대부분은 계획·Stage 보고서와
 deterministic test coverage다.
 
 branch base는 `9406ee7c724b13093de41d88ae43292dee77d4e1`이며
 `git merge-base HEAD origin/main`도 같은 SHA다. base→candidate 42개 경로는
 `docs/architecture.md`, Task #207 문서, 승인된 `src/app`·`src/domain`·`src/server`
 Realtime surface와 focused tests로만 구성되고 예상 밖 경로는 0개다.
+
+이 정량값은 review 대상 implementation candidate의 경계를 명시한 것이며, 이후
+review verdict를 기록하는 docs-only final report commit은 포함하지 않는다.
 
 scope inventory: `/tmp/ttscore-task207-evidence/stage5/scope-inventory.log`
 

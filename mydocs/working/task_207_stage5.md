@@ -155,13 +155,15 @@ reviewer에게 delta 재검토를 요청한다. criterion blocker가 0이고 모
 ### base-to-HEAD scope inventory
 
 - base: `9406ee7c724b13093de41d88ae43292dee77d4e1`
-- Stage 5.2 candidate: `dd40c9f232aa01330f24c907b50a50d3db0b69aa`
+- implementation candidate: `c673eba03c44c6a0028082b54fefc10c1aee46e1`
 - merge-base: base와 동일
 - changed files 42
-- added 4,279 / deleted 353
+- added 4,349 / deleted 353
 - 예상 밖 경로 0
 - origin/main merge·rebase·squash·unrelated revert 없음
 - 근거: `/tmp/ttscore-task207-evidence/stage5/scope-inventory.log`
+- 이후 review verdict만 기록하는 docs-only final report commit은 이 implementation
+  candidate 정량 경계에서 제외한다.
 
 ## 잔여 위험
 
