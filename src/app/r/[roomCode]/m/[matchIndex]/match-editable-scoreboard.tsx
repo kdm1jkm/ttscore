@@ -36,7 +36,7 @@ export function MatchEditableScoreboard({
   return (
     <section
       aria-label="상세 점수 입력"
-      className="grid min-h-0 gap-2 overflow-y-auto rounded-xl border border-border bg-background/75 p-2 [grid-template-rows:max-content_auto] sm:gap-3 lg:rounded-2xl lg:p-4"
+      className="grid min-h-0 gap-2 overflow-y-auto rounded-xl border border-border bg-background/75 p-2 [grid-template-rows:minmax(max-content,1fr)_auto] sm:gap-3 lg:rounded-2xl lg:p-4"
     >
       <MatchScoreGrid
         leftHeader={
@@ -55,10 +55,18 @@ export function MatchEditableScoreboard({
           />
         }
         leftSet={
-          <ScoreboardSetScoreCard name={leftName} score={leftSetScore} />
+          <ScoreboardSetScoreCard
+            name={leftName}
+            score={leftSetScore}
+            variant="editable"
+          />
         }
         rightSet={
-          <ScoreboardSetScoreCard name={rightName} score={rightSetScore} />
+          <ScoreboardSetScoreCard
+            name={rightName}
+            score={rightSetScore}
+            variant="editable"
+          />
         }
         rightPoint={
           <ScoreSide

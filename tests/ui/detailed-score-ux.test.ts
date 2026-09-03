@@ -119,6 +119,11 @@ describe("ui / detailed score ux", () => {
       /<MatchInputActions[\s\S]*onShowScoreboard=\{\(\) => setViewMode\("scoreboard"\)\}/,
     );
     assert.match(layout, /lg:flex lg:h-full lg:items-end/);
+    assert.match(
+      layout,
+      /grid-cols-2 gap-1\.5 min-\[390px\]:grid-cols-3 lg:grid-cols-1/,
+    );
+    assert.match(layout, /col-span-2 min-\[390px\]:col-span-1/);
     assert.match(layout, /lg:grid-cols-1 lg:gap-2/);
     assert.match(layout, /lg:w-20 lg:px-2/);
     assert.doesNotMatch(
@@ -154,7 +159,9 @@ describe("ui / detailed score ux", () => {
       surface,
       /grid-template-columns:minmax\(0,1fr\)_minmax\(0,0\.6fr\)_minmax\(0,0\.6fr\)_minmax\(0,1fr\)/,
     );
-    assert.match(surface, /className="grid h-2\/3/);
+    assert.match(surface, /variant === "editable"/);
+    assert.match(surface, /h-\[clamp\(4rem,16vmin,7\.25rem\)\]/);
+    assert.match(surface, /h-2\/3/);
     assert.match(surface, /text-\[clamp\(32px,12vmin,90px\)\]/);
     assert.match(surface, /border-border bg-card px-1 text-foreground/);
     assert.match(surface, /border-border bg-muted\/55 px-0\.5 text-foreground/);
@@ -190,7 +197,8 @@ describe("ui / detailed score ux", () => {
     assert.match(scoreboard, /from "\.\/match-scoreboard-surface"/);
     assert.match(editable, /<MatchScoreGrid/);
     assert.match(scoreboard, /<MatchScoreGrid/);
-    assert.match(editable, /grid-template-rows:max-content_auto/);
+    assert.match(editable, /grid-template-rows:minmax\(max-content,1fr\)_auto/);
+    assert.match(editable, /variant="editable"/);
     assert.match(
       editable,
       /leftPoint=\{[\s\S]*leftSet=\{[\s\S]*rightSet=\{[\s\S]*rightPoint=\{/,

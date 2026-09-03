@@ -169,7 +169,7 @@ export function MatchInputActions({
       className="w-full lg:flex lg:h-full lg:items-end"
     >
       <div className="grid w-full gap-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(8rem,0.45fr)] lg:grid-cols-1 lg:gap-2">
-        <div className="grid grid-cols-3 gap-1.5 lg:grid-cols-1 lg:gap-2">
+        <div className="grid grid-cols-2 gap-1.5 min-[390px]:grid-cols-3 lg:grid-cols-1 lg:gap-2">
           <Button
             className={utilityButtonClassName}
             onClick={onSwap}
@@ -192,7 +192,7 @@ export function MatchInputActions({
           </Button>
           <Button
             aria-label="점수판으로 전환"
-            className={utilityButtonClassName}
+            className={`${utilityButtonClassName} col-span-2 min-[390px]:col-span-1 lg:col-span-1`}
             onClick={onShowScoreboard}
             type="button"
             variant="outline"

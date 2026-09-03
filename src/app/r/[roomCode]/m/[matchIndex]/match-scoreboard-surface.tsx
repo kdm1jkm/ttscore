@@ -90,12 +90,18 @@ export function ReadOnlyPointScoreCard({
 export function ScoreboardSetScoreCard({
   name,
   score,
+  variant = "read-only",
 }: {
   name: string;
   score: number;
+  variant?: "editable" | "read-only";
 }) {
   return (
-    <div className="grid h-2/3 min-h-0 min-w-0 place-items-center overflow-hidden rounded-md border border-border bg-muted/55 px-0.5 text-foreground shadow-sm">
+    <div
+      className={`grid min-h-0 min-w-0 place-items-center overflow-hidden rounded-md border border-border bg-muted/55 px-0.5 text-foreground shadow-sm ${
+        variant === "editable" ? "h-[clamp(4rem,16vmin,7.25rem)]" : "h-2/3"
+      }`}
+    >
       <span className="sr-only">
         {name} 세트 {score}
       </span>
