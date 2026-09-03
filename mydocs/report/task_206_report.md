@@ -76,8 +76,8 @@ GitHub Issue: [#206](https://github.com/kdm1jkm/ttscore/issues/206)
 
 - 기존 create rate limiter는 trust-proxy 설정 정확성에 의존한다. 이번 Action은 기존 정책을 재사용하며 새로운 신뢰 경계를 추가하지 않는다.
 - pending UI와 rate limit은 중복 클릭을 제한하지만 server-side idempotency key는 없다. 이번 범위의 일반 생성 동작과 동일한 수용 위험이다.
-- CI/원격 검증은 Open PR 생성 후에만 확인할 수 있다.
-- `origin/main`은 Task #207 병합으로 task branch보다 1 commit 앞서지만 현재 게시를 막지 않는다. 정책에 따라 별도 요청이나 실제 충돌 없이 merge하지 않는다.
+- GitHub `Verify` workflow는 PR #209의 승인된 head `f0097b11`에서 PASS했다.
+- 최초 merge 시도는 base 최신화 정책 때문에 거부됐다. 진행 불가능 조건에 따라 `origin/main`의 Task #207 변경을 merge했으며 파일 충돌은 없었다. 갱신된 head는 전체 검증과 원격 push 후 작업지시자의 재승인을 받아야 한다.
 
 ### 후속 작업 후보
 
@@ -86,4 +86,4 @@ GitHub Issue: [#206](https://github.com/kdm1jkm/ttscore/issues/206)
 
 ## 작업지시자 승인 요청
 
-- 이번 지시에 따라 최종 보고서 커밋과 `publish/task206` 원격 게시까지 수행하고 Open PR 생성 직전에서 중단한다. 이후 명시 지시가 있으면 `main` 대상 PR을 생성한다.
+- PR #209 생성과 최초 승인 head 검증을 완료했다. base 최신화로 변경된 새 head의 전체 검증·push 후 작업지시자의 merge 재승인을 요청한다.
