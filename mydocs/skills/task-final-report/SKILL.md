@@ -4,7 +4,7 @@ description: |
   하이퍼-워터폴 타스크의 최종 보고, PR 게시, 승인 후 merge 절차를 적용한다.
   최종 결과 보고서(`_report.md`) 작성, 최종 커밋,
   최초 게시 clean·검증, publish/task{N} 원격 push, main 대상 Open PR 생성,
-  merge 승인 후 merge commit 병합과 완료 확인을 수행한다.
+  merge 승인 후 squash 병합과 완료 확인을 수행한다.
   모든 단계 완료 후 PR 직전 또는 이 Skill이 생성한 PR의 merge 승인을 받은 뒤 호출.
 ---
 
@@ -125,24 +125,24 @@ description: |
     - push가 non-fast-forward로 거부되면 force 옵션으로 우회하지 않고 원격 상태를 다시 fetch·확인해 다른 변경을 덮어쓰지 않는다.
     - 새 `headRefOid`와 재검증 결과를 작업지시자에게 보고하고 merge 승인을 다시 요청한 뒤 절차를 멈춘다.
     - 재승인 후 10번부터 상태를 다시 확인한다. 충돌이 재발하면 11번을 반복한다.
-12. 승인된 최신 head를 merge commit 방식으로 병합
+12. 승인된 최신 head를 squash 방식으로 병합
     ```bash
     gh pr merge {PR번호} \
-      --merge \
+      --squash \
       --match-head-commit {승인된 head SHA} \
       --subject "Task #{task번호}: {task 제목} (PR #{PR번호})" \
       --body-file /tmp/task{N}-merge-body.md
     ```
     - 작업지시자가 승인한 `headRefOid`가 현재 PR head와 같고, PR이 merge 가능하며 필수 검증이 통과한 경우에만 실행한다.
-    - task PR subject는 `Task #{task번호}: {task 제목} (PR #{PR번호})` 형식을 사용한다.
-    - merge commit body에는 `요약 / 주요 변경 / 검증 / 추적`을 짧게 기록하고, 실행하지 않은 검증은 적지 않는다.
+    - task PR squash commit subject는 `Task #{task번호}: {task 제목} (PR #{PR번호})` 형식을 사용한다.
+    - squash commit body에는 `요약 / 주요 변경 / 검증 / 추적`을 짧게 기록하고, 실행하지 않은 검증은 적지 않는다.
     - merge 명령이 새 충돌로 거부되면 강행하지 않고 11번으로 돌아간다. 기준 브랜치 최신화 요구나 검증 상태 변경 등 충돌 이외의 상태 변화면 10번부터 다시 확인한다.
 13. merge 완료와 Issue 자동 종료 확인
     ```bash
     gh pr view {PR번호} --json state,mergedAt,mergeCommit,closingIssuesReferences,url
     gh issue view {N} --json state
     ```
-    - PR `state`가 `MERGED`이고 merge commit 결과 `mergeCommit`이 존재하는지 확인한다.
+    - PR `state`가 `MERGED`이고 squash 결과 `mergeCommit`이 존재하는지 확인한다.
     - `closingIssuesReferences`에 대상 Issue #{N}이 포함되고 대상 Issue `state`가 `CLOSED`인지 확인한다.
     - 대상 Issue가 자동 종료되지 않았으면 수동으로 상태를 변경하지 않고 원인과 후속 조치를 보고한다.
     - merge 완료와 대상 Issue 자동 종료 확인 결과를 보고하고 이 절차를 종료한다.
@@ -158,7 +158,7 @@ description: |
 - merge 승인 요청에 현재 PR `headRefOid`와 검증 결과 포함
 - PR 생성 후 작업지시자 요청 또는 실제 충돌이 발생했다면 `origin/main` merge, 전체 재검증, 정상 push와 새 head merge 승인 재확인 완료
 - merge 직전 승인된 SHA와 현재 `headRefOid`가 일치하고 필수 검증 통과
-- `gh pr view` 결과가 `MERGED`이며 merge commit 결과 `mergeCommit` 존재
+- `gh pr view` 결과가 `MERGED`이며 squash 결과 `mergeCommit` 존재
 - `gh issue view` 결과에서 대상 Issue #{N}이 `CLOSED`이며 PR `closingIssuesReferences`에 연결됨
 - PR 본문 `변경 내역`의 Stage별 요약이 단계 보고서 링크와 짧은 commit SHA 링크를 함께 사용
 - PR 본문 `변경 내역`의 작업 문서 항목이 commit SHA 고정 URL과 `[파일명](URL)` 표시 형식을 사용
@@ -172,7 +172,7 @@ description: |
 - merge 미완료 또는 미해결 충돌 상태에서 push나 PR 생성
 - `local/task{N}` 브랜치를 원격에 직접 push (반드시 `publish/task{N}`로 명명)
 - PR 생성 후 origin/main merge가 끝나지 않은 head를 push
-- `--squash` 또는 `--rebase` merge 방식 사용
+- `--merge` 또는 `--rebase` merge 방식 사용
 - `git rebase origin/main` 또는 `git pull --rebase`를 origin/main 동기화에 사용
 - 작업지시자가 승인한 SHA와 현재 PR head가 다른 상태에서 merge
 - 작업지시자 명시 지시 없이 Draft PR로 생성하거나 self-merge
