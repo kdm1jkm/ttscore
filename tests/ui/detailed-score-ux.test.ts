@@ -25,7 +25,7 @@ describe("ui / detailed score ux", () => {
     assert.match(client, /grid-template-rows:auto_minmax\(0,1fr\)_auto/);
     assert.match(
       client,
-      /<MatchInputToolbar[\s\S]*<MatchSetStrip[\s\S]*aria-live="polite"[\s\S]*<ScoreSide[\s\S]*<MatchInputActions/,
+      /<MatchInputToolbar[\s\S]*<MatchSetStrip[\s\S]*aria-live="polite"[\s\S]*<MatchEditableScoreboard[\s\S]*<MatchInputActions/,
     );
     assert.match(layout, /export function MatchInputToolbar/);
     assert.match(layout, /export function MatchSetStrip/);
@@ -79,10 +79,11 @@ describe("ui / detailed score ux", () => {
   test("score controls use compact numeric fields with adjacent step controls", () => {
     const controls = source("match-score-controls.tsx");
 
-    assert.match(controls, /w-\[min\(100%,7rem\)\]/);
-    assert.match(controls, /h-\[clamp\(4rem,18vmin,7rem\)\]/);
+    assert.match(controls, /scoreboardPointCardClassName/);
+    assert.match(controls, /h-\[clamp\(6rem,24vmin,11rem\)\]/);
+    assert.match(controls, /w-full/);
     assert.match(controls, /<ScoreStepButtons/);
-    assert.match(controls, /grid-cols-2/);
+    assert.match(controls, /grid-cols-1 gap-2 min-\[390px\]:grid-cols-2/);
     assert.match(controls, /점수 수정/);
     assert.doesNotMatch(controls, /aspect-\[4\/3\]/);
   });
@@ -118,16 +119,30 @@ describe("ui / detailed score ux", () => {
       /<MatchInputActions[\s\S]*onShowScoreboard=\{\(\) => setViewMode\("scoreboard"\)\}/,
     );
     assert.match(layout, /lg:flex lg:h-full lg:items-end/);
+    assert.match(
+      layout,
+      /grid-cols-2 gap-1\.5 min-\[390px\]:grid-cols-3 lg:grid-cols-1/,
+    );
+    assert.match(layout, /col-span-2 min-\[390px\]:col-span-1/);
     assert.match(layout, /lg:grid-cols-1 lg:gap-2/);
     assert.match(layout, /lg:w-20 lg:px-2/);
-    assert.match(controls, /lg:max-w-md lg:gap-3 lg:rounded-2xl lg:p-4/);
-    assert.match(controls, /lg:h-\[clamp\(7rem,24vh,11rem\)\] lg:w-40/);
+    assert.doesNotMatch(
+      layout,
+      /\[@media\(max-height:520px\)\]:(?:h|min-h|size)-10/,
+    );
+    assert.match(controls, /grid min-h-0 min-w-0 gap-2 lg:gap-3/);
+    assert.match(controls, /h-\[clamp\(6rem,24vmin,11rem\)\] w-full/);
+    assert.doesNotMatch(
+      controls,
+      /\[@media\(max-height:520px\)\]:(?:h|min-h|size)-10/,
+    );
     assert.match(controls, /focus-visible:ring-3/);
     assert.match(controls, /lg:h-12/);
   });
 
   test("scoreboard follows the reference point-set-set-point card layout", () => {
     const scoreboard = source("match-read-only-screen.tsx");
+    const surface = source("match-scoreboard-surface.tsx");
 
     assert.match(scoreboard, /rounded-2xl border-2 border-border bg-card/);
     assert.match(scoreboard, /\[container-type:size\]/);
@@ -138,27 +153,26 @@ describe("ui / detailed score ux", () => {
     assert.match(scoreboard, /const mainScore = scoreboardScore \?\? setScore/);
     assert.match(
       scoreboard,
-      /<PointScoreCard[\s\S]*<SetScoreCard[\s\S]*<SetScoreCard[\s\S]*<PointScoreCard/,
+      /leftPoint=\{[\s\S]*leftSet=\{[\s\S]*rightSet=\{[\s\S]*rightPoint=\{/,
     );
     assert.match(
-      scoreboard,
+      surface,
       /grid-template-columns:minmax\(0,1fr\)_minmax\(0,0\.6fr\)_minmax\(0,0\.6fr\)_minmax\(0,1fr\)/,
     );
-    assert.match(scoreboard, /className="grid h-2\/3/);
-    assert.match(scoreboard, /text-\[clamp\(32px,12vmin,90px\)\]/);
-    assert.match(scoreboard, /border-border bg-card px-1 text-foreground/);
-    assert.match(
-      scoreboard,
-      /border-border bg-muted\/55 px-0\.5 text-foreground/,
-    );
-    assert.match(scoreboard, /<span className="sr-only">[\s\S]*세트/);
-    assert.match(scoreboard, /aria-hidden="true"/);
-    assert.match(scoreboard, /현재 서브/);
-    assert.match(scoreboard, /scoringRule\.targetPoints/);
-    assert.match(scoreboard, /scoringRule\.winBy/);
-    assert.match(scoreboard, /aria-label="세트별 점수"/);
-    assert.match(scoreboard, /rounded-lg bg-muted px-2 py-1\.5 text-xs/);
-    assert.match(scoreboard, /min-h-9 min-w-12/);
+    assert.match(surface, /variant === "editable"/);
+    assert.match(surface, /h-\[clamp\(4rem,16vmin,7\.25rem\)\]/);
+    assert.match(surface, /h-2\/3/);
+    assert.match(surface, /text-\[clamp\(32px,12vmin,90px\)\]/);
+    assert.match(surface, /border-border bg-card px-1 text-foreground/);
+    assert.match(surface, /border-border bg-muted\/55 px-0\.5 text-foreground/);
+    assert.match(surface, /<span className="sr-only">[\s\S]*세트/);
+    assert.match(surface, /aria-hidden="true"/);
+    assert.match(surface, /현재 서브/);
+    assert.match(surface, /scoringRule\.targetPoints/);
+    assert.match(surface, /scoringRule\.winBy/);
+    assert.match(surface, /aria-label="세트별 점수"/);
+    assert.match(surface, /rounded-lg bg-muted px-2 py-1\.5 text-xs/);
+    assert.match(surface, /min-h-9 min-w-12/);
     assert.doesNotMatch(
       scoreboard,
       /\[@media\(max-height:520px\)\]:grid-cols-\[auto_minmax\(0,1fr\)\]/,
@@ -170,6 +184,28 @@ describe("ui / detailed score ux", () => {
       scoreboard,
       /<ScoreSide|MatchInputActions|NumberKeypad/,
     );
+  });
+
+  test("editable and read-only screens share one point-set-set-point grid", () => {
+    const client = source("match-input-client.tsx");
+    const editable = source("match-editable-scoreboard.tsx");
+    const layout = source("match-input-layout.tsx");
+    const scoreboard = source("match-read-only-screen.tsx");
+
+    assert.match(client, /from "\.\/match-editable-scoreboard"/);
+    assert.match(editable, /from "\.\/match-scoreboard-surface"/);
+    assert.match(scoreboard, /from "\.\/match-scoreboard-surface"/);
+    assert.match(editable, /<MatchScoreGrid/);
+    assert.match(scoreboard, /<MatchScoreGrid/);
+    assert.match(editable, /grid-template-rows:minmax\(max-content,1fr\)_auto/);
+    assert.match(editable, /variant="editable"/);
+    assert.match(
+      editable,
+      /leftPoint=\{[\s\S]*leftSet=\{[\s\S]*rightSet=\{[\s\S]*rightPoint=\{/,
+    );
+    assert.match(editable, /aria-label="상세 점수 입력"/);
+    assert.doesNotMatch(layout, /aria-pressed=\{active\}/);
+    assert.match(layout, /aria-current=\{active \? "step" : undefined\}/);
   });
 
   test("input, scoreboard, and winner-only canvases reserve safe areas", () => {

@@ -8,6 +8,7 @@ import {
   type MatchTableMatch,
 } from "../../_matches/room-match-utils";
 import { roomHref } from "../../_room/room-tabs";
+import { MatchEditableScoreboard } from "./match-editable-scoreboard";
 import { matchInputDisplay } from "./match-input-draft";
 import {
   MatchInputActions,
@@ -16,10 +17,12 @@ import {
 } from "./match-input-layout";
 import { nextMatchInputSetIndex } from "./match-input-sets-model";
 import { matchInputGuidance } from "./match-input-validation";
-import { scoreboardPointScore } from "./match-read-only-model";
+import {
+  scoreboardPointScore,
+  setWinsForDisplay,
+} from "./match-read-only-model";
 import { MatchReadOnlyScreen } from "./match-read-only-screen";
 import { matchScoreAdapter } from "./match-score-adapter";
-import { ScoreSide } from "./match-score-controls";
 import { matchServeDisplay } from "./match-serve-display";
 import { useMatchInputSets } from "./use-match-input-sets";
 import { useMatchInputSwapPreference } from "./use-match-input-swap-preference";
@@ -147,6 +150,7 @@ export function MatchInputClient({
     swapped,
   });
   const scoreboardScore = scoreboardPointScore(sets[activeSetIndex], swapped);
+  const setScore = setWinsForDisplay(sets, room.scoringRule, swapped);
   const readOnlyScoreboardScore =
     room.access === "view" && !isRoomCompleted && !initialIsFinal
       ? scoreboardScore
@@ -164,22 +168,26 @@ export function MatchInputClient({
     saveError ||
     guidance ||
     (serverPending ? "서브 정보를 준비하고 있습니다." : "");
+  const readOnlyScreenProps = {
+    activeSetIndex,
+    fullscreenAvailable,
+    isFullscreen,
+    leftName: display.leftName,
+    onToggleFullscreen: toggleFullscreen,
+    rightName: display.rightName,
+    scoringRule: room.scoringRule,
+    setCards: display.setCards,
+    sets,
+    servingSide: serveDisplay?.side,
+    swapped,
+  };
+
   if (isRoomCompleted || room.access === "view") {
     return (
       <MatchReadOnlyScreen
-        activeSetIndex={activeSetIndex}
-        fullscreenAvailable={fullscreenAvailable}
-        isFullscreen={isFullscreen}
-        leftName={display.leftName}
+        {...readOnlyScreenProps}
         onBack={goBackToPreviousView}
-        onToggleFullscreen={toggleFullscreen}
-        rightName={display.rightName}
         scoreboardScore={readOnlyScoreboardScore}
-        scoringRule={room.scoringRule}
-        setCards={display.setCards}
-        sets={sets}
-        servingSide={serveDisplay?.side}
-        swapped={swapped}
       />
     );
   }
@@ -187,19 +195,9 @@ export function MatchInputClient({
   if (scoreboardActive) {
     return (
       <MatchReadOnlyScreen
-        activeSetIndex={activeSetIndex}
-        fullscreenAvailable={fullscreenAvailable}
-        isFullscreen={isFullscreen}
-        leftName={display.leftName}
+        {...readOnlyScreenProps}
         onReturnToInput={returnToInput}
-        onToggleFullscreen={toggleFullscreen}
-        rightName={display.rightName}
         scoreboardScore={scoreboardScore}
-        scoringRule={room.scoringRule}
-        setCards={display.setCards}
-        sets={sets}
-        servingSide={serveDisplay?.side}
-        swapped={swapped}
       />
     );
   }
@@ -226,29 +224,19 @@ export function MatchInputClient({
             </p>
           </div>
 
-          <section className="grid min-h-0 items-center gap-1.5 rounded-xl border border-border bg-background/75 p-2 [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3 lg:rounded-2xl lg:p-4">
-            <ScoreSide
-              label={display.leftName}
-              score={display.leftScore}
-              onScoreChange={(score) => setDisplaySide("left", score)}
-              onMinus={() => stepDisplaySide("left", -1)}
-              onPlus={() => stepDisplaySide("left", 1)}
-              serving={serveDisplay?.side === "left"}
-            />
-            <div className="grid place-items-center">
-              <span className="font-mono text-[clamp(22px,5vmin,44px)] font-black text-muted-foreground/45">
-                :
-              </span>
-            </div>
-            <ScoreSide
-              label={display.rightName}
-              score={display.rightScore}
-              onScoreChange={(score) => setDisplaySide("right", score)}
-              onMinus={() => stepDisplaySide("right", -1)}
-              onPlus={() => stepDisplaySide("right", 1)}
-              serving={serveDisplay?.side === "right"}
-            />
-          </section>
+          <MatchEditableScoreboard
+            activeSetIndex={activeSetIndex}
+            leftName={display.leftName}
+            leftScore={display.leftScore}
+            leftSetScore={setScore.left}
+            onScoreChange={setDisplaySide}
+            onStep={stepDisplaySide}
+            rightName={display.rightName}
+            rightScore={display.rightScore}
+            rightSetScore={setScore.right}
+            scoringRule={room.scoringRule}
+            servingSide={serveDisplay?.side}
+          />
 
           <div className="rounded-xl border border-border bg-background/75 p-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:min-h-0 lg:items-end lg:rounded-2xl lg:p-3">
             <MatchInputActions

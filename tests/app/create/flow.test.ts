@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
 import { createRoomDraft } from "../../../src/app/create/create-room-draft.ts";
 
 const sourceRoot = join(process.cwd(), "src", "app");
@@ -10,14 +11,67 @@ function source(...segments: string[]) {
   return readFileSync(join(sourceRoot, ...segments), "utf8");
 }
 
-test("main room button enters the fixed create route without creating a room", () => {
+test("main offers setup and immediate one-on-one creation paths", () => {
   const form = source("_home", "new-room-form.tsx");
+  const actions = source("_actions", "room", "actions.ts");
 
   assert.match(form, /<Link href="\/create">만들기<\/Link>/);
+  assert.match(form, /createOneOnOneRoomAction/);
+  assert.match(form, /useActionState/);
+  assert.match(form, /<form action=\{action\}/);
+  assert.match(form, /1:1 경기 바로 만들기/);
+  assert.match(form, /disabled=\{pending\}/);
+  assert.match(actions, /export async function createOneOnOneRoomAction/);
+  assert.match(actions, /checkRoomCreateRateLimit\(\)/);
+  assert.match(actions, /createRoom\(oneOnOneRoomCreationInput\(\)\)/);
+  assert.match(actions, /redirect\(`\/r\/\$\{code\}`\)/);
   assert.doesNotMatch(form, /Input|Label|name="name"|설정 시작/);
-  assert.doesNotMatch(form, /useRouter|router\.push|useTransition|<form/);
+  assert.doesNotMatch(form, /useRouter|router\.push|useTransition/);
   assert.doesNotMatch(form, /createRoomAction/);
-  assert.doesNotMatch(form, /useActionState/);
+});
+
+test("one-on-one preset matches normal two-member room defaults", async () => {
+  const modulePath = join(sourceRoot, "_actions", "room", "one-on-one-room.ts");
+
+  assert.equal(
+    existsSync(modulePath),
+    true,
+    "one-on-one server preset module must exist",
+  );
+
+  const { oneOnOneRoomCreationInput } = (await import(
+    pathToFileURL(modulePath).href
+  )) as {
+    oneOnOneRoomCreationInput: () => unknown;
+  };
+
+  assert.deepEqual(oneOnOneRoomCreationInput(), {
+    detailedScoreEnabled: true,
+    handicap: { enabled: false },
+    matchFormat: "FT2",
+    members: [
+      { displayName: "선수 1", skillLevel: 10 },
+      { displayName: "선수 2", skillLevel: 10 },
+    ],
+    name: "",
+    scheduleVariant: 0,
+    shuffleEnabled: false,
+  });
+});
+
+test("one-on-one creation exposes safe rate-limit and storage failures", () => {
+  const form = source("_home", "new-room-form.tsx");
+  const actions = source("_actions", "room", "actions.ts");
+
+  assert.match(
+    actions,
+    /function createOneOnOneRoomAction[\s\S]*checkRoomCreateRateLimit\(\)[\s\S]*return \{ message: rateLimitMessage \}[\s\S]*try \{[\s\S]*createRoom\(oneOnOneRoomCreationInput\(\)\)[\s\S]*\} catch \{[\s\S]*return \{ message: createRoomFailureMessage \}/,
+  );
+  assert.match(form, /const \[state, action, pending\] = useActionState/);
+  assert.match(form, /aria-live="polite"/);
+  assert.match(form, /role="alert"/);
+  assert.match(form, /\{state\.message\}/);
+  assert.match(form, /disabled=\{pending\}/);
 });
 
 test("create route keeps the draft flow independent from room codes", () => {

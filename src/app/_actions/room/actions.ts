@@ -47,6 +47,7 @@ import {
 } from "./match-input.ts";
 import { roomActionMessages } from "./messages.ts";
 import { mutateMatchDraft, mutateRoom, mutateRoomForm } from "./mutators.ts";
+import { oneOnOneRoomCreationInput } from "./one-on-one-room.ts";
 import {
   checkAddMemberRateLimit,
   checkRoomCreateRateLimit,
@@ -91,6 +92,26 @@ export async function createRoomWithSetupAction(
   let code: string;
   try {
     code = await createRoom(parsed.input);
+  } catch {
+    return { message: createRoomFailureMessage };
+  }
+
+  redirect(`/r/${code}`);
+}
+
+export async function createOneOnOneRoomAction(
+  _state: RoomFormState,
+  _formData: FormData,
+): Promise<RoomFormState> {
+  const rateLimitMessage = await checkRoomCreateRateLimit();
+
+  if (rateLimitMessage) {
+    return { message: rateLimitMessage };
+  }
+
+  let code: string;
+  try {
+    code = await createRoom(oneOnOneRoomCreationInput());
   } catch {
     return { message: createRoomFailureMessage };
   }
