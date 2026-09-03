@@ -10,11 +10,13 @@ import {
   eventCompetitionRealtimeRetryDelayMs,
   eventCompetitionRealtimeRetrySchedule,
   eventCompetitionRealtimeTopic,
+  eventCompetitionRefreshPolicy,
   isEventCompetitionSubscribeFailure,
   parseEventCompetitionRealtimeEvent,
   shouldRefreshEventCompetitionSnapshot,
 } from "../../../src/domain/event/competition-realtime.ts";
 
+// allow: SIZE_OK - realtime domain policy scenarios share one focused fixture set.
 const eventCode = "0190f000-0000-7000-8000-000000000163";
 const competitionCode = "0190f000-0000-7000-8000-000000000164";
 
@@ -28,6 +30,7 @@ const mutations: EventCompetitionRealtimeMutation[] = [
   "competition.started",
   "competition.name-updated",
   "competition.room-advanced",
+  "competition.room-updated",
 ];
 
 describe("event and competition snapshot flow", () => {
@@ -160,6 +163,63 @@ describe("event and competition snapshot flow", () => {
     );
   });
 
+  test("refreshes a Competition snapshot for room aggregate invalidation regardless of revision", () => {
+    // Given
+    const roomUpdate = parseEventCompetitionRealtimeEvent({
+      resource: { kind: "competition", code: competitionCode },
+      revision: 2,
+      mutation: "competition.room-updated",
+    });
+    const normalMutation = parseEventCompetitionRealtimeEvent({
+      resource: { kind: "competition", code: competitionCode },
+      revision: 2,
+      mutation: "competition.name-updated",
+    });
+
+    // When
+    const sameRevisionRoomUpdate = shouldRefreshEventCompetitionSnapshot({
+      event: roomUpdate,
+      current: { kind: "competition", code: competitionCode, revision: 2 },
+    });
+    const lowerRevisionRoomUpdate = shouldRefreshEventCompetitionSnapshot({
+      event: roomUpdate,
+      current: { kind: "competition", code: competitionCode, revision: 3 },
+    });
+
+    // Then
+    assert.equal(sameRevisionRoomUpdate, true);
+    assert.equal(lowerRevisionRoomUpdate, true);
+    assert.equal(
+      shouldRefreshEventCompetitionSnapshot({
+        event: normalMutation,
+        current: { kind: "competition", code: competitionCode, revision: 2 },
+      }),
+      false,
+    );
+    assert.equal(
+      shouldRefreshEventCompetitionSnapshot({
+        event: roomUpdate,
+        current: {
+          kind: "competition",
+          code: "0190f000-0000-7000-8000-000000000165",
+          revision: 1,
+        },
+      }),
+      false,
+    );
+    assert.equal(
+      shouldRefreshEventCompetitionSnapshot({
+        event: parseEventCompetitionRealtimeEvent({
+          resource: { kind: "event", code: eventCode },
+          revision: 2,
+          mutation: "competition.room-updated",
+        }),
+        current: { kind: "event", code: eventCode, revision: 3 },
+      }),
+      false,
+    );
+  });
+
   test("classifies subscribe failures without treating subscribed as failed", () => {
     assert.equal(isEventCompetitionSubscribeFailure("CHANNEL_ERROR"), true);
     assert.equal(isEventCompetitionSubscribeFailure("TIMED_OUT"), true);
@@ -230,6 +290,7 @@ describe("event and competition snapshot flow", () => {
       eventCompetitionPollingDelayMs({ errorCount: 1, random: 0.5 }),
       20_000,
     );
+    assert.equal(eventCompetitionRefreshPolicy.hardFallbackMs, 250);
   });
 
   test("keeps polling fallback diagnostics separate from realtime delivery", () => {
@@ -248,13 +309,16 @@ describe("event and competition snapshot flow", () => {
     assert.match(eventCompetitionClient, /polling-refresh-error/);
     assert.match(eventCompetitionClient, /polling-visibility-paused/);
     assert.match(eventCompetitionClient, /pollingAnchorAt = Date\.now\(\)/);
-    assert.match(eventCompetitionClient, /refreshPendingRef\.current = false/);
     assert.match(eventCompetitionClient, /onSubscribed/);
     assert.match(eventCompetitionClient, /requestRefresh\("realtime"\)/);
-    assert.match(eventCompetitionClient, /targetsRef\.current/);
+    assert.equal(
+      eventCompetitionClient.match(/snapshotReceived\(\)/g)?.length,
+      1,
+    );
+    assert.match(eventCompetitionClient, /observedResourcesRef\.current/);
     assert.match(
       eventCompetitionClient,
-      /eventCompetitionResourceKey\(targets\)/,
+      /eventCompetitionResourceKey\(subscriptionResources\)/,
     );
     assert.match(eventCompetitionDomain, /polling-timer-reset-after-success/);
     assert.doesNotMatch(

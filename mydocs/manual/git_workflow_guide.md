@@ -29,7 +29,7 @@ fetch origin → origin/main 기준 local/task{N} ── 커밋 · 커밋 · 커
                                                                                                    │
                                                            실제 충돌 시 origin/main merge · 재검증 · head 갱신 ─┤
                                                                                                   │
-                                                           └─→ merge commit → main 누적
+                                                           └─→ squash commit → main 누적
                                                                                                                          │
                                                                                                                          └─→ main PR (릴리즈 시점) → 태그
 ```
@@ -41,10 +41,10 @@ fetch origin → origin/main 기준 local/task{N} ── 커밋 · 커밋 · 커
 - **원격 게시 브랜치**: clean 상태와 검증을 마친 `local/task{N}`을 `publish/task{N}` 이름으로 원격에 push하고 `main` 대상 PR을 생성한다.
 - **원격 push**: `local/task` 브랜치는 **로컬 유지 (원격 push 금지)**를 원칙으로 한다. 원격에는 `publish/task{N}`와 merge 결과 브랜치만 유지한다.
 - **`main` 대상 PR**: 작업 단위 PR은 기본적으로 Open PR로 생성하고, 최종 보고와 검증 결과를 PR 본문에 반영한 상태에서 review/merge 한다.
-- **작업 브랜치 merge와 PR merge commit 구분**: `origin/main` merge는 작업지시자 요청 또는 진행 불가능 상황에서 작업 브랜치에 최신 기준을 통합하는 예외 절차이고, 승인된 PR head의 `gh pr merge --merge --match-head-commit`은 `main`에 최종 반영하는 절차다. 두 절차를 rebase merge나 하나의 동기화 단계로 합치지 않는다.
+- **작업 브랜치 merge와 PR squash merge 구분**: `origin/main` merge는 작업지시자 요청 또는 진행 불가능 상황에서 작업 브랜치에 최신 기준을 통합하는 예외 절차이고, 승인된 PR head의 `gh pr merge --squash --match-head-commit`은 `main`에 최종 반영하는 절차다. 두 절차를 rebase merge나 하나의 동기화 단계로 합치지 않는다.
 - **PR 생성 후 실제 충돌**: 작업지시자가 요청했거나 PR 상태가 충돌을 나타내거나 `gh pr merge`가 실제 충돌로 거부되면 `git fetch origin` 후 최신 `origin/main`을 merge하고 전체 검증 후 일반 push로 기존 PR head를 갱신한다. 새 head 기준 merge 승인을 다시 확인하며 충돌이 재발하면 반복한다. 단순히 `origin/main`이 전진했다는 이유만으로 게시된 PR head를 갱신하지 않는다.
-- **merge 전략**: `main` 대상 PR은 승인된 head를 `--match-head-commit`으로 고정한 뒤 `gh pr merge --merge`로 merge commit을 만든다. 단계 커밋과 세부 작업 흔적은 연결 PR·Issue·작업 문서 및 merge commit의 부모 이력에서 보존한다. squash merge와 rebase merge는 사용하지 않는다.
-- **merge commit subject/body**: task PR subject는 `Task #{task}: {task 제목} (PR #{pr})` 형식을 사용한다. release PR subject는 `Release: {version} (PR #{pr})` 형식을 사용한다. body에는 `요약 / 주요 변경 / 검증 / 추적`을 짧게 기록한다.
+- **merge 전략**: `main` 대상 PR은 승인된 head를 `--match-head-commit`으로 고정한 뒤 `gh pr merge --squash`로 squash commit 하나를 만든다. 단계 커밋과 세부 작업 흔적은 연결 PR·Issue·작업 문서 및 task branch에서 보존한다. merge commit과 rebase merge는 사용하지 않는다.
+- **squash commit subject/body**: task PR subject는 `Task #{task}: {task 제목} (PR #{pr})` 형식을 사용한다. release PR subject는 `Release: {version} (PR #{pr})` 형식을 사용한다. body에는 `요약 / 주요 변경 / 검증 / 추적`을 짧게 기록한다.
 - **`main` merge (PR 기반)**: 릴리즈 시점에 `main` → `main` PR 생성 → 리뷰(approve) → merge 후 태그 생성.
 
 ## Semantic conflict resolution
@@ -58,7 +58,7 @@ Git merge 충돌 해결은 conflict marker를 지우는 작업이 아니라 양�
 5. **금지 패턴**: `git checkout --ours`, `git checkout --theirs`, editor의 accept current/incoming, formatter 재실행, conflict marker 삭제만으로 해결 완료 처리하지 않는다. 한쪽을 버려야 한다면 버리는 이유와 보존한 후조건을 보고서에 남긴다.
 6. **검증과 보고**: 충돌 해결 후 전체 검증만 막연히 실행하지 않고, 충돌이 건드린 계약을 직접 방어하는 targeted 검증을 먼저 실행한다. 단계 보고서 또는 PR 갱신 보고에는 conflict inventory, resolution summary, 실행한 targeted 검증과 결과를 남긴다.
 
-미해결 충돌, 의미 충돌 미판정, targeted 검증 실패, dirty working tree 상태에서는 PR head 갱신이나 merge commit 병합으로 진행하지 않는다.
+미해결 충돌, 의미 충돌 미판정, targeted 검증 실패, dirty working tree 상태에서는 PR head 갱신이나 squash 병합으로 진행하지 않는다.
 
 
 ## PR 유형 구분
@@ -98,21 +98,21 @@ git status --short
 git push origin local/task17:publish/task17
 # 새 head SHA·검증 결과 보고 + merge 승인 재확인
 
-# 5. 승인된 최신 head와 검증 상태 확인 후 merge commit 병합
+# 5. 승인된 최신 head와 검증 상태 확인 후 squash 병합
 gh pr view {PR번호} --json state,headRefOid,mergeable,mergeStateStatus,statusCheckRollup
 gh pr merge {PR번호} \
-  --merge \
+  --squash \
   --match-head-commit {승인된 head SHA} \
   --subject "Task #17: task 제목 (PR #{PR번호})" \
   --body-file /tmp/task17-merge-body.md
 gh pr view {PR번호} --json state,mergedAt,mergeCommit,closingIssuesReferences,url
-# MERGED·merge commit·PR 연결 Issue 확인 후 task 완료 결과 보고
+# MERGED·squash commit·PR 연결 Issue 확인 후 task 완료 결과 보고
 
 # 6. main → main PR (릴리즈 시)
 gh pr create --base main --head main --title "Release: 제목"
 gh pr review --approve
 gh pr merge {PR번호} \
-  --merge \
+  --squash \
   --match-head-commit {승인된 head SHA} \
   --subject "Release: {version} (PR #{PR번호})" \
   --body-file /tmp/release-merge-body.md \

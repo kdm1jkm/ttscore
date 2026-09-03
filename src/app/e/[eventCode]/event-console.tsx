@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useMemo, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import {
   createEventCompetitionAction,
   updateEventNameAction,
@@ -48,20 +48,26 @@ export function EventConsole({
     if (nameState.revision) setRevision(nameState.revision);
   }, [nameState.revision]);
 
-  const realtimeTargets = useMemo<EventCompetitionRealtimeTarget[]>(
-    () => [
-      { kind: "event", code: realtimeKey, revision },
-      ...snapshot.competitions.map((competition) => ({
-        kind: "competition" as const,
-        code: competition.competitionId,
-        revision: competition.competitionRevision,
-      })),
-    ],
-    [realtimeKey, revision, snapshot.competitions],
-  );
+  const realtimeTargets: EventCompetitionRealtimeTarget[] = [
+    { kind: "event", code: realtimeKey, revision },
+    ...snapshot.competitions.map((competition) => ({
+      kind: "competition" as const,
+      code: competition.competitionId,
+      revision: competition.competitionRevision,
+    })),
+  ];
 
   return (
-    <EventCompetitionRealtimeRefresh targets={realtimeTargets}>
+    <EventCompetitionRealtimeRefresh
+      aggregateKey={snapshot.competitions
+        .map(
+          (competition) =>
+            `${competition.roomCounts.setup}:${competition.roomCounts.active}:${competition.roomCounts.completed}`,
+        )
+        .join("|")}
+      observedResources={realtimeTargets}
+      subscriptionResources={[{ kind: "event", code: realtimeKey }]}
+    >
       <main className="mx-auto grid w-[min(1120px,calc(100%_-_32px))] gap-7 py-10 max-[620px]:w-[min(calc(100%_-_20px),1120px)] max-[620px]:py-5">
         <header className="event-hero grid gap-4 rounded-2xl border border-border bg-card px-6 py-7 shadow-[0_18px_44px_rgb(17_24_39_/_7%)] max-[620px]:px-4 max-[620px]:py-5">
           <div className="flex flex-wrap items-start justify-between gap-4">

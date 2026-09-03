@@ -27,12 +27,18 @@ export class SupabaseCompetitionDocumentStore
     this.client = client;
   }
 
-  async find(competitionId: string): Promise<CompetitionRecord | null> {
-    const result = await this.client
+  async find(
+    competitionId: string,
+    options: { readonly signal?: AbortSignal } = {},
+  ): Promise<CompetitionRecord | null> {
+    const query = this.client
       .from("competitions")
       .select("competition_id,data,revision,created_at,updated_at")
-      .eq("competition_id", competitionId)
-      .maybeSingle<StoredCompetitionRecord>();
+      .eq("competition_id", competitionId);
+    const result = await (options.signal
+      ? query.abortSignal(options.signal)
+      : query
+    ).maybeSingle<StoredCompetitionRecord>();
     assertDatabaseSuccess(result.error, "대회를 읽지 못했습니다.");
     return result.data ? competitionRecord(result.data) : null;
   }

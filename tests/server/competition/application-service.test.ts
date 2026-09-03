@@ -38,11 +38,12 @@ test("standalone Competition 생성과 LLM paste DSL draft/compile은 서버에�
   const loaded = await service.findCompetition(created.editCode);
   assert.equal(loaded?.document.status, "draft");
 
-  await service.saveDslDraft({
+  const savedDraft = await service.saveDslDraft({
     competitionCode: created.editCode,
     expectedRevision: 1,
     dslText: llmPasteCompetitionDslJson,
   });
+  assert.equal("ownerEventId" in savedDraft, false);
   const saved = await service.findCompetition(created.editCode);
   assert.equal(saved?.record.revision, 2);
   assert.equal(saved?.document.dsl.root.key, "finals");
@@ -148,8 +149,14 @@ test("Event-owned Competition은 event 편집 code로만 새로 만들 수 있�
     name: "하위부",
     eventCode: event.editCode,
   });
+  const savedDraft = await service.saveDslDraft({
+    competitionCode: created.editCode,
+    expectedRevision: 1,
+    dslText: JSON.stringify(createCompetitionDslTemplate("round_robin_only")),
+  });
   const loaded = await service.findCompetition(created.editCode);
 
+  assert.equal(savedDraft.ownerEventId, eventId);
   assert.equal(
     loaded?.document.competition.ownership.ownershipMode,
     "event_owned",

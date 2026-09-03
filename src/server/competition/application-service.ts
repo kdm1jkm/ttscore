@@ -49,6 +49,7 @@ import type {
 import {
   CompetitionAccessCodeConflictError,
   type CompetitionDocumentStore,
+  type CompetitionRecord,
   CompetitionRevisionConflictError,
   CompetitionRoomAccessCodeConflictError,
 } from "./document-store.ts";
@@ -72,6 +73,10 @@ export type LoadedCompetition = {
   document: CompetitionDocument;
   realtimeKey: string;
   record: Awaited<ReturnType<CompetitionDocumentStore["find"]>> & object;
+};
+
+export type CompetitionMutationRecord = CompetitionRecord & {
+  readonly ownerEventId?: string;
 };
 
 export class CompetitionApplicationService {
@@ -221,7 +226,7 @@ export class CompetitionApplicationService {
     competitionCode: string;
     expectedRevision: number;
     dslText: string;
-  }) {
+  }): Promise<CompetitionMutationRecord> {
     const target = await this.requireCompetitionWriteTarget(
       input.competitionCode,
     );
@@ -247,7 +252,7 @@ export class CompetitionApplicationService {
     competitionCode: string;
     expectedRevision: number;
     dslText: string;
-  }) {
+  }): Promise<CompetitionMutationRecord> {
     const target = await this.requireCompetitionWriteTarget(
       input.competitionCode,
     );
@@ -278,7 +283,7 @@ export class CompetitionApplicationService {
     competitionCode: string;
     expectedRevision: number;
     entries: CompetitionEntry[];
-  }) {
+  }): Promise<CompetitionMutationRecord> {
     const target = await this.requireCompetitionWriteTarget(
       input.competitionCode,
     );
@@ -297,7 +302,7 @@ export class CompetitionApplicationService {
   async startCompetition(input: {
     competitionCode: string;
     expectedRevision: number;
-  }) {
+  }): Promise<CompetitionMutationRecord> {
     const target = await this.requireCompetitionWriteTarget(
       input.competitionCode,
     );
@@ -306,7 +311,7 @@ export class CompetitionApplicationService {
     if (current.status !== "compiled") {
       throw new Error("실행 가능한 DSL을 먼저 적용해야 합니다.");
     }
-    if (current.runtime) return currentRecord;
+    if (current.runtime) return projectCompetitionMutationRecord(currentRecord);
 
     const viewCode = await this.competitionViewCode(target.competitionId);
     const runtime = createCompetitionRuntimeTree({
@@ -345,7 +350,7 @@ export class CompetitionApplicationService {
           refreshedDocument.status === "compiled" &&
           refreshedDocument.runtime
         ) {
-          return refreshed;
+          return projectCompetitionMutationRecord(refreshed);
         }
       }
       throw new CompetitionRevisionConflictError();
@@ -358,7 +363,7 @@ export class CompetitionApplicationService {
     expectedRevision: number;
     nodeKey: string;
     roomRevision?: number;
-  }) {
+  }): Promise<CompetitionMutationRecord> {
     const target = await this.requireCompetitionWriteTarget(
       input.competitionCode,
     );
@@ -373,7 +378,7 @@ export class CompetitionApplicationService {
         input.roomRevision === undefined ||
         input.roomRevision <= currentNode.processedRoomRevision
       ) {
-        return currentRecord;
+        return projectCompetitionMutationRecord(currentRecord);
       }
       throw new CompetitionAdvancementConflictError();
     }
@@ -407,7 +412,8 @@ export class CompetitionApplicationService {
       roomRevision: roomRecord.revision,
       result,
     });
-    if (!advanced.changed) return currentRecord;
+    if (!advanced.changed)
+      return projectCompetitionMutationRecord(currentRecord);
 
     const viewCode = await this.competitionViewCode(target.competitionId);
     try {
@@ -437,7 +443,7 @@ export class CompetitionApplicationService {
         refreshedNode.processedRoomRevision !== null &&
         refreshedNode.processedRoomRevision >= roomRecord.revision
       ) {
-        return refreshed;
+        return projectCompetitionMutationRecord(refreshed);
       }
     }
     throw new CompetitionRevisionConflictError();
@@ -447,7 +453,7 @@ export class CompetitionApplicationService {
     competitionCode: string;
     expectedRevision: number;
     name: string;
-  }) {
+  }): Promise<CompetitionMutationRecord> {
     const target = await this.requireCompetitionWriteTarget(
       input.competitionCode,
     );
@@ -490,7 +496,7 @@ export class CompetitionApplicationService {
         return {
           competitionId: record.competitionId,
           editCode,
-          record,
+          record: projectCompetitionMutationRecord(record),
           viewCode,
         };
       } catch (error) {
@@ -527,7 +533,7 @@ export class CompetitionApplicationService {
     runtime: CompetitionRuntime;
     target: { competitionCode: string; competitionId: string };
     viewCode: string;
-  }) {
+  }): Promise<CompetitionMutationRecord | null> {
     let runtime = input.runtime;
     const rooms: NewCompetitionRoomRecord[] = [];
     const entriesById = new Map(
@@ -595,7 +601,9 @@ export class CompetitionApplicationService {
         expectedRevision: input.expectedRevision,
         rooms,
       });
-      return result?.competition ?? null;
+      return result
+        ? projectCompetitionMutationRecord(result.competition)
+        : null;
     }
     return this.replace(input.target, input.expectedRevision, next, change);
   }
@@ -612,7 +620,7 @@ export class CompetitionApplicationService {
     expectedRevision: number,
     document: CompetitionDocument,
     change: Parameters<CompetitionDocumentStore["replace"]>[4],
-  ) {
+  ): Promise<CompetitionMutationRecord> {
     const record = await this.store.replace(
       target.competitionId,
       target.competitionCode,
@@ -621,7 +629,7 @@ export class CompetitionApplicationService {
       change,
     );
     if (!record) throw new CompetitionRevisionConflictError();
-    return record;
+    return projectCompetitionMutationRecord(record);
   }
 
   private async resolveAccessCode(code: string) {
@@ -638,6 +646,18 @@ export class CompetitionApplicationService {
       this.dependencies.createCompetitionAccessCode?.() ??
       uuidBytesToBase64Url(createUuidV7Bytes())
     );
+  }
+}
+
+function projectCompetitionMutationRecord(
+  record: CompetitionRecord,
+): CompetitionMutationRecord {
+  const ownership = parseCompetitionDocument(record.data).competition.ownership;
+  switch (ownership.ownershipMode) {
+    case "standalone":
+      return record;
+    case "event_owned":
+      return { ...record, ownerEventId: ownership.ownerEventId };
   }
 }
 

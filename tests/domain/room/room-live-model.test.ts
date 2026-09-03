@@ -512,7 +512,76 @@ describe("domain / room / room live model", () => {
     assert.deepEqual(state.snapshot.members, [memberA, memberB]);
   });
 
-  test("same, stale, and unrelated polling snapshots preserve optimistic state", () => {
+  test("canonical polling snapshots clear missed non-match projections at the same revision", () => {
+    const scoreMutationId = "0190f000-0000-7000-8000-000000000099";
+    const memberMutationId = "0190f000-0000-7000-8000-000000000100";
+    const initial = initialRoomLiveState(initialSnapshot());
+    const pending = receive(
+      receive(
+        initial,
+        provisional(scoreMutationId, {
+          kind: "room.score-mode-updated",
+          scoreMode: "winner_only",
+        }),
+      ),
+      provisional(memberMutationId, {
+        kind: "member.added",
+        member: memberB,
+      }),
+    );
+
+    const sameRevisionCanonical = reduceRoomLiveState(pending, {
+      snapshot: {
+        ...initialSnapshot(),
+        room: {
+          ...initialSnapshot().room,
+          name: "Canonical R",
+          scoreMode: "detailed",
+        },
+        members: [memberA],
+      },
+      type: "snapshot-replaced",
+    });
+
+    assert.equal(sameRevisionCanonical.pendingMutations.size, 0);
+    assert.equal(sameRevisionCanonical.snapshot.room.name, "Canonical R");
+    assert.equal(sameRevisionCanonical.snapshot.room.scoreMode, "detailed");
+    assert.deepEqual(sameRevisionCanonical.snapshot.members, [memberA]);
+
+    let advanced = receive(
+      receive(
+        initial,
+        provisional(scoreMutationId, {
+          kind: "room.score-mode-updated",
+          scoreMode: "winner_only",
+        }),
+      ),
+      authoritative(
+        "0190f000-0000-7000-8000-000000000101",
+        canonicalSnapshot({ name: "Canonical R+1", scoreMode: "detailed" }),
+      ),
+    );
+    advanced = reduceRoomLiveState(advanced, {
+      snapshot: {
+        ...initialSnapshot(),
+        revision: 2,
+        room: {
+          ...initialSnapshot().room,
+          name: "Canonical DB R+1",
+          scoreMode: "detailed",
+        },
+        members: [memberA],
+      },
+      type: "snapshot-replaced",
+    });
+
+    assert.equal(advanced.pendingMutations.size, 0);
+    assert.equal(advanced.snapshot.room.name, "Canonical DB R+1");
+    assert.equal(advanced.snapshot.room.scoreMode, "detailed");
+    assert.deepEqual(advanced.snapshot.members, [memberA]);
+  });
+
+  test("stale and unrelated polling snapshots preserve optimistic state", () => {
     const pending = receive(
       initialRoomLiveState(initialSnapshot()),
       provisional("0190f000-0000-7000-8000-000000000099", {
@@ -520,10 +589,6 @@ describe("domain / room / room live model", () => {
         member: memberB,
       }),
     );
-    const sameRevision = reduceRoomLiveState(pending, {
-      snapshot: { ...initialSnapshot(), members: [] },
-      type: "snapshot-replaced",
-    });
     const staleRevision = reduceRoomLiveState(pending, {
       snapshot: { ...initialSnapshot(), revision: 0, members: [] },
       type: "snapshot-replaced",
@@ -540,7 +605,6 @@ describe("domain / room / room live model", () => {
       type: "snapshot-replaced",
     });
 
-    assert.equal(sameRevision, pending);
     assert.equal(staleRevision, pending);
     assert.equal(unrelated, pending);
     assert.equal(pending.pendingMutations.size, 1);

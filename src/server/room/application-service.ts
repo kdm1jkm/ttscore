@@ -100,7 +100,36 @@ import {
 
 const maximumCasAttempts = 8;
 const maximumRoomCreateAttempts = 8;
+const defaultPublicationBudgetMs = 500;
 type RoomDocumentMatch = RoomDocument["matches"][number];
+type PublicationTimer = {
+  clearTimeout: (timer: unknown) => void;
+  setTimeout: (callback: () => void, delayMs: number) => unknown;
+};
+const defaultPublicationTimer: PublicationTimer = {
+  clearTimeout: (timer) =>
+    globalThis.clearTimeout(timer as ReturnType<typeof globalThis.setTimeout>),
+  setTimeout: (callback, delayMs) => globalThis.setTimeout(callback, delayMs),
+};
+
+type CompetitionPhaseInvalidator = (
+  invalidation: { readonly competitionId: string },
+  options?: { readonly signal?: AbortSignal },
+) => Promise<void>;
+
+type RoomApplicationServiceDependencies = {
+  clearTimeout?: PublicationTimer["clearTimeout"];
+  competitionPhaseInvalidator?: CompetitionPhaseInvalidator;
+  createUuid?: () => string;
+  createMutationId?: () => string;
+  createRoomAccessCode?: () => string;
+  createRoomId?: () => string;
+  now?: () => Date;
+  publicationBudgetMs?: number;
+  publisher?: RoomRealtimePublisher;
+  randomInt?: (exclusiveMax: number) => number;
+  setTimeout?: PublicationTimer["setTimeout"];
+};
 
 export type RoomCreationMemberInput = {
   displayName: string;
@@ -162,27 +191,11 @@ type MutationOutcome<Value> =
 export class RoomApplicationService {
   private readonly store: RoomDocumentStore;
   private readonly publisher: RoomRealtimePublisher;
-  private readonly dependencies: {
-    createUuid?: () => string;
-    createMutationId?: () => string;
-    createRoomAccessCode?: () => string;
-    createRoomId?: () => string;
-    now?: () => Date;
-    publisher?: RoomRealtimePublisher;
-    randomInt?: (exclusiveMax: number) => number;
-  };
+  private readonly dependencies: RoomApplicationServiceDependencies;
 
   constructor(
     store: RoomDocumentStore,
-    dependencies: {
-      createUuid?: () => string;
-      createMutationId?: () => string;
-      createRoomAccessCode?: () => string;
-      createRoomId?: () => string;
-      now?: () => Date;
-      publisher?: RoomRealtimePublisher;
-      randomInt?: (exclusiveMax: number) => number;
-    } = {},
+    dependencies: RoomApplicationServiceDependencies = {},
   ) {
     this.store = store;
     this.dependencies = dependencies;
@@ -873,108 +886,184 @@ export class RoomApplicationService {
   ): Promise<RoomMutationResult & { value: Value }> {
     const target = await this.requireRoomWriteTarget(roomCode);
     const roomId = target.realtimeKey;
+    let publicationBudget:
+      | { readonly controller: AbortController; readonly timeout: unknown }
+      | undefined;
 
-    for (let attempt = 0; attempt < maximumCasAttempts; attempt += 1) {
-      const current = await this.store.find(roomId);
-      if (!current) {
-        throw new Error("경기방을 찾을 수 없습니다.");
-      }
-      const decoded = decodeStoredRoomDocument(storedDocumentFrom(current));
-      const document = structuredClone(decoded.document);
-      const outcome = mutate(document);
-      if (!outcome.changed) {
-        return {
-          changed: false,
-          realtime: {
-            authoritative: "skipped",
-            provisional: "skipped",
-          },
-          revision: current.revision,
-          value: outcome.value,
-        };
-      }
-      const validated = encodeStoredRoomDocument(
-        parseRoomDocument(document),
-        decoded.source,
-      );
-      const mutationId = preferredMutationId ?? this.createMutationId();
-      const provisionalStatus = await publishRoomRealtimeEvent(this.publisher, {
-        baseRevision: current.revision,
-        change: outcome.change,
-        mutationId,
-        roomCode: target.realtimeKey,
-        status: "provisional",
-      });
-      if (provisionalStatus === "failed") {
-        await publishRoomRealtimeEvent(this.publisher, {
-          baseRevision: current.revision,
-          mutationId,
-          reason: "broadcast-failed",
-          roomCode: target.realtimeKey,
-          status: "rejected",
-        });
-      }
-
-      let saved: RoomRecord | null;
-      try {
-        saved = await this.store.replace(
-          roomId,
-          target.realtimeKey,
-          current.revision,
-          validated,
+    try {
+      for (let attempt = 0; attempt < maximumCasAttempts; attempt += 1) {
+        const current = await this.store.find(roomId);
+        if (!current) {
+          throw new Error("경기방을 찾을 수 없습니다.");
+        }
+        const decoded = decodeStoredRoomDocument(storedDocumentFrom(current));
+        const document = structuredClone(decoded.document);
+        const outcome = mutate(document);
+        if (!outcome.changed) {
+          return {
+            changed: false,
+            realtime: {
+              authoritative: "skipped",
+              provisional: "skipped",
+            },
+            revision: current.revision,
+            value: outcome.value,
+          };
+        }
+        if (!publicationBudget) {
+          const controller = new AbortController();
+          const setTimeout =
+            this.dependencies.setTimeout ?? defaultPublicationTimer.setTimeout;
+          publicationBudget = {
+            controller,
+            timeout: setTimeout(
+              () => controller.abort(),
+              this.dependencies.publicationBudgetMs ??
+                defaultPublicationBudgetMs,
+            ),
+          };
+        }
+        const validated = encodeStoredRoomDocument(
+          parseRoomDocument(document),
+          decoded.source,
         );
-      } catch (error) {
-        await publishRoomRealtimeEvent(this.publisher, {
-          baseRevision: current.revision,
-          mutationId,
-          reason: "storage-failed",
-          roomCode: target.realtimeKey,
-          status: "rejected",
-        });
-        throw error;
-      }
-      if (saved) {
-        const savedDocument = decodeStoredRoomDocument(
-          storedDocumentFrom(saved),
-        ).document;
-        const snapshot = projectRoomRealtimeSnapshot({
-          document: savedDocument,
-          realtimeKey: target.realtimeKey,
-          record: saved,
-        });
-        const authoritativeStatus = await publishRoomRealtimeEvent(
+        const mutationId = preferredMutationId ?? this.createMutationId();
+        const provisionalStatus = await publishRoomRealtimeEvent(
           this.publisher,
           {
+            baseRevision: current.revision,
+            change: outcome.change,
             mutationId,
-            revision: saved.revision,
             roomCode: target.realtimeKey,
-            snapshot,
-            status: "authoritative",
+            status: "provisional",
           },
+          publicationBudget.controller.signal,
         );
-        return {
-          changed: true,
-          realtime: {
-            authoritative: authoritativeStatus,
-            provisional: provisionalStatus,
+        if (provisionalStatus === "failed") {
+          await publishRoomRealtimeEvent(
+            this.publisher,
+            {
+              baseRevision: current.revision,
+              mutationId,
+              reason: "broadcast-failed",
+              roomCode: target.realtimeKey,
+              status: "rejected",
+            },
+            publicationBudget.controller.signal,
+          );
+        }
+
+        let saved: RoomRecord | null;
+        try {
+          saved = await this.store.replace(
+            roomId,
+            target.realtimeKey,
+            current.revision,
+            validated,
+          );
+        } catch (error) {
+          await publishRoomRealtimeEvent(
+            this.publisher,
+            {
+              baseRevision: current.revision,
+              mutationId,
+              reason: "storage-failed",
+              roomCode: target.realtimeKey,
+              status: "rejected",
+            },
+            publicationBudget.controller.signal,
+          );
+          throw error;
+        }
+        if (saved) {
+          const savedDocument = decodeStoredRoomDocument(
+            storedDocumentFrom(saved),
+          ).document;
+          const snapshot = projectRoomRealtimeSnapshot({
+            document: savedDocument,
+            realtimeKey: target.realtimeKey,
+            record: saved,
+          });
+          const authoritativePublication = publishRoomRealtimeEvent(
+            this.publisher,
+            {
+              mutationId,
+              revision: saved.revision,
+              roomCode: target.realtimeKey,
+              snapshot,
+              status: "authoritative",
+            },
+            publicationBudget.controller.signal,
+          );
+          const competitionPhaseInvalidator =
+            this.dependencies.competitionPhaseInvalidator;
+          const competitionId =
+            saved.metadata.schemaVersion === 4 &&
+            saved.metadata.ownershipMode === "competition_owned"
+              ? saved.metadata.ownerCompetitionId
+              : null;
+          const publicationSignal = publicationBudget.controller.signal;
+          const competitionInvalidation =
+            current.metadata.phase !== saved.metadata.phase &&
+            competitionId !== null &&
+            competitionPhaseInvalidator
+              ? Promise.resolve()
+                  .then(() =>
+                    competitionPhaseInvalidator(
+                      { competitionId },
+                      { signal: publicationSignal },
+                    ),
+                  )
+                  .then<RoomRealtimeDeliveryStatus, RoomRealtimeDeliveryStatus>(
+                    () => "sent",
+                    () => "failed",
+                  )
+              : Promise.resolve<RoomRealtimeDeliveryStatus>("skipped");
+          const [roomAuthoritativeStatus, competitionInvalidationStatus] =
+            await Promise.all([
+              authoritativePublication,
+              competitionInvalidation,
+            ]);
+          const authoritativeStatus =
+            roomAuthoritativeStatus === "failed" ||
+            competitionInvalidationStatus === "failed"
+              ? "failed"
+              : roomAuthoritativeStatus;
+          return {
+            changed: true,
+            realtime: {
+              authoritative: authoritativeStatus,
+              provisional: provisionalStatus,
+            },
+            revision: saved.revision,
+            value: outcome.value,
+          };
+        }
+
+        await publishRoomRealtimeEvent(
+          this.publisher,
+          {
+            baseRevision: current.revision,
+            mutationId,
+            reason: "conflict",
+            roomCode: target.realtimeKey,
+            status: "rejected",
           },
-          revision: saved.revision,
-          value: outcome.value,
-        };
+          publicationBudget.controller.signal,
+        );
       }
 
-      await publishRoomRealtimeEvent(this.publisher, {
-        baseRevision: current.revision,
-        mutationId,
-        reason: "conflict",
-        roomCode: target.realtimeKey,
-        status: "rejected",
-      });
+      throw new Error(
+        "동시 수정이 많아 저장하지 못했습니다. 다시 시도해 주세요.",
+      );
+    } finally {
+      if (publicationBudget) {
+        const clearTimeout =
+          this.dependencies.clearTimeout ??
+          defaultPublicationTimer.clearTimeout;
+        clearTimeout(publicationBudget.timeout);
+      }
     }
-
-    throw new Error(
-      "동시 수정이 많아 저장하지 못했습니다. 다시 시도해 주세요.",
-    );
   }
 
   private createUuid() {
@@ -1110,9 +1199,13 @@ function realtimeDeliveryWarning(
 async function publishRoomRealtimeEvent(
   publisher: RoomRealtimePublisher,
   event: RoomRealtimeLiveEvent,
+  signal: AbortSignal,
 ): Promise<RoomRealtimeDeliveryStatus> {
+  if (signal.aborted) {
+    return "failed";
+  }
   try {
-    await publisher.publish(event);
+    await publisher.publish(event, { signal });
     return "sent";
   } catch {
     return "failed";

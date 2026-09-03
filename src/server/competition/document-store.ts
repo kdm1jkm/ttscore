@@ -52,7 +52,10 @@ export class CompetitionRoomAccessCodeConflictError extends Error {
 }
 
 export interface CompetitionDocumentStore {
-  find(competitionId: string): Promise<CompetitionRecord | null>;
+  find(
+    competitionId: string,
+    options?: { readonly signal?: AbortSignal },
+  ): Promise<CompetitionRecord | null>;
   findAccessCode(code: string): Promise<CompetitionAccessRecord | null>;
   findAccessCodes(competitionId: string): Promise<CompetitionAccessCode[]>;
   insert(input: NewCompetitionRecord): Promise<CompetitionRecord>;
