@@ -6,14 +6,23 @@ import type {
   SaveMatchDraftInput,
   SelectMatchSetWinnerInput,
 } from "../../domain/room/match-results.ts";
-import { supabaseRoomRealtimePublisher } from "../data/realtime/composition.ts";
+import {
+  supabaseEventCompetitionRealtimePublisher,
+  supabaseRoomRealtimePublisher,
+} from "../data/realtime/composition.ts";
+import { getCompetitionDocumentStore } from "../data/supabase/competition-store.ts";
 import { getRoomDocumentStore } from "../data/supabase/room-store.ts";
 import { RoomApplicationService } from "./application-service.ts";
+import { createCompetitionPhaseInvalidator } from "./competition-phase-invalidator.ts";
 
 let service: RoomApplicationService | undefined;
 
 export function getRoomApplicationService() {
   service ??= new RoomApplicationService(getRoomDocumentStore(), {
+    competitionPhaseInvalidator: createCompetitionPhaseInvalidator(
+      getCompetitionDocumentStore(),
+      supabaseEventCompetitionRealtimePublisher,
+    ),
     publisher: supabaseRoomRealtimePublisher,
   });
   return service;

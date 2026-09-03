@@ -2,7 +2,7 @@
 
 ## 목적
 
-이 문서는 내부 task PR을 생성할 때 사용하는 게시 전 상태·검증 확인, `publish/task{번호}` push, `gh pr create`, 실제 충돌 시 PR head 갱신, merge commit 명령과 PR 본문 문서 링크 규칙을 정의한다.
+이 문서는 내부 task PR을 생성할 때 사용하는 게시 전 상태·검증 확인, `publish/task{번호}` push, `gh pr create`, 실제 충돌 시 PR head 갱신, squash 병합 명령과 PR 본문 문서 링크 규칙을 정의한다.
 
 내부 task PR 본문 구조는 [`internal_pr_guide.md`](internal_pr_guide.md)를 따른다.
 
@@ -10,7 +10,7 @@
 
 기본 PR 생성은 `git fetch origin` 후 clean working tree와 통합 검증을 확인한 뒤 `publish/task{번호}`를 원격에 최초 push하고 실행한다. 단순히 `origin/main`이 전진했다는 이유만으로 게시 전 merge하지 않는다.
 
-`origin/main` merge는 작업지시자의 명시 요청이 있거나 진행이 불가능한 경우에만 작업 브랜치에 최신 기준을 통합하는 예외 절차다. 이후 승인된 PR head를 `gh pr merge --merge --match-head-commit`으로 `main`에 반영하는 최종 merge commit과 구분하며, `git rebase origin/main` 또는 `git pull --rebase`로 대체하지 않는다.
+`origin/main` merge는 작업지시자의 명시 요청이 있거나 진행이 불가능한 경우에만 작업 브랜치에 최신 기준을 통합하는 예외 절차다. 이후 승인된 PR head를 `gh pr merge --squash --match-head-commit`으로 `main`에 반영하는 최종 squash 병합과 구분하며, `git rebase origin/main` 또는 `git pull --rebase`로 대체하지 않는다.
 
 ```bash
 git checkout local/task24
@@ -80,14 +80,14 @@ gh pr view {PR번호} --json state,headRefOid,mergeable,mergeStateStatus,statusC
 - 새 `headRefOid`, conflict inventory, resolution summary, targeted 검증 결과, 통합 검증 결과를 작업지시자에게 보고하고 merge 승인을 다시 확인한다.
 - 충돌이 재발하면 `origin/main` merge·semantic conflict resolution·전체 검증·head 갱신·승인 재확인을 반복한다.
 
-## merge commit 명령
+## Squash 병합 명령
 
-작업지시자가 현재 `headRefOid`의 merge를 명시 승인하고 PR이 merge 가능하며 필수 검증을 통과한 경우에만 merge commit 방식으로 병합한다. 승인된 head SHA는 `--match-head-commit`으로 고정한다.
+작업지시자가 현재 `headRefOid`의 merge를 명시 승인하고 PR이 merge 가능하며 필수 검증을 통과한 경우에만 squash 방식으로 병합한다. 승인된 head SHA는 `--match-head-commit`으로 고정한다.
 
 ```bash
 gh pr view {PR번호} --json state,headRefOid,mergeable,mergeStateStatus,statusCheckRollup
 gh pr merge {PR번호} \
-  --merge \
+  --squash \
   --match-head-commit {승인된 head SHA} \
   --subject "Task #{task번호}: {task 제목} (PR #{PR번호})" \
   --body-file /tmp/task{task번호}-merge-body.md
@@ -97,7 +97,7 @@ gh issue view {N} --json state
 
 - task PR subject는 `Task #{task번호}: {task 제목} (PR #{PR번호})` 형식을 사용한다.
 - release PR subject는 `Release: {version} (PR #{PR번호})` 형식을 사용한다.
-- merge commit body는 다음 구조를 기본으로 하며, 실제 실행한 검증만 기록한다.
+- squash commit body는 다음 구조를 기본으로 하며, 실제 실행한 검증만 기록한다.
 
   ```md
   ## 요약
@@ -116,9 +116,9 @@ gh issue view {N} --json state
   - {계획서·보고서 링크}
   ```
 
-- `--squash`와 `--rebase` merge 옵션은 사용하지 않는다.
+- `--merge`와 `--rebase` merge 옵션은 사용하지 않는다.
 - merge 명령이 실제 충돌로 거부되면 강행하지 않고 `origin/main` merge 절차로 돌아간다. 충돌이 아닌 상태 변화라면 PR 상태를 다시 확인한다.
-- `MERGED` 상태, merge commit 결과 `mergeCommit`, `closingIssuesReferences`, 대상 Issue `CLOSED` 상태를 확인한 뒤 task 완료 결과를 보고한다. 대상 Issue가 자동 종료되지 않으면 수동으로 닫지 않고 원인과 후속 조치를 보고한다.
+- `MERGED` 상태, squash 결과 `mergeCommit`, `closingIssuesReferences`, 대상 Issue `CLOSED` 상태를 확인한 뒤 task 완료 결과를 보고한다. 대상 Issue가 자동 종료되지 않으면 수동으로 닫지 않고 원인과 후속 조치를 보고한다.
 
 ## PR 본문 문서 링크 규칙
 
@@ -156,6 +156,6 @@ Stage별 요약에서는 Stage 제목을 단계 보고서로 링크하고, 옆�
 - `--fill`을 기본 PR 본문 작성 방식으로 사용
 - PR 생성 후 `origin/main` merge가 끝나지 않은 head를 push
 - 작업지시자가 승인한 SHA와 현재 PR head가 다른 상태에서 merge
-- `--squash` 또는 `--rebase` merge 방식 사용
+- `--merge` 또는 `--rebase` merge 방식 사용
 
-위 방식은 merge commit 정책과 승인된 head 고정 절차를 우회하므로 사용하지 않는다. 단계별 상세 흔적은 연결 PR, Issue, 작업 문서와 각 task branch에서 확인한다.
+위 방식은 squash 정책과 승인된 head 고정 절차를 우회하므로 사용하지 않는다. 단계별 상세 흔적은 연결 PR, Issue, 작업 문서와 각 task branch에서 확인한다.

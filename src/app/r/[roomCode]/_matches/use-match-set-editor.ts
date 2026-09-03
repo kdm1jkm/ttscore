@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   backspacedScore,
   defaultScoreText,
@@ -59,6 +59,7 @@ export function useMatchSetEditor({
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
   const liveStore = useRoomLiveStoreApi();
+  const highestAppliedRevision = useRef<number | null>(null);
 
   function openSetEditor(match: MatchTableMatch, setIndex: number) {
     setEditTarget({
@@ -160,6 +161,7 @@ export function useMatchSetEditor({
       applyCurrentSavedMatchResult(
         result,
         () => liveStore.getState().revision,
+        highestAppliedRevision,
         (currentResult) => {
           const savedTarget = {
             ...target,

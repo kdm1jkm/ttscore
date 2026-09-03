@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createBrowserUuidV7String } from "@/lib/uuid-v7";
 import type { MatchDraftSaveResult } from "../../../../../domain/room/match-results.ts";
 import type { DraftSetScore } from "../../../../../domain/room/scoring.ts";
@@ -10,9 +10,9 @@ import {
 } from "./match-display-side";
 import type { MatchScorePort } from "./match-score-port";
 import {
+  applyCurrentSavedMatchResult,
   applySavedMatchState,
   initialMatchRealtimeSnapshot,
-  isSavedMatchResultCurrent,
   type MatchRealtimeSnapshot,
   matchDraftSaveWarningMessage,
   type SavedMatchStateTarget,
@@ -45,6 +45,7 @@ export function useMatchScoreSync({
   const [saveError, setSaveError] = useState("");
   const [serverPending, setServerPending] = useState(false);
   const liveStore = useRoomLiveStoreApi();
+  const highestAppliedRevision = useRef<number | null>(null);
 
   const applySurface = useCallback(
     (surface: MatchRealtimeSnapshot) => {
@@ -69,16 +70,18 @@ export function useMatchScoreSync({
       setServerPending(true);
       void mutation()
         .then((result) => {
-          if (
-            !isSavedMatchResultCurrent(result, liveStore.getState().revision)
-          ) {
-            return;
-          }
-          applySavedMatchState(result, {
-            clearRemoteDraft,
-            replaceWithRemote,
-          });
-          setSaveError(matchDraftSaveWarningMessage(result));
+          applyCurrentSavedMatchResult(
+            result,
+            () => liveStore.getState().revision,
+            highestAppliedRevision,
+            (current) => {
+              applySavedMatchState(current, {
+                clearRemoteDraft,
+                replaceWithRemote,
+              });
+              setSaveError(matchDraftSaveWarningMessage(current));
+            },
+          );
         })
         .catch(handleSaveError)
         .finally(() => setServerPending(false));
@@ -130,16 +133,18 @@ export function useMatchScoreSync({
       void scorePort
         .saveScore(payload)
         .then((result) => {
-          if (
-            !isSavedMatchResultCurrent(result, liveStore.getState().revision)
-          ) {
-            return;
-          }
-          applySavedMatchState(result, {
-            clearRemoteDraft,
-            replaceWithRemote,
-          });
-          setSaveError(matchDraftSaveWarningMessage(result));
+          applyCurrentSavedMatchResult(
+            result,
+            () => liveStore.getState().revision,
+            highestAppliedRevision,
+            (current) => {
+              applySavedMatchState(current, {
+                clearRemoteDraft,
+                replaceWithRemote,
+              });
+              setSaveError(matchDraftSaveWarningMessage(current));
+            },
+          );
         })
         .catch((error: unknown) => {
           if (applyLocalOptimistic) {

@@ -25,6 +25,7 @@ export const eventCompetitionRealtimeMutationSchema = z.enum([
   "competition.started",
   "competition.name-updated",
   "competition.room-advanced",
+  "competition.room-updated",
 ]);
 
 export const eventCompetitionRealtimeEventSchema = z
@@ -74,10 +75,14 @@ export const eventCompetitionPollingPolicy = {
   baseIntervalMs: 10_000,
   maxIntervalMs: 240_000,
   jitterRatio: 0.2,
-  pendingReleaseMs: 250,
+} as const;
+
+export const eventCompetitionRefreshPolicy = {
+  hardFallbackMs: 250,
 } as const;
 
 export const eventCompetitionRealtimeRetryPolicy = {
+  attemptMs: 10_000,
   baseMs: 1_000,
   jitterRatio: 0.2,
   maxDelayMs: 30_000,
@@ -163,10 +168,14 @@ export function shouldRefreshEventCompetitionSnapshot(input: {
   event: EventCompetitionRealtimeEvent;
   current: EventCompetitionRealtimeResource & { revision: number };
 }) {
-  return (
+  const sameResource =
     input.event.resource.kind === input.current.kind &&
-    input.event.resource.code === input.current.code &&
-    input.event.revision > input.current.revision
+    input.event.resource.code === input.current.code;
+  return (
+    sameResource &&
+    ((input.current.kind === "competition" &&
+      input.event.mutation === "competition.room-updated") ||
+      input.event.revision > input.current.revision)
   );
 }
 

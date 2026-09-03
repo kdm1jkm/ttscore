@@ -84,7 +84,7 @@ export function projectRoomSnapshot(
         ? {
             competition: {
               name: ownership.ownerCompetitionNameSnapshot,
-              viewUrl: `${(input.origin ?? "").replace(/\/+$/, "")}/competition/${ownership.ownerCompetitionViewCode}`,
+              viewUrl: `${(input.origin ?? "").replace(/\/+$/, "")}/c/${ownership.ownerCompetitionViewCode}`,
             },
           }
         : {}),

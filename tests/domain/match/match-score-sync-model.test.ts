@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import type { HighestAppliedRevision } from "../../../src/app/r/[roomCode]/m/[matchIndex]/match-score-sync-model.ts";
 import {
   applyCurrentSavedMatchResult,
   applyMatchRealtimeChange,
@@ -227,10 +228,12 @@ describe("domain / match / match score sync model", () => {
     };
     let liveRevision = 1;
     let applied = 0;
+    const highestAppliedRevision: HighestAppliedRevision = { current: null };
     const applyDelayed = () =>
       applyCurrentSavedMatchResult(
         delayed,
         () => liveRevision,
+        highestAppliedRevision,
         () => {
           applied += 1;
         },
@@ -243,6 +246,55 @@ describe("domain / match / match score sync model", () => {
     assert.equal(applyDelayed(), true);
     assert.equal(applied, 1);
     assert.equal(isSavedMatchResultCurrent(delayed, 1), true);
+  });
+
+  test("delayed canonical saved results do not overwrite a newer applied surface", () => {
+    const revisionTwo = {
+      draft: {
+        ...draft,
+        sets: [{ playerAScore: 11, playerBScore: 7 }],
+      },
+      kind: "draft" as const,
+      matchId: "match",
+      refreshRoom: false,
+      revision: 3,
+    };
+    const revisionOne = {
+      draft: {
+        ...draft,
+        sets: [{ playerAScore: 8, playerBScore: 11 }],
+      },
+      kind: "draft" as const,
+      matchId: "match",
+      refreshRoom: false,
+      revision: 2,
+    };
+    const liveRevision = 1;
+    const highestAppliedRevision: HighestAppliedRevision = { current: null };
+    let surface = {
+      revision: liveRevision,
+      snapshot: initialMatchRealtimeSnapshot(match, roomCode, false),
+    };
+    const applySaved = (result: typeof revisionTwo) =>
+      applyCurrentSavedMatchResult(
+        result,
+        () => liveRevision,
+        highestAppliedRevision,
+        (saved) => {
+          surface = {
+            revision: saved.revision,
+            snapshot: matchRealtimeSnapshotFromSaved(surface.snapshot, saved),
+          };
+        },
+      );
+
+    assert.equal(applySaved(revisionTwo), true);
+    assert.equal(highestAppliedRevision.current, revisionTwo.revision);
+    assert.equal(applySaved(revisionOne), false);
+
+    assert.equal(surface.revision, revisionTwo.revision);
+    assert.equal(surface.snapshot.draft?.sets[0]?.playerAScore, 11);
+    assert.equal(surface.snapshot.draft?.sets[0]?.playerBScore, 7);
   });
 
   test("saved results expose a consistent delivery warning message", () => {

@@ -193,7 +193,13 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
   const startConflict = startState.conflict === "stale-revision";
 
   return (
-    <EventCompetitionRealtimeRefresh targets={realtimeTargets}>
+    <EventCompetitionRealtimeRefresh
+      aggregateKey={model.nodes
+        .map((node) => `${node.nodeKey}:${node.roomPhase}`)
+        .join("|")}
+      observedResources={realtimeTargets}
+      subscriptionResources={[{ kind: "competition", code: model.realtimeKey }]}
+    >
       <main className="mx-auto grid w-[min(1180px,calc(100%_-_32px))] gap-7 py-10 max-[620px]:w-[min(calc(100%_-_20px),1180px)] max-[620px]:py-5">
         <header className="competition-hero grid gap-4 rounded-2xl border border-border bg-card px-6 py-7 shadow-[0_18px_44px_rgb(17_24_39_/_7%)] max-[620px]:px-4 max-[620px]:py-5">
           <div className="flex flex-wrap items-start justify-between gap-4">

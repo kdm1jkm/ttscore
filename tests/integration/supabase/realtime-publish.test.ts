@@ -38,6 +38,15 @@ const roomApplicationService = readFileSync(
   "src/server/room/application-service.ts",
   "utf8",
 );
+const competitionStore = readFileSync(
+  "src/server/data/supabase/competition-store.ts",
+  "utf8",
+);
+const roomComposition = readFileSync("src/server/room/composition.ts", "utf8");
+const phaseInvalidatorPath = "src/server/room/competition-phase-invalidator.ts";
+const phaseInvalidator = existsSync(phaseInvalidatorPath)
+  ? readFileSync(phaseInvalidatorPath, "utf8")
+  : "";
 const kongConfig = readFileSync("supabase/docker/kong.yml", "utf8");
 
 describe("integration / supabase / realtime publish", () => {
@@ -212,13 +221,26 @@ describe("integration / supabase / realtime publish", () => {
     );
   });
 
-  test("competition actions publish only the Competition revision domain", () => {
+  test("competition actions keep the Competition payload while routing its owner Event topic", () => {
     assert.doesNotMatch(competitionActions, /resource:\s*\{\s*kind:\s*"event"/);
-    assert.doesNotMatch(competitionActions, /ownerEventId/);
     assert.match(
       competitionActions,
       /resource:\s*\{\s*kind:\s*"competition",\s*code:\s*record\.competitionId/,
     );
+    assert.match(competitionActions, /ownerEventId/);
+    assert.match(competitionActions, /topics:/);
+    assert.match(competitionActions, /kind:\s*"event"/);
+  });
+
+  test("Room phase invalidation resolves Competition ownership after commit under the caller signal", () => {
+    assert.equal(existsSync(phaseInvalidatorPath), true);
+    assert.match(roomComposition, /createCompetitionPhaseInvalidator/);
+    assert.match(roomComposition, /competitionPhaseInvalidator/);
+    assert.match(competitionStore, /\.abortSignal\(options\.signal\)/);
+    assert.match(phaseInvalidator, /competition\.room-updated/);
+    assert.match(phaseInvalidator, /ownerEventId/);
+    assert.match(phaseInvalidator, /topics:/);
+    assert.doesNotMatch(phaseInvalidator, /realtime\.messages/);
   });
 
   test("server actions use one server-only Supabase Broadcast request boundary", () => {
@@ -258,7 +280,7 @@ describe("integration / supabase / realtime publish", () => {
     );
     assert.doesNotMatch(
       eventCompetitionRealtimePublisherCore,
-      /realtime\/v1\/api\/broadcast|Authorization|apikey|"Content-Type"|AbortController/,
+      /realtime\/v1\/api\/broadcast|Authorization|apikey|"Content-Type"/,
     );
   });
 
