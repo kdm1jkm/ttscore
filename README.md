@@ -108,19 +108,40 @@ pnpm dev -p {10000 + N}
 pnpm start -p {10000 + N}
 ```
 
-### 실제 Supabase를 사용하는 운영 실행
+### 별도 영속 Supabase 운영
 
-배포 환경에 `.env.example`의 Supabase URL·Publishable Key·서버 전용 Secret Key를
-등록한 뒤 실행합니다. Secret Key에는 `NEXT_PUBLIC_` 접두사를 붙이지 않습니다.
+`devup`·`produp`·standalone·`local:final`은 일회성 검증 경로입니다. 경기 데이터를
+보존하려면 별도 named volume 경로를 사용합니다. Docker Desktop과 Node 24,
+pnpm 11.7.0 및 `!override`를 지원하는 Compose가 필요합니다.
 
 ```bash
-pnpm build
-pnpm start
+pnpm install --frozen-lockfile
+pnpm supabase:selfhost:init
+pnpm supabase:selfhost:up
 ```
 
-운영 migration, Auth·Realtime 설정, 백업과 배포 순서는
-[배포와 Supabase migration](docs/deployment.md)을 따릅니다.
-운영 schema 변경은 저장소의 `supabase/migrations/`를 통해 적용하며, 운영 schema는 SQL Editor나 Table Editor에서 직접 변경하지 않습니다.
+기본 환경파일은 `.env.selfhost`, project는 `ttscore-selfhost`입니다. init은 최초 한 번만
+실행하며, up은 같은 환경파일로 canonical migration을 적용합니다. 앱도 이 환경을
+사용해야 합니다. Node 24/Next worker와 호환되는 개발 실행 명령은 다음과 같습니다.
+
+```bash
+node --env-file=.env.selfhost -e "process.exitCode = require('node:child_process').spawnSync(process.execPath, ['node_modules/next/dist/bin/next', ...process.argv.slice(1)], {stdio:'inherit'}).status ?? 1" -- dev -p 3000
+```
+
+앱을 종료해도 Supabase는 계속 실행됩니다. 명시적으로 중지하려면 다음을 사용합니다.
+
+```bash
+pnpm supabase:selfhost:down
+```
+
+down은 DB volume과 환경파일을 보존합니다. 둘을 한 쌍으로 백업하고 비밀값을
+재생성하지 마세요. 기존 volume에 대응하는 환경파일을 잃었다면 init이 아니라
+원본 환경파일을 복구해야 합니다. `supabase:verify`는 DB 제약을 변경하므로 이 영속
+환경에서 사용하지 않습니다. 기존 Cloud 데이터는 이관하지 않습니다.
+
+운영 build/start, project 분리, 수동 migration과 백업·복구 절차는
+[배포와 Supabase migration](docs/deployment.md)을 따릅니다. 운영 schema의 진실 원천은
+`supabase/migrations/`이며 GitHub Actions에서 Supabase를 자동 배포하지 않습니다.
 
 ## 기술 스택
 
