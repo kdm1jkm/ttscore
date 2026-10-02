@@ -149,4 +149,4 @@ pnpm test
 git diff --check
 ```
 
-`.github/workflows/deploy-supabase.yml`, `docs/architecture.md` 등 특정 테스트 경로를 참조하는 파일은 이동과 같은 변경에서 갱신한다.
+`.github/workflows/verify.yml`, `docs/architecture.md` 등 특정 테스트 경로를 참조하는 파일은 이동과 같은 변경에서 갱신한다.
