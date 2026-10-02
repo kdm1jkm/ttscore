@@ -23,6 +23,7 @@ README.md, docs/deployment.md, docs/testing.md는 수행계획서와 같은 기�
 기존 base/local 경로는 바꾸지 않는다. init은 volume 조회 성공 후 새 env만 생성한다. down은 volume/env를 삭제하지 않는다.
 ### 검증
 node --test tests/integration/local/selfhost-supabase.test.ts tests/integration/local/create-local-env.test.ts
+Node 24.21.0은 script 뒤의 --env-file도 선처리하여 missing env에서 CLI 진입 전 exit 9가 발생했다. 따라서 package script와 subprocess 호출은 node -- scripts/selfhost-supabase.mjs 형식으로 Node 옵션 해석을 종료한다. 사용자 CLI 계약은 동일하다.
 실제 CLI init/down 및 merged/base Compose model 대조. git diff --check.
 ### 커밋
 Task #210 Stage 1: 별도 영속 Compose와 비밀값 보호 도입

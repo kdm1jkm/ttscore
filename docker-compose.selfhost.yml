@@ -1,0 +1,19 @@
+services:
+  db:
+    volumes:
+      - type: volume
+        source: db-data
+        target: /var/lib/postgresql/data
+  migrate:
+    profiles: [ephemeral-schema]
+  kong:
+    depends_on: !override
+      auth:
+        condition: service_healthy
+      rest:
+        condition: service_healthy
+      realtime:
+        condition: service_healthy
+
+volumes:
+  db-data: {}
