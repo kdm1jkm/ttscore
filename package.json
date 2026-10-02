@@ -18,6 +18,7 @@
     "supabase:up": "node scripts/local-supabase.mjs up",
     "supabase:down": "node scripts/local-supabase.mjs down",
     "supabase:selfhost:init": "node -- scripts/selfhost-supabase.mjs init",
+    "supabase:selfhost:up": "node -- scripts/selfhost-supabase.mjs up",
     "supabase:selfhost:down": "node -- scripts/selfhost-supabase.mjs down",
     "supabase:verify": "node --env-file=.env.local scripts/verify-local-supabase.mjs",
     "lint": "biome check src tests scripts next.config.ts postcss.config.mjs",

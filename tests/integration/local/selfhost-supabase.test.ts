@@ -38,3 +38,9 @@ test("self-host down refuses missing environment without creating one", (context
   assert.equal(invoke("down", envFile).status, 1);
   assert.equal(existsSync(envFile), false);
 });
+
+test("self-host up refuses missing environment without creating one", (context) => {
+  const envFile = temporaryEnvironment(context);
+  assert.equal(invoke("up", envFile).status, 1);
+  assert.equal(existsSync(envFile), false);
+});

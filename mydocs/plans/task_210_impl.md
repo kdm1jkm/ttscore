@@ -35,6 +35,7 @@ Task #210 Stage 1: 별도 영속 Compose와 비밀값 보호 도입
 env parser 재사용, 파일 우선 환경, 필수값/port 검증, config/CLI 확인, Kong stop, db/auth/rest/realtime healthy, CLI list/dry-run/push, 파일 이력 대조, Kong 시작. 출력 secret redaction. reset/repair 없음.
 ### 검증
 보호 테스트; project ttscore-selfhost-test-210와 env .env.selfhost-test-210으로 실제 부팅/재실행/down-up. migration 집합, room row, Auth ID 보존. 앱 build/start 포트 10210에서 두 탭 Realtime. 기존 env 재init/volume-only init/누락 secret/잘못된 DB 비밀번호 실패 후 원본 env 복구. 종료 후 서버/컨테이너 중지, env/volume 보존. git diff --check.
+실측한 Node 24의 --run 환경 전달 및 Next worker execArgv 문제 때문에 앱은 env를 읽은 부모 Node가 옵션 없는 자식 Node의 Next bin을 실행한다. 검증된 명령: node --env-file=.env.selfhost-test-210 -e "process.exitCode = require('node:child_process').spawnSync(process.execPath, ['node_modules/next/dist/bin/next', ...process.argv.slice(1)], {stdio:'inherit'}).status ?? 1" -- start -p 10210. build/dev도 같은 wrapper에서 action만 바꾼다.
 ### 커밋
 Task #210 Stage 2: 영속 migration과 앱 연결 검증
 
