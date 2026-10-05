@@ -12,6 +12,7 @@ import {
   NEXT_CLI_PATH,
   parseEnvironmentFile,
   parseUserMode,
+  runCommand,
   runLocalUp,
   runLocalUpCli,
 } from "../../../scripts/local-up.mjs";
@@ -173,6 +174,27 @@ describe("integration / local / local up", () => {
     assert.deepEqual(input.rawModes, [true, false]);
     assert.equal(input.paused, true);
     assert.equal(input.listenerCount("data"), 0);
+  });
+
+  test("uses SIGTERM for Windows child shutdown to avoid a batch prompt", async () => {
+    const signalProcess = new EventEmitter();
+    const child = new EventEmitter();
+    const killedWith: string[] = [];
+    child.kill = (signal: string) => {
+      killedWith.push(signal);
+      queueMicrotask(() => child.emit("close", null, signal));
+    };
+
+    const resultPromise = runCommand("pnpm", ["start"], {
+      platform: "win32",
+      processObject: signalProcess,
+      spawnProcess: () => child,
+    });
+    signalProcess.emit("SIGINT");
+
+    const result = await resultPromise;
+    assert.deepEqual(killedWith, ["SIGTERM"]);
+    assert.equal(result.interrupted, true);
   });
 
   test("parses generated env files without losing values containing equals", () => {

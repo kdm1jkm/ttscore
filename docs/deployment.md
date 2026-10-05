@@ -56,36 +56,16 @@ Windows 예약 범위와 이미 사용 중인 port를 건너뛰어 선택되며 
 다음 명령을 사용한다.
 
 ```bash
-pnpm local:final
-pnpm local:final -- {task번호}
+pnpm produp
 ```
 
-명시한 task 번호를 먼저 사용하고, 인자가 없으면 `local/task{번호}` 다음
-`publish/task{번호}` branch 순서로 번호를 추론한다. 둘 다 아니면 오류로 종료한다.
-이 명령은 `pnpm build`, `.env.local` 강제 재생성, Supabase `docker compose up -d`,
-host의 production `pnpm start` 순서로 실행한다. 앱 port는 `10000 + N`, Compose
-project는 `ttscore-local-final-{task번호}`로 결정한다. Docker에는 앱을 넣지 않고
-Supabase service만 실행하며 앱은 host에서 실행한다.
+실행마다 OS 임시 디렉터리에 환경파일을 만들며 기존 `.env.local`은 덮어쓰지 않는다.
+랜덤 `ttscore-prod-{식별자}` Compose project와 동적으로 선택한 포트를 사용한다.
+실제 앱 port는 실행 로그에서 확인한다. Supabase는 Docker에서 실행하고 앱은 host에서
+build 후 production `start`로 실행한다. 번호나 branch 이름은 필요하지 않다.
 
-host `start`가 정상 종료되거나 `Ctrl-C`·실패로 종료되면 같은 Compose project에
-`down --remove-orphans`를 실행해 컨테이너와 네트워크를 정리한다. 이 flow에서는
-`.env.local`의 local 비밀번호·key·port도 새로 생성되므로 보존해야 하는 환경파일은
-실행 전에 별도로 복사한다.
-
-### 타스크별 Next.js 검증 port
-
-타스크의 Next.js 개발·운영 서버를 검증할 때는 GitHub Issue 번호를 `N`이라 하고
-HTTP port를 `10000 + N`으로 계산한다.
-
-```bash
-pnpm dev -p {포트}
-pnpm start -p {포트}
-```
-
-계산한 port가 이미 사용 중이면 임의의 다른 port로 바꾸지 않는다. 점유 프로세스를
-확인해 충돌을 해결하거나 검증을 중단하고, 기록에는 task 번호·계산 port·서버 종류와
-종료 결과를 남긴다. 이 규칙은 Next.js HTTP 서버에만 적용하며 Supabase API·DB port
-자동 선택과는 별개다.
+앱이 정상 종료되거나 `Ctrl-C`·실패로 종료되면 해당 Compose project의 컨테이너와
+네트워크 및 임시 환경파일을 정리한다.
 
 ## 별도 영속 Supabase 운영
 
@@ -163,8 +143,7 @@ node --env-file=.env.selfhost -e "process.exitCode = require('node:child_process
 
 개발은 같은 wrapper에서 `dev -p 3000`을 사용한다. 앱은 foreground이며 앱 종료가
 Supabase를 자동 중지하지 않는다. 다른 앱 port는 selfhost up 전에 `APP_PORT`도 같은
-값으로 지정한다. 예를 들어 PowerShell은 `$env:APP_PORT = "10210"`이다. task 검증은
-Issue 번호 N의 `10000 + N`을 사용하며 점유된 port를 임의로 바꾸지 않는다.
+값으로 지정한다. 예를 들어 PowerShell은 `$env:APP_PORT = "10210"`이다.
 
 ### 중지와 데이터 수명
 
@@ -175,7 +154,7 @@ pnpm supabase:selfhost:down
 down은 `down --remove-orphans`만 호출한다. 컨테이너/네트워크는 제거하지만 volume과
 환경파일은 보존한다. 다음 up은 같은 project/env를 사용한다. `down -v`, volume rm,
 환경파일 강제 재생성은 운영 데이터/접근을 잃게 할 수 있으므로 수행하지 않는다.
-기존 일회성 devup·produp·standalone·local:final 명령으로 이 project를 관리하지 않는다.
+기존 일회성 devup·produp·standalone 명령으로 이 project를 관리하지 않는다.
 
 ## 백업과 복구 가능 상태
 

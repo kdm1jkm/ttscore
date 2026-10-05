@@ -1,0 +1,13 @@
+schema: spec-driven
+
+context: |
+  모든 산출물의 본문은 한국어로 작성한다.
+  OpenSpec 구조 헤딩과 SHALL/MUST 키워드는 검증을 위해 영어로 유지한다.
+  TTScore는 탁구 경기방과 경기 결과·순위를 실시간 공유하는 Next.js 애플리케이션이다.
+  기술 스택: Next.js 16.2.10, React 19, TypeScript, Supabase, Node.js 24, pnpm 11.7.0.
+  프로젝트 안전 규칙은 AGENTS.md, 제품 설명은 README.md와 docs/를 따른다.
+  CLI는 전역 설치가 아닌 개발 의존성이므로 pnpm exec openspec으로 실행한다.
+  현재 명세는 openspec/specs/, 변경 제안과 delta 명세는 openspec/changes/에 둔다.
+  mydocs/의 기존 산출물은 과거 기록이며 새 변경의 절차나 양식으로 사용하지 않는다.
+  검증은 변경한 동작을 직접 실행하고 기존 제품 테스트를 사용한다.
+
