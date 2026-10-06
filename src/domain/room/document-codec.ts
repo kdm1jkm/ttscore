@@ -22,6 +22,13 @@ import {
   mergeMembers,
   unknownProperties,
 } from "./document-extensions.ts";
+import { matchStartingSetScoreFromSkillLevels } from "./handicap.ts";
+import {
+  createScoreState,
+  type ScoreState,
+  scoreOperationsEqual,
+} from "./score-crdt.ts";
+import { scoreStateSchema } from "./score-crdt-schema.ts";
 
 const invalidStoredRoomMessage = "저장된 경기방 데이터를 읽을 수 없습니다.";
 const legacyMetadataSchema = z
@@ -35,7 +42,7 @@ const legacyMetadataSchema = z
   .strict();
 const latestMetadataSchema = z
   .object({
-    schemaVersion: z.literal(4),
+    schemaVersion: z.union([z.literal(4), z.literal(5)]),
     name: z.string().min(1).max(120),
     phase: z.enum(["setup", "league", "completed"]),
     scoreMode: scoreModeSchema,
@@ -71,13 +78,19 @@ export function decodeStoredRoomDocument(value: unknown): DecodedRoomDocument {
     const row = storedRoomSchema.parse(value);
     const data = requiredRecord(row.data);
     const document =
-      row.metadata.schemaVersion === 4
-        ? decodeV4(row.metadata, data)
+      row.metadata.schemaVersion === 4 || row.metadata.schemaVersion === 5
+        ? decodeLatest(row.metadata, data)
         : row.metadata.schemaVersion === 3
           ? decodeV3(row.metadata, data)
           : decodeLegacy(row.metadata, data);
     return {
-      document: parseRoomDocument(document),
+      document: parseRoomDocument({
+        ...document,
+        scoreState:
+          row.metadata.schemaVersion === 5
+            ? scoreStateSchema.parse(data.scoreState)
+            : roomScoreState(parseRoomDocument(document)),
+      }),
       source: { data: structuredClone(data) },
     };
   } catch {
@@ -90,8 +103,43 @@ export function encodeStoredRoomDocument(
   source?: StoredRoomSource,
 ): StoredRoomDocument {
   try {
-    const document = parseRoomDocument(value);
+    const document = parseRoomDocument({
+      ...value,
+      scoreState: roomScoreState(value),
+    });
     const sourceData = source?.data;
+    if (sourceData?.scoreState !== undefined) {
+      const previous = scoreStateSchema.parse(sourceData.scoreState);
+      const next = document.scoreState;
+      if (!next) return invalidStoredRoom();
+      for (const [id, baseline] of Object.entries(previous.matches)) {
+        const current = next.matches[id];
+        if (
+          !current ||
+          current.generation !== baseline.generation ||
+          current.sets.length !== baseline.sets.length ||
+          current.startingScores?.playerAScore !==
+            baseline.startingScores?.playerAScore ||
+          current.startingScores?.playerBScore !==
+            baseline.startingScores?.playerBScore ||
+          baseline.sets.some(
+            (set, index) =>
+              set.playerAScore !== current.sets[index].playerAScore ||
+              set.playerBScore !== current.sets[index].playerBScore,
+          )
+        ) {
+          return invalidStoredRoom();
+        }
+      }
+      for (const [id, operation] of Object.entries(previous.operations)) {
+        if (
+          !next.operations[id] ||
+          !scoreOperationsEqual(operation, next.operations[id])
+        ) {
+          return invalidStoredRoom();
+        }
+      }
+    }
     const sourceSettings = isRecord(sourceData?.settings)
       ? sourceData.settings
       : isRecord(sourceData?.room)
@@ -144,7 +192,7 @@ export function encodeStoredRoomDocument(
     const latestMetadata = latestMetadataFor(scheduleKind, ownership);
     return {
       metadata: {
-        schemaVersion: 4,
+        schemaVersion: 5,
         name: document.room.name,
         phase: document.room.phase,
         scoreMode: document.room.scoreMode,
@@ -161,9 +209,11 @@ export function encodeStoredRoomDocument(
           "scheduleKind",
           "ownership",
           "bracket",
+          "scoreState",
         ]),
         scheduleKind,
         ownership,
+        scoreState: document.scoreState,
         ...(isLatestRoomDocument(document) && document.bracket
           ? { bracket: structuredClone(document.bracket) }
           : {}),
@@ -177,8 +227,45 @@ export function encodeStoredRoomDocument(
   }
 }
 
-function decodeV4(
-  metadata: Extract<StoredRoomMetadata, { schemaVersion: 4 }>,
+export function roomScoreState(document: RoomDocument): ScoreState {
+  const existing = document.scoreState;
+  if (document.room.scoreMode === "winner_only") {
+    return existing ?? createScoreState([]);
+  }
+  const missing = document.matches.filter(
+    (match) => !existing?.matches[match.id],
+  );
+  if (existing && missing.length === 0) return existing;
+  const seeded = createScoreState(
+    missing.map((match) => {
+      const startingScores = { playerAScore: 0, playerBScore: 0 };
+      if (match.status === "in_progress")
+        return { id: match.id, sets: match.draft.sets, startingScores };
+      if (match.status === "completed" || match.status === "corrected") {
+        return { id: match.id, sets: match.sets, startingScores };
+      }
+      const starting = matchStartingSetScoreFromSkillLevels({
+        playerASkillLevel: match.playerA.skillLevel,
+        playerBSkillLevel: match.playerB.skillLevel,
+        settings: document.room.handicap,
+      });
+      const set =
+        "playerAScore" in starting
+          ? starting
+          : { playerAScore: 0, playerBScore: 0 };
+      return { id: match.id, sets: [set], startingScores };
+    }),
+  );
+  return existing
+    ? {
+        matches: { ...existing.matches, ...seeded.matches },
+        operations: existing.operations,
+      }
+    : seeded;
+}
+
+function decodeLatest(
+  metadata: Extract<StoredRoomMetadata, { schemaVersion: 4 | 5 }>,
   data: Record<string, unknown>,
 ) {
   if ("schemaVersion" in data || "room" in data) {
@@ -345,7 +432,7 @@ function latestMetadataFor(
 
 function sameOwnershipMetadata(
   ownership: RoomOwnership,
-  metadata: Extract<StoredRoomMetadata, { schemaVersion: 4 }>,
+  metadata: Extract<StoredRoomMetadata, { schemaVersion: 4 | 5 }>,
 ) {
   const expected = latestMetadataFor(metadata.scheduleKind, ownership);
   return (

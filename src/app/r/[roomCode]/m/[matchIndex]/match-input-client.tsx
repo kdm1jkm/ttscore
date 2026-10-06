@@ -72,11 +72,10 @@ export function MatchInputClient({
     swapServer,
   } = useMatchScoreSync({
     activeSetIndex,
-    currentSet,
     clearRemoteDraft,
     match,
     replaceWithRemote,
-    optimisticEnabled: room.access === "edit" && !initialIsFinal,
+    optimisticEnabled: room.access === "edit",
     roomCode,
     roomCompleted: room.phase === "completed",
     scorePort: matchScoreAdapter,

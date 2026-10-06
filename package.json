@@ -14,7 +14,6 @@
     "produp": "node scripts/local-up.mjs prod",
     "start": "next start",
     "env:local": "node scripts/create-local-env.mjs",
-    "local:final": "node scripts/local-final.mjs",
     "supabase:up": "node scripts/local-supabase.mjs up",
     "supabase:down": "node scripts/local-supabase.mjs down",
     "supabase:selfhost:init": "node -- scripts/selfhost-supabase.mjs init",
@@ -47,6 +46,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.2.0",
+    "@fission-ai/openspec": "1.14.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/qrcode": "^1.5.6",

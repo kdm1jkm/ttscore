@@ -3,6 +3,7 @@ import { describe, test } from "node:test";
 import { roomMessages } from "../../../src/domain/room/messages.ts";
 import {
   createUuidV7Bytes,
+  createUuidV7String,
   uuidBytesToBase64Url,
 } from "../../../src/server/ids.ts";
 import { RoomApplicationService } from "../../../src/server/room/application-service.ts";
@@ -129,10 +130,10 @@ describe("domain / room / room write access", () => {
         }),
       () =>
         service.changeMatchDraftScore(viewCode, {
-          delta: 1,
+          id: createUuidV7String(),
           matchId: match.id,
-          player: "A",
-          setIndex: 0,
+          generation: match.id,
+          changes: [{ setIndex: 0, player: "A", delta: 1 }],
         }),
       () =>
         service.selectMatchSetWinner(viewCode, {

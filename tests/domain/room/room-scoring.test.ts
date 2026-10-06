@@ -2,8 +2,15 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { scoringRuleForFormat } from "../../../src/domain/match/rules.ts";
 import {
+  applyScoreOperation,
+  createScoreState,
+  localScoreDelta,
+  projectScoreSets,
+  rawScore,
+  type ScoreOperation,
+} from "../../../src/domain/room/score-crdt.ts";
+import {
   activeDraftSetIndex,
-  applyDraftScoreChangeResult,
   draftSetsOrFallback,
   parseDraftSetsJson,
   sanitizeDraftSets,
@@ -60,141 +67,97 @@ describe("domain / room / room scoring", () => {
     assert.deepEqual(draftSetsOrFallback(null, fallback), fallback);
   });
 
-  test("draft score changes extend sets and clamp scores", () => {
-    assert.deepEqual(
-      applyDraftScoreChangeResult(
-        [{ playerAScore: 10, playerBScore: 8 }],
-        { delta: 3, player: "A", setIndex: 2 },
-        scoringRuleForFormat("FT2"),
-      ).sets,
-      [{ playerAScore: 10, playerBScore: 8 }, {}, { playerAScore: 3 }],
-    );
+  const matchId = "019f0000-0000-7000-8000-000000000001";
+  function operation(id: number, delta: number): ScoreOperation {
+    return {
+      id: `019f0000-0000-7000-8000-${String(id).padStart(12, "0")}`,
+      matchId,
+      generation: matchId,
+      changes: [{ setIndex: 0, player: "A", delta }],
+    };
+  }
 
-    assert.deepEqual(
-      applyDraftScoreChangeResult(
-        [{ playerAScore: 10, playerBScore: 8 }],
-        { player: "B", score: 120, setIndex: 0 },
-        scoringRuleForFormat("FT2"),
-      ).sets,
-      [{ playerAScore: 10, playerBScore: 99 }],
-    );
+  test("concurrent steps, correction and clear keep independently captured deltas", () => {
+    for (const [delta, expected] of [
+      [1, 7],
+      [localScoreDelta(5, 10), 11],
+      [localScoreDelta(5, null), 1],
+    ]) {
+      const baseline = createScoreState([
+        { id: matchId, sets: [{ playerAScore: 5 }] },
+      ]);
+      for (const order of [
+        [operation(11, delta), operation(12, 1)],
+        [operation(12, 1), operation(11, delta)],
+      ]) {
+        const state = order.reduce(applyScoreOperation, baseline);
+        assert.deepEqual(projectScoreSets(state, matchId), [
+          { playerAScore: expected },
+        ]);
+      }
+    }
   });
 
-  test("draft score step changes validate target and merge on current score", () => {
-    const scoringRule = scoringRuleForFormat("FT2");
-
-    assert.deepEqual(
-      applyDraftScoreChangeResult(
-        [{ playerAScore: 5, playerBScore: 8 }],
-        {
-          delta: 1,
-          intent: "step",
-          observedScore: 3,
-          player: "A",
-          score: 4,
-          setIndex: 0,
-        },
-        scoringRule,
-      ).sets,
-      [{ playerAScore: 6, playerBScore: 8 }],
-    );
-    assert.throws(
-      () =>
-        applyDraftScoreChangeResult(
-          [{ playerAScore: 3 }],
-          {
-            delta: 1,
-            intent: "step",
-            observedScore: 3,
-            player: "A",
-            score: 5,
-            setIndex: 0,
-          },
-          scoringRule,
-        ),
-      /점수 변경 요청이 현재 입력값과 일치하지 않습니다./,
-    );
-  });
-
-  test("draft score set and clear changes keep absolute target intent", () => {
-    const scoringRule = scoringRuleForFormat("FT2");
-
-    assert.deepEqual(
-      applyDraftScoreChangeResult(
-        [{ playerAScore: 7 }],
-        {
-          delta: 2,
-          intent: "set",
-          observedScore: 4,
-          player: "A",
-          score: 6,
-          setIndex: 0,
-        },
-        scoringRule,
-      ).sets,
-      [{ playerAScore: 6 }],
-    );
-    assert.deepEqual(
-      applyDraftScoreChangeResult(
-        [{ playerAScore: 7 }],
-        {
-          intent: "clear",
-          observedScore: 7,
-          player: "A",
-          score: null,
-          setIndex: 0,
-        },
-        scoringRule,
-      ).sets,
-      [{}],
-    );
-  });
-
-  test("draft score changes preserve zero and remove only an explicitly cleared side", () => {
-    const scoringRule = scoringRuleForFormat("FT2");
-
-    assert.deepEqual(
-      applyDraftScoreChangeResult(
-        [],
-        { player: "A", score: 0, setIndex: 0 },
-        scoringRule,
-      ).sets,
-      [{ playerAScore: 0 }],
-    );
-    assert.deepEqual(
-      applyDraftScoreChangeResult(
-        [{ playerAScore: 0, playerBScore: 4 }],
-        { player: "A", score: null, setIndex: 0 },
-        scoringRule,
-      ).sets,
-      [{ playerBScore: 4 }],
-    );
-  });
-
-  test("draft score changes preserve the initial server SOT", () => {
-    const result = applyDraftScoreChangeResult(
-      [{ initialServer: "B", playerAScore: 2, playerBScore: 1 }],
-      { delta: 1, player: "B", setIndex: 0 },
-      scoringRuleForFormat("FT2"),
-    );
-
-    assert.deepEqual(result.sets, [
-      { initialServer: "B", playerAScore: 2, playerBScore: 2 },
+  test("a correction after an optimistic step uses the current local projection", () => {
+    const baseline = createScoreState([
+      { id: matchId, sets: [{ playerAScore: 5 }] },
     ]);
+    const pending = applyScoreOperation(baseline, operation(11, 1));
+    const local = projectScoreSets(pending, matchId)[0].playerAScore;
+    const correction = operation(12, localScoreDelta(local, 10));
+    assert.equal(correction.changes[0].delta, 4);
+    assert.deepEqual(
+      projectScoreSets(applyScoreOperation(pending, correction), matchId),
+      [{ playerAScore: 10 }],
+    );
   });
 
-  test("draft score change result includes the next active set", () => {
-    assert.deepEqual(
-      applyDraftScoreChangeResult(
-        [{ playerAScore: 10, playerBScore: 7 }],
-        { delta: 1, player: "A", setIndex: 0 },
-        scoringRuleForFormat("FT2"),
-      ),
-      {
-        activeSetIndex: 1,
-        sets: [{ playerAScore: 11, playerBScore: 7 }],
-      },
+  test("lower and upper boundaries clamp the total rather than individual operations", () => {
+    for (const score of [0, 99]) {
+      const baseline = createScoreState([
+        { id: matchId, sets: [{ playerAScore: score }] },
+      ]);
+      for (const order of [
+        [operation(11, -1), operation(12, 1)],
+        [operation(12, 1), operation(11, -1)],
+      ]) {
+        assert.deepEqual(
+          projectScoreSets(
+            order.reduce(applyScoreOperation, baseline),
+            matchId,
+          ),
+          [{ playerAScore: score }],
+        );
+      }
+    }
+  });
+
+  test("independent simultaneous clears retain the negative remainder", () => {
+    const baseline = createScoreState([
+      { id: matchId, sets: [{ playerAScore: 5 }] },
+    ]);
+    const state = [
+      operation(11, localScoreDelta(5, null)),
+      operation(12, localScoreDelta(5, null)),
+      operation(13, 1),
+    ].reduce(applyScoreOperation, baseline);
+    assert.equal(rawScore(state, matchId, 0, "A"), -4n);
+    assert.deepEqual(projectScoreSets(state, matchId), [{ playerAScore: 0 }]);
+  });
+
+  test("initial servers stay outside score operations and projected scores still select the next set", () => {
+    const baseline = createScoreState([
+      { id: matchId, sets: [{ playerAScore: 10, playerBScore: 7 }] },
+    ]);
+    const sets = projectScoreSets(
+      applyScoreOperation(baseline, operation(11, 1)),
+      matchId,
+      [{ initialServer: "B" }],
     );
+    assert.deepEqual(sets, [
+      { initialServer: "B", playerAScore: 11, playerBScore: 7 },
+    ]);
+    assert.equal(activeDraftSetIndex(sets, scoringRuleForFormat("FT2")), 1);
   });
 
   test("active draft set index stays inside the scoring rule range", () => {

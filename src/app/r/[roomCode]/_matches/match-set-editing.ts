@@ -5,7 +5,10 @@ import {
   isDetailedSetResult,
   type ScoringRule,
 } from "../../../../domain/match/types.ts";
-import { activeDraftSetIndex } from "../../../../domain/room/scoring.ts";
+import {
+  normalizeScoreOperation,
+  type ScoreChange,
+} from "../../../../domain/room/score-crdt.ts";
 import {
   type MatchDrafts,
   type MatchTableMatch,
@@ -93,19 +96,37 @@ function updatePlayerSetScore(
 export function matchDraftSaveInput({
   match,
   roomCode,
-  scoringRule,
   sets,
+  originalSets,
+  generation,
+  id,
 }: {
-  match: MatchTableMatch;
+  match: Pick<MatchTableMatch, "id">;
   roomCode: string;
-  scoringRule: ScoringRule;
-  sets: DetailedSetResult[];
+  sets: readonly DetailedSetResult[];
+  originalSets: readonly DetailedSetResult[];
+  generation: string;
+  id: string;
 }) {
+  const changes: ScoreChange[] = [];
+  sets.forEach((set, setIndex) => {
+    for (const player of ["A", "B"] as const) {
+      const key = player === "A" ? "playerAScore" : "playerBScore";
+      const original = originalSets[setIndex]?.[key] ?? 0;
+      if (set[key] !== original)
+        changes.push({ setIndex, player, delta: set[key] - original });
+    }
+  });
+  if (!changes.length) return null;
   return {
     roomCode,
     matchId: match.id,
-    activeSetIndex: activeDraftSetIndex(sets, scoringRule),
-    sets,
+    operation: normalizeScoreOperation({
+      id,
+      matchId: match.id,
+      generation,
+      changes,
+    }),
   };
 }
 

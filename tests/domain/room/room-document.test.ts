@@ -3,8 +3,15 @@ import { describe, test } from "node:test";
 import {
   decodeStoredRoomDocument,
   encodeStoredRoomDocument,
+  roomScoreState,
   type StoredRoomDocument,
 } from "../../../src/domain/room/document-codec.ts";
+import {
+  applyScoreOperation,
+  projectScoreSets,
+} from "../../../src/domain/room/score-crdt.ts";
+import { scoreStateSchema } from "../../../src/domain/room/score-crdt-schema.ts";
+import { roomRecord } from "../../../src/server/data/supabase/records.ts";
 
 const memberAId = "018f0000-0000-7000-8000-000000000001";
 const memberBId = "018f0000-0000-7000-8000-000000000002";
@@ -94,12 +101,12 @@ describe("domain / room / room document", () => {
     });
   });
 
-  test("v4 writer splits typed metadata from JSONB settings and aggregate", () => {
+  test("v5 writer splits typed metadata from JSONB settings and aggregate", () => {
     const decoded = decodeStoredRoomDocument(legacyRow());
     const stored = encodeStoredRoomDocument(decoded.document, decoded.source);
 
     assert.deepEqual(stored.metadata, {
-      schemaVersion: 4,
+      schemaVersion: 5,
       name: "League",
       phase: "league",
       scoreMode: "detailed",
@@ -215,7 +222,7 @@ describe("domain / room / room document", () => {
     assertInvalid(stored);
   });
 
-  test("detailed initial servers round-trip as canonical v4 set fields", () => {
+  test("detailed initial servers round-trip as canonical set fields", () => {
     const decoded = decodeStoredRoomDocument(legacyRow());
     const progress = decoded.document.matches[1];
     const completed = decoded.document.matches[2];
@@ -440,6 +447,326 @@ describe("domain / room / room document", () => {
       },
       data: { settings: [], members: [], matches: [] },
     });
+  });
+
+  test("legacy v3 and v4 seed deterministically without mutating rows or reapplying handicap", () => {
+    const current = encodeStoredRoomDocument(
+      decodeStoredRoomDocument(legacyRow()).document,
+    );
+    for (const version of [3, 4] as const) {
+      const data = structuredClone(current.data) as Record<string, unknown>;
+      delete data.scoreState;
+      const metadata =
+        version === 4
+          ? { ...current.metadata, schemaVersion: 4 as const }
+          : {
+              schemaVersion: 3 as const,
+              name: "League",
+              phase: "league" as const,
+              scoreMode: "detailed" as const,
+              handicapEnabled: true,
+            };
+      const row = { metadata, data };
+      const before = structuredClone(row);
+      const first = decodeStoredRoomDocument(row).document;
+      const second = decodeStoredRoomDocument(row).document;
+      assert.deepEqual(row, before);
+      assert.deepEqual(first.scoreState, second.scoreState);
+      assert.deepEqual(first.scoreState?.matches[matchIds[1]], {
+        generation: matchIds[1],
+        sets: [{ playerAScore: 3, playerBScore: 4 }],
+        startingScores: { playerAScore: 0, playerBScore: 0 },
+      });
+      assert.deepEqual(first.scoreState?.matches[matchIds[2]].sets, [
+        { playerAScore: 11, playerBScore: 8 },
+        { playerAScore: 11, playerBScore: 9 },
+      ]);
+      assert.deepEqual(first.scoreState?.matches[matchIds[0]].sets, [
+        { playerAScore: 0, playerBScore: 2 },
+      ]);
+      assert.equal(encodeStoredRoomDocument(first).metadata.schemaVersion, 5);
+    }
+  });
+
+  test("legacy missing cells and explicit zero remain distinct through v5", () => {
+    const row = legacyRow();
+    const data = row.data as Record<string, unknown>;
+    assert.ok(Array.isArray(data.matches));
+    const progress = data.matches[1];
+    assert.ok(progress && typeof progress === "object" && "draft" in progress);
+    Object.assign(progress.draft, { sets: [{ playerAScore: 0 }] });
+    const decoded = decodeStoredRoomDocument(row);
+    assert.deepEqual(decoded.document.scoreState?.matches[matchIds[1]].sets, [
+      { playerAScore: 0 },
+    ]);
+    const roundTrip = decodeStoredRoomDocument(
+      encodeStoredRoomDocument(decoded.document, decoded.source),
+    ).document;
+    const match = roundTrip.matches[1];
+    assert.equal(match.status, "in_progress");
+    if (match.status === "in_progress")
+      assert.deepEqual(match.draft.sets, [{ playerAScore: 0 }]);
+  });
+
+  test("approval history and immutable baseline survive completion, correction and new matches", () => {
+    const decoded = decodeStoredRoomDocument(legacyRow());
+    const document = decoded.document;
+    const operation = {
+      id: "018f0000-0000-7000-8000-000000000021",
+      matchId: matchIds[1],
+      generation: matchIds[1],
+      changes: [{ setIndex: 0, player: "A" as const, delta: 1 }],
+    };
+    document.scoreState = applyScoreOperation(
+      roomScoreState(document),
+      operation,
+    );
+    const match = document.matches[1];
+    assert.equal(match.status, "in_progress");
+    if (match.status !== "in_progress") return;
+    match.draft.sets = projectScoreSets(
+      document.scoreState,
+      match.id,
+      match.draft.sets,
+    );
+    const approved = decodeStoredRoomDocument(
+      encodeStoredRoomDocument(document, decoded.source),
+    );
+    assert.deepEqual(approved.document.scoreState?.matches[match.id].sets, [
+      { playerAScore: 3, playerBScore: 4 },
+    ]);
+    const identity = {
+      id: match.id,
+      roundIndex: match.roundIndex,
+      sequenceIndex: match.sequenceIndex,
+      playerA: match.playerA,
+      playerB: match.playerB,
+    };
+    approved.document.matches[1] = {
+      ...identity,
+      status: "completed",
+      sets: [{ playerAScore: 4, playerBScore: 4 }],
+    };
+    const completed = decodeStoredRoomDocument(
+      encodeStoredRoomDocument(approved.document, approved.source),
+    );
+    completed.document.matches[1] = {
+      ...identity,
+      status: "corrected",
+      sets: [{ playerAScore: 4, playerBScore: 4 }],
+    };
+    const scheduled = completed.document.matches[0];
+    assert.equal(scheduled.status, "scheduled");
+    if (scheduled.status !== "scheduled") return;
+    const nextId = "018f0000-0000-7000-8000-000000000014";
+    completed.document.matches.push({
+      ...scheduled,
+      id: nextId,
+      sequenceIndex: 4,
+    });
+    const stateBefore = structuredClone(completed.document.scoreState);
+    const seeded = roomScoreState(completed.document);
+    assert.deepEqual(completed.document.scoreState, stateBefore);
+    assert.deepEqual(seeded.operations[operation.id], operation);
+    assert.deepEqual(seeded.matches[nextId], {
+      generation: nextId,
+      sets: [{ playerAScore: 0, playerBScore: 2 }],
+      startingScores: { playerAScore: 0, playerBScore: 0 },
+    });
+    const result = decodeStoredRoomDocument(
+      encodeStoredRoomDocument(completed.document, completed.source),
+    ).document;
+    assert.deepEqual(result.scoreState, seeded);
+    assert.equal(result.matches[1].status, "corrected");
+    const discarded = structuredClone(result);
+    assert.ok(discarded.scoreState);
+    discarded.scoreState.operations = {};
+    assert.throws(() =>
+      encodeStoredRoomDocument(discarded, {
+        data: encodeStoredRoomDocument(result).data as Record<string, unknown>,
+      }),
+    );
+  });
+
+  test("scheduled baselines supply first and future set defaults without trailing scores", () => {
+    const decoded = decodeStoredRoomDocument(legacyRow());
+    const match = decoded.document.matches[0];
+    assert.equal(match.status, "scheduled");
+    if (match.status !== "scheduled") return;
+    const first = {
+      id: "018f0000-0000-7000-8000-000000000021",
+      matchId: match.id,
+      generation: match.id,
+      changes: [{ setIndex: 0, player: "A" as const, delta: 11 }],
+    };
+    const initial = roomScoreState(decoded.document);
+    const once = applyScoreOperation(initial, first);
+    assert.deepEqual(projectScoreSets(once, match.id), [
+      { playerAScore: 11, playerBScore: 2 },
+    ]);
+    const state = applyScoreOperation(once, {
+      ...first,
+      id: "018f0000-0000-7000-8000-000000000022",
+      changes: [{ setIndex: 1, player: "A", delta: 11 }],
+    });
+    const projected = projectScoreSets(state, match.id);
+    assert.deepEqual(projected, [
+      { playerAScore: 11, playerBScore: 2 },
+      { playerAScore: 11, playerBScore: 0 },
+    ]);
+    assert.deepEqual(state.matches, initial.matches);
+    decoded.document.scoreState = state;
+    const sets = projected.map((set) => {
+      assert.ok(typeof set.playerAScore === "number");
+      assert.ok(typeof set.playerBScore === "number");
+      return { playerAScore: set.playerAScore, playerBScore: set.playerBScore };
+    });
+    decoded.document.matches[0] = { ...match, status: "completed", sets };
+    const saved = decodeStoredRoomDocument(
+      encodeStoredRoomDocument(decoded.document, decoded.source),
+    );
+    assert.deepEqual(saved.document.scoreState, state);
+    assert.deepEqual(saved.document.matches[0], decoded.document.matches[0]);
+    const zeroOperation = {
+      ...first,
+      id: "018f0000-0000-7000-8000-000000000023",
+      changes: [{ setIndex: 0, player: "A" as const, delta: 0 }],
+    };
+    saved.document.scoreState = applyScoreOperation(
+      roomScoreState(saved.document),
+      zeroOperation,
+    );
+    const withZero = decodeStoredRoomDocument(
+      encodeStoredRoomDocument(saved.document, saved.source),
+    );
+    assert.ok(withZero.document.scoreState);
+    delete withZero.document.scoreState.operations[zeroOperation.id];
+    assert.throws(() =>
+      encodeStoredRoomDocument(withZero.document, withZero.source),
+    );
+    const altered = decodeStoredRoomDocument(
+      encodeStoredRoomDocument(saved.document, saved.source),
+    );
+    assert.ok(altered.document.scoreState);
+    altered.document.scoreState.matches[match.id].startingScores = {
+      playerAScore: 1,
+      playerBScore: 0,
+    };
+    assert.throws(() =>
+      encodeStoredRoomDocument(altered.document, altered.source),
+    );
+  });
+
+  test("v5 rejects invalid projection, generation, IDs, target ranges and malformed score state", () => {
+    const stored = encodeStoredRoomDocument(
+      decodeStoredRoomDocument(legacyRow()).document,
+    );
+    const operation = {
+      id: "018f0000-0000-7000-8000-000000000021",
+      matchId: matchIds[1],
+      generation: matchIds[1],
+      changes: [{ setIndex: 0, player: "A" as const, delta: 0 }],
+    };
+    const invalidStates: unknown[] = [
+      undefined,
+      {},
+      { matches: {}, operations: {} },
+    ];
+    const validData = stored.data as Record<string, unknown>;
+    const baseline = scoreStateSchema.parse(validData.scoreState);
+    for (const altered of [
+      { ...operation, generation: matchIds[0] },
+      { ...operation, changes: [{ setIndex: 3, player: "A", delta: 0 }] },
+      { ...operation, changes: [{ setIndex: 0, player: "A", delta: 0.5 }] },
+      {
+        ...operation,
+        changes: [
+          { setIndex: 0, player: "A", delta: Number.MAX_SAFE_INTEGER + 1 },
+        ],
+      },
+      { ...operation, changes: [...operation.changes, ...operation.changes] },
+    ])
+      invalidStates.push({
+        ...baseline,
+        operations: { [operation.id]: altered },
+      });
+    invalidStates.push({
+      ...baseline,
+      operations: { [matchIds[0]]: operation },
+    });
+    for (const scoreState of invalidStates) {
+      const invalid = structuredClone(stored);
+      const invalidData = invalid.data as Record<string, unknown>;
+      invalidData.scoreState = scoreState;
+      assertInvalid(invalid);
+    }
+    const wrongProjection = structuredClone(stored);
+    const data = wrongProjection.data as {
+      matches: Array<{ draft?: { sets: Array<{ playerAScore?: number }> } }>;
+    };
+    const draft = data.matches[1].draft;
+    assert.ok(draft);
+    draft.sets[0].playerAScore = 8;
+    assertInvalid(wrongProjection);
+  });
+
+  test("v5 competition ownership metadata and schedule survive codec and row conversion", () => {
+    const stored = encodeStoredRoomDocument(
+      decodeStoredRoomDocument(legacyRow()).document,
+    );
+    const ownership = {
+      ownershipMode: "competition_owned" as const,
+      ownerCompetitionId: "018f0000-0000-7000-8000-000000000031",
+      ownerCompetitionViewCode: "abcdefghijklmnopqrstuv",
+      ownerCompetitionNameSnapshot: "대회",
+    };
+    const metadata = {
+      ...stored.metadata,
+      schemaVersion: 5 as const,
+      scheduleKind: "single_elimination" as const,
+      ...ownership,
+    };
+    const data = stored.data as Record<string, unknown>;
+    Object.assign(data, {
+      ownership,
+      scheduleKind: "single_elimination",
+      bracket: {
+        slotCount: 2,
+        participantIds: [memberAId, memberBId],
+        matchIds: [{ key: "1:1", id: matchIds[0] }],
+      },
+    });
+    const record = roomRecord({
+      room_id: matchIds[0],
+      schema_version: 5,
+      name: "League",
+      phase: "league",
+      score_mode: "detailed",
+      handicap_enabled: true,
+      schedule_kind: "single_elimination",
+      ownership_mode: ownership.ownershipMode,
+      owner_competition_id: ownership.ownerCompetitionId,
+      owner_competition_view_code: ownership.ownerCompetitionViewCode,
+      owner_competition_name_snapshot: ownership.ownerCompetitionNameSnapshot,
+      data,
+      revision: 7,
+      created_at: updatedAt,
+      updated_at: updatedAt,
+    });
+    assert.deepEqual(record.metadata, metadata);
+    const decoded = decodeStoredRoomDocument({
+      metadata: record.metadata,
+      data: record.data,
+    });
+    const roundTrip = encodeStoredRoomDocument(
+      decoded.document,
+      decoded.source,
+    );
+    assert.deepEqual(roundTrip.metadata, metadata);
+    const roundTripData = roundTrip.data as Record<string, unknown>;
+    assert.deepEqual(roundTripData.ownership, ownership);
+    assert.deepEqual(roundTripData.bracket, data.bracket);
+    assert.deepEqual(roundTripData.scoreState, data.scoreState);
   });
 
   function legacyRow(detailedScoreEnabled = true): StoredRoomDocument {

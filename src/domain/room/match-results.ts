@@ -1,16 +1,17 @@
 import type { SetScore } from "../match/types.ts";
-import type { DraftScoreChange } from "./scoring.ts";
+import type { RoomRealtimeSnapshot } from "./events.ts";
+import type { ScoreOperation } from "./score-crdt.ts";
 import type { MatchDraftSnapshot } from "./types.ts";
 
-export type SaveMatchDraftInput = {
-  activeSetIndex: number;
-  matchId: string;
-  sets: SetScore[];
-};
+export type SaveMatchDraftInput =
+  | {
+      matchId: string;
+      operation: ScoreOperation;
+      initialServers?: Array<{ setIndex: number; initialServer: "A" | "B" }>;
+    }
+  | { activeSetIndex: number; matchId: string; sets: SetScore[] };
 
-export type ChangeMatchDraftScoreInput = DraftScoreChange & {
-  matchId: string;
-};
+export type ChangeMatchDraftScoreInput = ScoreOperation;
 
 export type SelectMatchSetWinnerInput = {
   matchId: string;
@@ -33,6 +34,7 @@ export type MatchDraftSaveResult =
       realtimeWarning?: MatchDraftSaveWarning;
       refreshRoom: boolean;
       revision: number;
+      snapshot: RoomRealtimeSnapshot;
     }
   | {
       kind: "clear";
@@ -40,4 +42,5 @@ export type MatchDraftSaveResult =
       realtimeWarning?: MatchDraftSaveWarning;
       refreshRoom: boolean;
       revision: number;
+      snapshot: RoomRealtimeSnapshot;
     };

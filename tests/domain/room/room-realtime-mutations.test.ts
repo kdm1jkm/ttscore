@@ -3,6 +3,7 @@ import { describe, test } from "node:test";
 import { decodeStoredRoomDocument } from "../../../src/domain/room/document-codec.ts";
 import type { RoomRealtimeLiveEvent } from "../../../src/domain/room/events.ts";
 import type { RoomRealtimePublisher } from "../../../src/server/data/realtime/composition.ts";
+import { createUuidV7String } from "../../../src/server/ids.ts";
 import { RoomApplicationService } from "../../../src/server/room/application-service.ts";
 import type {
   NewRoomRecord,
@@ -319,67 +320,102 @@ describe("domain / room / room realtime mutations", () => {
     assert.equal(unchangedSetting.changed, false);
     assert.equal(detailedStore.commits.length, beforeUnchangedSetting);
 
-    await detailedService.saveMatchDraft(detailedRoom, {
-      activeSetIndex: 0,
+    const firstOperation = {
+      id: createUuidV7String(),
       matchId: match.id,
-      sets: [{ playerAScore: 1, playerBScore: 0 }],
-    });
-    assert.deepEqual(lastProvisionalChange(detailedStore), {
-      kind: "match.updated",
-      match: storedDocument(detailedStore).matches[0],
-    });
-
-    const clientMutationId = "0190f000-0000-7000-8000-000000000090";
-    await detailedService.changeMatchDraftScore(detailedRoom, {
-      clientMutationId,
-      delta: 1,
-      intent: "step",
-      matchId: match.id,
-      observedScore: 1,
-      player: "A",
-      score: 2,
-      setIndex: 0,
-    });
-    assert.deepEqual(lastProvisionalChange(detailedStore), {
-      kind: "match.updated",
-      match: storedDocument(detailedStore).matches[0],
-    });
-    assert.equal(
-      detailedStore.events.some(
-        (event) =>
-          event.mutationId === clientMutationId &&
-          event.status === "provisional",
-      ),
-      true,
-    );
-
-    await detailedService.changeMatchDraftScore(detailedRoom, {
-      matchId: match.id,
-      player: "A",
-      score: null,
-      setIndex: 0,
-    });
-    const clearedMatch = storedDocument(detailedStore).matches[0];
-    assert.equal(clearedMatch?.status, "in_progress");
-    assert.deepEqual(lastProvisionalChange(detailedStore), {
-      kind: "match.updated",
-      match: clearedMatch,
-    });
-
-    await detailedService.saveMatchDraft(detailedRoom, {
-      activeSetIndex: 1,
-      matchId: match.id,
-      sets: [
-        { playerAScore: 11, playerBScore: 7 },
-        { playerAScore: 11, playerBScore: 8 },
+      generation: match.id,
+      changes: [
+        { setIndex: 0, player: "A" as const, delta: 1 },
+        { setIndex: 0, player: "B" as const, delta: 0 },
       ],
+    };
+    await detailedService.saveMatchDraft(detailedRoom, {
+      matchId: match.id,
+      operation: firstOperation,
     });
-    const finalMatch = storedDocument(detailedStore).matches[0];
-    assert.equal(finalMatch?.status, "completed");
     assert.deepEqual(lastProvisionalChange(detailedStore), {
-      kind: "match.updated",
-      match: finalMatch,
+      kind: "score.changed",
+      operation: firstOperation,
     });
+    const clientMutationId = "0190f000-0000-7000-8000-000000000090";
+    const increment = {
+      id: clientMutationId,
+      matchId: match.id,
+      generation: match.id,
+      changes: [{ setIndex: 0, player: "A" as const, delta: 1 }],
+    };
+    await detailedService.changeMatchDraftScore(detailedRoom, increment);
+    assert.deepEqual(lastProvisionalChange(detailedStore), {
+      kind: "score.changed",
+      operation: increment,
+    });
+    const reset = {
+      id: createUuidV7String(),
+      matchId: match.id,
+      generation: match.id,
+      changes: [{ setIndex: 0, player: "A" as const, delta: -2 }],
+    };
+    await detailedService.changeMatchDraftScore(detailedRoom, reset);
+    assert.equal(
+      storedDocument(detailedStore).matches[0]?.status,
+      "in_progress",
+    );
+    assert.deepEqual(lastProvisionalChange(detailedStore), {
+      kind: "score.changed",
+      operation: reset,
+    });
+    const finalOperation = {
+      id: createUuidV7String(),
+      matchId: match.id,
+      generation: match.id,
+      changes: [
+        { setIndex: 0, player: "A" as const, delta: 11 },
+        { setIndex: 0, player: "B" as const, delta: 7 },
+        { setIndex: 1, player: "A" as const, delta: 11 },
+        { setIndex: 1, player: "B" as const, delta: 8 },
+      ],
+    };
+    const final = await detailedService.saveMatchDraft(detailedRoom, {
+      matchId: match.id,
+      operation: finalOperation,
+    });
+    assert.equal(storedDocument(detailedStore).matches[0]?.status, "completed");
+    assert.deepEqual(lastProvisionalChange(detailedStore), {
+      kind: "score.changed",
+      operation: finalOperation,
+    });
+    const eventsBeforeRetry = detailedStore.events.length;
+    const retry = await detailedService.changeMatchDraftScore(
+      detailedRoom,
+      finalOperation,
+    );
+    assert.equal(retry.revision, final.revision);
+    assert.equal(detailedStore.events.length, eventsBeforeRetry);
+    assert.deepEqual(retry.snapshot.scoreState, final.snapshot.scoreState);
+    const eventsBeforeInvalid = detailedStore.events.length;
+    const commitsBeforeInvalid = detailedStore.commits.length;
+    await assert.rejects(
+      detailedService.changeMatchDraftScore(detailedRoom, {
+        ...increment,
+        id: createUuidV7String(),
+        changes: [{ setIndex: 6, player: "A", delta: 1 }],
+      }),
+    );
+    await assert.rejects(
+      detailedService.changeMatchDraftScore(detailedRoom, {
+        ...increment,
+        id: createUuidV7String(),
+        changes: [{ setIndex: 0, player: "A", delta: 0.5 }],
+      }),
+    );
+    await assert.rejects(
+      detailedService.changeMatchDraftScore(detailedRoom, {
+        ...increment,
+        changes: [{ setIndex: 0, player: "A", delta: 2 }],
+      }),
+    );
+    assert.equal(detailedStore.events.length, eventsBeforeInvalid);
+    assert.equal(detailedStore.commits.length, commitsBeforeInvalid);
 
     await detailedService.completeRoom(detailedRoom);
     assert.deepEqual(lastProvisionalChange(detailedStore), {
@@ -858,14 +894,10 @@ describe("domain / room / room realtime mutations", () => {
     store.conflictsRemaining = 1;
 
     const result = await service.changeMatchDraftScore(roomCode, {
-      clientMutationId,
-      delta: 1,
-      intent: "step",
+      id: clientMutationId,
       matchId: match.id,
-      observedScore: 0,
-      player: "A",
-      score: 1,
-      setIndex: 0,
+      generation: match.id,
+      changes: [{ setIndex: 0, player: "A", delta: 1 }],
     });
 
     const conflictEvents = store.events.slice(eventsBeforeConflict);

@@ -6,6 +6,7 @@ import {
   roomOwnership,
   roomScheduleKind,
 } from "../../domain/room/document.ts";
+import { roomScoreState } from "../../domain/room/document-codec.ts";
 import {
   parseRoomRealtimeSnapshot,
   type RoomRealtimeSnapshot,
@@ -66,6 +67,7 @@ export function projectRoomSnapshot(
 
   return {
     revision: input.record.revision,
+    scoreState: roomScoreState(input.document),
     room: {
       access: input.access,
       code: input.code,

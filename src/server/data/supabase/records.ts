@@ -9,7 +9,7 @@ import type {
 
 export type StoredRoomRecord = {
   room_id: string;
-  schema_version: 1 | 2 | 3 | 4;
+  schema_version: 1 | 2 | 3 | 4 | 5;
   name: string;
   phase: "setup" | "league" | "completed";
   score_mode: "detailed" | "winner_only";
@@ -71,9 +71,9 @@ export type StoredCompetitionRuntimeResult = {
 
 export function roomRecord(row: StoredRoomRecord): RoomRecord {
   const metadata =
-    row.schema_version === 4
+    row.schema_version === 4 || row.schema_version === 5
       ? {
-          schemaVersion: 4 as const,
+          schemaVersion: row.schema_version,
           name: row.name,
           phase: row.phase,
           scoreMode: row.score_mode,

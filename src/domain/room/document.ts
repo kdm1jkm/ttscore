@@ -4,6 +4,8 @@ import {
   type RoomOwnership,
   roomOwnershipSchema,
 } from "../resource/ownership.ts";
+import { projectScoreSets } from "./score-crdt.ts";
+import { scoreStateSchema } from "./score-crdt-schema.ts";
 
 const invalidRoomMessage = "경기방 도메인 데이터를 읽을 수 없습니다.";
 const uuidV7Pattern =
@@ -207,6 +209,7 @@ function documentVariant({
       .strict(),
     members: z.array(roomDocumentMemberSchema),
     matches,
+    scoreState: scoreStateSchema.optional(),
     ...(latest
       ? {
           scheduleKind: roomScheduleKindSchema,
@@ -355,6 +358,46 @@ function validateDocument(
       addIssue(context, ["matches", index, "draft", "activeSetIndex"]);
     }
     matchIds.add(match.id);
+    if (document.scoreState && document.room.scoreMode === "detailed") {
+      const baseline = document.scoreState.matches[match.id];
+      if (!baseline || baseline.sets.length > bestOfSets) {
+        addIssue(context, ["scoreState", "matches", match.id]);
+      } else if (match.status !== "scheduled") {
+        const projected = projectScoreSets(document.scoreState, match.id, sets);
+        if (
+          projected.length !== sets.length ||
+          projected.some((set, setIndex) => {
+            const current = sets[setIndex];
+            return (
+              set.playerAScore !==
+                ("playerAScore" in current
+                  ? current.playerAScore
+                  : undefined) ||
+              set.playerBScore !==
+                ("playerBScore" in current ? current.playerBScore : undefined)
+            );
+          })
+        ) {
+          addIssue(context, ["matches", index]);
+        }
+      }
+    }
+  }
+  if (document.scoreState) {
+    for (const [id, operation] of Object.entries(
+      document.scoreState.operations,
+    )) {
+      if (operation.changes.some((change) => change.setIndex >= bestOfSets)) {
+        addIssue(context, ["scoreState", "operations", id]);
+      }
+    }
+    if (
+      document.room.scoreMode === "winner_only" &&
+      (Object.keys(document.scoreState.matches).length > 0 ||
+        Object.keys(document.scoreState.operations).length > 0)
+    ) {
+      addIssue(context, ["scoreState"]);
+    }
   }
 }
 

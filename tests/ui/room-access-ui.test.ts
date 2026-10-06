@@ -167,51 +167,6 @@ describe("ui / room access ui", () => {
     assert.match(matchRow, /className="min-h-11 min-w-11/);
   });
 
-  test("room routes share one provider subscription", () => {
-    const layout = source("layout.tsx");
-    const provider = source("_live", "room-live-provider.tsx");
-    const liveModel = source("_live", "room-live-model.ts");
-    const matchSync = source("m", "[matchIndex]", "use-match-score-sync.ts");
-    const winnerInput = source(
-      "m",
-      "[matchIndex]",
-      "winner-only-match-input.tsx",
-    );
-
-    assert.match(
-      layout,
-      /<RoomRealtimeProvider key={roomCode} initialSnapshot/,
-    );
-    assert.match(
-      provider,
-      /realtime\.subscribe\(initialSnapshot\.room\.realtimeKey/,
-    );
-    assert.match(provider, /return realtime\.subscribe\(/);
-    assert.match(
-      liveModel,
-      /initialRoomRealtimeState\(\s*snapshot\.room\.realtimeKey/,
-    );
-    assert.match(liveModel, /event\.roomCode !== state\.roomCode/);
-    assert.doesNotMatch(matchSync, /subscribe\(/);
-    assert.doesNotMatch(winnerInput, /subscribe\(/);
-  });
-
-  test("realtime retry and database polling stay in separate boundaries", () => {
-    const liveState = source("_live", "room-live-state.ts");
-    const provider = source("_live", "room-live-provider.tsx");
-    const realtime = source("_live", "supabase-room-realtime.ts");
-
-    assert.doesNotMatch(liveState, /router\.refresh|recoveryRequired|recover/);
-    assert.doesNotMatch(
-      realtime,
-      /router\.refresh|replay|room:changed|onReconnect/,
-    );
-    assert.match(realtime, /roomRealtimeBroadcastEventNames\.authoritative/);
-    assert.match(provider, /createRoomPollingController/);
-    assert.match(provider, /refresh: \(\) => router\.refresh\(\)/);
-    assert.match(provider, /onConnectionState/);
-  });
-
   test("detailed score edit toggles a local scoreboard without changing access", () => {
     const matchInput = source("m", "[matchIndex]", "match-input-client.tsx");
     const matchLayout = source("m", "[matchIndex]", "match-input-layout.tsx");

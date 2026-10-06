@@ -11,6 +11,25 @@ TTScore는 탁구 경기방을 만들고, 참가자들과 경기 결과를 실�
 3. 경기 중 점수를 입력합니다.
 4. 참가자들은 같은 화면에서 현황과 순위를 확인합니다.
 
+## OpenSpec 기반 개발
+
+의존성 설치 후 저장소 루트에서 `pnpm exec openspec`을 사용합니다. OpenSpec CLI는
+개발 의존성으로 버전을 고정하며 전역 설치는 필요하지 않습니다.
+현재 명세는 `openspec/specs/`, 변경 제안은 `openspec/changes/`에서 관리합니다.
+작성 언어와 프로젝트 맥락은 [OpenSpec 설정](openspec/config.yaml)을 따릅니다.
+
+| 도구 | 변경 제안 | 구현 | 완료한 변경 보관 |
+|---|---|---|---|
+| Codex | `$openspec-propose` | `$openspec-apply-change` | `$openspec-archive-change` |
+| Claude Code | `/opsx:propose` | `/opsx:apply` | `/opsx:archive` |
+| Oh My Pi | `/opsx-propose` | `/opsx-apply` | `/opsx-archive` |
+
+제안은 계획만 작성하며, 검토 후 별도로 구현을 요청합니다. 변경한 동작을 직접 검증하고
+기존 제품 테스트를 실행한 뒤 명세를 동기화하고 변경을 보관합니다.
+새 스킬·명령이 보이지 않으면 사용하는 에이전트 세션을 다시 시작합니다.
+CLI와 생성 파일을 갱신할 때는 의존성 버전을 먼저 올리고 `pnpm exec openspec update`를
+실행합니다. 기본 흐름은 [OpenSpec 공식 안내](https://github.com/Fission-AI/OpenSpec)를 참고합니다.
+
 ## 간단한 실행 방법
 
 Docker Desktop이 실행 중인 상태에서 아래 명령 하나로 로컬 개발 또는 운영 확인을
@@ -73,44 +92,9 @@ pnpm supabase:down -- -p ttscore-supabase-1
 이 고정 시작 후보 정책은 standalone Supabase 경로에만 적용되며, 위 사용자용
 `devup`·`produp`은 실행별 무작위 후보를 사용합니다.
 
-### 에이전트·타스크별 최종 확인
-
-개발 서버가 아닌 운영 build/start를 타스크 포트로 직접 확인할 때는 다음을 사용합니다.
-
-```bash
-pnpm local:final
-pnpm local:final -- {task번호}
-```
-
-타스크 번호는 명시한 CLI 인자를 먼저 사용하고, 인자가 없으면 `local/task{번호}`,
-`publish/task{번호}` branch 순서로 자동 추론합니다. 둘 다 아니면 오류로 종료하며,
-branch나 다른 GitHub 정보를 임의로 추정하지 않습니다.
-
-이 명령은 `pnpm build` 후 `pnpm env:local -- --force`로 `.env.local`을 새로
-생성하고, 단일 `docker compose` project로 Supabase를 먼저 실행한 뒤 host의 production
-`pnpm start`를 실행합니다. 앱 port는 `10000 + N`, Compose project는
-`ttscore-local-final-{task번호}`로 자동 결정됩니다. Docker에는 앱을 넣지 않고
-Supabase service만 올리며, 앱은 계산된 host port로 실행합니다. 따라서 Dockerfile이나
-앱 image build는 필요하지 않습니다.
-
-Compose는 `-d`로 background 실행되고 host `pnpm start`만 foreground로 유지됩니다.
-`start`가 정상 종료되거나 검증 중 `Ctrl-C`·실패로 종료되면 해당 Compose project에
-`down --remove-orphans`를 실행해 컨테이너와 네트워크를 정리합니다. 이 flow에서는
-기존 `.env.local`의 local 비밀번호·키·port도 새로 생성되므로, 보존해야 하는
-환경파일은 실행 전에 별도로 복사합니다.
-
-타스크의 일반 Next.js 서버를 직접 검증할 때는 Issue 번호를 `N`으로 하여 HTTP port를
-`10000 + N`으로 계산하고, 개발·운영 명령에 같은 port를 명시합니다. 이 에이전트
-정책은 사용자용 `devup`·`produp`의 동적 port 선택과 별개입니다.
-
-```bash
-pnpm dev -p {10000 + N}
-pnpm start -p {10000 + N}
-```
-
 ### 별도 영속 Supabase 운영
 
-`devup`·`produp`·standalone·`local:final`은 일회성 검증 경로입니다. 경기 데이터를
+`devup`·`produp`·standalone은 일회성 검증 경로입니다. 경기 데이터를
 보존하려면 별도 named volume 경로를 사용합니다. Docker Desktop과 Node 24,
 pnpm 11.7.0 및 `!override`를 지원하는 Compose가 필요합니다.
 

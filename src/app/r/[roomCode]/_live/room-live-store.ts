@@ -1,6 +1,9 @@
 import type { StoreApi } from "zustand";
 import { createStore } from "zustand/vanilla";
-import type { RoomRealtimeLiveEvent } from "../../../../domain/room/events.ts";
+import type {
+  RoomRealtimeLiveEvent,
+  RoomRealtimeSnapshot,
+} from "../../../../domain/room/events.ts";
 import type { RoomSnapshot } from "../../../../domain/room/types.ts";
 import {
   initialRoomLiveState,
@@ -13,6 +16,10 @@ import type { RoomRealtimeConnectionState } from "./room-sync-policy";
 export type RoomLiveStore = RoomLiveState & {
   receiveConnectionState: (state: RoomRealtimeConnectionState) => void;
   receiveEvent: (event: RoomRealtimeLiveEvent) => void;
+  receiveCanonicalSnapshot: (
+    snapshot: RoomRealtimeSnapshot,
+    mutationId: string,
+  ) => void;
   receiveLocalDetailedScoreChange: (
     input: LocalDetailedScoreChangeInput,
   ) => void;
@@ -40,6 +47,15 @@ export function createRoomLiveStore(
           type: "event-received",
         }),
       );
+    },
+    receiveCanonicalSnapshot: (snapshot, mutationId) => {
+      get().receiveEvent({
+        status: "authoritative",
+        mutationId,
+        roomCode: snapshot.room.realtimeKey,
+        revision: snapshot.revision,
+        snapshot,
+      });
     },
     receiveLocalDetailedScoreChange: (input) => {
       set(

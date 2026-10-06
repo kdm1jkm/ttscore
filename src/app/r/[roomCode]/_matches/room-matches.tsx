@@ -44,7 +44,6 @@ export function MatchListSection({
     sortMode,
   });
   const editor = useMatchSetEditor({
-    matchDrafts,
     roomCode,
     scoringRule,
   });

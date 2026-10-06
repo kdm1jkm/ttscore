@@ -1,7 +1,12 @@
-import type {
-  DraftScoreChangeIntent,
-  DraftSetScore,
-} from "../../../../../domain/room/scoring.ts";
+import {
+  localScoreDelta,
+  normalizeScoreOperation,
+  projectScoreSets,
+  type ScoreOperation,
+} from "../../../../../domain/room/score-crdt.ts";
+import type { DraftSetScore } from "../../../../../domain/room/scoring.ts";
+import type { RoomSnapshot } from "../../../../../domain/room/types.ts";
+export type LocalScoreOperationInput = ScoreOperation & { roomCode: string };
 
 type MatchPlayerNames = {
   player_a_name: string;
@@ -13,7 +18,8 @@ export type DisplaySide = "left" | "right";
 
 export type DisplaySideScoreChangeInput = {
   activeSetIndex: number;
-  clientMutationId?: string;
+  id: string;
+  generation: string;
   currentSet: DraftSetScore;
   delta?: number;
   matchId: string;
@@ -60,7 +66,8 @@ function nameForPlayer(match: MatchPlayerNames, player: PlayerKey) {
 }
 
 export function displaySideScoreChangeInput({
-  clientMutationId,
+  id,
+  generation,
   activeSetIndex,
   currentSet,
   delta,
@@ -71,25 +78,48 @@ export function displaySideScoreChangeInput({
   swapped,
 }: DisplaySideScoreChangeInput) {
   const player = playerForDisplaySide(swapped, side);
-  const observedScore = scoreForPlayer(currentSet, player) ?? 0;
-  const intent: DraftScoreChangeIntent =
-    score === null ? "clear" : typeof delta === "number" ? "step" : "set";
-  const targetScore =
-    intent === "step" ? observedScore + Math.trunc(delta ?? 0) : score;
-  return {
-    ...(clientMutationId ? { clientMutationId } : {}),
-    delta:
-      typeof delta === "number"
-        ? delta
-        : typeof targetScore === "number"
-          ? targetScore - observedScore
-          : undefined,
-    intent,
+  const operation = normalizeScoreOperation({
+    id,
     matchId,
-    observedScore,
-    player,
-    roomCode,
-    score: targetScore,
-    setIndex: activeSetIndex,
-  };
+    generation,
+    changes: [
+      {
+        setIndex: activeSetIndex,
+        player,
+        delta:
+          typeof delta === "number"
+            ? delta
+            : localScoreDelta(
+                scoreForPlayer(currentSet, player),
+                score ?? null,
+              ),
+      },
+    ],
+  });
+  return { ...operation, roomCode };
+}
+
+export function displaySideScoreChangeFromSnapshot(
+  snapshot: RoomSnapshot,
+  input: Omit<
+    DisplaySideScoreChangeInput,
+    "currentSet" | "generation" | "roomCode"
+  >,
+) {
+  const match = snapshot.matches.find(
+    (candidate) => candidate.id === input.matchId,
+  );
+  const generation = snapshot.scoreState.matches[input.matchId]?.generation;
+  if (!match || !generation) return null;
+  return displaySideScoreChangeInput({
+    ...input,
+    generation,
+    roomCode: snapshot.room.code,
+    currentSet:
+      projectScoreSets(
+        snapshot.scoreState,
+        match.id,
+        match.draft?.sets ?? match.sets,
+      )[input.activeSetIndex] ?? {},
+  });
 }

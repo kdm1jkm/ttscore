@@ -56,7 +56,7 @@ Server Action / Server Component
 
 ## 경기방 JSONB 문서 계약
 
-`public.rooms`의 한 행은 typed metadata와 `data` JSONB를 합쳐 경기방 aggregate 전체를 나타낸다. 최신 저장 형식은 v4다. 자주 필터링하거나 상태를 정확히 판별해야 하는 안정 metadata와 대회 소유 관계만 실제 column이며, 나머지 설정·참가자·대진은 JSONB에 둔다.
+`public.rooms`의 한 행은 typed metadata와 `data` JSONB를 합쳐 경기방 aggregate 전체를 나타낸다. 최신 저장 형식은 v5다. 자주 필터링하거나 상태를 정확히 판별해야 하는 안정 metadata와 대회 소유 관계만 실제 column이며, 나머지 설정·참가자·대진·점수 연산은 JSONB에 둔다.
 
 ### `public.rooms` metadata column
 
@@ -75,11 +75,11 @@ Server Action / Server Component
 
 `room_id`, `revision`, `created_at`, `updated_at`은 기존 운영 column이다. `matchFormat`, `targetPoints`, `winBy`, `handicap.formula`, `handicap.maxHandicap`은 다른 설정에서 안전하게 파생되거나 enabled variant에만 의미가 있으므로 별도 column으로 승격하지 않는다.
 
-v4에서는 이 metadata를 JSONB에 중복하지 않고 column을 유일한 SOT로 사용한다. 기존 문서는 migration에서 대응하는 값을 backfill하며, 안전하게 변환할 수 없는 데이터가 있으면 임의 기본값을 넣지 않고 migration을 중단한다.
+v4부터 이 metadata를 JSONB에 중복하지 않고 column을 유일한 SOT로 사용한다. 기존 metadata migration은 대응하는 값을 backfill하며, 안전하게 변환할 수 없는 데이터가 있으면 임의 기본값을 넣지 않고 중단한다.
 
-### v3 JSONB aggregate
+### v5 JSONB aggregate
 
-`data`는 `settings`, `members`, `matches`를 중심으로 구성한다. 경기 형식과 점수 규칙처럼 독립적으로 유지해야 하는 설정은 JSONB에 두며, 전역 방 lifecycle 상태인 `archived`도 `settings.archived`에 포함한다. 조건부 설정은 활성화된 경우에만 세부값을 저장한다. 다른 설정에서 결정되는 값은 저장하지 않고 읽는 시점에 파생한다.
+`data`는 `settings`, `members`, `matches`, `scoreState`를 중심으로 구성한다. 경기 형식과 점수 규칙처럼 독립적으로 유지해야 하는 설정은 JSONB에 두며, 전역 방 lifecycle 상태인 `archived`도 `settings.archived`에 포함한다. 조건부 설정은 활성화된 경우에만 세부값을 저장한다. 다른 설정에서 결정되는 값은 저장하지 않고 읽는 시점에 파생한다.
 
 `members[]`의 `id`는 UUIDv7 안정 식별자이고 `displayName`과 선택적 `affiliation`은 화면용 의미 필드다. `affiliation`이 비어 있으면 저장하지 않으며, 이름과 소속은 참가자를 식별하는 키로 사용하지 않는다.
 
@@ -121,9 +121,11 @@ snapshot과 Realtime payload에는 raw row를 노출하지 않는다. snapshot�
 
 ### 버전 호환과 롤백
 
-저장 경계는 이전 형식도 읽되 최신 형식만 쓰는 정책을 사용한다. migration은 기존 metadata를 column에 backfill하지만 JSONB 본문은 즉시 재작성하지 않는다. 단순 조회도 데이터를 변경하지 않으며 최초 실제 수정에서 최신 형식으로 전환한다.
+저장 경계는 버전 1~4를 읽되 버전 5만 쓴다. 버전 5는 경기 상태와 별도로 `scoreState.matches`에 기준값·generation을, `scoreState.operations`에 승인된 불변 연산을 저장한다. 구버전의 진행·완료 점수에서 결정적으로 기준값을 만들며, 미입력과 숫자 0·핸디캡·서브·확장 필드는 유지한다.
 
-rollback 대상도 최신 column과 저장 형식을 읽을 수 있어야 한다. 이전 형식만 아는 버전으로 직접 되돌리거나 column을 먼저 제거하지 않는다.
+점수 migration은 버전 제약과 버전 5의 `scoreState` 제약만 변경한다. 기존 방을 일괄 재작성하지 않으며 단순 조회도 revision이나 JSONB를 변경하지 않는다. 최초 실제 수정에서 metadata·점수 상태·승인 연산·새 revision을 하나의 CAS로 버전 5에 저장한다. Competition 소유권과 schedule kind도 함께 보존한다.
+
+버전 5 쓰기가 시작된 뒤에는 버전 1~4만 아는 앱으로 단독 rollback할 수 없다. 되돌릴 앱도 버전 5와 승인 연산을 읽고 같은 중복 제거 계약으로 써야 한다. 구버전 전체 점수 덮어쓰기 요청은 지원하지 않으며, column이나 승인 ID를 제거해 rollback을 우회하지 않는다.
 
 후보 비교, 저장 크기와 키별 판단의 상세 근거는 [Task #41 JSONB 구조 조사](../mydocs/tech/task_41_jsonb_structure.md)에 남긴다.
 
@@ -184,26 +186,41 @@ TTScore에는 서로 다른 목적의 트리가 있다.
 
 경기방 상태의 유일한 SOT는 `public.rooms`의 metadata 5개 column, `data`, `revision`을 합친 row다. Realtime은 DB 상태를 대체하는 저장소가 아니라 연결된 화면에 저지연 변경을 전달하는 전송 경로다. DB 저장 RPC는 `realtime.messages`에 mutation event를 insert하지 않으며, 서버 전용 HTTP Broadcast가 Supabase Realtime 채널로 직접 전송한다.
 
+### 상세 점수 연산
+
+상세 점수는 `(matchId, generation, setIndex, player)`별 고정 기준값과 고유 ID를 가진 불변 증감 연산의 합집합으로 계산한다. 동일 ID·동일 내용은 한 번만 반영하고, 같은 ID의 다른 내용은 거부한다. batch의 대상 순서를 정규화하며 같은 셀의 중복 대상은 허용하지 않는다. 방 설정·참가자·대진·서브·winner-only는 이 점수 CRDT에 포함하지 않는다.
+
+- 증감 버튼은 정수 증감을 그대로 고정한다. 직접 정정은 `목표값 - 입력 당시 로컬 표시값`, 초기화는 `0 - 입력 당시 로컬 표시값`이다. 로컬 표시값에는 자신의 아직 승인되지 않은 입력도 포함한다. 서버 CAS 재시도와 병합은 증감을 다시 계산하지 않는다.
+- 기준 5에서 독립 `+1/+1`은 7, 10으로의 정정 `+5`와 독립 `+1`은 11, 초기화 `-5`와 독립 `+1`은 1이다. 로컬 `+1`을 먼저 표시한 뒤 10으로 정정하면 `+4`를 생성하여 합계 10이 된다.
+- 원래 합계는 `bigint`로 정확하게 계산하고 표시·경기 판정에 전달하는 값만 0~99로 제한한다. JSON에는 안전한 정수 기준값·증감만 저장한다. 0에서 `-1/+1`, 99에서 `+1/-1`은 도착 순서에 무관하게 상쇄된다.
+- 동시에 두 기기가 각각 5를 초기화하면 두 `-5`가 합산되어 원래 합계는 -5, 표시는 0이다. 이후 `+1`도 원래 합계 -4, 표시 0이다. 표시 범위 밖의 잔여값을 지우거나 연산마다 자르면 수렴 계약을 깨므로 유지한다.
+- 기준값의 미입력 셀과 명시적 0은 구분한다. 기존에 입력된 셀 또는 연산이 대상으로 삼은 셀만 투영하며, 초기화는 필드 삭제가 아닌 숫자 0을 목표로 한다. 서브는 점수 연산과 독립적으로 유지한다.
+
+### 전달·저장 흐름
+
 ```text
 Client 1
-  -> 세부 점수 입력 화면은 clientMutationId와 observedScore/delta/score payload를 만들고
+  -> 세부 점수 입력은 UUIDv7 ID·matchId·generation·고정 changes를 만들고
      local optimistic pending을 먼저 적용한다. 이 pending은 revision을 올리지 않는다.
-  -> Server Action
-     -> RoomApplicationService가 검증된 clientMutationId 또는 서버 생성 mutationId와
-        typed provisional delta 생성
+  -> Server Action: origin·rate limit·입력 계약 검증
+     -> RoomApplicationService: 편집 권한 확인, durable 승인 ID와 내용 비교
+        -> 이미 승인된 동일 연산이면 현재 canonical snapshot 반환
+           추가 RPC·점수 증가·revision 증가 없이 종료
+        -> 새 연산은 generation·대상 검증 후 typed provisional delta 생성
      -> 서버 전용 direct Broadcast: room:provisional
         -> logical mutation과 모든 CAS retry가 500ms publication budget 하나를 공유한다.
         -> transport 요청 자체의 5초 safety deadline보다 logical budget을 우선한다.
         -> private room:{realtimeKey}의 Client 1·Client 2에 즉시 전달
         -> Client 1은 같은 mutationId의 server echo를 dedupe한다.
+     -> RoomApplicationService: 승인 연산 합집합과 기존 경기 판정 투영
      -> replace_room_document RPC
-        -> expected revision으로 public.rooms CAS update
+        -> expected revision으로 metadata·점수·승인 ID를 원자적 CAS update
         -> 저장된 canonical row와 새 revision 반환
      -> authoritative mutable snapshot 투영
      -> 서버 전용 direct Broadcast: room:authoritative
         -> private room:{realtimeKey}의 연결된 client에 전달
-        -> 최신 snapshot이 포함한 match의 이전 pending full-state projection은 제거하고
-           다른 target의 pending만 새 baseline 위에 다시 적용한다.
+        -> 승인 ID로 증명된 점수 pending만 제거하고
+           나머지 독립 연산은 새 baseline 위에 다시 적용한다.
 
 DB 저장 실패·CAS 충돌
   -> direct Broadcast: room:rejected
@@ -211,28 +228,34 @@ DB 저장 실패·CAS 충돌
 ```
 
 - 모든 공유 mutation은 `src/domain/room/events.ts`의 10개 typed change kind 중 하나를 사용한다. 범용 JSON Patch와 전체 경기방 JSON을 provisional delta로 전송하지 않는다.
-- provisional delta는 DB commit을 기다리지 않고 전송한다. 저장 성공 후에는 RPC가 반환한 row에서 공통 mutable room metadata·members·matches·standings를 투영한 authoritative 전체 snapshot을 전송한다. 저장 성공 뒤 별도 DB 재조회는 하지 않는다.
-- authoritative 전체 snapshot은 `archived`를 포함한 aggregate room 상태를 전달한다. 기존 저장 문서에 해당 값이 없으면 codec이 `false`로 보정한다.
+- 새 점수 연산의 provisional은 권한·durable ID·generation·대상 검증 뒤 DB commit을 기다리지 않고 전송한다. CAS 충돌 때도 같은 ID·증감을 유지하고 최신 승인 맵과 다시 병합한다. 저장 성공 후에는 RPC가 반환한 row에서 metadata·members·matches·standings·scoreState를 투영한 authoritative 전체 snapshot을 전송한다. 저장 뒤 별도 DB 재조회는 하지 않는다.
+- 동일 승인 ID·동일 내용의 재전송은 저장 없이 현재 canonical 상태를 반환하며, 그 뒤의 다른 입력이나 경기 완료를 과거 상태로 되돌리지 않는다. 동일 ID·다른 내용은 provisional과 저장 전에 거부한다. 승인 snapshot은 `archived`도 포함하며, 기존 저장 문서에 해당 값이 없으면 codec이 `false`로 보정한다.
 - `room:rejected`는 `conflict`, `storage-failed`, `broadcast-failed`를 구분한다. provisional·rejected·authoritative direct Broadcast와 모든 CAS retry는 logical mutation별 500ms budget을 공유한다. budget 소진 뒤 남은 전송은 즉시 delivery failure로 수렴하지만 DB CAS는 계속하며, 이미 저장된 SOT를 rollback하지 않는다.
 - 편집·읽기 전용 URL의 access code는 서로 다르지만 같은 DB room UUID를 `realtimeKey`로 사용한다. 따라서 두 링크는 `room:{realtimeKey}` private 채널 하나를 구독하며 `room:provisional`, `room:authoritative`, `room:rejected` 세 event를 받는다.
 - authoritative snapshot에는 접속자별 `access`, `shareUrl`, `shareUrls`와 secret을 넣지 않는다. 클라이언트는 자신의 접속 정보를 보존하고 공통 mutable 상태만 교체한다.
 - 브라우저는 anonymous authenticated JWT로 private 채널을 구독하고 receive-only 권한을 가진다. client가 권위 있는 room mutation을 Broadcast로 직접 insert하는 정책은 두지 않는다.
-- 세부 점수 입력의 `clientMutationId`는 local optimistic pending과 서버 event correlation/dedupe 용도다. 저장 권한, 현재 row 판정, 최종 canonical snapshot의 신뢰 근거로 사용하지 않는다.
+- 점수 연산 ID는 local echo correlation과 DB의 영속 중복 제거에 사용한다. ID만으로 저장 권한이나 승인을 인정하지 않으며, 편집 권한과 서버 canonical snapshot의 승인 맵을 따로 확인한다.
 - 운영 Supabase Realtime은 public channel 허용을 비활성화한다.
 
-클라이언트는 provisional pending mutation과 authoritative revision을 분리해 관리한다.
+클라이언트는 승인된 `scoreState`, 자신의 local pending, 타 기기의 remote tentative와 authoritative revision을 분리해 관리한다.
 
 - provisional delta는 mutationId로 중복을 제거하고 화면에 즉시 적용하지만 authoritative revision은 올리지 않는다.
-- authoritative snapshot은 pending mutation을 정리하고 실제 DB revision과 전체 mutable 상태를 확정한다. 과거 revision의 snapshot은 현재 revision을 뒤로 이동시키지 않는다. DB-backed snapshot의 revision이 현재와 같아도 rejection을 놓친 speculation을 제거하는 canonical convergence source로 적용한다.
+- 점수 pending은 snapshot의 승인 ID·내용으로 정리한다. 같은 경기의 더 높은 revision만으로 독립 local pending을 삭제하지 않으며, generation 변경이나 대상 경기 삭제 때만 오래된 입력을 폐기한다. 과거 revision의 snapshot·canonical 응답은 현재 상태를 후퇴시키지 않는다.
+- DB refresh는 아직 승인되지 않은 자신의 연산을 보존하고 승인 증거가 없는 remote tentative를 제거한다. 같은 revision의 DB snapshot도 놓친 rejection을 복구하는 근거다. 따라서 polling은 in-flight local 입력을 지우지 않는다.
 - rejected event는 해당 provisional 변경을 제거하고 authoritative baseline 위에서 남은 pending 변경만 다시 적용한다. `conflict`는 같은 logical mutation ID의 retry event를 받을 수 있는 non-terminal 상태다.
-- authoritative 적용 시 현재 client의 `access`, `shareUrl`, `shareUrls`는 보존한다. 최신 snapshot이 포함한 match의 더 오래된 pending full-state projection은 제거하고 다른 target pending만 rebase한다.
+- authoritative 적용 시 현재 client의 `access`, `shareUrl`, `shareUrls`는 보존한다. 점수 연산은 승인 ID 규칙으로 rebase하며, 점수가 아닌 `match.updated`의 오래된 full-state pending만 최신 snapshot에 포함된 같은 경기에서 제거한다.
 - `broadcast.replay` 설정과 Replay recovery는 사용하지 않는다. 최초 연결과 재연결의 모든 current-generation `SUBSCRIBED`는 coalesced `router.refresh()`를 요청해 load-to-subscribe와 disconnect gap을 DB snapshot으로 닫는다.
 - Realtime 상태와 독립된 10초 ±20% foreground polling과 visibility refresh도 DB SOT를 확인한다. polling, visibility, `SUBSCRIBED` refresh는 새 snapshot 또는 bounded release까지 하나의 pending boundary에서 중복 요청을 합친다.
 - private channel 연결 attempt는 10초 deadline을 가진다. session, anonymous auth, `setAuth` 또는 subscribe status가 응답하지 않으면 bounded retry lifecycle로 이동하며 late completion은 generation guard가 폐기한다.
 - malformed Broadcast payload는 적용하지 않고 raw payload, room UUID와 token 없이 고정 `payload` diagnostic만 보고한다. 뒤따르는 정상 message는 계속 적용한다.
-- `/r/[roomCode]` 아래의 setup·현황·경기 입력 화면은 같은 room snapshot을 Zustand에서 읽는다. 경기 입력 화면은 별도 Realtime 채널을 만들지 않고 store의 match projection을 사용한다. 상세 점수·서브 변경, winner-only와 세트 편집은 Server Action이 반환한 canonical `MatchDraftSaveResult`를 initiating UI에 즉시 적용하고 Broadcast delivery warning을 표시한다.
+- `/r/[roomCode]` 아래의 setup·현황·경기 입력 화면은 같은 room snapshot을 Zustand에서 읽는다. 경기 입력 화면은 별도 Realtime 채널을 만들지 않는다. 단일 점수 입력은 store의 최신 로컬 투영에서 ID·증감을 고정하고, 세트 편집은 편집을 시작한 원본에서 바뀐 셀만 batch 증감으로 만든다. 전체 상세 점수 덮어쓰기는 사용하지 않는다. Server Action의 canonical snapshot을 공통 store에 먼저 적용하고 initiating UI도 남은 독립 pending을 포함한 투영을 사용한다. 저장 성공과 Broadcast delivery warning은 구분한다.
 - 경기 입력 surface는 자신이 적용한 가장 높은 canonical revision을 별도로 기억한다. shared Room revision이 아직 뒤에 있어도 이미 적용한 `R+2`보다 늦게 도착한 `R+1` 응답은 UI에 적용하지 않는다.
+- 경기 완료 뒤의 늦은 자동 서브 초기화는 결과·점수·revision을 다시 쓰지 않는다. 명시적 점수 정정은 승인 연산을 추가해 `corrected` 결과와 순위를 함께 다시 판정한다. winner-only와 명시적 서브 변경은 점수 CRDT와 별개의 기존 계약을 유지한다.
 - competition-owned Room의 canonical metadata phase가 `setup`, `league`, `completed` 사이에서 실제로 바뀌면 DB commit 뒤 같은 500ms signal로 Competition ownership을 조회하고 `competition.room-updated` invalidation을 Competition topic과 owner Event topic에 전송한다. 점수·멤버·설정처럼 phase가 바뀌지 않는 commit은 parent invalidation을 만들지 않으며, lookup·Broadcast 실패는 Room 저장을 rollback하지 않는다.
+
+### 연산 이력과 전송 크기
+
+승인 ID는 방 수명 동안 보존하며 TTL이나 임의 삭제로 줄이지 않는다. 따라서 반복 입력에 따라 저장 JSONB와 authoritative payload의 크기·처리 비용이 증가한다. 로컬 실제 private 채널에서 2명·1경기·100회 승인 입력을 실행했을 때 JSONB는 1,066→24,850바이트, authoritative event는 1,578→25,439바이트였다. 모든 승인 ID와 각 입력을 유지한 상태에서 수신 및 DB 복구를 확인한 측정값이며, 큰 방의 비용이나 운영 환경의 전송 제한을 대신하지 않는다.
 
 ## Event·Competition Realtime 일관성
 

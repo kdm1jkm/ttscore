@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type {
   ChangeMatchDraftScoreInput as ServerChangeMatchDraftScoreInput,
   MatchSetServerInput as ServerMatchSetServerInput,
@@ -5,10 +6,8 @@ import type {
   SelectMatchSetWinnerInput as ServerSelectMatchSetWinnerInput,
 } from "../../../domain/room/match-results.ts";
 import { roomMessages } from "../../../domain/room/messages.ts";
-import {
-  finiteNumberOrUndefined,
-  integerOrZero,
-} from "../../../lib/numbers.ts";
+import { scoreOperationSchema } from "../../../domain/room/score-crdt-schema.ts";
+import { integerOrZero } from "../../../lib/numbers.ts";
 import { isUuidV7String } from "../../../server/ids.ts";
 import { isRoomCode } from "./form.ts";
 import { roomActionMessages } from "./messages.ts";
@@ -29,9 +28,38 @@ export type MatchSetServerInput = ServerMatchSetServerInput & {
   roomCode: string;
 };
 
-export function readSaveMatchDraftInput(input: SaveMatchDraftInput) {
+export function readSaveMatchDraftInput(
+  input: SaveMatchDraftInput,
+): SaveMatchDraftInput {
   const base = readMatchWriteTarget(input);
-
+  if ("operation" in input) {
+    const operation = scoreOperationSchema.parse(input.operation);
+    if (operation.matchId !== base.matchId)
+      throw new Error(roomMessages.matchNotFound);
+    const initialServers = z
+      .array(
+        z
+          .object({
+            setIndex: z.number().int().min(0).max(6),
+            initialServer: z.enum(["A", "B"]),
+          })
+          .strict(),
+      )
+      .max(7)
+      .optional()
+      .parse(input.initialServers);
+    if (
+      initialServers &&
+      new Set(initialServers.map((entry) => entry.setIndex)).size !==
+        initialServers.length
+    )
+      throw new Error("서브 변경 요청이 올바르지 않습니다.");
+    return {
+      ...base,
+      operation,
+      ...(initialServers ? { initialServers } : {}),
+    };
+  }
   return {
     ...base,
     activeSetIndex: integerOrZero(input.activeSetIndex),
@@ -41,37 +69,10 @@ export function readSaveMatchDraftInput(input: SaveMatchDraftInput) {
 
 export function readChangeMatchDraftScoreInput(
   input: ChangeMatchDraftScoreInput,
-) {
+): ChangeMatchDraftScoreInput {
   const base = readMatchWriteTarget(input);
-
-  const delta = finiteNumberOrUndefined(input.delta);
-  const clientMutationId = clientMutationIdFromInput(input.clientMutationId);
-  const observedScore = finiteNumberOrUndefined(input.observedScore);
-  const score =
-    input.score === null ? null : finiteNumberOrUndefined(input.score);
-  const intent = scoreChangeIntent(input.intent, { delta, score });
-  if (intent === "step") {
-    if (typeof delta !== "number") {
-      throw new Error("점수 변경 요청이 올바르지 않습니다.");
-    }
-    if (typeof observedScore !== "number" || typeof score !== "number") {
-      throw new Error("점수 변경 요청이 올바르지 않습니다.");
-    }
-    if (Math.trunc(observedScore) + Math.trunc(delta) !== Math.trunc(score)) {
-      throw new Error("점수 변경 요청이 현재 입력값과 일치하지 않습니다.");
-    }
-  }
-
-  return {
-    ...(clientMutationId ? { clientMutationId } : {}),
-    ...base,
-    delta,
-    intent,
-    observedScore,
-    player: playerFromInput(input.player),
-    score,
-    setIndex: integerOrZero(input.setIndex),
-  };
+  const { roomCode: _roomCode, ...operation } = input;
+  return { ...scoreOperationSchema.parse(operation), ...base };
 }
 
 export function readSelectMatchSetWinnerInput(
@@ -96,36 +97,6 @@ export function readMatchSetServerInput(input: MatchSetServerInput) {
     ...base,
     setIndex: Math.max(0, Math.min(6, integerOrZero(input.setIndex))),
   };
-}
-
-function playerFromInput(
-  value: unknown,
-): ServerChangeMatchDraftScoreInput["player"] {
-  return value === "B" ? "B" : "A";
-}
-
-function clientMutationIdFromInput(value: unknown) {
-  if (value === undefined || value === null || value === "") {
-    return undefined;
-  }
-  const clientMutationId = String(value);
-  if (!isUuidV7String(clientMutationId)) {
-    throw new Error("점수 변경 요청이 올바르지 않습니다.");
-  }
-  return clientMutationId;
-}
-
-function scoreChangeIntent(
-  value: unknown,
-  input: { delta: number | undefined; score: number | null | undefined },
-): ServerChangeMatchDraftScoreInput["intent"] {
-  if (value === "step" || value === "set" || value === "clear") {
-    return value;
-  }
-  if (input.score === null) return "clear";
-  if (typeof input.delta === "number") return "step";
-  if (typeof input.score === "number") return "set";
-  return undefined;
 }
 
 function readMatchWriteTarget(input: { matchId: string; roomCode: string }) {

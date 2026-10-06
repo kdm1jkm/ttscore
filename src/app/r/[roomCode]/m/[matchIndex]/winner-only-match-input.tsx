@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { createBrowserUuidV7String } from "@/lib/uuid-v7";
 import type {
   MatchStatus,
   SetScore,
@@ -18,7 +19,6 @@ import {
   initialMatchRealtimeSnapshot,
   type MatchRealtimeSnapshot,
   matchDraftSaveWarningMessage,
-  matchRealtimeSnapshotFromSaved,
 } from "./match-score-sync-model";
 import { WinnerOnlyMatchLayout } from "./winner-only-match-layout";
 import {
@@ -57,13 +57,9 @@ export function WinnerOnlyMatchInput({
   const [roomCompleted, setRoomCompleted] = useState(initialRoomCompleted);
   const liveStore = useRoomLiveStoreApi();
   const highestAppliedRevision = useRef<number | null>(null);
-  const [surface, setSurface] = useState(() =>
-    initialMatchRealtimeSnapshot(match, roomCode, initialRoomCompleted),
-  );
 
   const applySurface = useCallback(
     (nextSurface: MatchRealtimeSnapshot) => {
-      setSurface(nextSurface);
       const nextSets = winnerOnlySets(nextSurface.draft?.sets ?? []);
 
       setRoomCompleted(nextSurface.roomCompleted);
@@ -104,12 +100,29 @@ export function WinnerOnlyMatchInput({
           setIndex: activeSetIndex,
           winner,
         });
+        liveStore
+          .getState()
+          .receiveCanonicalSnapshot(
+            result.snapshot,
+            createBrowserUuidV7String(),
+          );
         applyCurrentSavedMatchResult(
           result,
           () => liveStore.getState().revision,
           highestAppliedRevision,
           (current) => {
-            applySurface(matchRealtimeSnapshotFromSaved(surface, current));
+            const latest = liveStore.getState().snapshot;
+            const latestMatch = latest.matches.find(
+              (candidate) => candidate.id === match.id,
+            );
+            if (latestMatch)
+              applySurface(
+                initialMatchRealtimeSnapshot(
+                  latestMatch,
+                  roomCode,
+                  latest.room.phase === "completed",
+                ),
+              );
             setSaveError(matchDraftSaveWarningMessage(current));
           },
         );
