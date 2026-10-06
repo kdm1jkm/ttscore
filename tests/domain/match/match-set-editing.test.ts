@@ -7,6 +7,11 @@ import {
   updatedEditedSetTargetScore,
 } from "../../../src/app/r/[roomCode]/_matches/match-set-editing.ts";
 import { scoringRuleForFormat } from "../../../src/domain/match/rules.ts";
+import {
+  applyScoreOperation,
+  createScoreState,
+  projectScoreSets,
+} from "../../../src/domain/room/score-crdt.ts";
 
 describe("domain / match / match set editing", () => {
   test("match set editing updates the open edit target score", () => {
@@ -71,26 +76,52 @@ describe("domain / match / match set editing", () => {
     );
   });
 
-  test("match set editing builds draft save input with active set", () => {
-    assert.deepEqual(
+  test("set editing fixes a changed-cell batch against captured scores", () => {
+    const matchId = "0190f000-0000-7000-8000-000000000003";
+    const originalSets = Object.freeze([
+      { playerAScore: 5, playerBScore: 3 },
+      { playerAScore: 0, playerBScore: 0 },
+    ]);
+    const sets = [
+      { playerAScore: 10, playerBScore: 4 },
+      { playerAScore: 0, playerBScore: 0 },
+    ];
+    const input = matchDraftSaveInput({
+      match: { id: matchId },
+      roomCode: "room",
+      originalSets,
+      sets,
+      generation: matchId,
+      id: "0190f000-0000-7000-8000-000000000099",
+    });
+    assert.ok(input);
+    assert.deepEqual(input.operation.changes, [
+      { setIndex: 0, player: "A", delta: 5 },
+      { setIndex: 0, player: "B", delta: 1 },
+    ]);
+    let state = createScoreState([{ id: matchId, sets: originalSets }]);
+    state = applyScoreOperation(state, {
+      id: "0190f000-0000-7000-8000-000000000100",
+      matchId,
+      generation: matchId,
+      changes: [{ setIndex: 0, player: "A", delta: 1 }],
+    });
+    state = applyScoreOperation(state, input.operation);
+    assert.deepEqual(projectScoreSets(state, matchId)[0], {
+      playerAScore: 11,
+      playerBScore: 4,
+    });
+    assert.equal(originalSets[0].playerAScore, 5);
+    assert.equal(
       matchDraftSaveInput({
-        match: { id: "match" },
+        match: { id: matchId },
         roomCode: "room",
-        scoringRule: scoringRuleForFormat("FT2"),
-        sets: [
-          { playerAScore: 11, playerBScore: 7 },
-          { playerAScore: 4, playerBScore: 2 },
-        ],
+        originalSets,
+        sets: originalSets,
+        generation: matchId,
+        id: "0190f000-0000-7000-8000-000000000101",
       }),
-      {
-        activeSetIndex: 1,
-        matchId: "match",
-        roomCode: "room",
-        sets: [
-          { playerAScore: 11, playerBScore: 7 },
-          { playerAScore: 4, playerBScore: 2 },
-        ],
-      },
+      null,
     );
   });
 

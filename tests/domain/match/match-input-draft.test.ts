@@ -15,6 +15,8 @@ const match = {
   player_a_name: "A",
   player_b_name: "B",
 } satisfies MatchInputNames;
+const matchId = "0190f000-0000-7000-8000-000000000003";
+const id = "0190f000-0000-7000-8000-000000000099";
 
 describe("domain / match / match input draft", () => {
   test("match input display maps swapped sides and padded set cards", () => {
@@ -73,46 +75,44 @@ describe("domain / match / match input draft", () => {
     assert.deepEqual(
       displaySideScoreChangeInput({
         activeSetIndex: 2,
+        id,
+        generation: matchId,
         currentSet: { playerAScore: 3, playerBScore: 5 },
         delta: 1,
-        matchId: "match",
+        matchId,
         roomCode: "room",
         side: "left",
         swapped: true,
       }),
       {
-        delta: 1,
-        intent: "step",
-        matchId: "match",
-        observedScore: 5,
-        player: "B",
+        id,
+        generation: matchId,
+        matchId,
         roomCode: "room",
-        score: 6,
-        setIndex: 2,
+        changes: [{ setIndex: 2, player: "B", delta: 1 }],
       },
     );
   });
 
-  test("match input maps a cleared display-side score to an explicit delete", () => {
+  test("match input maps clearing to a fixed delta toward zero", () => {
     assert.deepEqual(
       displaySideScoreChangeInput({
         activeSetIndex: 0,
+        id,
+        generation: matchId,
         currentSet: { playerAScore: 4, playerBScore: 9 },
-        matchId: "match",
+        matchId,
         roomCode: "room",
         score: null,
         side: "right",
         swapped: false,
       }),
       {
-        delta: undefined,
-        intent: "clear",
-        matchId: "match",
-        observedScore: 9,
-        player: "B",
+        id,
+        generation: matchId,
+        matchId,
         roomCode: "room",
-        score: null,
-        setIndex: 0,
+        changes: [{ setIndex: 0, player: "B", delta: -9 }],
       },
     );
   });

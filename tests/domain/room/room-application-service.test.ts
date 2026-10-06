@@ -5,10 +5,16 @@ import type { RoomDocument } from "../../../src/domain/room/document.ts";
 import {
   decodeStoredRoomDocument,
   encodeStoredRoomDocument,
+  roomScoreState,
 } from "../../../src/domain/room/document-codec.ts";
 import { generateRoundRobin } from "../../../src/domain/room/schedule/round-robin.ts";
 import {
+  applyScoreOperation,
+  projectScoreSets,
+} from "../../../src/domain/room/score-crdt.ts";
+import {
   createUuidV7Bytes,
+  createUuidV7String,
   uuidBytesToBase64Url,
 } from "../../../src/server/ids.ts";
 import { RoomApplicationService } from "../../../src/server/room/application-service.ts";
@@ -263,12 +269,12 @@ describe("domain / room / room application service", () => {
     );
   });
 
-  test("new rooms and every match state write only semantic v4 keys", async () => {
+  test("new rooms and every match state write semantic v5 keys", async () => {
     const store = new MockRoomDocumentStore();
     const service = serviceWith(store);
     const roomCode = await service.createRoom({ name: "League" });
 
-    assert.equal(store.record?.metadata.schemaVersion, 4);
+    assert.equal(store.record?.metadata.schemaVersion, 5);
     await service.addMember(roomCode, "Alpha", 8);
     await service.addMember(roomCode, "Beta", 5);
     await service.generateSchedule(roomCode);
@@ -296,9 +302,16 @@ describe("domain / room / room application service", () => {
     });
 
     await service.saveMatchDraft(roomCode, {
-      activeSetIndex: 0,
       matchId: scheduled.id,
-      sets: [{ playerAScore: 1, playerBScore: 0 }],
+      operation: {
+        id: createUuidV7String(),
+        matchId: scheduled.id,
+        generation: scheduled.id,
+        changes: [
+          { setIndex: 0, player: "A", delta: 1 },
+          { setIndex: 0, player: "B", delta: 0 },
+        ],
+      },
     });
     const inProgress = storedDocument(store).matches[0];
     assert.ok(inProgress);
@@ -307,12 +320,18 @@ describe("domain / room / room application service", () => {
     assert.equal("sets" in inProgress, false);
 
     await service.saveMatchDraft(roomCode, {
-      activeSetIndex: 1,
       matchId: scheduled.id,
-      sets: [
-        { playerAScore: 11, playerBScore: 7 },
-        { playerAScore: 11, playerBScore: 8 },
-      ],
+      operation: {
+        id: createUuidV7String(),
+        matchId: scheduled.id,
+        generation: scheduled.id,
+        changes: [
+          { setIndex: 0, player: "A", delta: 10 },
+          { setIndex: 0, player: "B", delta: 7 },
+          { setIndex: 1, player: "A", delta: 11 },
+          { setIndex: 1, player: "B", delta: 8 },
+        ],
+      },
     });
     const completed = storedDocument(store).matches[0];
     assert.ok(completed);
@@ -368,10 +387,10 @@ describe("domain / room / room application service", () => {
     assert.equal(randomCalls, 1);
 
     await service.changeMatchDraftScore(roomCode, {
-      delta: 1,
+      id: createUuidV7String(),
       matchId: match.id,
-      player: "A",
-      setIndex: 0,
+      generation: match.id,
+      changes: [{ setIndex: 0, player: "A", delta: 1 }],
     });
     assert.deepEqual(storedDocument(store).matches[0]?.draft?.sets[0], {
       initialServer: "A",
@@ -456,7 +475,7 @@ describe("domain / room / room application service", () => {
     assert.equal(set && "initialServer" in set, false);
   });
 
-  test("v1 reads stay read-only and the first mutation rewrites the whole document as v4", async () => {
+  test("v1 reads stay read-only and the first mutation rewrites the whole document as v5", async () => {
     const store = new MockRoomDocumentStore();
     const service = serviceWith(store);
     const roomCode = await service.createRoom({ name: "League" });
@@ -490,14 +509,14 @@ describe("domain / room / room application service", () => {
     );
 
     await service.changeMatchDraftScore(roomCode, {
-      delta: 1,
+      id: createUuidV7String(),
       matchId: match.id,
-      player: "A",
-      setIndex: 0,
+      generation: match.id,
+      changes: [{ setIndex: 0, player: "A", delta: 1 }],
     });
 
     const migrated = storedDocument(store);
-    assert.equal(store.record?.metadata.schemaVersion, 4);
+    assert.equal(store.record?.metadata.schemaVersion, 5);
     assert.equal(store.replaceCalls, 1);
     assert.equal(migrated.matches[0]?.id, match.id);
     assert.equal(migrated.matches[0]?.playerA.memberId, match.playerA.memberId);
@@ -567,10 +586,10 @@ describe("domain / room / room application service", () => {
     assert.ok(matchId);
 
     await service.changeMatchDraftScore(roomCode, {
-      delta: 1,
+      id: createUuidV7String(),
       matchId,
-      player: "A",
-      setIndex: 0,
+      generation: matchId,
+      changes: [{ setIndex: 0, player: "A", delta: 1 }],
     });
     store.conflictsRemaining = 1;
     store.onConflict = (record) => {
@@ -578,9 +597,17 @@ describe("domain / room / room application service", () => {
       const document = structuredClone(decoded.document);
       const match = document.matches[0];
       assert.equal(match?.status, "in_progress");
-      const set = match.draft.sets[0];
-      assert.ok(set);
-      set.playerAScore += 1;
+      document.scoreState = applyScoreOperation(roomScoreState(document), {
+        id: createUuidV7String(),
+        matchId,
+        generation: matchId,
+        changes: [{ setIndex: 0, player: "A", delta: 1 }],
+      });
+      match.draft.sets = projectScoreSets(
+        document.scoreState,
+        matchId,
+        match.draft.sets,
+      );
       return {
         ...record,
         ...encodeStoredRoomDocument(document, decoded.source),
@@ -589,16 +616,16 @@ describe("domain / room / room application service", () => {
     };
 
     await service.changeMatchDraftScore(roomCode, {
-      delta: 1,
+      id: createUuidV7String(),
       matchId,
-      player: "A",
-      setIndex: 0,
+      generation: matchId,
+      changes: [{ setIndex: 0, player: "A", delta: 1 }],
     });
     const snapshot = await service.loadRoomSnapshot(roomCode);
     assert.equal(snapshot?.matches[0]?.draft?.sets[0]?.playerAScore, 3);
   });
 
-  test("clearing the last entered score preserves the 0:0 server baseline", async () => {
+  test("approved operation retry is durable and rejected for viewers or mutated payloads", async () => {
     const store = new MockRoomDocumentStore();
     const service = serviceWith(store);
     const roomCode = await service.createRoom({ name: "League" });
@@ -607,32 +634,187 @@ describe("domain / room / room application service", () => {
     await service.generateSchedule(roomCode);
     const matchId = (await service.loadRoomSnapshot(roomCode))?.matches[0]?.id;
     assert.ok(matchId);
-
-    const saved = await service.changeMatchDraftScore(roomCode, {
+    const operation = {
+      id: createUuidV7String(),
       matchId,
-      player: "A",
-      score: 0,
-      setIndex: 0,
-    });
-    assert.equal(saved.kind, "draft");
-    assert.deepEqual(saved.draft.sets, [
-      { initialServer: "A", playerAScore: 0, playerBScore: 0 },
+      generation: matchId,
+      changes: [{ setIndex: 0, player: "A" as const, delta: 1 }],
+    };
+    const saved = await service.changeMatchDraftScore(roomCode, operation);
+    const writes = store.replaceCalls;
+    const duplicate = await service.changeMatchDraftScore(roomCode, operation);
+    assert.equal(duplicate.revision, saved.revision);
+    assert.equal(store.replaceCalls, writes);
+    assert.deepEqual(
+      duplicate.snapshot.scoreState.operations[operation.id],
+      operation,
+    );
+    await assert.rejects(
+      service.changeMatchDraftScore(roomCode, {
+        ...operation,
+        changes: [{ setIndex: 0, player: "A", delta: 2 }],
+      }),
+    );
+    const viewer = [...store.accessCodes.entries()].find(
+      ([, access]) => access.mode === "view",
+    )?.[0];
+    assert.ok(viewer);
+    await assert.rejects(service.changeMatchDraftScore(viewer, operation));
+    await service.completeRoom(roomCode);
+    const completedWrites = store.replaceCalls;
+    await service.changeMatchDraftScore(roomCode, operation);
+    assert.equal(store.replaceCalls, completedWrites);
+    await assert.rejects(
+      service.changeMatchDraftScore(roomCode, {
+        ...operation,
+        id: createUuidV7String(),
+      }),
+    );
+  });
+
+  test("concurrent identical requests commit once and batch validation is atomic", async () => {
+    const store = new MockRoomDocumentStore();
+    const service = serviceWith(store);
+    const roomCode = await service.createRoom({ name: "League" });
+    await service.addMember(roomCode, "Alpha");
+    await service.addMember(roomCode, "Beta");
+    await service.generateSchedule(roomCode);
+    const matchId = (await service.loadRoomSnapshot(roomCode))?.matches[0]?.id;
+    assert.ok(matchId);
+    const operation = {
+      id: createUuidV7String(),
+      matchId,
+      generation: matchId,
+      changes: [
+        { setIndex: 0, player: "A" as const, delta: 5 },
+        { setIndex: 0, player: "B" as const, delta: 3 },
+      ],
+    };
+    const revision = store.record?.revision;
+    const results = await Promise.all([
+      service.changeMatchDraftScore(roomCode, operation),
+      service.changeMatchDraftScore(roomCode, operation),
     ]);
-
-    const cleared = await service.changeMatchDraftScore(roomCode, {
+    assert.equal(store.record?.revision, (revision ?? 0) + 1);
+    assert.equal(results[0].revision, results[1].revision);
+    assert.equal(
+      results[0].snapshot.matches[0]?.draft?.sets[0]?.playerAScore,
+      5,
+    );
+    await service.changeMatchDraftScore(roomCode, {
+      id: createUuidV7String(),
       matchId,
-      player: "A",
-      score: null,
-      setIndex: 0,
+      generation: matchId,
+      changes: [{ setIndex: 0, player: "A", delta: 1 }],
     });
-    assert.equal(cleared.kind, "draft");
-
+    await service.saveMatchDraft(roomCode, {
+      matchId,
+      operation: {
+        id: createUuidV7String(),
+        matchId,
+        generation: matchId,
+        changes: [
+          { setIndex: 0, player: "A", delta: 5 },
+          { setIndex: 0, player: "B", delta: 1 },
+        ],
+      },
+    });
     const snapshot = await service.loadRoomSnapshot(roomCode);
-    assert.deepEqual(snapshot?.matches[0]?.draft?.sets, [
-      { initialServer: "A", playerAScore: 0, playerBScore: 0 },
-    ]);
-    assert.deepEqual(snapshot?.matches[0]?.sets, []);
-    assert.equal(snapshot?.matches[0]?.status, "in_progress");
+    assert.equal(snapshot?.matches[0]?.draft?.sets[0]?.playerAScore, 11);
+    assert.equal(snapshot?.matches[0]?.draft?.sets[0]?.playerBScore, 4);
+    const writes = store.replaceCalls;
+    await assert.rejects(
+      service.changeMatchDraftScore(roomCode, {
+        ...operation,
+        id: createUuidV7String(),
+        changes: [
+          { setIndex: 0, player: "A", delta: 1 },
+          { setIndex: 6, player: "B", delta: 1 },
+        ],
+      }),
+    );
+    await assert.rejects(
+      service.changeMatchDraftScore(roomCode, {
+        ...operation,
+        id: createUuidV7String(),
+        generation: createUuidV7String(),
+      }),
+    );
+    await assert.rejects(
+      service.saveMatchDraft(roomCode, {
+        matchId,
+        activeSetIndex: 0,
+        sets: [{ playerAScore: 1 }],
+      }),
+    );
+    assert.equal(store.replaceCalls, writes);
+  });
+
+  test("handicap is seeded once and approved completion retries preserve the result", async () => {
+    const store = new MockRoomDocumentStore();
+    const service = serviceWith(store);
+    const roomCode = await service.createRoom({ name: "Handicap" });
+    await service.updateRoomHandicapSettings(roomCode, {
+      enabled: true,
+      formula: "1+1",
+      maxHandicap: 5,
+    });
+    await service.updateRoomMatchFormat(roomCode, {
+      matchFormat: "FT1",
+      scoringRule: { bestOfSets: 1, targetPoints: 11, winBy: 2 },
+    });
+    await service.addMember(roomCode, "Alpha", 10);
+    await service.addMember(roomCode, "Beta", 5);
+    await service.generateSchedule(roomCode);
+    const snapshot = await service.loadRoomSnapshot(roomCode);
+    const matchId = snapshot?.matches[0]?.id;
+    assert.ok(snapshot);
+    assert.ok(matchId);
+    const baseline = snapshot.scoreState.matches[matchId];
+    const operation = {
+      id: createUuidV7String(),
+      matchId,
+      generation: baseline.generation,
+      changes: [
+        {
+          setIndex: 0,
+          player: "A" as const,
+          delta: 11 - (baseline.sets[0]?.playerAScore ?? 0),
+        },
+      ],
+    };
+    const saved = await service.changeMatchDraftScore(roomCode, operation);
+    assert.equal(saved.kind, "final");
+    assert.equal(
+      saved.snapshot.matches[0]?.sets[0]?.playerBScore,
+      baseline.sets[0]?.playerBScore,
+    );
+    assert.deepEqual(saved.snapshot.scoreState.matches[matchId], baseline);
+    const writes = store.replaceCalls;
+    const retry = await service.changeMatchDraftScore(roomCode, operation);
+    assert.equal(retry.revision, saved.revision);
+    assert.equal(store.replaceCalls, writes);
+    assert.deepEqual(
+      retry.snapshot.matches[0]?.sets,
+      saved.snapshot.matches[0]?.sets,
+    );
+    const lateServerInitialization = await service.ensureMatchSetInitialServer(
+      roomCode,
+      {
+        matchId,
+        setIndex: 0,
+      },
+    );
+    assert.equal(lateServerInitialization.revision, saved.revision);
+    assert.equal(store.replaceCalls, writes);
+    assert.equal(
+      lateServerInitialization.snapshot.matches[0]?.status,
+      "completed",
+    );
+    assert.deepEqual(
+      lateServerInitialization.snapshot.matches[0]?.sets,
+      saved.snapshot.matches[0]?.sets,
+    );
   });
 
   test("CAS stops after eight conflicts with a stable user-facing error", async () => {
@@ -741,12 +923,18 @@ describe("domain / room / room application service", () => {
     assert.ok(match);
 
     await service.saveMatchDraft(roomCode, {
-      activeSetIndex: 1,
       matchId: match.id,
-      sets: [
-        { playerAScore: 11, playerBScore: 7 },
-        { playerAScore: 11, playerBScore: 8 },
-      ],
+      operation: {
+        id: createUuidV7String(),
+        matchId: match.id,
+        generation: match.id,
+        changes: [
+          { setIndex: 0, player: "A", delta: 11 },
+          { setIndex: 0, player: "B", delta: 7 },
+          { setIndex: 1, player: "A", delta: 11 },
+          { setIndex: 1, player: "B", delta: 8 },
+        ],
+      },
     });
     const snapshot = await service.loadRoomSnapshot(roomCode);
 
@@ -770,12 +958,18 @@ describe("domain / room / room application service", () => {
     assert.ok(match);
 
     await service.saveMatchDraft(roomCode, {
-      activeSetIndex: 1,
       matchId: match.id,
-      sets: [
-        { playerAScore: 11, playerBScore: 7 },
-        { playerAScore: 0, playerBScore: 0 },
-      ],
+      operation: {
+        id: createUuidV7String(),
+        matchId: match.id,
+        generation: match.id,
+        changes: [
+          { setIndex: 0, player: "A", delta: 11 },
+          { setIndex: 0, player: "B", delta: 7 },
+          { setIndex: 1, player: "A", delta: 0 },
+          { setIndex: 1, player: "B", delta: 0 },
+        ],
+      },
     });
     const snapshot = await service.loadRoomSnapshot(roomCode);
     const standing = snapshot?.standings.find(

@@ -13,18 +13,6 @@ export type DraftSetScore = {
   winner?: "A" | "B";
 };
 
-export type DraftScoreChangeIntent = "clear" | "set" | "step";
-
-export type DraftScoreChange = {
-  clientMutationId?: string;
-  delta?: number;
-  intent?: DraftScoreChangeIntent;
-  observedScore?: number;
-  player: "A" | "B";
-  score?: number | null;
-  setIndex: number;
-};
-
 export function sanitizeDraftSets(sets: unknown[], scoringRule: ScoringRule) {
   return sanitizeDraftSetValues(sets, scoringRule.bestOfSets);
 }
@@ -137,83 +125,6 @@ export function hasDraftSetInput(set: DraftSetScore) {
 
 export function hasDraftInput(sets: DraftSetScore[]) {
   return sets.some(hasDraftSetInput);
-}
-
-function applyDraftScoreChange(
-  currentSets: DraftSetScore[],
-  input: DraftScoreChange,
-  scoringRule: ScoringRule,
-) {
-  const setIndex = clampDraftIndex(input.setIndex, scoringRule.bestOfSets);
-  const sets = draftSetsWithSlot(currentSets, setIndex);
-  const scoreKey = input.player === "A" ? "playerAScore" : "playerBScore";
-
-  sets[setIndex] = {
-    ...sets[setIndex],
-    [scoreKey]: nextDraftScore(sets[setIndex]?.[scoreKey], input),
-  };
-
-  return sanitizeDraftSets(sets, scoringRule);
-}
-
-export function applyDraftScoreChangeResult(
-  currentSets: DraftSetScore[],
-  input: DraftScoreChange,
-  scoringRule: ScoringRule,
-) {
-  const sets = applyDraftScoreChange(currentSets, input, scoringRule);
-
-  return {
-    activeSetIndex: activeDraftSetIndex(sets, scoringRule),
-    sets,
-  };
-}
-
-function draftSetsWithSlot(currentSets: DraftSetScore[], setIndex: number) {
-  const sets = currentSets.map((set) => ({ ...set }));
-
-  while (sets.length <= setIndex) {
-    sets.push({});
-  }
-
-  return sets;
-}
-
-function nextDraftScore(
-  currentScore: number | undefined,
-  input: DraftScoreChange,
-) {
-  if (input.intent === "clear" || input.score === null) {
-    return undefined;
-  }
-
-  if (input.intent === "set") {
-    return input.score ?? currentScore;
-  }
-
-  if (typeof input.delta === "number") {
-    const delta = Math.trunc(input.delta);
-    if (
-      typeof input.observedScore === "number" &&
-      typeof input.score === "number" &&
-      Math.trunc(input.observedScore) + delta !== Math.trunc(input.score)
-    ) {
-      throw new Error("점수 변경 요청이 현재 입력값과 일치하지 않습니다.");
-    }
-
-    const currentValue = currentScore ?? 0;
-    if (
-      typeof input.observedScore === "number" &&
-      typeof input.score === "number" &&
-      currentValue === Math.trunc(input.observedScore)
-    ) {
-      return input.score;
-    }
-
-    return currentValue + delta;
-  }
-
-  return input.score ?? currentScore;
 }
 
 export function clampDraftScore(value: unknown) {

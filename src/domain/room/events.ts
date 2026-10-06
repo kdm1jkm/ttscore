@@ -11,6 +11,7 @@ import {
   setScoreSchema,
   uuidV7Schema,
 } from "./document.ts";
+import { scoreOperationSchema, scoreStateSchema } from "./score-crdt-schema.ts";
 
 export const roomCodeSchema = z.union([
   z.string().regex(/^[A-Za-z0-9_-]{22}$/),
@@ -18,6 +19,12 @@ export const roomCodeSchema = z.union([
 ]);
 
 export const roomRealtimeChangeSchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.literal("score.changed"),
+      operation: scoreOperationSchema,
+    })
+    .strict(),
   z
     .object({
       kind: z.literal("member.added"),
@@ -174,6 +181,7 @@ const roomRealtimeStandingSchema = z
 const roomRealtimeSnapshotSchema = z
   .object({
     revision: z.number().int().positive(),
+    scoreState: scoreStateSchema,
     room: z
       .object({
         code: roomCodeSchema,

@@ -2,21 +2,11 @@ import type {
   MatchStatus,
   SetScore,
 } from "../../../../../domain/match/types.ts";
-import type { RoomDocumentMatch } from "../../../../../domain/room/document.ts";
-import type {
-  RoomRealtimeChange,
-  RoomRealtimeSnapshot,
-} from "../../../../../domain/room/events.ts";
 import type { MatchDraftSaveResult } from "../../../../../domain/room/match-results.ts";
 import type {
   MatchDraft,
   MatchTableMatch,
 } from "../../_matches/room-match-utils";
-
-export type SavedMatchStateTarget = {
-  clearRemoteDraft: () => void;
-  replaceWithRemote: (draft: MatchDraft) => void;
-};
 
 export type HighestAppliedRevision = {
   current: number | null;
@@ -60,18 +50,6 @@ export function matchDraftSaveWarningMessage(result: MatchDraftSaveResult) {
     : "";
 }
 
-export function applySavedMatchState(
-  saved: MatchDraftSaveResult,
-  target: SavedMatchStateTarget,
-) {
-  if ("draft" in saved) {
-    target.replaceWithRemote(saved.draft);
-    return;
-  }
-
-  target.clearRemoteDraft();
-}
-
 export function initialMatchRealtimeSnapshot(
   match: MatchTableMatch,
   roomCode: string,
@@ -86,110 +64,6 @@ export function initialMatchRealtimeSnapshot(
     matchStatus: match.status,
     roomCompleted,
   };
-}
-
-export function applyMatchRealtimeChange(
-  snapshot: MatchRealtimeSnapshot,
-  change: RoomRealtimeChange,
-  matchId: string,
-  roomCode: string,
-): MatchRealtimeSnapshot {
-  if (change.kind === "room.completed") {
-    return snapshot.roomCompleted
-      ? snapshot
-      : { ...snapshot, roomCompleted: true };
-  }
-
-  if (change.kind === "schedule.generated") {
-    const match = change.matches.find((candidate) => candidate.id === matchId);
-    return match
-      ? {
-          ...snapshot,
-          draft: draftFromDocumentMatch(match, roomCode),
-          matchStatus: match.status,
-        }
-      : snapshot;
-  }
-
-  if (change.kind !== "match.updated" || change.match.id !== matchId) {
-    return snapshot;
-  }
-
-  return {
-    ...snapshot,
-    draft: draftFromDocumentMatch(change.match, roomCode),
-    matchStatus: change.match.status,
-  };
-}
-
-export function applyMatchRealtimeSnapshot(
-  _current: MatchRealtimeSnapshot,
-  incoming: RoomRealtimeSnapshot,
-  matchId: string,
-  roomCode: string,
-): MatchRealtimeSnapshot | null {
-  const match = incoming.matches.find((candidate) => candidate.id === matchId);
-  if (!match) return null;
-
-  return {
-    draft: draftFromRealtimeMatch(match, roomCode),
-    matchStatus: match.status,
-    roomCompleted: incoming.room.phase === "completed",
-  };
-}
-
-export function matchRealtimeSnapshotFromSaved(
-  snapshot: MatchRealtimeSnapshot,
-  saved: MatchDraftSaveResult,
-): MatchRealtimeSnapshot {
-  return {
-    ...snapshot,
-    draft: "draft" in saved ? saved.draft : null,
-    matchStatus:
-      saved.kind === "clear"
-        ? "scheduled"
-        : saved.kind === "draft"
-          ? "in_progress"
-          : "completed",
-  };
-}
-
-function draftFromDocumentMatch(
-  match: RoomDocumentMatch,
-  roomCode: string,
-): MatchDraft | null {
-  if ("draft" in match) {
-    return {
-      activeSetIndex: match.draft.activeSetIndex,
-      matchId: match.id,
-      roomCode,
-      sets: structuredClone(match.draft.sets),
-      updatedAt: Date.parse(match.draft.updatedAt),
-    };
-  }
-
-  return "sets" in match && match.sets.length > 0
-    ? finalSetsDraft(match.id, roomCode, match.sets)
-    : null;
-}
-
-function draftFromRealtimeMatch(
-  match: RoomRealtimeSnapshot["matches"][number],
-  roomCode: string,
-): MatchDraft | null {
-  if (match.status === "in_progress") {
-    return {
-      activeSetIndex: match.draft.activeSetIndex,
-      matchId: match.id,
-      roomCode,
-      sets: structuredClone(match.draft.sets),
-      updatedAt: match.draft.updatedAt,
-    };
-  }
-
-  return match.status === "completed" || match.status === "corrected"
-    ? finalSetsDraft(match.id, roomCode, match.sets)
-    : null;
 }
 
 function finalSetsDraft(

@@ -85,6 +85,17 @@ node --env-file-if-exists=.env --test "tests/**/*.test.ts"
 
 Task #196에서 제거한 루트 1줄 wrapper는 재귀 glob이 이미 수집한 같은 파일을 다시 import하고 있었다. 정확한 전후 수집 수치는 [`task_196_stage5.md`](../mydocs/working/task_196_stage5.md)에 보존한다.
 
+## 점수 동기화 검증
+
+상세 점수는 고정 증감 연산의 ID 합집합으로 수렴한다. 단순 문자열·SQL 본문 비교 대신 도메인 계약, 실제 RPC와 실제 화면을 함께 확인한다.
+
+- 도메인·서비스 테스트는 연산 순서·중복·동일 ID 변조·CAS 충돌·batch 원자성·핸디캡 단일 반영·완료 후 재전송을 검증한다. local pending과 remote tentative를 구분하고, DB refresh·generation 변경·역순 canonical 응답의 점수와 pending 상태도 확인한다.
+- 실제 Supabase 검증은 기존 로컬 실행 환경에서 `pnpm supabase:verify -- -p <검증용-project>`를 사용한다. 구버전 조회가 row를 쓰지 않는지, 실제 점수 migration과 최초 v5 CAS가 점수·revision·소유권을 보존하는지, 별도 서비스 인스턴스의 같은 연산 재전송이 한 번만 저장되는지 확인한다. SQL 문자열 assertion은 이 동작 검증을 대신하지 않는다.
+- 두 편집 화면과 읽기 화면에서 기준 5의 독립 `+1/+1`이 7로, 5→10 정정과 독립 `+1`이 11로 수렴하는지 확인한다. 세트 편집은 A 5→10·B 3→4와 독립 A `+1`이 A 11·B 4가 되어야 한다. 이미 다른 기기의 승인을 받았더라도 편집 원본의 증감을 다시 계산하지 않는다.
+- 초기화는 필드 삭제가 아닌 숫자 0이다. 0의 독립 `-1/+1`과 99의 `+1/-1`이 각각 0과 99로 수렴하는지 확인하며, 두 기기의 동시 초기화로 생긴 음수 잔여 합계를 지우지 않는다. 좌우 교환·빠른 연속 입력·서브 변경·winner-only·읽기 전용 접근도 실제 화면에서 확인한다.
+- 한 편집 화면을 offline으로 전환해 저장 실패 안내와 자신의 optimistic rollback을 확인한다. 다른 화면의 저장·Broadcast를 놓친 뒤 재연결과 foreground refresh로 DB 숫자가 복구되는지 확인한다. 경기 완료·정정·순위·Competition phase invalidation은 실제 서버 조합과 private 채널로 검증한다.
+- 반복 입력에서는 승인 ID 수, 저장 문서와 authoritative event의 바이트 크기를 함께 측정한다. 임시 브라우저·서버·검증 스크립트를 정리하고 결과에는 성공 여부와 크기만 기록하며 access code·JWT·사용자 데이터는 남기지 않는다.
+
 ## Coverage 실행
 
 `package.json`의 coverage 명령은 Node.js 내장 test runner의 임계값 검사와 동일한 재귀 테스트 범위를 사용한다.

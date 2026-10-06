@@ -1,9 +1,7 @@
 import { scoringRuleForFormat } from "../../domain/match/rules.ts";
 import { winnerSideFromSets } from "../../domain/match/scoring.ts";
-import { isServeSide, type ServeSide } from "../../domain/match/serve.ts";
 import {
   nextFinalMatchStatus,
-  type ScoringRule,
   type SetScore,
 } from "../../domain/match/types.ts";
 import {
@@ -12,7 +10,6 @@ import {
   roomDocumentMatchSchema,
 } from "../../domain/room/document.ts";
 import type { RoomRealtimeChange } from "../../domain/room/events.ts";
-import { matchStartingSetScoreFromSkillLevels } from "../../domain/room/handicap.ts";
 import {
   matchDraftPersistenceDecision,
   matchDraftRoomRefreshNeeded,
@@ -29,14 +26,19 @@ import {
 import {
   clampDraftIndex,
   type DraftSetScore,
-  hasDraftSetInput,
 } from "../../domain/room/scoring.ts";
 
 type RoomDocumentMatch = RoomDocument["matches"][number];
 
 type MatchDraftSaveValue =
-  | Omit<Extract<MatchDraftSaveResult, { kind: "draft" | "final" }>, "revision">
-  | Omit<Extract<MatchDraftSaveResult, { kind: "clear" }>, "revision">;
+  | Omit<
+      Extract<MatchDraftSaveResult, { kind: "draft" | "final" }>,
+      "revision" | "snapshot"
+    >
+  | Omit<
+      Extract<MatchDraftSaveResult, { kind: "clear" }>,
+      "revision" | "snapshot"
+    >;
 
 type MutationOutcome<Value> =
   | { changed: true; change: RoomRealtimeChange; value: Value }
@@ -243,63 +245,10 @@ export function assertDetailedScoreMode(document: RoomDocument) {
   }
 }
 
-export function ensureSetInitialServer(
-  sets: DraftSetScore[],
-  setIndex: number,
-  scoringRule: ScoringRule,
-  initialServer: ServeSide,
-) {
-  const nextSets = structuredClone(sets);
-  const index = clampDraftIndex(setIndex, scoringRule.bestOfSets);
-  const currentSet = nextSets[index] ?? {};
-  if (isServeSide(currentSet.initialServer)) {
-    return nextSets;
-  }
-  ensureSetSlot(nextSets, index);
-  nextSets[index] = {
-    ...currentSet,
-    initialServer,
-    playerAScore: currentSet.playerAScore ?? 0,
-    playerBScore: currentSet.playerBScore ?? 0,
-  };
-  return nextSets;
-}
-
 export function ensureSetSlot(sets: DraftSetScore[], setIndex: number) {
   while (sets.length <= setIndex) {
     sets.push({});
   }
-}
-
-export function preserveInitialServers(
-  sets: DraftSetScore[],
-  existingSets: DraftSetScore[],
-) {
-  return sets.map((set, index) => {
-    const existingServer = existingSets[index]?.initialServer;
-    if (isServeSide(existingServer)) {
-      return { ...set, initialServer: existingServer };
-    }
-    const { initialServer: _ignored, ...withoutServer } = set;
-    return withoutServer;
-  });
-}
-
-export function restoreDetailedZeroBaseline(
-  sets: DraftSetScore[],
-  setIndex: number,
-  scoringRule: ScoringRule,
-) {
-  const index = clampDraftIndex(setIndex, scoringRule.bestOfSets);
-  const currentSet = sets[index];
-  if (!currentSet || !isServeSide(currentSet.initialServer)) {
-    return;
-  }
-  sets[index] = {
-    ...currentSet,
-    playerAScore: currentSet.playerAScore ?? 0,
-    playerBScore: currentSet.playerBScore ?? 0,
-  };
 }
 
 export function randomServeSide(randomIndex: (exclusiveMax: number) => number) {
@@ -346,38 +295,6 @@ export function currentMatchDraftSaveResult({
   }
 
   throw new Error(roomMessages.missingProgressScore);
-}
-
-export function seedHandicapStartingSet(
-  document: RoomDocument,
-  match: RoomDocumentMatch,
-  sets: DraftSetScore[],
-) {
-  if (
-    sets.length > 1 ||
-    (sets.length === 1 && sets[0] && hasDraftSetInput(sets[0]))
-  ) {
-    return sets;
-  }
-  const startingScore = matchStartingSetScoreFromSkillLevels({
-    playerASkillLevel: match.playerA.skillLevel,
-    playerBSkillLevel: match.playerB.skillLevel,
-    settings: document.room.handicap,
-  });
-  if (!("playerAScore" in startingScore)) {
-    return sets;
-  }
-
-  return [
-    {
-      ...(startingScore.playerAScore > 0
-        ? { playerAScore: startingScore.playerAScore }
-        : {}),
-      ...(startingScore.playerBScore > 0
-        ? { playerBScore: startingScore.playerBScore }
-        : {}),
-    },
-  ];
 }
 
 export function effectiveMatchSets(match: RoomDocumentMatch) {

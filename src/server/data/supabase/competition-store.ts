@@ -138,25 +138,30 @@ export class SupabaseCompetitionDocumentStore
           name: room.metadata.name,
           nodeKey: room.nodeKey,
           ownerCompetitionId:
-            room.metadata.schemaVersion === 4
+            room.metadata.schemaVersion === 4 ||
+            room.metadata.schemaVersion === 5
               ? room.metadata.ownerCompetitionId
               : null,
           ownerCompetitionNameSnapshot:
-            room.metadata.schemaVersion === 4
+            room.metadata.schemaVersion === 4 ||
+            room.metadata.schemaVersion === 5
               ? room.metadata.ownerCompetitionNameSnapshot
               : null,
           ownerCompetitionViewCode:
-            room.metadata.schemaVersion === 4
+            room.metadata.schemaVersion === 4 ||
+            room.metadata.schemaVersion === 5
               ? room.metadata.ownerCompetitionViewCode
               : null,
           ownershipMode:
-            room.metadata.schemaVersion === 4
+            room.metadata.schemaVersion === 4 ||
+            room.metadata.schemaVersion === 5
               ? room.metadata.ownershipMode
               : "standalone",
           phase: room.metadata.phase,
           roomId: room.roomId,
           scheduleKind:
-            room.metadata.schemaVersion === 4
+            room.metadata.schemaVersion === 4 ||
+            room.metadata.schemaVersion === 5
               ? room.metadata.scheduleKind
               : "round_robin",
           schemaVersion: room.metadata.schemaVersion,

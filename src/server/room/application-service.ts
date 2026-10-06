@@ -22,10 +22,12 @@ import {
 import {
   decodeStoredRoomDocument,
   encodeStoredRoomDocument,
+  roomScoreState,
 } from "../../domain/room/document-codec.ts";
 import type {
   RoomRealtimeChange,
   RoomRealtimeLiveEvent,
+  RoomRealtimeSnapshot,
 } from "../../domain/room/events.ts";
 import {
   clampSkillLevel,
@@ -53,7 +55,14 @@ import {
   scheduledSingleEliminationMatches,
 } from "../../domain/room/schedule.ts";
 import {
-  applyDraftScoreChangeResult,
+  applyScoreOperation,
+  normalizeScoreOperation,
+  projectScoreSets,
+  type ScoreOperation,
+  scoreOperationsEqual,
+} from "../../domain/room/score-crdt.ts";
+import {
+  activeDraftSetIndex,
   clampDraftIndex,
   sanitizeDraftSets,
 } from "../../domain/room/scoring.ts";
@@ -83,14 +92,10 @@ import {
   currentMatchDraftSaveResult,
   effectiveDraftSets,
   effectiveMatchSets,
-  ensureSetInitialServer,
   ensureSetSlot,
   persistedPlayerSnapshot,
   persistMatchDraftDecision,
-  preserveInitialServers,
   randomServeSide,
-  restoreDetailedZeroBaseline,
-  seedHandicapStartingSet,
 } from "./match-mutation.ts";
 import {
   type LoadedRoom,
@@ -174,8 +179,14 @@ export type RoomWriteTarget = {
 };
 
 type MatchDraftSaveValue =
-  | Omit<Extract<MatchDraftSaveResult, { kind: "draft" | "final" }>, "revision">
-  | Omit<Extract<MatchDraftSaveResult, { kind: "clear" }>, "revision">;
+  | Omit<
+      Extract<MatchDraftSaveResult, { kind: "draft" | "final" }>,
+      "revision" | "snapshot"
+    >
+  | Omit<
+      Extract<MatchDraftSaveResult, { kind: "clear" }>,
+      "revision" | "snapshot"
+    >;
 
 type MutationOutcome<Value> =
   | {
@@ -654,23 +665,28 @@ export class RoomApplicationService {
   }
 
   async saveMatchDraft(roomCode: string, input: SaveMatchDraftInput) {
+    if ("operation" in input) {
+      if (input.matchId !== input.operation.matchId)
+        throw new Error(roomMessages.matchNotFound);
+      return this.approveScoreOperation(
+        roomCode,
+        input.operation,
+        input.initialServers,
+      );
+    }
     const updatedAt = this.now().toISOString();
     return this.mutateMatch(roomCode, input.matchId, (document, match) => {
+      if (document.room.scoreMode === "detailed")
+        throw new Error(
+          "최신 상태를 다시 조회해 주세요. 상세 점수는 증감 연산으로 저장해야 합니다.",
+        );
       assertDraftMode(document, input.sets);
-      const sanitizedSets = sanitizeDraftSets(
-        input.sets,
-        effectiveScoringRule(document),
-      );
-      const sets =
-        document.room.scoreMode === "detailed"
-          ? preserveInitialServers(sanitizedSets, effectiveDraftSets(match))
-          : sanitizedSets;
       return persistMatchDraftDecision({
         activeSetIndex: input.activeSetIndex,
         document,
         match,
         roomCode,
-        sets,
+        sets: sanitizeDraftSets(input.sets, effectiveScoringRule(document)),
         updatedAt,
       });
     });
@@ -680,59 +696,101 @@ export class RoomApplicationService {
     roomCode: string,
     input: ChangeMatchDraftScoreInput,
   ) {
+    return this.approveScoreOperation(roomCode, input);
+  }
+
+  private async approveScoreOperation(
+    roomCode: string,
+    input: ScoreOperation,
+    initialServers?: Array<{ setIndex: number; initialServer: ServeSide }>,
+  ): Promise<MatchDraftSaveResult> {
+    const operation = normalizeScoreOperation(input);
     const updatedAt = this.now().toISOString();
-    let selectedServer: ServeSide | undefined;
-    return this.mutateMatch(
+    const selectedServers: Record<number, ServeSide> = {};
+    const result = await this.mutateRoom(
       roomCode,
-      input.matchId,
-      (document, match) => {
-        if (document.room.scoreMode !== "detailed") {
-          throw new Error("세트 점수만 기록하는 방입니다.");
+      (document) => {
+        const state = roomScoreState(document);
+        const approved = state.operations[operation.id];
+        if (approved && !scoreOperationsEqual(approved, operation))
+          throw new Error(
+            "같은 점수 연산 ID에 다른 내용을 사용할 수 없습니다.",
+          );
+        const match = document.matches.find(
+          (candidate) => candidate.id === operation.matchId,
+        );
+        if (!match) throw new Error(roomMessages.matchNotFound);
+        if (approved)
+          return unchanged(
+            currentMatchDraftSaveResult({ match, roomCode, updatedAt }),
+          );
+        assertRoomOpen(document);
+        assertDetailedScoreMode(document);
+        const rule = effectiveScoringRule(document);
+        if (
+          state.matches[match.id]?.generation !== operation.generation ||
+          operation.changes.some((change) => change.setIndex >= rule.bestOfSets)
+        )
+          throw new Error(
+            "점수 대상이 올바르지 않습니다. 최신 상태를 다시 조회해 주세요.",
+          );
+        if (
+          initialServers?.some(
+            (entry) =>
+              !Number.isInteger(entry.setIndex) ||
+              entry.setIndex < 0 ||
+              entry.setIndex >= rule.bestOfSets ||
+              !isServeSide(entry.initialServer),
+          ) ||
+          (initialServers &&
+            new Set(initialServers.map((entry) => entry.setIndex)).size !==
+              initialServers.length)
+        )
+          throw new Error("서브 변경 요청이 올바르지 않습니다.");
+        document.scoreState = applyScoreOperation(state, operation);
+        const currentSets = effectiveDraftSets(match);
+        for (const entry of initialServers ?? []) {
+          ensureSetSlot(currentSets, entry.setIndex);
+          currentSets[entry.setIndex] = {
+            ...currentSets[entry.setIndex],
+            initialServer: entry.initialServer,
+          };
         }
-        const currentSets = effectiveMatchSets(match);
-        const scoringRule = effectiveScoringRule(document);
-        const startingSets = seedHandicapStartingSet(
-          document,
-          match,
+        const sets = projectScoreSets(
+          document.scoreState,
+          match.id,
           currentSets,
         );
-        const setIndex = clampDraftIndex(
-          input.setIndex,
-          scoringRule.bestOfSets,
-        );
-        const startingSet = startingSets[setIndex];
-        let initialServer: ServeSide;
-        if (isServeSide(startingSet?.initialServer)) {
-          initialServer = startingSet.initialServer;
-        } else {
-          selectedServer ??= randomServeSide(
-            this.dependencies.randomInt ?? randomInt,
-          );
-          initialServer = selectedServer;
+        for (const change of operation.changes) {
+          if (!isServeSide(sets[change.setIndex]?.initialServer)) {
+            selectedServers[change.setIndex] ??= randomServeSide(
+              this.dependencies.randomInt ?? randomInt,
+            );
+            sets[change.setIndex] = {
+              ...sets[change.setIndex],
+              initialServer: selectedServers[change.setIndex],
+            };
+          }
         }
-        const setsWithServer = ensureSetInitialServer(
-          startingSets,
-          setIndex,
-          scoringRule,
-          initialServer,
-        );
-        const { activeSetIndex, sets } = applyDraftScoreChangeResult(
-          setsWithServer,
-          input,
-          scoringRule,
-        );
-        restoreDetailedZeroBaseline(sets, input.setIndex, scoringRule);
-        return persistMatchDraftDecision({
-          activeSetIndex,
+        const outcome = persistMatchDraftDecision({
+          activeSetIndex: activeDraftSetIndex(sets, rule),
           document,
           match,
           roomCode,
           sets,
           updatedAt,
         });
+        return changed(outcome.value, { kind: "score.changed", operation });
       },
-      input.clientMutationId,
+      operation.id,
     );
+    const realtimeWarning = realtimeDeliveryWarning(result.realtime);
+    return {
+      ...result.value,
+      revision: result.revision,
+      snapshot: result.snapshot,
+      ...(realtimeWarning ? { realtimeWarning } : {}),
+    };
   }
 
   async selectMatchSetWinner(
@@ -778,9 +836,17 @@ export class RoomApplicationService {
     let selectedServer: ServeSide | undefined;
     return this.mutateMatch(roomCode, input.matchId, (document, match) => {
       assertDetailedScoreMode(document);
+      if (match.status === "completed" || match.status === "corrected") {
+        return unchanged(
+          currentMatchDraftSaveResult({ match, roomCode, updatedAt }),
+        );
+      }
       const scoringRule = effectiveScoringRule(document);
-      const sets = effectiveDraftSets(match);
+      document.scoreState = roomScoreState(document);
       const setIndex = clampDraftIndex(input.setIndex, scoringRule.bestOfSets);
+      const currentSets = effectiveDraftSets(match);
+      ensureSetSlot(currentSets, setIndex);
+      const sets = projectScoreSets(document.scoreState, match.id, currentSets);
       const currentSet = sets[setIndex] ?? {};
       if (isServeSide(currentSet.initialServer)) {
         return unchanged(
@@ -795,8 +861,6 @@ export class RoomApplicationService {
       sets[setIndex] = {
         ...currentSet,
         initialServer: selectedServer,
-        playerAScore: currentSet.playerAScore ?? 0,
-        playerBScore: currentSet.playerBScore ?? 0,
       };
       return persistMatchDraftDecision({
         activeSetIndex: setIndex,
@@ -815,8 +879,11 @@ export class RoomApplicationService {
     return this.mutateMatch(roomCode, input.matchId, (document, match) => {
       assertDetailedScoreMode(document);
       const scoringRule = effectiveScoringRule(document);
-      const sets = effectiveDraftSets(match);
+      document.scoreState = roomScoreState(document);
       const setIndex = clampDraftIndex(input.setIndex, scoringRule.bestOfSets);
+      const currentSets = effectiveDraftSets(match);
+      ensureSetSlot(currentSets, setIndex);
+      const sets = projectScoreSets(document.scoreState, match.id, currentSets);
       const currentSet = sets[setIndex] ?? {};
       let currentServer: ServeSide;
       if (isServeSide(currentSet.initialServer)) {
@@ -831,8 +898,6 @@ export class RoomApplicationService {
       sets[setIndex] = {
         ...currentSet,
         initialServer: oppositeServeSide(currentServer),
-        playerAScore: currentSet.playerAScore ?? 0,
-        playerBScore: currentSet.playerBScore ?? 0,
       };
       return persistMatchDraftDecision({
         activeSetIndex: setIndex,
@@ -876,6 +941,7 @@ export class RoomApplicationService {
       ...result.value,
       ...(realtimeWarning ? { realtimeWarning } : {}),
       revision: result.revision,
+      snapshot: result.snapshot,
     } as MatchDraftSaveResult;
   }
 
@@ -883,7 +949,9 @@ export class RoomApplicationService {
     roomCode: string,
     mutate: (document: RoomDocument) => MutationOutcome<Value>,
     preferredMutationId?: string,
-  ): Promise<RoomMutationResult & { value: Value }> {
+  ): Promise<
+    RoomMutationResult & { value: Value; snapshot: RoomRealtimeSnapshot }
+  > {
     const target = await this.requireRoomWriteTarget(roomCode);
     const roomId = target.realtimeKey;
     let publicationBudget:
@@ -907,6 +975,11 @@ export class RoomApplicationService {
               provisional: "skipped",
             },
             revision: current.revision,
+            snapshot: projectRoomRealtimeSnapshot({
+              document: decoded.document,
+              realtimeKey: target.realtimeKey,
+              record: current,
+            }),
             value: outcome.value,
           };
         }
@@ -923,6 +996,7 @@ export class RoomApplicationService {
             ),
           };
         }
+        document.scoreState = roomScoreState(document);
         const validated = encodeStoredRoomDocument(
           parseRoomDocument(document),
           decoded.source,
@@ -998,7 +1072,8 @@ export class RoomApplicationService {
           const competitionPhaseInvalidator =
             this.dependencies.competitionPhaseInvalidator;
           const competitionId =
-            saved.metadata.schemaVersion === 4 &&
+            (saved.metadata.schemaVersion === 4 ||
+              saved.metadata.schemaVersion === 5) &&
             saved.metadata.ownershipMode === "competition_owned"
               ? saved.metadata.ownerCompetitionId
               : null;
@@ -1036,6 +1111,7 @@ export class RoomApplicationService {
               provisional: provisionalStatus,
             },
             revision: saved.revision,
+            snapshot,
             value: outcome.value,
           };
         }

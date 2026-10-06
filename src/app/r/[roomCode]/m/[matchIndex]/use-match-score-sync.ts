@@ -1,27 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createBrowserUuidV7String } from "@/lib/uuid-v7";
 import type { MatchDraftSaveResult } from "../../../../../domain/room/match-results.ts";
-import type { DraftSetScore } from "../../../../../domain/room/scoring.ts";
 import { useRoomLiveStoreApi } from "../../_live/room-live-state";
-import type { MatchTableMatch } from "../../_matches/room-match-utils";
+import type {
+  MatchDraft,
+  MatchTableMatch,
+} from "../../_matches/room-match-utils";
 import {
   type DisplaySide,
-  displaySideScoreChangeInput,
+  displaySideScoreChangeFromSnapshot,
 } from "./match-display-side";
 import type { MatchScorePort } from "./match-score-port";
 import {
   applyCurrentSavedMatchResult,
-  applySavedMatchState,
   initialMatchRealtimeSnapshot,
   type MatchRealtimeSnapshot,
   matchDraftSaveWarningMessage,
-  type SavedMatchStateTarget,
 } from "./match-score-sync-model";
 
 export function useMatchScoreSync({
   activeSetIndex,
   clearRemoteDraft,
-  currentSet,
   match,
   replaceWithRemote,
   optimisticEnabled,
@@ -32,9 +31,8 @@ export function useMatchScoreSync({
 }: {
   activeSetIndex: number;
   clearRemoteDraft: () => void;
-  currentSet: DraftSetScore;
   match: MatchTableMatch;
-  replaceWithRemote: SavedMatchStateTarget["replaceWithRemote"];
+  replaceWithRemote: (draft: MatchDraft) => void;
   optimisticEnabled: boolean;
   roomCode: string;
   roomCompleted: boolean;
@@ -70,15 +68,29 @@ export function useMatchScoreSync({
       setServerPending(true);
       void mutation()
         .then((result) => {
+          liveStore
+            .getState()
+            .receiveCanonicalSnapshot(
+              result.snapshot,
+              createBrowserUuidV7String(),
+            );
           applyCurrentSavedMatchResult(
             result,
             () => liveStore.getState().revision,
             highestAppliedRevision,
             (current) => {
-              applySavedMatchState(current, {
-                clearRemoteDraft,
-                replaceWithRemote,
-              });
+              const latest = liveStore.getState().snapshot;
+              const latestMatch = latest.matches.find(
+                (candidate) => candidate.id === match.id,
+              );
+              if (latestMatch)
+                applySurface(
+                  initialMatchRealtimeSnapshot(
+                    latestMatch,
+                    roomCode,
+                    latest.room.phase === "completed",
+                  ),
+                );
               setSaveError(matchDraftSaveWarningMessage(current));
             },
           );
@@ -86,10 +98,18 @@ export function useMatchScoreSync({
         .catch(handleSaveError)
         .finally(() => setServerPending(false));
     },
-    [clearRemoteDraft, handleSaveError, liveStore, replaceWithRemote],
+    [applySurface, handleSaveError, liveStore, match.id, roomCode],
   );
 
   const ensureServer = useCallback(() => {
+    const latestMatch = liveStore
+      .getState()
+      .snapshot.matches.find((candidate) => candidate.id === match.id);
+    if (
+      latestMatch?.status === "completed" ||
+      latestMatch?.status === "corrected"
+    )
+      return;
     runServerMutation(() =>
       scorePort.ensureServer({
         matchId: match.id,
@@ -97,7 +117,14 @@ export function useMatchScoreSync({
         setIndex: activeSetIndex,
       }),
     );
-  }, [activeSetIndex, match.id, roomCode, runServerMutation, scorePort]);
+  }, [
+    activeSetIndex,
+    liveStore,
+    match.id,
+    roomCode,
+    runServerMutation,
+    scorePort,
+  ]);
 
   const swapServer = useCallback(() => {
     runServerMutation(() =>
@@ -112,36 +139,46 @@ export function useMatchScoreSync({
   const saveDisplaySide = useCallback(
     (side: DisplaySide, input: { delta?: number; score?: number | null }) => {
       const mutationId = createBrowserUuidV7String();
-      const payload = displaySideScoreChangeInput({
-        activeSetIndex,
-        clientMutationId: mutationId,
-        currentSet,
-        matchId: match.id,
-        roomCode,
-        side,
-        swapped,
-        ...input,
-      });
+      const payload = displaySideScoreChangeFromSnapshot(
+        liveStore.getState().snapshot,
+        {
+          activeSetIndex,
+          id: mutationId,
+          matchId: match.id,
+          side,
+          swapped,
+          ...input,
+        },
+      );
+      if (!payload) return;
       const applyLocalOptimistic = optimisticEnabled && !liveRoomCompleted;
       if (applyLocalOptimistic) {
-        liveStore.getState().receiveLocalDetailedScoreChange({
-          ...payload,
-          mutationId,
-        });
+        liveStore.getState().receiveLocalDetailedScoreChange(payload);
       }
 
       void scorePort
         .saveScore(payload)
         .then((result) => {
+          liveStore
+            .getState()
+            .receiveCanonicalSnapshot(result.snapshot, mutationId);
           applyCurrentSavedMatchResult(
             result,
             () => liveStore.getState().revision,
             highestAppliedRevision,
             (current) => {
-              applySavedMatchState(current, {
-                clearRemoteDraft,
-                replaceWithRemote,
-              });
+              const latest = liveStore.getState().snapshot;
+              const latestMatch = latest.matches.find(
+                (candidate) => candidate.id === match.id,
+              );
+              if (latestMatch)
+                applySurface(
+                  initialMatchRealtimeSnapshot(
+                    latestMatch,
+                    roomCode,
+                    latest.room.phase === "completed",
+                  ),
+                );
               setSaveError(matchDraftSaveWarningMessage(current));
             },
           );
@@ -155,15 +192,13 @@ export function useMatchScoreSync({
     },
     [
       activeSetIndex,
-      clearRemoteDraft,
-      currentSet,
+      applySurface,
       handleSaveError,
       match.id,
       roomCode,
       liveRoomCompleted,
       liveStore,
       optimisticEnabled,
-      replaceWithRemote,
       scorePort,
       swapped,
     ],

@@ -2,7 +2,10 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
-import { decodeStoredRoomDocument } from "../src/domain/room/document-codec.ts";
+import {
+  decodeStoredRoomDocument,
+  encodeStoredRoomDocument,
+} from "../src/domain/room/document-codec.ts";
 import {
   createUuidV7Bytes,
   createUuidV7String,
@@ -118,24 +121,53 @@ try {
   if (afterRead.metadata.schemaVersion !== 1) {
     throw new Error("read-only v1 load unexpectedly rewrote the document");
   }
+  runPsql(`
+    alter table public.rooms
+      drop constraint rooms_score_state_check,
+      drop constraint rooms_schema_version_check,
+      add constraint rooms_schema_version_check check (schema_version in (1, 2, 3, 4));
+  `);
+  runPsql(
+    readFileSync(
+      "supabase/migrations/20261005090000_add_room_score_crdt.sql",
+      "utf8",
+    ),
+  );
+  const afterScoreMigration = await readRoom(admin, legacyRoomId);
+  if (
+    afterScoreMigration.revision !== afterRead.revision ||
+    JSON.stringify(afterScoreMigration.data) !== JSON.stringify(afterRead.data)
+  ) {
+    throw new Error("score-state migration rewrote a legacy room");
+  }
+  const missingScoreState = await admin
+    .from("rooms")
+    .update({ schema_version: 5 })
+    .eq("room_id", roomId);
+  if (missingScoreState.error?.code !== "23514")
+    throw new Error("v5 write without score state was not rejected");
+  console.log(
+    "Score-state migration preserves legacy rows and rejects missing v5 state.",
+  );
 
   const latestRoomCode = await service.createRoom({
     name: "Latest JSONB verification",
   });
   const latestRoom = await service.findRoom(latestRoomCode);
-  if (!latestRoom || latestRoom.record.metadata.schemaVersion !== 4) {
+  if (!latestRoom || latestRoom.record.metadata.schemaVersion !== 5) {
     throw new Error(
       "new room insert did not store the latest document version",
     );
   }
   cleanupRoomIds.add(latestRoom.record.roomId);
 
-  await service.changeMatchDraftScore(legacyRoomCode, {
-    delta: 1,
+  const legacyScoreOperation = {
+    id: createUuidV7String(),
     matchId: legacyDocument.matches[0].id,
-    player: "A",
-    setIndex: 0,
-  });
+    generation: legacyDocument.matches[0].id,
+    changes: [{ setIndex: 0, player: "A", delta: 1 }],
+  };
+  await service.changeMatchDraftScore(legacyRoomCode, legacyScoreOperation);
 
   const migratedRow = await readRoom(admin, legacyRoomId);
   assertRevision(migratedRow, 3, "v1 mutation with CAS retry");
@@ -143,7 +175,7 @@ try {
     throw new Error("application CAS retry did not observe one real conflict");
   }
   assertMetadata(migratedRow, {
-    schemaVersion: 4,
+    schemaVersion: 5,
     name: "Legacy CAS",
     phase: "league",
     scoreMode: "detailed",
@@ -156,19 +188,40 @@ try {
   });
   const latestDocument = decodeRow(migratedRow).document;
   assertLatestDocument(latestDocument, migratedRow.data, legacyDocument);
+  const attemptsBeforeReplay = stats.replaceAttempts;
+  const restartedService = new RoomApplicationService(store, {
+    now: () => now,
+  });
+  const replay = await restartedService.changeMatchDraftScore(
+    legacyRoomCode,
+    legacyScoreOperation,
+  );
+  assertRevision(replay, migratedRow.revision, "approved operation replay");
+  const afterReplay = await readRoom(admin, legacyRoomId);
+  assertRevision(afterReplay, migratedRow.revision, "durable replay row");
+  if (
+    stats.replaceAttempts !== attemptsBeforeReplay ||
+    JSON.stringify(afterReplay.data) !== JSON.stringify(migratedRow.data) ||
+    replay.snapshot.scoreState.operations[legacyScoreOperation.id]?.changes[0]
+      ?.delta !== 1
+  ) {
+    throw new Error(
+      "approved operation replay changed the persisted row or lost approval evidence",
+    );
+  }
+  console.log(
+    "Durable score replay across service instances preserved score and revision.",
+  );
 
   const legacyBytes = jsonBytes(legacyDocument);
   const latestBytes = jsonBytes(migratedRow.data);
   const growth = (((latestBytes - legacyBytes) / legacyBytes) * 100).toFixed(1);
   const sign = Number(growth) >= 0 ? "+" : "";
   console.log(
-    `JSONB v1 -> v4: ${legacyBytes} B -> ${latestBytes} B (${sign}${growth}%).`,
+    `JSONB v1 -> v5: ${legacyBytes} B -> ${latestBytes} B (${sign}${growth}%).`,
   );
   console.log(
-    `Latest JSONB match sample: ${JSON.stringify(latestDocument.matches[0])}`,
-  );
-  console.log(
-    "v1 read-only compatibility, v4 single-write, stable UUIDs, unknown preservation, and CAS retry passed.",
+    "v1 read-only compatibility, v5 single-write, stable UUIDs, unknown preservation, and CAS retry passed.",
   );
 
   await verifyAggregateDocuments(admin);
@@ -507,23 +560,23 @@ function createRoomStore(client, conflictRoomId) {
             p_schema_version: input.metadata.schemaVersion,
             p_score_mode: input.metadata.scoreMode,
             p_schedule_kind:
-              input.metadata.schemaVersion === 4
+              input.metadata.schemaVersion >= 4
                 ? input.metadata.scheduleKind
                 : "round_robin",
             p_ownership_mode:
-              input.metadata.schemaVersion === 4
+              input.metadata.schemaVersion >= 4
                 ? input.metadata.ownershipMode
                 : "standalone",
             p_owner_competition_id:
-              input.metadata.schemaVersion === 4
+              input.metadata.schemaVersion >= 4
                 ? input.metadata.ownerCompetitionId
                 : null,
             p_owner_competition_view_code:
-              input.metadata.schemaVersion === 4
+              input.metadata.schemaVersion >= 4
                 ? input.metadata.ownerCompetitionViewCode
                 : null,
             p_owner_competition_name_snapshot:
-              input.metadata.schemaVersion === 4
+              input.metadata.schemaVersion >= 4
                 ? input.metadata.ownerCompetitionNameSnapshot
                 : null,
             p_view_code: viewCode,
@@ -551,23 +604,23 @@ function createRoomStore(client, conflictRoomId) {
             p_schema_version: document.metadata.schemaVersion,
             p_score_mode: document.metadata.scoreMode,
             p_schedule_kind:
-              document.metadata.schemaVersion === 4
+              document.metadata.schemaVersion >= 4
                 ? document.metadata.scheduleKind
                 : "round_robin",
             p_ownership_mode:
-              document.metadata.schemaVersion === 4
+              document.metadata.schemaVersion >= 4
                 ? document.metadata.ownershipMode
                 : "standalone",
             p_owner_competition_id:
-              document.metadata.schemaVersion === 4
+              document.metadata.schemaVersion >= 4
                 ? document.metadata.ownerCompetitionId
                 : null,
             p_owner_competition_view_code:
-              document.metadata.schemaVersion === 4
+              document.metadata.schemaVersion >= 4
                 ? document.metadata.ownerCompetitionViewCode
                 : null,
             p_owner_competition_name_snapshot:
-              document.metadata.schemaVersion === 4
+              document.metadata.schemaVersion >= 4
                 ? document.metadata.ownerCompetitionNameSnapshot
                 : null,
           })
@@ -853,6 +906,37 @@ async function verifyAggregateDocuments(client) {
         "competition runtime RPC did not atomically create its Room",
       );
     }
+    const ownedBefore = await readRoom(client, runtimeRoomId);
+    const ownedDecoded = decodeRow(ownedBefore);
+    const ownedEncoded = encodeStoredRoomDocument(
+      ownedDecoded.document,
+      ownedDecoded.source,
+    );
+    const ownedAfter = await createRoomStore(client).store.replace(
+      runtimeRoomId,
+      runtimeRoomId,
+      ownedBefore.revision,
+      ownedEncoded,
+    );
+    if (
+      !ownedAfter ||
+      ownedAfter.revision !== ownedBefore.revision + 1 ||
+      ownedAfter.metadata.schemaVersion !== 5 ||
+      ownedAfter.metadata.ownershipMode !==
+        ownedBefore.metadata.ownershipMode ||
+      ownedAfter.metadata.ownerCompetitionId !==
+        ownedBefore.metadata.ownerCompetitionId ||
+      ownedAfter.metadata.ownerCompetitionViewCode !==
+        ownedBefore.metadata.ownerCompetitionViewCode ||
+      ownedAfter.metadata.ownerCompetitionNameSnapshot !==
+        ownedBefore.metadata.ownerCompetitionNameSnapshot ||
+      ownedAfter.metadata.scheduleKind !== ownedBefore.metadata.scheduleKind
+    ) {
+      throw new Error("first owned Room v5 CAS lost revision or ownership");
+    }
+    console.log(
+      "First owned Room v5 CAS preserves ownership and advances revision once.",
+    );
     const runtimeRetry = await client.rpc("create_competition_runtime_rooms", {
       p_competition_code: ownedEditCode,
       p_competition_id: ownedCompetitionId,
@@ -976,9 +1060,9 @@ async function readRoom(client, roomId) {
 
 function roomRecord(row) {
   const metadata =
-    Number(row.schema_version) === 4
+    Number(row.schema_version) >= 4
       ? {
-          schemaVersion: 4,
+          schemaVersion: Number(row.schema_version),
           name: row.name,
           phase: row.phase,
           scoreMode: row.score_mode,

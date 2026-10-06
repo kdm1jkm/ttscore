@@ -98,23 +98,28 @@ export class SupabaseRoomDocumentStore implements RoomDocumentStore {
         p_schema_version: input.metadata.schemaVersion,
         p_score_mode: input.metadata.scoreMode,
         p_schedule_kind:
-          input.metadata.schemaVersion === 4
+          input.metadata.schemaVersion === 4 ||
+          input.metadata.schemaVersion === 5
             ? input.metadata.scheduleKind
             : "round_robin",
         p_ownership_mode:
-          input.metadata.schemaVersion === 4
+          input.metadata.schemaVersion === 4 ||
+          input.metadata.schemaVersion === 5
             ? input.metadata.ownershipMode
             : "standalone",
         p_owner_competition_id:
-          input.metadata.schemaVersion === 4
+          input.metadata.schemaVersion === 4 ||
+          input.metadata.schemaVersion === 5
             ? input.metadata.ownerCompetitionId
             : null,
         p_owner_competition_view_code:
-          input.metadata.schemaVersion === 4
+          input.metadata.schemaVersion === 4 ||
+          input.metadata.schemaVersion === 5
             ? input.metadata.ownerCompetitionViewCode
             : null,
         p_owner_competition_name_snapshot:
-          input.metadata.schemaVersion === 4
+          input.metadata.schemaVersion === 4 ||
+          input.metadata.schemaVersion === 5
             ? input.metadata.ownerCompetitionNameSnapshot
             : null,
         p_view_code: accessCodeFor(input.accessCodes, "view"),
@@ -145,23 +150,28 @@ export class SupabaseRoomDocumentStore implements RoomDocumentStore {
         p_schema_version: document.metadata.schemaVersion,
         p_score_mode: document.metadata.scoreMode,
         p_schedule_kind:
-          document.metadata.schemaVersion === 4
+          document.metadata.schemaVersion === 4 ||
+          document.metadata.schemaVersion === 5
             ? document.metadata.scheduleKind
             : "round_robin",
         p_ownership_mode:
-          document.metadata.schemaVersion === 4
+          document.metadata.schemaVersion === 4 ||
+          document.metadata.schemaVersion === 5
             ? document.metadata.ownershipMode
             : "standalone",
         p_owner_competition_id:
-          document.metadata.schemaVersion === 4
+          document.metadata.schemaVersion === 4 ||
+          document.metadata.schemaVersion === 5
             ? document.metadata.ownerCompetitionId
             : null,
         p_owner_competition_view_code:
-          document.metadata.schemaVersion === 4
+          document.metadata.schemaVersion === 4 ||
+          document.metadata.schemaVersion === 5
             ? document.metadata.ownerCompetitionViewCode
             : null,
         p_owner_competition_name_snapshot:
-          document.metadata.schemaVersion === 4
+          document.metadata.schemaVersion === 4 ||
+          document.metadata.schemaVersion === 5
             ? document.metadata.ownerCompetitionNameSnapshot
             : null,
       })

@@ -7,6 +7,7 @@ import type {
 } from "../match/types.ts";
 import type { RoomAccessMode } from "./access.ts";
 import type { RoomScheduleKind } from "./document.ts";
+import type { ScoreState } from "./score-crdt.ts";
 import type { DraftSetScore } from "./scoring.ts";
 
 export type HandicapFormula = "1+1" | "2+1";
@@ -95,6 +96,7 @@ export type RoomShareUrls = {
 
 export type RoomSnapshot = {
   revision: number;
+  scoreState: ScoreState;
   room: {
     access: RoomAccessMode;
     code: string;

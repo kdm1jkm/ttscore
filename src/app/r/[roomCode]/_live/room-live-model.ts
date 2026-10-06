@@ -1,5 +1,6 @@
 import { scoringRuleForFormat } from "../../../../domain/match/rules.ts";
 import { calculateStandings } from "../../../../domain/match/standings.ts";
+import type { DetailedSetResult } from "../../../../domain/match/types.ts";
 import { canEditRoom } from "../../../../domain/room/access.ts";
 import type { RoomDocumentMatch } from "../../../../domain/room/document.ts";
 import type {
@@ -7,8 +8,15 @@ import type {
   RoomRealtimeLiveEvent,
   RoomRealtimeSnapshot,
 } from "../../../../domain/room/events.ts";
-import type { DraftScoreChange } from "../../../../domain/room/scoring.ts";
-import { applyDraftScoreChangeResult } from "../../../../domain/room/scoring.ts";
+import { matchStartingSetScoreFromSkillLevels } from "../../../../domain/room/handicap.ts";
+import {
+  applyScoreOperation,
+  createScoreState,
+  projectScoreSets,
+  type ScoreOperation,
+  type ScoreState,
+} from "../../../../domain/room/score-crdt.ts";
+import { activeDraftSetIndex } from "../../../../domain/room/scoring.ts";
 import { standingInputsFromEffectiveMatches } from "../../../../domain/room/standings.ts";
 import type { RoomSnapshot } from "../../../../domain/room/types.ts";
 import {
@@ -28,10 +36,13 @@ export type RoomRealtimeProjection<Snapshot> = {
     incoming: RoomRealtimeSnapshot,
   ) => Snapshot | null;
   setRevision?: (snapshot: Snapshot, revision: number) => Snapshot;
+  scoreState: (snapshot: Snapshot) => ScoreState;
+  hasMatch: (snapshot: Snapshot, matchId: string) => boolean;
 };
 
 export type RoomRealtimeState<Snapshot> = {
   authoritativeSnapshot: Snapshot;
+  localScoreOperationIds: ReadonlySet<string>;
   pendingMutations: ReadonlyMap<
     string,
     Extract<RoomRealtimeLiveEvent, { status: "provisional" }>
@@ -50,6 +61,7 @@ export function initialRoomRealtimeState<Snapshot>(
 ): RoomRealtimeState<Snapshot> {
   return {
     authoritativeSnapshot: snapshot,
+    localScoreOperationIds: new Set(),
     pendingMutations: new Map(),
     settledMutationIds: new Set(),
     seenMutationIds: new Set(),
@@ -76,8 +88,27 @@ export function receiveRoomRealtimeLiveEvent<Snapshot>(
       return state;
     }
 
-    if (event.baseRevision !== state.revision) {
+    if (
+      event.change.kind === "score.changed"
+        ? event.baseRevision > state.revision
+        : event.baseRevision !== state.revision
+    ) {
       return state;
+    }
+    if (event.change.kind === "score.changed") {
+      const operation = event.change.operation;
+      const approved = projection.scoreState(state.authoritativeSnapshot);
+      if (
+        operation.id !== event.mutationId ||
+        !projection.hasMatch(state.authoritativeSnapshot, operation.matchId) ||
+        !scoreOperationPending(approved, operation)
+      )
+        return state;
+      try {
+        applyScoreOperation(approved, operation);
+      } catch {
+        return state;
+      }
     }
 
     const pendingMutations = new Map(state.pendingMutations);
@@ -94,19 +125,37 @@ export function receiveRoomRealtimeLiveEvent<Snapshot>(
       projection,
     );
   }
+  const scorePending =
+    state.pendingMutations.get(event.mutationId)?.change.kind ===
+    "score.changed";
+  if (
+    event.status === "rejected" &&
+    event.reason === "conflict" &&
+    scorePending
+  )
+    return state;
+  if (event.status === "authoritative" && event.revision < state.revision)
+    return state;
 
-  if (state.settledMutationIds.has(event.mutationId)) {
+  if (
+    event.status === "rejected" &&
+    state.settledMutationIds.has(event.mutationId)
+  ) {
     return state;
   }
 
   let pendingMutations = new Map(state.pendingMutations);
-  pendingMutations.delete(event.mutationId);
+  if (!scorePending || event.status === "rejected")
+    pendingMutations.delete(event.mutationId);
   const seenMutationIds =
     event.status === "rejected" && event.reason === "conflict"
       ? forgetMutationId(state.seenMutationIds, event.mutationId)
       : rememberMutationId(state.seenMutationIds, event.mutationId);
   const settledMutationIds =
-    event.status === "authoritative" || event.reason === "storage-failed"
+    (event.status === "authoritative" &&
+      (!scorePending ||
+        !!event.snapshot.scoreState.operations[event.mutationId])) ||
+    (event.status === "rejected" && event.reason === "storage-failed")
       ? rememberMutationId(state.settledMutationIds, event.mutationId)
       : state.settledMutationIds;
 
@@ -159,16 +208,30 @@ export function replaceRoomRealtimeStateSnapshot<Snapshot>(
   state: RoomRealtimeState<Snapshot>,
   revision: number,
   snapshot: Snapshot,
+  projection: RoomRealtimeProjection<Snapshot>,
 ): RoomRealtimeState<Snapshot> {
-  return {
+  if (revision < state.revision) return state;
+  const approved = projection.scoreState(snapshot);
+  const pendingMutations = new Map(state.pendingMutations);
+  for (const [id, pending] of pendingMutations) {
+    if (
+      pending.change.kind !== "score.changed" ||
+      !state.localScoreOperationIds.has(id) ||
+      !projection.hasMatch(snapshot, pending.change.operation.matchId) ||
+      !scoreOperationPending(approved, pending.change.operation)
+    )
+      pendingMutations.delete(id);
+  }
+  const next = {
     ...state,
     authoritativeSnapshot: snapshot,
-    pendingMutations: new Map(),
+    pendingMutations,
     revision,
-    settledMutationIds: new Set(),
-    seenMutationIds: new Set(),
     snapshot,
+    seenMutationIds: new Set<string>(),
+    settledMutationIds: new Set<string>(),
   };
+  return rebaseRoomRealtimeState(next, projection);
 }
 
 export function rejectRoomRealtimeMutation<Snapshot>(
@@ -202,11 +265,21 @@ function pendingAfterAuthoritativeSnapshot(
   >,
   event: Extract<RoomRealtimeLiveEvent, { status: "authoritative" }>,
 ) {
+  const approved = event.snapshot.scoreState;
   const authoritativeMatchIds = new Set(
     event.snapshot.matches.map((match) => match.id),
   );
   const next = new Map(pendingMutations);
   for (const [mutationId, pending] of next) {
+    if (pending.change.kind === "score.changed") {
+      if (!authoritativeMatchIds.has(pending.change.operation.matchId)) {
+        next.delete(mutationId);
+        continue;
+      }
+      if (!scoreOperationPending(approved, pending.change.operation))
+        next.delete(mutationId);
+      continue;
+    }
     if (
       pending.baseRevision < event.revision &&
       pending.change.kind === "match.updated" &&
@@ -217,6 +290,12 @@ function pendingAfterAuthoritativeSnapshot(
   }
   return next;
 }
+function scoreOperationPending(state: ScoreState, operation: ScoreOperation) {
+  return (
+    !state.operations[operation.id] &&
+    state.matches[operation.matchId]?.generation === operation.generation
+  );
+}
 
 function rebaseRoomRealtimeState<Snapshot>(
   state: RoomRealtimeState<Snapshot>,
@@ -224,12 +303,23 @@ function rebaseRoomRealtimeState<Snapshot>(
 ) {
   let snapshot = state.authoritativeSnapshot;
   for (const mutation of state.pendingMutations.values()) {
+    if (mutation.change.kind === "score.changed") continue;
+    const applied = projection.applyChange(snapshot, mutation.change);
+    if (applied) snapshot = applied;
+  }
+  for (const mutation of state.pendingMutations.values()) {
+    if (mutation.change.kind !== "score.changed") continue;
     const applied = projection.applyChange(snapshot, mutation.change);
     if (applied) snapshot = applied;
   }
 
   return {
     ...state,
+    localScoreOperationIds: new Set(
+      [...state.localScoreOperationIds].filter((id) =>
+        state.pendingMutations.has(id),
+      ),
+    ),
     snapshot: setRevision(snapshot, state.revision, projection),
   };
 }
@@ -270,6 +360,9 @@ const roomRealtimeProjection: RoomRealtimeProjection<RoomSnapshot> = {
   applyChange: applyRoomRealtimeChange,
   applySnapshot: mergeRoomRealtimeSnapshot,
   setRevision: (snapshot, revision) => ({ ...snapshot, revision }),
+  scoreState: (snapshot) => snapshot.scoreState,
+  hasMatch: (snapshot, matchId) =>
+    snapshot.matches.some((match) => match.id === matchId),
 };
 
 export type RoomLiveState = RoomRealtimeState<RoomSnapshot> & {
@@ -277,9 +370,7 @@ export type RoomLiveState = RoomRealtimeState<RoomSnapshot> & {
   realtimeConnectionState: RoomRealtimeConnectionState;
 };
 
-export type LocalDetailedScoreChangeInput = DraftScoreChange & {
-  matchId: string;
-  mutationId: string;
+export type LocalDetailedScoreChangeInput = ScoreOperation & {
   roomCode: string;
 };
 export type RoomLiveEvent =
@@ -343,6 +434,7 @@ export function reduceRoomLiveState(
         state,
         event.snapshot.revision,
         event.snapshot,
+        roomRealtimeProjection,
       ),
       state.realtimeConnectionState,
     );
@@ -366,7 +458,13 @@ export function applyLocalDetailedScoreChange(
   if (!event) return state;
 
   const received = receiveRoomRealtimeLiveEvent(
-    state,
+    {
+      ...state,
+      localScoreOperationIds: new Set([
+        ...state.localScoreOperationIds,
+        input.id,
+      ]),
+    },
     event,
     roomRealtimeProjection,
   );
@@ -400,51 +498,17 @@ function localDetailedScoreEvent(
     return null;
   }
 
-  const match = snapshot.matches.find(
-    (candidate) => candidate.id === input.matchId,
-  );
-  if (!match) return null;
-
-  const playerA = snapshot.members.find(
-    (member) => member.id === match.player_a_member_id,
-  );
-  const playerB = snapshot.members.find(
-    (member) => member.id === match.player_b_member_id,
-  );
-  if (!playerA || !playerB) return null;
-
-  const currentSets = match.draft?.sets ?? match.sets;
-  const { activeSetIndex, sets } = applyDraftScoreChangeResult(
-    currentSets,
-    input,
-    snapshot.room.scoringRule,
-  );
-  const updatedMatch: RoomDocumentMatch = {
-    draft: {
-      activeSetIndex,
-      sets,
-      updatedAt: new Date().toISOString(),
-    },
-    id: match.id,
-    playerA: {
-      displayName: playerA.displayName,
-      memberId: playerA.id,
-      skillLevel: playerA.skillLevel,
-    },
-    playerB: {
-      displayName: playerB.displayName,
-      memberId: playerB.id,
-      skillLevel: playerB.skillLevel,
-    },
-    roundIndex: match.round_index,
-    sequenceIndex: match.sequence_index,
-    status: "in_progress",
-  };
+  if (
+    !snapshot.matches.some((match) => match.id === input.matchId) ||
+    snapshot.scoreState.matches[input.matchId]?.generation !== input.generation
+  )
+    return null;
+  const { roomCode: _roomCode, ...operation } = input;
 
   return {
     baseRevision: state.revision,
-    change: { kind: "match.updated", match: updatedMatch },
-    mutationId: input.mutationId,
+    change: { kind: "score.changed", operation },
+    mutationId: input.id,
     roomCode: state.roomCode,
     status: "provisional",
   };
@@ -477,6 +541,7 @@ export function mergeRoomRealtimeSnapshot(
 
   return {
     revision: incoming.revision,
+    scoreState: incoming.scoreState,
     room: {
       ...current.room,
       name: incoming.room.name,
@@ -508,6 +573,52 @@ function applyRoomRealtimeChangeRaw(
   change: RoomRealtimeChange,
 ): RoomSnapshot | null {
   switch (change.kind) {
+    case "score.changed": {
+      if (snapshot.room.scoreMode !== "detailed") return null;
+      const match = snapshot.matches.find(
+        (candidate) => candidate.id === change.operation.matchId,
+      );
+      if (
+        !match ||
+        snapshot.scoreState.matches[match.id]?.generation !==
+          change.operation.generation
+      )
+        return null;
+      let scoreState: ScoreState;
+      try {
+        scoreState = applyScoreOperation(snapshot.scoreState, change.operation);
+      } catch {
+        return null;
+      }
+      const sets = projectScoreSets(
+        scoreState,
+        match.id,
+        match.draft?.sets ?? match.sets,
+      );
+      return {
+        ...snapshot,
+        scoreState,
+        matches: snapshot.matches.map((current) =>
+          current.id !== match.id
+            ? current
+            : {
+                ...current,
+                status: "in_progress",
+                sets: [],
+                draft: {
+                  roomCode: snapshot.room.code,
+                  matchId: match.id,
+                  activeSetIndex: activeDraftSetIndex(
+                    sets,
+                    snapshot.room.scoringRule,
+                  ),
+                  sets,
+                  updatedAt: current.draft?.updatedAt ?? 0,
+                },
+              },
+        ),
+      };
+    }
     case "member.added": {
       if (snapshot.members.some((member) => member.id === change.member.id)) {
         return null;
@@ -609,6 +720,7 @@ function applyRoomRealtimeChangeRaw(
       return {
         ...snapshot,
         matches: matches as RoomSnapshot["matches"],
+        scoreState: withNewMatchScoreBaselines(snapshot, change.matches),
         room: {
           ...snapshot.room,
           phase: change.phase,
@@ -627,7 +739,29 @@ function applyRoomRealtimeChangeRaw(
       if (matchIndex < 0 || !match) return null;
 
       const matches = [...snapshot.matches];
-      matches[matchIndex] = match;
+      if (
+        snapshot.room.scoreMode === "detailed" &&
+        snapshot.scoreState.matches[match.id]
+      ) {
+        const sets = projectScoreSets(
+          snapshot.scoreState,
+          match.id,
+          match.draft?.sets ?? match.sets,
+        );
+        matches[matchIndex] = match.draft
+          ? { ...match, draft: { ...match.draft, sets } }
+          : {
+              ...match,
+              sets:
+                match.status === "scheduled"
+                  ? []
+                  : sets.filter(
+                      (set): set is DetailedSetResult =>
+                        set.playerAScore !== undefined &&
+                        set.playerBScore !== undefined,
+                    ),
+            };
+      } else matches[matchIndex] = match;
       return { ...snapshot, matches };
     }
     case "bracket.advanced": {
@@ -665,6 +799,7 @@ function applyRoomRealtimeChangeRaw(
       return {
         ...snapshot,
         matches,
+        scoreState: withNewMatchScoreBaselines(snapshot, change.nextMatches),
         room: { ...snapshot.room, phase: change.phase },
       };
     }
@@ -677,4 +812,40 @@ function applyRoomRealtimeChangeRaw(
         },
       };
   }
+}
+
+function withNewMatchScoreBaselines(
+  snapshot: RoomSnapshot,
+  matches: RoomDocumentMatch[],
+) {
+  const seeded = createScoreState(
+    matches
+      .filter((match) => !snapshot.scoreState.matches[match.id])
+      .map((match) => {
+        const starting = matchStartingSetScoreFromSkillLevels({
+          playerASkillLevel: match.playerA.skillLevel,
+          playerBSkillLevel: match.playerB.skillLevel,
+          settings: snapshot.room.handicap,
+        });
+        const sets =
+          "draft" in match
+            ? match.draft.sets
+            : "sets" in match
+              ? match.sets
+              : [
+                  "playerAScore" in starting
+                    ? starting
+                    : { playerAScore: 0, playerBScore: 0 },
+                ];
+        return {
+          id: match.id,
+          sets,
+          startingScores: { playerAScore: 0, playerBScore: 0 },
+        };
+      }),
+  );
+  return {
+    matches: { ...snapshot.scoreState.matches, ...seeded.matches },
+    operations: snapshot.scoreState.operations,
+  };
 }

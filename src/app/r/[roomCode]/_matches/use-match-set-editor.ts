@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { createBrowserUuidV7String } from "@/lib/uuid-v7";
 import {
   backspacedScore,
   defaultScoreText,
@@ -9,7 +10,7 @@ import type {
   DetailedSetResult,
   ScoringRule,
 } from "../../../../domain/match/types.ts";
-import type { MatchDraftSnapshot } from "../../../../domain/room/types.ts";
+import { projectScoreSets } from "../../../../domain/room/score-crdt.ts";
 import { saveMatchDraftAction } from "../../../_actions/room/actions.ts";
 import { useRoomLiveStoreApi } from "../_live/room-live-state";
 import {
@@ -23,20 +24,16 @@ import {
   matchDraftSaveInput,
   updatedEditedSetTargetScore,
 } from "./match-set-editing";
-import type { MatchDrafts, MatchTableMatch } from "./room-match-utils";
+import type { MatchTableMatch } from "./room-match-utils";
 
 export type { MatchSetEditPlayer } from "./match-set-editing";
-
-function isDetailedDraftSet(
-  set: MatchDraftSnapshot["sets"][number],
-): set is DetailedSetResult {
-  return set.playerAScore !== undefined && set.playerBScore !== undefined;
-}
 
 export type MatchSetEditTarget = {
   match: MatchTableMatch;
   setIndex: number;
   sets: DetailedSetResult[];
+  originalSets: readonly DetailedSetResult[];
+  generation: string;
 };
 export type MatchSetKeypadTarget = {
   player: MatchSetEditPlayer;
@@ -44,11 +41,9 @@ export type MatchSetKeypadTarget = {
 };
 
 export function useMatchSetEditor({
-  matchDrafts,
   roomCode,
   scoringRule,
 }: {
-  matchDrafts: MatchDrafts;
   roomCode: string;
   scoringRule: ScoringRule;
 }) {
@@ -62,10 +57,36 @@ export function useMatchSetEditor({
   const highestAppliedRevision = useRef<number | null>(null);
 
   function openSetEditor(match: MatchTableMatch, setIndex: number) {
+    const latest = liveStore.getState();
+    const latestMatch = latest.snapshot.matches.find(
+      (candidate) => candidate.id === match.id,
+    );
+    const generation = latest.snapshot.scoreState.matches[match.id]?.generation;
+    if (!latestMatch || !generation) return;
+    const projectedSets = projectScoreSets(
+      latest.snapshot.scoreState,
+      match.id,
+      latestMatch.draft?.sets ?? latestMatch.sets,
+    );
+    const sets = editableSetsForMatch(
+      latestMatch,
+      {
+        ...latest.matchDrafts,
+        [match.id]: {
+          roomCode,
+          matchId: match.id,
+          activeSetIndex: setIndex,
+          sets: projectedSets,
+        },
+      },
+      scoringRule,
+    );
     setEditTarget({
-      match,
+      match: latestMatch,
       setIndex,
-      sets: editableSetsForMatch(match, matchDrafts, scoringRule),
+      sets,
+      originalSets: Object.freeze(sets.map((set) => Object.freeze({ ...set }))),
+      generation,
     });
     setKeypadTarget(null);
   }
@@ -146,29 +167,47 @@ export function useMatchSetEditor({
     target: MatchSetEditTarget,
     sets: DetailedSetResult[],
   ) {
+    const id = createBrowserUuidV7String();
+    const input = matchDraftSaveInput({
+      match: target.match,
+      roomCode,
+      sets,
+      originalSets: target.originalSets,
+      generation: target.generation,
+      id,
+    });
+    if (!input) return;
+    liveStore
+      .getState()
+      .receiveLocalDetailedScoreChange({ ...input.operation, roomCode });
     setSaving(true);
     setSaveError("");
 
     try {
-      const result = await saveMatchDraftAction(
-        matchDraftSaveInput({
-          match: target.match,
-          roomCode,
-          scoringRule,
-          sets,
-        }),
-      );
+      const result = await saveMatchDraftAction(input);
+      liveStore.getState().receiveCanonicalSnapshot(result.snapshot, id);
       applyCurrentSavedMatchResult(
         result,
         () => liveStore.getState().revision,
         highestAppliedRevision,
         (currentResult) => {
+          const latest = liveStore.getState();
+          const latestMatch = latest.snapshot.matches.find(
+            (candidate) => candidate.id === target.match.id,
+          );
+          if (!latestMatch) return;
+          const savedSets = editableSetsForMatch(
+            latestMatch,
+            latest.matchDrafts,
+            scoringRule,
+          );
           const savedTarget = {
             ...target,
-            sets:
-              "draft" in currentResult
-                ? currentResult.draft.sets.filter(isDetailedDraftSet)
-                : [],
+            match: latestMatch,
+            sets: savedSets,
+            originalSets: Object.freeze(
+              savedSets.map((set) => Object.freeze({ ...set })),
+            ),
           };
           setEditTarget((current) =>
             keptEditedTargetAfterSave(current, savedTarget),
@@ -177,6 +216,7 @@ export function useMatchSetEditor({
         },
       );
     } catch (error) {
+      liveStore.getState().rejectLocalMutation(id);
       setSaveError(
         error instanceof Error ? error.message : "점수를 저장하지 못했습니다.",
       );

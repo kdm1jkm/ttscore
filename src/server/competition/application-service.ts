@@ -695,7 +695,8 @@ function isCompetitionOwnedRoom(
   competitionId: string,
 ) {
   if (
-    record.metadata.schemaVersion !== 4 ||
+    (record.metadata.schemaVersion !== 4 &&
+      record.metadata.schemaVersion !== 5) ||
     record.metadata.ownershipMode !== "competition_owned" ||
     record.metadata.ownerCompetitionId !== competitionId
   ) {
