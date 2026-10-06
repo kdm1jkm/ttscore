@@ -30,6 +30,14 @@ TTScore는 탁구 경기방을 만들고, 참가자들과 경기 결과를 실�
 CLI와 생성 파일을 갱신할 때는 의존성 버전을 먼저 올리고 `pnpm exec openspec update`를
 실행합니다. 기본 흐름은 [OpenSpec 공식 안내](https://github.com/Fission-AI/OpenSpec)를 참고합니다.
 
+### Task Master 연동
+
+Task Master의 PRD·작업 목록·설정·현재 태그 상태·템플릿은 `.taskmaster/`에 함께 관리합니다.
+일반 MCP 연결은 `.mcp.json`, Cursor 연결과 명령·규칙은 `.cursor/`를 사용합니다.
+Task Master는 작업 진행을 추적하는 보조 도구이며, 변경 계약과 구현 승인 절차는 위의
+OpenSpec 흐름을 따릅니다. 기존 PRD나 작업 목록을 임의로 재생성하지 않습니다.
+API 키와 토큰은 Git에 저장하지 않습니다. MCP 예시의 `YOUR_*` 값은 실제 키가 아닙니다.
+
 ## 간단한 실행 방법
 
 Docker Desktop이 실행 중인 상태에서 아래 명령 하나로 로컬 개발 또는 운영 확인을
