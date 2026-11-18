@@ -99,10 +99,10 @@ node scripts/validate-tokens.cjs --dir src/
 
 ## Integration
 
-**With brand:** Extract primitives from brand colors/typography
+**브랜드 자료 연동:** 프로젝트의 색상·타이포그래피 자료에서 기본 토큰을 추출한다.
 **With ui-styling:** Component tokens → Tailwind config
 
-**Skill Dependencies:** brand, ui-styling
+**스킬 의존성:** ui-styling
 **Primary Agents:** ui-ux-designer, frontend-developer
 
 ## Slide System
@@ -226,12 +226,6 @@ font-family: 'Space Grotesk';
 Working example with all features:
 ```
 assets/designs/slides/claudekit-pitch-251223.html
-```
-
-### Command
-
-```bash
-/slides:create "10-slide investor pitch for ClaudeKit Marketing"
 ```
 
 ## Best Practices
