@@ -2,7 +2,6 @@
 
 저장소의 디자인·UI·보안 및 Spec Kit 작업 스킬을 보관한다.
 
-- [design-system](design-system/SKILL.md)
 - [frontend-design](frontend-design/SKILL.md)
 - [security-review](security-review/SKILL.md)
 - [ui-styling](ui-styling/SKILL.md)
