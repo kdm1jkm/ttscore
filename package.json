@@ -46,7 +46,6 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.2.0",
-    "@fission-ai/openspec": "1.14.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/qrcode": "^1.5.6",

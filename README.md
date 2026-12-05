@@ -11,31 +11,13 @@ TTScore는 탁구 경기방을 만들고, 참가자들과 경기 결과를 실�
 3. 경기 중 점수를 입력합니다.
 4. 참가자들은 같은 화면에서 현황과 순위를 확인합니다.
 
-## OpenSpec 기반 개발
-
-의존성 설치 후 저장소 루트에서 `pnpm exec openspec`을 사용합니다. OpenSpec CLI는
-개발 의존성으로 버전을 고정하며 전역 설치는 필요하지 않습니다.
-현재 명세는 `openspec/specs/`, 변경 제안은 `openspec/changes/`에서 관리합니다.
-작성 언어와 프로젝트 맥락은 [OpenSpec 설정](openspec/config.yaml)을 따릅니다.
-
-| 도구 | 변경 제안 | 구현 | 완료한 변경 보관 |
-|---|---|---|---|
-| Codex | `$openspec-propose` | `$openspec-apply-change` | `$openspec-archive-change` |
-| Claude Code | `/opsx:propose` | `/opsx:apply` | `/opsx:archive` |
-| Oh My Pi | `/opsx-propose` | `/opsx-apply` | `/opsx-archive` |
-
-제안은 계획만 작성하며, 검토 후 별도로 구현을 요청합니다. 변경한 동작을 직접 검증하고
-기존 제품 테스트를 실행한 뒤 명세를 동기화하고 변경을 보관합니다.
-새 스킬·명령이 보이지 않으면 사용하는 에이전트 세션을 다시 시작합니다.
-CLI와 생성 파일을 갱신할 때는 의존성 버전을 먼저 올리고 `pnpm exec openspec update`를
-실행합니다. 기본 흐름은 [OpenSpec 공식 안내](https://github.com/Fission-AI/OpenSpec)를 참고합니다.
+## 개발 도구
 
 ### Task Master 연동
 
 Task Master의 PRD·작업 목록·설정·현재 태그 상태·템플릿은 `.taskmaster/`에 함께 관리합니다.
 일반 MCP 연결은 `.mcp.json`, Cursor 연결과 명령·규칙은 `.cursor/`를 사용합니다.
-Task Master는 작업 진행을 추적하는 보조 도구이며, 변경 계약과 구현 승인 절차는 위의
-OpenSpec 흐름을 따릅니다. 기존 PRD나 작업 목록을 임의로 재생성하지 않습니다.
+Task Master는 작업 진행을 추적하는 보조 도구입니다. 기존 PRD나 작업 목록을 임의로 재생성하지 않습니다.
 API 키와 토큰은 Git에 저장하지 않습니다. MCP 예시의 `YOUR_*` 값은 실제 키가 아닙니다.
 
 ## 간단한 실행 방법
