@@ -11,10 +11,10 @@ const projectRoot = path.resolve(
 );
 const loader = path.join(projectRoot, "scripts", "mutation-loader.mjs");
 const targetModules = [
-  "src/domain/room/scoring.ts",
-  "src/domain/room/model.ts",
-  "src/domain/match/result-validation.ts",
-  "src/server/room/application-service.ts",
+  "packages/domain/src/room/scoring.ts",
+  "packages/domain/src/room/model.ts",
+  "packages/domain/src/match/result-validation.ts",
+  "packages/domain/src/room/commands.ts",
 ];
 const mutantsPerModule = 8;
 const operatorReplacements = new Map([
@@ -105,7 +105,7 @@ function runMutant(mutation) {
       "--experimental-loader",
       pathToFileURL(loader).href,
       "--test",
-      "tests/**/*.test.ts",
+      "packages/domain/test/**/*.test.ts",
     ],
     {
       cwd: projectRoot,

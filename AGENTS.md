@@ -4,7 +4,7 @@
 
 ## 프로젝트 개요
 
-TTScore는 탁구 경기방을 만들고 참가자들이 각자 결과를 입력하면 현황표와 순위를 실시간으로 공유하는 Next.js 애플리케이션이다.
+TTScore는 탁구 경기방을 만들고 참가자들이 각자 결과를 입력하면 현황표와 순위를 실시간으로 공유하는 TypeScript 모노레포 애플리케이션이다.
 
 ## 작업 안전 규칙
 
@@ -15,15 +15,14 @@ TTScore는 탁구 경기방을 만들고 참가자들이 각자 결과를 입력
 - 원격 push, PR 게시·merge 및 파괴적 작업은 작업지시자의 명시 지시 없이 수행하지 않는다.
 - 충돌은 양쪽 의도와 관련 계약을 확인해 해결하고 영향 경로를 검증한다.
 
-## Next.js 규칙
+## TypeScript 모노레포 규칙
 
-<!-- BEGIN:nextjs-agent-rules -->
-# This is NOT the Next.js you know
+- Node.js 24 이상과 pnpm 11.7.0을 사용하고 의존성은 해당 워크스페이스에 선언한다.
+- 경기 규칙은 packages/domain, 전송 계약은 packages/protocol에 둔다. 두 패키지는 프레임워크와 저장소에 의존하지 않는다.
+- SQLite 접근은 apps/api, WebSocket 연결은 apps/realtime, 화면 상태는 apps/web이 소유한다. 웹에서 API 계약을 참조할 때는 타입 전용 import를 사용한다.
+- 변경 후 저장소 루트에서 `pnpm verify`로 계층 경계와 빌드를 확인한다.
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
-<!-- END:nextjs-agent-rules -->
-
-### Local server workflow
+### 로컬 서버
 
 - 검증 중 로컬 개발 서버를 시작해도 되지만 작업 완료 후 실행 상태로 남겨 두지 않는다.
 
