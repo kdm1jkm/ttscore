@@ -22,26 +22,31 @@ import { useRoomSortPreferences } from "./use-room-sort-preferences";
 
 type Props = {
   activeTab?: RoomTab;
+  /** 점수 입력 패널 뒤에 깔린 배경이면 접속 위치와 문서 제목을 바꾸지 않는다. */
+  background?: boolean;
 };
 
-export function RoomClient({ activeTab = "status" }: Props) {
+export function RoomClient({
+  activeTab = "status",
+  background = false,
+}: Props) {
   const { snapshot, connection, lastError, presence } = useRoomSyncState();
   const { updatePresence } = useRoomSyncActions();
-  useEffect(
-    () => updatePresence({ view: activeTab }),
-    [updatePresence, activeTab],
-  );
+  useEffect(() => {
+    if (!background) updatePresence({ view: activeTab });
+  }, [updatePresence, activeTab, background]);
   const matchDrafts = useMemo(
     () => matchDraftsFromSnapshot(snapshot),
     [snapshot],
   );
   useEffect(() => {
+    if (background) return;
     document.title =
       snapshot.room.name +
       " · " +
       (activeTab === "matches" ? "경기" : "현황") +
       " | TTScore";
-  }, [snapshot.room.name, activeTab]);
+  }, [snapshot.room.name, activeTab, background]);
   const roomCode = snapshot.room.code;
   const isSetupPhase = snapshot.room.phase === "setup";
   const isCompleted = snapshot.room.phase === "completed";

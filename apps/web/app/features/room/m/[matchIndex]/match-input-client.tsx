@@ -5,12 +5,13 @@ import {
   isFinalMatch,
   type MatchTableMatch,
 } from "../../_matches/room-match-utils";
-import { roomHref } from "../../_room/room-tabs";
+import { RoomPageView } from "../../_room/room-page";
+import { type RoomTab, roomHref, roomTabHref } from "../../_room/room-tabs";
 import { MatchEditableScoreboard } from "./match-editable-scoreboard";
 import { matchInputDisplay } from "./match-input-draft";
 import {
   MatchInputActions,
-  MatchInputToolbar,
+  MatchInputPanelClose,
   MatchSetStrip,
 } from "./match-input-layout";
 import { nextMatchInputSetIndex } from "./match-input-sets-model";
@@ -33,9 +34,12 @@ type MatchInputRoom = Pick<
 >;
 
 export function MatchInputClient({
+  backgroundTab,
   match,
   room,
 }: {
+  /** 점수 입력 패널 뒤에 보여 줄 경기방 탭. */
+  backgroundTab: RoomTab;
   match: MatchTableMatch;
   room: MatchInputRoom;
 }) {
@@ -60,6 +64,8 @@ export function MatchInputClient({
     scoringRule: room.scoringRule,
   });
   const serverInitializationRef = useRef("");
+  const [panel, setPanel] = useState<HTMLElement | null>(null);
+  const panelHeight = useElementHeight(panel);
   const {
     ensureServer,
     isRoomCompleted,
@@ -134,6 +140,15 @@ export function MatchInputClient({
     navigate(roomHref(roomCode));
   }
 
+  function closePanel() {
+    navigate(
+      backgroundTab === "status"
+        ? roomHref(roomCode)
+        : roomTabHref({ roomCode, tab: backgroundTab }),
+      { preventScrollReset: true },
+    );
+  }
+
   async function returnToInput() {
     await exitFullscreen();
     setViewMode("input");
@@ -152,19 +167,22 @@ export function MatchInputClient({
     room.access === "view" && !isRoomCompleted && !initialIsFinal
       ? scoreboardScore
       : undefined;
-  const serveDisplay =
-    !initialIsFinal && !isRoomCompleted
-      ? matchServeDisplay({
-          currentSet,
-          match,
-          scoringRule: room.scoringRule,
-          swapped,
-        })
-      : null;
-  const statusMessage =
-    saveError ||
-    guidance ||
-    (serverPending ? "서브 정보를 준비하고 있습니다." : "");
+  // 서브는 점수·승패와 무관하므로 확정된 세트와 끝난 경기에서도 표시하고 바꿀 수 있다.
+  const serveDisplay = !isRoomCompleted
+    ? matchServeDisplay({
+        currentSet,
+        match,
+        scoringRule: room.scoringRule,
+        swapped,
+      })
+    : null;
+  const status = {
+    error: Boolean(saveError) || guidance.invalid,
+    message:
+      saveError ||
+      guidance.message ||
+      (serverPending ? "서브 정보를 준비하고 있습니다." : ""),
+  };
   const readOnlyScreenProps = {
     activeSetIndex,
     fullscreenAvailable,
@@ -200,53 +218,79 @@ export function MatchInputClient({
   }
 
   return (
-    <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground [padding-bottom:max(.5rem,env(safe-area-inset-bottom))] [padding-left:max(.5rem,env(safe-area-inset-left))] [padding-right:max(.5rem,env(safe-area-inset-right))] [padding-top:max(.5rem,env(safe-area-inset-top))] sm:p-3 lg:p-5">
-      <div className="mx-auto h-full min-h-0 w-full lg:max-w-6xl">
-        <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)_auto] [@media(max-height:520px)]:gap-1.5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-3">
-          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5">
-            <MatchInputToolbar onBack={goBackToPreviousView} />
+    <>
+      {/* 가로 휴대폰에서는 패널이 화면 전체를 덮으므로 배경을 숨긴다. */}
+      <div className="phone-landscape:hidden">
+        <RoomPageView activeTab={backgroundTab} background />
+        {/* 패널에 가린 배경의 끝부분까지 스크롤할 수 있도록 패널 높이만큼 여백을 둔다. */}
+        <div aria-hidden="true" style={{ height: panelHeight }} />
+      </div>
+      <section
+        aria-label="점수 입력"
+        className="fixed inset-x-0 bottom-0 z-[80] grid max-h-dvh gap-2 overflow-y-auto border-t border-line-strong bg-background p-2 text-foreground [padding-bottom:max(.5rem,env(safe-area-inset-bottom))] [padding-left:max(.5rem,env(safe-area-inset-left))] [padding-right:max(.5rem,env(safe-area-inset-right))] sm:inset-x-auto sm:right-3 sm:bottom-3 sm:max-h-[calc(100dvh-1.5rem)] sm:w-[24rem] sm:border sm:p-3 phone-landscape:inset-0 phone-landscape:max-h-none phone-landscape:w-auto phone-landscape:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] phone-landscape:grid-rows-[auto_minmax(0,1fr)] phone-landscape:gap-x-3 phone-landscape:overflow-hidden phone-landscape:border-0 phone-landscape:p-2 phone-landscape:[padding-left:max(.5rem,env(safe-area-inset-left))] phone-landscape:[padding-right:max(.5rem,env(safe-area-inset-right))]"
+        ref={setPanel}
+      >
+        <div className="flex min-w-0 items-center gap-1">
+          <div className="min-w-0 flex-1">
             <MatchSetStrip
               activeSetIndex={activeSetIndex}
               onSelectSet={goToSet}
               sets={display.setCards}
             />
-
-            <p
-              aria-live="polite"
-              className={`col-span-2 m-0 min-h-5 overflow-hidden text-ellipsis whitespace-nowrap px-1 text-[13px] font-semibold text-foreground [@media(max-height:520px)]:min-h-4 [@media(max-height:520px)]:text-xs ${
-                statusMessage ? "" : "invisible"
-              }`}
-            >
-              {statusMessage || "안내"}
-            </p>
           </div>
+          <MatchInputPanelClose onClose={closePanel} />
+        </div>
 
+        <div className="min-w-0 phone-landscape:min-h-0">
           <MatchEditableScoreboard
-            activeSetIndex={activeSetIndex}
+            invalid={guidance.invalid}
             leftName={display.leftName}
             leftScore={display.leftScore}
             leftSetScore={setScore.left}
             onScoreChange={setDisplaySide}
-            onStep={stepDisplaySide}
             rightName={display.rightName}
             rightScore={display.rightScore}
             rightSetScore={setScore.right}
-            scoringRule={room.scoringRule}
             servingSide={serveDisplay?.side}
           />
-
-          <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:min-h-0 lg:items-end">
-            <MatchInputActions
-              nextSetIndex={nextSetIndex}
-              onSelectSet={goToSet}
-              onServerSwap={serveDisplay ? swapServer : undefined}
-              onShowScoreboard={() => setViewMode("scoreboard")}
-              onSwap={() => setSwapped((current) => !current)}
-              serverSwapDisabled={serverPending}
-            />
-          </div>
         </div>
-      </div>
-    </main>
+
+        {/* 가로 휴대폰에서는 오른쪽 열 전체를 조작 영역으로 쓴다. */}
+        <div className="min-w-0 phone-landscape:col-start-2 phone-landscape:row-span-2 phone-landscape:row-start-1 phone-landscape:min-h-0">
+          <MatchInputActions
+            leftName={display.leftName}
+            nextSetIndex={nextSetIndex}
+            onSelectSet={goToSet}
+            onServerSwap={serveDisplay ? swapServer : undefined}
+            onShowScoreboard={() => setViewMode("scoreboard")}
+            onStep={stepDisplaySide}
+            onSwap={() => setSwapped((current) => !current)}
+            rightName={display.rightName}
+            serverSwapDisabled={serverPending}
+            status={status}
+          />
+        </div>
+      </section>
+    </>
   );
+}
+
+/** 요소의 높이를 따라간다. 요소가 없으면 0이다. */
+function useElementHeight(element: HTMLElement | null) {
+  const [height, setHeight] = useState(0);
+
+  useEffect(() => {
+    if (!element) {
+      setHeight(0);
+      return;
+    }
+
+    const observer = new ResizeObserver(() => {
+      setHeight(element.offsetHeight);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [element]);
+
+  return height;
 }

@@ -6,21 +6,20 @@ import {
   defaultScoreText,
   optionalScoreTextValue,
 } from "@/components/ui/number-keypad-model";
+import type { DisplaySide } from "./match-display-side";
 import { scoreControlDisplayValue } from "./match-display-side";
 import { scoreboardPointCardClassName } from "./match-scoreboard-surface";
 
 export function ScoreSide({
+  invalid = false,
   label,
   score,
   onScoreChange,
-  onMinus,
-  onPlus,
 }: {
+  invalid?: boolean;
   label: string;
   score: number | undefined;
   onScoreChange: (score: number | undefined) => void;
-  onMinus: () => void;
-  onPlus: () => void;
 }) {
   const [keypadOpen, setKeypadOpen] = useState(false);
   const [draftScore, setDraftScore] = useState("");
@@ -49,21 +48,23 @@ export function ScoreSide({
   }
 
   return (
-    <div className="grid min-h-0 min-w-0 gap-2 lg:gap-3">
+    <div className="grid min-h-0 min-w-0 phone-landscape:h-full">
       <button
+        aria-invalid={invalid || undefined}
         aria-label={`${label} 점수 수정, ${score === undefined ? "현재 입력 안 됨" : `현재 ${score}점`}`}
-        className={`${scoreboardPointCardClassName} h-[clamp(6rem,24vmin,11rem)] w-full cursor-pointer border border-line-strong grid-rows-[minmax(0,1fr)_auto] py-1 text-center outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring`}
+        className={`${scoreboardPointCardClassName} h-20 w-full cursor-pointer phone-landscape:h-full grid-rows-[minmax(0,1fr)_auto] py-1 text-center outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring ${
+          invalid ? "border-2 border-destructive" : "border border-line-strong"
+        }`}
         onClick={openKeypad}
         type="button"
       >
-        <span className="self-center font-mono text-[clamp(48px,14vmin,96px)] font-bold leading-none">
+        <span className="self-center font-mono text-5xl font-bold leading-none phone-landscape:text-[clamp(48px,20vmin,96px)]">
           {displayScore}
         </span>
         <span className="text-[11px] font-semibold text-muted-foreground">
           점수 수정
         </span>
       </button>
-      <ScoreStepButtons label={label} onMinus={onMinus} onPlus={onPlus} />
       {keypadOpen ? (
         <NumberKeypadDialog
           ariaLabel={`${label} 점수 입력`}
@@ -94,15 +95,17 @@ function ScoreStepButton({
   return (
     <button
       aria-label={`${label} ${action}`}
-      className={`grid h-11 min-w-0 grid-cols-[auto_auto] place-content-center items-center gap-1 border border-border px-1 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring lg:h-12 ${
-        sign === "+" ? "text-foreground" : "text-muted-foreground"
+      className={`grid h-14 min-w-0 grid-cols-[auto_auto] place-content-center items-center gap-1 border border-border px-1 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring phone-landscape:h-auto ${
+        sign === "+"
+          ? "text-foreground phone-landscape:order-first"
+          : "text-muted-foreground"
       }`}
       onClick={onClick}
       type="button"
     >
       <span
         aria-hidden="true"
-        className="font-mono text-2xl font-bold leading-none min-[480px]:text-xl"
+        className="font-mono text-2xl font-bold leading-none min-[480px]:text-xl phone-landscape:text-3xl"
       >
         {sign}
       </span>
@@ -113,19 +116,40 @@ function ScoreStepButton({
   );
 }
 
-function ScoreStepButtons({
-  label,
-  onMinus,
-  onPlus,
+/** 양쪽 선수의 1점 증감 버튼. 바로 위 점수판의 좌우 배치를 따른다. */
+export function MatchScoreStepPad({
+  leftName,
+  onStep,
+  rightName,
 }: {
-  label: string;
-  onMinus: () => void;
-  onPlus: () => void;
+  leftName: string;
+  onStep: (side: DisplaySide, delta: -1 | 1) => void;
+  rightName: string;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-2 min-[390px]:grid-cols-2">
-      <ScoreStepButton label={label} sign="-" onClick={onMinus} />
-      <ScoreStepButton label={label} sign="+" onClick={onPlus} />
+    <div className="grid grid-cols-2 gap-2 phone-landscape:h-full">
+      {(
+        [
+          ["left", leftName],
+          ["right", rightName],
+        ] as const
+      ).map(([side, name]) => (
+        <div
+          className="grid grid-cols-2 gap-1 phone-landscape:grid-cols-1 phone-landscape:grid-rows-[minmax(0,2fr)_minmax(0,1fr)]"
+          key={side}
+        >
+          <ScoreStepButton
+            label={name}
+            onClick={() => onStep(side, -1)}
+            sign="-"
+          />
+          <ScoreStepButton
+            label={name}
+            onClick={() => onStep(side, 1)}
+            sign="+"
+          />
+        </div>
+      ))}
     </div>
   );
 }

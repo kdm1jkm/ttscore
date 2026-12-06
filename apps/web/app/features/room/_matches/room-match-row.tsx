@@ -76,7 +76,11 @@ export function MatchRow({
             size="sm"
             variant={display.isDone ? "outline" : "default"}
           >
-            <Link to={roomMatchHref({ matchIndex, roomCode })}>
+            <Link
+              preventScrollReset
+              state={{ backgroundTab: "matches" }}
+              to={roomMatchHref({ matchIndex, roomCode })}
+            >
               {canEdit ? "결과 입력" : "결과 보기"}
             </Link>
           </Button>

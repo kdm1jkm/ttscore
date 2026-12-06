@@ -28,6 +28,9 @@
 /* 앱은 :root의 밝은 색 구성 하나만 쓴다. OS 설정이 dark: 유틸리티를 켜지 않도록 클래스 변형으로 고정한다. */
 @custom-variant dark (&:is(.dark *));
 
+/* 가로로 눕힌 휴대폰. 점수 입력을 전체 화면으로 펼치고 조작 버튼을 오른쪽 열에 모은다. */
+@custom-variant phone-landscape (@media (orientation: landscape) and (max-height: 520px));
+
 :root {
   --font-system:
     system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic",
