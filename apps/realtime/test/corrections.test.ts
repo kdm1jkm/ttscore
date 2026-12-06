@@ -137,7 +137,7 @@ describe("server choice, set correction and winner-only rooms", () => {
       "completed",
     );
 
-    // ensure on a finished match is a noop, swap is rejected.
+    // ensure on a finished match is a noop; swap flips the server without reopening.
     const ensureId = uuid();
     const ensure = await request(
       client,
@@ -145,13 +145,40 @@ describe("server choice, set correction and winner-only rooms", () => {
       ensureId,
     );
     assert.equal(ensure.reply.noop, true);
+    type StoredSet = {
+      playerAScore: number;
+      playerBScore: number;
+      initialServer?: "A" | "B";
+    };
+    const storedMatch = async () => {
+      const stored = (await api.bootstrap(room.editCode)).state.matches[0];
+      return { status: stored.status, sets: stored.sets as StoredSet[] };
+    };
+    const before = await storedMatch();
+    const beforeServer = before.sets[1].initialServer;
+    assert.ok(beforeServer === "A" || beforeServer === "B");
     const swapId = uuid();
     const swap = await request(
       client,
       { t: "server", opId: swapId, matchId, setIndex: 1, action: "swap" },
       swapId,
     );
-    assert.equal(swap.reply.t, "nack");
+    assert.equal(swap.reply.t, "ack");
+    const swapped = await storedMatch();
+    const flipped = beforeServer === "A" ? "B" : "A";
+    assert.equal(swapped.status, "completed");
+    assert.equal(swapped.sets[1].initialServer, flipped);
+    assert.deepEqual(
+      swapped.sets.map((set) => [set.playerAScore, set.playerBScore]),
+      before.sets.map((set) => [set.playerAScore, set.playerBScore]),
+    );
+    // 같은 opId 재전송은 다시 뒤집지 않는다.
+    await request(
+      client,
+      { t: "server", opId: swapId, matchId, setIndex: 1, action: "swap" },
+      swapId,
+    );
+    assert.equal((await storedMatch()).sets[1].initialServer, flipped);
 
     const earlier = await sendPoint(client, matchId, 0, "A", -2);
     assert.equal(earlier.reply.t, "nack");

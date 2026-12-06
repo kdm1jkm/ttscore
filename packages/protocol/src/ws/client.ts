@@ -27,17 +27,28 @@ export const pointChangeSchema = z
   })
   .strict();
 
+function hasUniqueTargets(changes: Array<z.infer<typeof pointChangeSchema>>) {
+  return (
+    new Set(changes.map((change) => `${change.setIndex}${change.player}`))
+      .size === changes.length
+  );
+}
+
+const duplicateTargetMessage =
+  "같은 점수 대상을 한 번에 여러 번 바꿀 수 없습니다.";
+
 /** 1..14개 변경. 같은 (setIndex, player) 대상은 한 번만 허용한다. */
 export const pointChangesSchema = z
   .array(pointChangeSchema)
   .min(1)
   .max(14)
-  .refine(
-    (changes) =>
-      new Set(changes.map((change) => `${change.setIndex}${change.player}`))
-        .size === changes.length,
-    { message: "같은 점수 대상을 한 번에 여러 번 바꿀 수 없습니다." },
-  );
+  .refine(hasUniqueTargets, { message: duplicateTargetMessage });
+
+/** 확정 세트 정정은 서브만 바꿀 수 있도록 빈 점수 변경을 허용한다. */
+const correctionChangesSchema = z
+  .array(pointChangeSchema)
+  .max(14)
+  .refine(hasUniqueTargets, { message: duplicateTargetMessage });
 
 const initialServersSchema = z
   .array(
@@ -107,10 +118,15 @@ const roomCommandInputOptions = [
       type: z.literal("match.sets.correct"),
       matchId: uuidV7Schema,
       opId: uuidV7Schema,
-      changes: pointChangesSchema,
+      changes: correctionChangesSchema,
       initialServers: initialServersSchema.optional(),
     })
-    .strict(),
+    .strict()
+    .refine(
+      (command) =>
+        command.changes.length > 0 || (command.initialServers?.length ?? 0) > 0,
+      { message: "바꿀 점수나 서브가 없습니다." },
+    ),
   z
     .object({
       type: z.literal("match.winner"),

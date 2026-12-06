@@ -524,14 +524,39 @@ export class RoomActor {
     ) {
       if (message.action === "ensure") {
         this.ack(conn, { ref: message.opId, noop: true });
-      } else {
-        this.nack(
-          conn,
-          message.opId,
-          "validation",
-          "확정된 세트의 서브는 바꿀 수 없습니다.",
-        );
+        return;
       }
+      // 서브는 점수·승패에 영향을 주지 않으므로 확정 세트도 durable 정정으로 바꾼다.
+      const committedSet = committedSetsOf(match, rule)[message.setIndex];
+      const committedServer =
+        committedSet && "initialServer" in committedSet
+          ? committedSet.initialServer
+          : undefined;
+      const live = this.live.get(match.id);
+      const current =
+        committedServer ??
+        (live ? liveInitialServer(live, message.setIndex) : undefined);
+      const serve: ServeSide = current
+        ? current === "A"
+          ? "B"
+          : "A"
+        : this.randomServe();
+      this.rememberServerOp(message.opId);
+      this.enqueue({
+        kind: "command",
+        conn,
+        ref: message.opId,
+        commandId: message.opId,
+        command: {
+          type: "match.sets.correct",
+          matchId: message.matchId,
+          opId: message.opId,
+          changes: [],
+          initialServers: [
+            { setIndex: message.setIndex, initialServer: serve },
+          ],
+        },
+      });
       return;
     }
     const base =
@@ -563,17 +588,21 @@ export class RoomActor {
       this.nackDomain(conn, message.opId, error);
       return;
     }
-    this.recentServerOps.set(message.opId, true);
-    if (this.recentServerOps.size > recentServerOpCapacity) {
-      const oldest = this.recentServerOps.keys().next().value;
-      if (oldest !== undefined) this.recentServerOps.delete(oldest);
-    }
+    this.rememberServerOp(message.opId);
     this.live.set(match.id, next);
     this.markDirty(match.id);
     this.onChange(
       this.liveDelta(next, [message.setIndex], message.opId, conn.clientId),
     );
     this.ack(conn, { ref: message.opId, seq: this.seq });
+  }
+
+  private rememberServerOp(opId: string) {
+    this.recentServerOps.set(opId, true);
+    if (this.recentServerOps.size > recentServerOpCapacity) {
+      const oldest = this.recentServerOps.keys().next().value;
+      if (oldest !== undefined) this.recentServerOps.delete(oldest);
+    }
   }
 
   /** live 진행으로 새로 끝난 세트가 있으면 확정 수를 낙관적으로 올리고 set.commit을 예약한다. */
