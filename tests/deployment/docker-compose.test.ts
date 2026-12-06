@@ -5,6 +5,7 @@ import { test } from "node:test";
 const read = (name: string) =>
   readFileSync(name, "utf8").replaceAll("\r\n", "\n");
 const compose = read("docker-compose.yml");
+const proxy = compose.split("\n  proxy:\n")[1]?.split("\n  api:\n")[0] ?? "";
 const api = compose.split("\n  api:\n")[1]?.split("\n  realtime:\n")[0] ?? "";
 const rt = compose.split("\n  realtime:\n")[1] ?? "";
 function includes(text: string, contracts: string[]) {
@@ -15,11 +16,15 @@ test("운영 진입점은 내부 HTTP를 차단하고 실시간 연결을 분리
   assert.match(caddy, /handle \/internal\*\s*\{\s*respond 404\s*\}/);
   assert.match(caddy, /handle \/rt\*\s*\{\s*reverse_proxy realtime:8081\s*\}/);
   assert.match(caddy, /handle\s*\{\s*reverse_proxy api:8080\s*\{/);
-  includes(compose, [
-    "caddy:2-alpine",
-    `\${APP_PORT:-80}:80`,
-    "./Caddyfile:/etc/caddy/Caddyfile:ro",
+  // Coolify는 bind mount 원본을 복사하지 않으므로 Caddyfile은 이미지에 내장한다.
+  // 스택은 HTTP만 제공하고, 호스트 노출과 TLS는 앞단 리버스 프록시가 맡는다.
+  includes(proxy, ["Dockerfile.proxy", 'expose:\n      - "80"']);
+  assert.doesNotMatch(proxy, /^ {4}(image|volumes|ports):/m);
+  includes(read("Dockerfile.proxy"), [
+    "FROM caddy:2-alpine",
+    "COPY Caddyfile /etc/caddy/Caddyfile",
   ]);
+  assert.doesNotMatch(read(".dockerignore"), /^Caddyfile$/m);
   for (const service of [api, rt]) {
     assert.doesNotMatch(service, /^ {4}ports:/m);
     includes(service, [
@@ -67,7 +72,6 @@ test("이미지와 환경 예시는 서비스별 실행 계약을 지킨다", ()
   ]);
   includes(read(".env.example"), [
     "PUBLIC_ORIGIN=",
-    "APP_PORT=",
     "API_PORT=",
     "REALTIME_PORT=",
     "INTERNAL_TOKEN=",
@@ -81,6 +85,7 @@ test("이미지와 환경 예시는 서비스별 실행 계약을 지킨다", ()
   for (const file of [
     "docker-compose.yml",
     "Caddyfile",
+    "Dockerfile.proxy",
     "Dockerfile.api",
     "Dockerfile.realtime",
     ".env.example",
