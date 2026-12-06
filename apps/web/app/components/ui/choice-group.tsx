@@ -30,20 +30,15 @@ export function ChoiceGroup<Value extends string>({
       className="mx-auto my-0 grid w-full max-w-[30rem] min-w-0 gap-1.5 border-0 p-0"
       disabled={disabled}
     >
-      <legend className="text-[13px] font-extrabold text-muted-foreground">
+      <legend className="text-[13px] font-semibold text-muted-foreground">
         {label}
       </legend>
-      <div
-        className={cn(
-          "grid min-w-0 gap-1 rounded-lg border border-border bg-muted/55 p-1",
-          className,
-        )}
-      >
+      <div className={cn("grid min-w-0 border-b border-border", className)}>
         {options.map((option) => {
           const active = option.value === value;
           const content = (
             <span className="grid min-w-0 gap-1">
-              <span className="text-[13px] font-black leading-none">
+              <span className="text-[13px] font-bold leading-none">
                 {option.label}
               </span>
               {option.description ? (
@@ -54,10 +49,10 @@ export function ChoiceGroup<Value extends string>({
             </span>
           );
           const optionClassName = cn(
-            "grid min-h-13 min-w-0 place-items-center rounded-md border px-3 py-2 text-center transition-colors motion-reduce:transition-none focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 data-[disabled]:pointer-events-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
+            "-mb-px grid min-h-12 min-w-0 place-items-center border-b-2 px-3 py-2 text-center transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[disabled]:pointer-events-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
             active
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-border bg-card text-foreground hover:border-primary/40 hover:bg-accent hover:text-accent-foreground",
+              ? "border-primary text-foreground"
+              : "border-transparent text-muted-foreground hover:text-foreground",
           );
 
           if (name) {
@@ -65,7 +60,7 @@ export function ChoiceGroup<Value extends string>({
               <label
                 className={cn(
                   optionClassName,
-                  "cursor-pointer focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40 focus-within:ring-offset-2",
+                  "cursor-pointer focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring",
                 )}
                 data-disabled={disabled || undefined}
                 key={option.value}

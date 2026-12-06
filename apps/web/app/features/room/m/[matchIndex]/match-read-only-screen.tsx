@@ -101,8 +101,8 @@ function ReadOnlyMatchResult({
       aria-label={`${leftName} ${mainScore.left}, ${rightName} ${mainScore.right}`}
       className="grid h-full min-h-0 min-w-0 place-items-center [container-type:size]"
     >
-      <div className="grid aspect-[3/2] w-[min(100%,150cqh,72rem)] min-w-0 grid-rows-[minmax(0,1fr)_auto] overflow-hidden rounded-2xl border-2 border-border bg-card shadow-lg">
-        <div className="grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)] gap-2 p-2 sm:gap-3 sm:p-3 [@media(max-height:520px)]:gap-1.5 [@media(max-height:520px)]:p-1.5">
+      <div className="grid aspect-[3/2] w-[min(100%,150cqh,72rem)] min-w-0 grid-rows-[minmax(0,1fr)_auto] overflow-hidden border border-line-strong">
+        <div className="grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)] gap-2 p-2 sm:gap-3 sm:p-3 [@media(max-height:520px)]:gap-1.5 [@media(max-height:520px)]:p-1.5">
           <MatchScoreGrid
             leftHeader={
               <ScoreboardPlayerHeader
@@ -139,7 +139,7 @@ function ReadOnlyMatchResult({
           />
         </div>
 
-        <div className="grid min-w-0 gap-2 border-t-2 border-border bg-background/70 p-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-3 sm:p-3 [@media(max-height:520px)]:gap-2 [@media(max-height:520px)]:py-1.5">
+        <div className="grid min-w-0 gap-2 border-t border-border p-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-3 sm:p-3 [@media(max-height:520px)]:gap-2 [@media(max-height:520px)]:py-1.5">
           <ScoreboardMatchMeta
             activeSetIndex={activeSetIndex}
             scoringRule={scoringRule}

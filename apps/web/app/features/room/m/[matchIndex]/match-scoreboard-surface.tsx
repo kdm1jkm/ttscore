@@ -8,7 +8,7 @@ export type ScoreboardSetCard = {
 };
 
 export const scoreboardPointCardClassName =
-  "grid min-h-0 min-w-0 place-items-center overflow-hidden rounded-lg border border-border bg-card px-1 text-foreground shadow-sm";
+  "grid min-h-0 min-w-0 place-items-center overflow-hidden px-1 text-foreground";
 
 export function MatchScoreGrid({
   leftHeader,
@@ -26,8 +26,8 @@ export function MatchScoreGrid({
   rightSet: ReactNode;
 }) {
   return (
-    <div className="grid min-h-0 min-w-0 gap-2 sm:gap-3">
-      <div className="grid min-w-0 grid-cols-2 gap-2">
+    <div className="grid h-full min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)] gap-2 sm:gap-3">
+      <div className="grid min-w-0 grid-cols-2 gap-2 border-b border-border pb-2 sm:pb-3">
         {leftHeader}
         {rightHeader}
       </div>
@@ -51,12 +51,11 @@ export function ScoreboardPlayerHeader({
   return (
     <div className="flex min-w-0 items-center justify-center gap-1.5 px-1 text-center sm:gap-2">
       {isServing ? (
-        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] font-black leading-none text-primary sm:text-xs">
-          <span aria-hidden="true" className="size-2 rounded-full bg-primary" />
+        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] font-semibold leading-none text-foreground sm:text-xs">
           현재 서브
         </span>
       ) : null}
-      <strong className="min-w-0 truncate text-sm font-black text-foreground sm:text-xl [@media(max-height:520px)]:text-xs">
+      <strong className="min-w-0 truncate text-sm font-bold text-foreground sm:text-xl [@media(max-height:520px)]:text-xs">
         {name}
       </strong>
     </div>
@@ -73,13 +72,15 @@ export function ReadOnlyPointScoreCard({
   score: number;
 }) {
   return (
-    <div className={`${scoreboardPointCardClassName} h-full`}>
+    <div
+      className={`${scoreboardPointCardClassName} h-full border border-line-strong`}
+    >
       <span className="sr-only">
         {name} {kind} {score}
       </span>
       <span
         aria-hidden="true"
-        className="font-mono text-[clamp(64px,24vmin,180px)] font-black leading-none"
+        className="font-mono text-[clamp(64px,24vmin,180px)] font-bold leading-none"
       >
         {score}
       </span>
@@ -98,7 +99,7 @@ export function ScoreboardSetScoreCard({
 }) {
   return (
     <div
-      className={`grid min-h-0 min-w-0 place-items-center overflow-hidden rounded-md border border-border bg-muted/55 px-0.5 text-foreground shadow-sm ${
+      className={`grid min-h-0 min-w-0 place-items-center overflow-hidden border border-border px-0.5 text-foreground ${
         variant === "editable" ? "h-[clamp(4rem,16vmin,7.25rem)]" : "h-2/3"
       }`}
     >
@@ -107,7 +108,7 @@ export function ScoreboardSetScoreCard({
       </span>
       <span
         aria-hidden="true"
-        className="font-mono text-[clamp(32px,12vmin,90px)] font-black leading-none"
+        className="font-mono text-[clamp(32px,12vmin,90px)] font-bold leading-none"
       >
         {score}
       </span>
@@ -123,7 +124,7 @@ export function ScoreboardMatchMeta({
   scoringRule?: ScoringRule;
 }) {
   return (
-    <div className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-muted px-2 py-1.5 text-xs font-extrabold text-muted-foreground sm:text-sm [@media(max-height:520px)]:py-1">
+    <div className="flex items-center justify-center gap-1.5 whitespace-nowrap px-2 py-1.5 text-xs font-semibold text-muted-foreground sm:text-sm [@media(max-height:520px)]:py-1">
       <strong className="text-foreground">{activeSetIndex + 1}세트</strong>
       {scoringRule ? (
         <>
@@ -151,10 +152,10 @@ export function ScoreboardSetSummary({
     >
       {setCards.map((set) => (
         <li
-          className={`flex min-h-9 min-w-12 items-center justify-center gap-1 rounded-md border px-2 py-1 font-mono text-xs font-extrabold ${
+          className={`flex min-h-9 min-w-12 items-center justify-center gap-1 border-b-2 px-2 py-1 font-mono text-xs font-semibold ${
             set.index === activeSetIndex
-              ? "border-primary bg-accent text-foreground"
-              : "border-border bg-card text-muted-foreground"
+              ? "border-primary text-foreground"
+              : "border-transparent text-muted-foreground"
           }`}
           key={set.index}
         >

@@ -37,7 +37,7 @@ export function RoomPageHeader({
   statusSortMode: AggregateSortMode;
 }) {
   return (
-    <RoomHeader className={isSetupPhase ? undefined : "pb-2 max-[620px]:pb-2"}>
+    <RoomHeader className={isSetupPhase ? undefined : "pb-0 max-[620px]:pb-0"}>
       <div className="grid gap-2">
         <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
           {identity}
@@ -53,7 +53,7 @@ export function RoomPageHeader({
           </div>
         </div>
         <div className="grid min-w-0 gap-2 min-[760px]:grid-cols-[minmax(0,1fr)_auto] min-[760px]:items-center">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-8 gap-y-2">
             {!isSetupPhase ? (
               <>
                 <RoomTabSwitcher

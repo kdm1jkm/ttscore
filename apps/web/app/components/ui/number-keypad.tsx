@@ -4,7 +4,7 @@ import { scoreKeypadDigits } from "./number-keypad-model.ts";
 export type NumberKeypadDigit = (typeof scoreKeypadDigits)[number] | "0";
 
 const defaultButtonClassName =
-  "grid h-12 place-items-center rounded-lg border border-border bg-background font-mono text-xl font-black text-foreground shadow-sm transition hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50";
+  "grid h-12 place-items-center bg-background font-mono text-xl font-bold text-foreground transition-[background-color,transform] hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50";
 
 export function NumberKeypadCore({
   ariaLabel = "숫자 키패드",
@@ -26,7 +26,7 @@ export function NumberKeypadCore({
   const keypadButtonClassName = cn(defaultButtonClassName, buttonClassName);
 
   return (
-    <fieldset className={cn("grid grid-cols-3 gap-2", className)}>
+    <fieldset className={cn("grid grid-cols-3 gap-px bg-border", className)}>
       <legend className="sr-only">{ariaLabel}</legend>
       {scoreKeypadDigits.map((digit) => (
         <KeypadButton

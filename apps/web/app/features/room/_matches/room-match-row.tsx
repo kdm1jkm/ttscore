@@ -45,7 +45,7 @@ export function MatchRow({
       <td
         className={`sticky left-0 z-[60] min-w-[176px] overflow-hidden border-r border-border px-1.5 py-2 transition max-[620px]:min-w-[156px] ${tone.stickyCellClass}`}
       >
-        <span className="relative z-10 flex min-w-0 items-baseline gap-2 whitespace-nowrap font-extrabold text-foreground">
+        <span className="relative z-10 flex min-w-0 items-baseline gap-2 whitespace-nowrap font-semibold text-foreground">
           <span className="shrink-0 font-mono text-[13px] text-muted-foreground">
             M{matchIndex}
           </span>
@@ -55,7 +55,7 @@ export function MatchRow({
       <td className="relative z-0 whitespace-nowrap px-1.5 py-2 align-middle">
         <div className="flex min-w-max items-center justify-start gap-1.5">
           <strong
-            className={`inline-flex min-w-10 justify-center rounded-md border border-border bg-background px-1 py-0.5 font-mono text-[13px] font-extrabold ${tone.scoreClass}`}
+            className={`inline-flex min-w-10 justify-center px-1 py-0.5 font-mono text-[13px] font-semibold ${tone.scoreClass}`}
           >
             {display.setDisplay.setScore}
           </strong>
@@ -69,7 +69,7 @@ export function MatchRow({
         </div>
       </td>
       {showMatchDetail ? (
-        <td className="sticky right-0 z-[60] border-l border-border bg-card px-1.5 py-2 text-center align-middle group-hover:bg-card">
+        <td className="sticky right-0 z-[60] border-l border-border bg-background px-1.5 py-2 text-center align-middle">
           <Button
             asChild
             className="min-h-11 min-w-11 shrink-0 px-3 text-[12px]"
@@ -150,17 +150,15 @@ function MatchSetMiniCard({
     separator: "-",
   });
   const label = set.winner ? `${set.winner} 승` : display.label;
-  const className = `inline-flex min-h-9 min-w-9 items-center justify-center rounded-md px-1 font-mono text-[11px] font-extrabold ${
-    display.hasScore
-      ? "bg-muted text-muted-foreground"
-      : "bg-muted/55 text-muted-foreground/60"
+  const className = `inline-flex min-h-9 min-w-9 items-center justify-center rounded-md px-1 font-mono text-[11px] font-semibold ${
+    display.hasScore ? "text-foreground" : "text-muted-foreground"
   }`;
 
   if (canEdit) {
     return (
       <button
         aria-label={`S${set.index + 1} 세트 점수 수정`}
-        className={`${className} border border-transparent transition hover:border-primary/35 hover:bg-accent hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25`}
+        className={`${className} transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
         onClick={() => onEdit(set.index)}
         type="button"
       >
@@ -175,25 +173,24 @@ function MatchSetMiniCard({
 function matchTone(status: ReturnType<typeof matchDisplay>["status"]) {
   if (status === "in_progress") {
     return {
-      rowClass: "bg-score/10 text-foreground hover:bg-score/15",
-      scoreClass: "text-score",
+      rowClass: "bg-background text-foreground",
+      scoreClass: "text-foreground",
       stickyCellClass:
-        "bg-card shadow-[inset_3px_0_0_var(--score)] group-hover:bg-card",
+        "bg-background shadow-[inset_3px_0_0_var(--line-strong)]",
     };
   }
 
   if (isFinalMatch(status)) {
     return {
-      rowClass: "bg-primary/10 text-foreground hover:bg-primary/15",
-      scoreClass: "text-primary",
-      stickyCellClass:
-        "bg-card shadow-[inset_3px_0_0_var(--primary)] group-hover:bg-card",
+      rowClass: "bg-muted text-foreground",
+      scoreClass: "text-foreground",
+      stickyCellClass: "bg-muted shadow-[inset_3px_0_0_var(--primary)]",
     };
   }
 
   return {
-    rowClass: "bg-card text-foreground hover:bg-accent/35",
-    scoreClass: "text-foreground",
-    stickyCellClass: "bg-card group-hover:bg-card",
+    rowClass: "bg-background text-foreground",
+    scoreClass: "text-muted-foreground",
+    stickyCellClass: "bg-background",
   };
 }

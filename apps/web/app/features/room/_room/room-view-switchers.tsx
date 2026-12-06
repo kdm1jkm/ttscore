@@ -12,10 +12,7 @@ function SegmentedControl({
 }: React.ComponentProps<"fieldset"> & { label: string }) {
   return (
     <fieldset
-      className={cn(
-        "m-0 flex min-w-0 rounded-lg border border-border bg-card p-0.5",
-        className,
-      )}
+      className={cn("m-0 flex min-w-0 gap-4 border-0 p-0", className)}
       {...props}
     >
       <legend className="sr-only">{label}</legend>
@@ -33,13 +30,14 @@ function SegmentedControlItem({
     <Button
       aria-pressed={active}
       className={cn(
-        "h-7 px-3 text-[13px] aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90",
-        !active &&
-          "bg-transparent text-muted-foreground shadow-none hover:bg-accent hover:text-primary",
+        "h-8 rounded-none border-0 border-b-2 px-0 text-sm hover:bg-transparent",
+        active
+          ? "border-primary text-foreground"
+          : "border-transparent text-muted-foreground hover:text-foreground",
         className,
       )}
       size="sm"
-      variant={active ? "default" : "ghost"}
+      variant="ghost"
       {...props}
     />
   );

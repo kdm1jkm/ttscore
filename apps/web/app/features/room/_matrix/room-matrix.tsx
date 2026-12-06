@@ -24,7 +24,7 @@ import { RoundRobinCell } from "./room-matrix-cell";
 import { type MatrixSnapshot, matrixViewData } from "./room-matrix-view-data";
 
 const desktopAggregateCellClass =
-  "hidden bg-card px-2 text-center min-[960px]:table-cell";
+  "hidden bg-background px-2 text-center min-[960px]:table-cell";
 
 export function RoundRobinMatrix({
   canEdit,
@@ -66,7 +66,7 @@ export function RoundRobinMatrix({
   });
 
   return (
-    <div className="w-0 min-w-full max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-xl border border-border/70 bg-card shadow-sm [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] min-[960px]:mx-auto min-[960px]:w-fit min-[960px]:min-w-0">
+    <div className="w-0 min-w-full max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] min-[960px]:mx-auto min-[960px]:w-fit min-[960px]:min-w-0">
       <table
         className={`round-robin-grid matrix-members-${members.length} mx-auto w-[min(100%,var(--matrix-mobile-width))] table-auto border-separate border-spacing-0 bg-transparent text-sm [min-width:var(--matrix-min-width)] max-[620px]:text-xs min-[621px]:w-[min(100%,var(--matrix-comfort-width))] min-[960px]:[min-width:var(--matrix-wide-min-width)] ${
           showAggregateColumns ? "matrix-aggregate-columns" : ""
@@ -148,20 +148,20 @@ function RoundRobinMatrixHeader({
   sortedMembers: MemberSnapshot[];
 }) {
   return (
-    <thead className="bg-muted/80 text-muted-foreground">
+    <thead className="text-muted-foreground">
       <tr>
-        <th className="sticky left-0 z-20 whitespace-nowrap bg-muted px-1 py-1 text-center text-[10px] font-extrabold shadow-[1px_0_0_var(--border)] min-[621px]:px-1.5 min-[621px]:py-2 min-[621px]:text-xs">
+        <th className="sticky left-0 z-20 whitespace-nowrap bg-background px-1 py-1 text-center text-[11px] font-semibold shadow-[inset_1px_0_0_var(--border),inset_0_1px_0_var(--border),inset_-1px_0_0_var(--border),inset_0_-1px_0_var(--border)] min-[621px]:px-1.5 min-[621px]:py-2 min-[621px]:text-xs">
           선수
         </th>
         {sortedMembers.map((member) => (
           <th
-            className="px-1 py-1 text-center text-[10px] font-extrabold min-[621px]:px-2 min-[621px]:py-2 min-[621px]:text-xs"
+            className="px-1 py-1 text-center text-[11px] font-semibold min-[621px]:px-2 min-[621px]:py-2 min-[621px]:text-xs"
             key={member.id}
           >
             <RoomMemberLabel
               className="inline-flex max-w-full items-baseline justify-center gap-1 whitespace-nowrap"
               index={memberIndexById.get(member.id)}
-              indexClassName="font-mono text-primary"
+              indexClassName="text-muted-foreground"
               name={member.displayName}
               nameClassName="truncate"
             />
@@ -169,7 +169,7 @@ function RoundRobinMatrixHeader({
         ))}
         {showAggregateColumns ? (
           <AggregateHeaderCells
-            className="hidden px-2 py-2 text-center text-xs font-extrabold min-[960px]:table-cell"
+            className="hidden px-2 py-2 text-center text-xs font-semibold min-[960px]:table-cell"
             includePointDiff={detailedScoreEnabled}
           />
         ) : null}
@@ -210,10 +210,10 @@ function RoundRobinMatrixRow({
 }) {
   return (
     <tr>
-      <th className="sticky left-0 z-10 whitespace-nowrap bg-muted px-1 py-1 text-left text-[11px] font-black text-foreground shadow-[1px_0_0_var(--border)] min-[621px]:px-1.5 min-[621px]:py-1.5 min-[621px]:text-sm">
+      <th className="sticky left-0 z-10 whitespace-nowrap bg-background px-1 py-1 text-left text-[11px] font-bold text-foreground shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border),inset_0_-1px_0_var(--border)] min-[621px]:px-1.5 min-[621px]:py-1.5 min-[621px]:text-sm">
         <RoomMemberLabel
           index={memberIndexById.get(rowMember.id)}
-          indexClassName="font-mono text-[10px] text-primary min-[621px]:text-[11px]"
+          indexClassName="text-[11px] text-muted-foreground"
           name={rowMember.displayName}
         />
       </th>
@@ -271,7 +271,7 @@ function RoundRobinAggregateCells({
   return (
     <>
       <AggregateRankCell
-        className={`${desktopAggregateCellClass} font-mono font-extrabold text-foreground`}
+        className={`${desktopAggregateCellClass} font-mono font-semibold text-foreground`}
         standing={aggregate.standing}
       />
       <AggregateWinLossCell

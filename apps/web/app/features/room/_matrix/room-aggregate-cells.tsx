@@ -35,7 +35,7 @@ export function AggregateRankCell({
     <td
       className={
         className ??
-        "px-1 py-1.5 text-center font-mono font-extrabold text-foreground min-[621px]:px-1.5 min-[621px]:py-2"
+        "px-1 py-1.5 text-center font-mono font-semibold text-foreground min-[621px]:px-1.5 min-[621px]:py-2"
       }
     >
       {standing ? standing.rank : "-"}
@@ -50,10 +50,10 @@ function signedNumber(value: number) {
 function AggregateValue({ detail, value }: { detail: string; value: number }) {
   return (
     <span className="inline-grid justify-items-center gap-0.5 whitespace-nowrap font-mono leading-none">
-      <strong className="text-sm font-extrabold text-foreground min-[621px]:text-base">
+      <strong className="text-sm font-semibold text-foreground min-[621px]:text-base">
         {signedNumber(value)}
       </strong>
-      <span className="text-[11px] font-bold text-muted-foreground/70 min-[621px]:text-xs">
+      <span className="text-[11px] font-semibold text-muted-foreground/70 min-[621px]:text-xs">
         {detail}
       </span>
     </span>
@@ -62,7 +62,7 @@ function AggregateValue({ detail, value }: { detail: string; value: number }) {
 
 function WinLossValue({ losses, wins }: { losses: number; wins: number }) {
   return (
-    <span className="whitespace-nowrap font-mono text-sm font-extrabold text-foreground min-[621px]:text-base">
+    <span className="whitespace-nowrap font-mono text-sm font-semibold text-foreground min-[621px]:text-base">
       {wins} - {losses}
     </span>
   );

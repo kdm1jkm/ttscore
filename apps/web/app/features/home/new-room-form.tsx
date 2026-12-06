@@ -14,8 +14,8 @@ export function NewRoomForm() {
   );
 
   return (
-    <Panel className="border-t border-primary/70">
-      <PanelBody className="pt-6 max-[620px]:pt-5">
+    <Panel>
+      <PanelBody className="py-0 max-[620px]:py-0">
         <div className="grid gap-2 min-[620px]:grid-cols-2">
           <Button asChild className="h-11 w-full">
             <Link to="/create">만들기</Link>
@@ -35,7 +35,7 @@ export function NewRoomForm() {
         {state.message ? (
           <p
             aria-live="polite"
-            className="m-0 mt-2 text-sm font-bold text-destructive"
+            className="m-0 mt-2 text-sm font-medium text-destructive"
             role="alert"
           >
             {state.message}

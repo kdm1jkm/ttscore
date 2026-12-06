@@ -85,12 +85,12 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
   }
 
   return (
-    <Panel className="min-w-0 border-t border-primary/70">
+    <Panel className="min-w-0">
       <PanelBody className="grid min-w-0 gap-6 pt-5 max-[620px]:gap-5 max-[620px]:pt-4">
         <SectionHeading title="경기 준비" meta="미생성" />
         <div className="grid min-w-0 items-start gap-8 min-[960px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <section className="grid min-w-0 gap-4 border-t border-border pt-4">
-            <h2 className="m-0 text-base font-extrabold text-foreground">
+          <section className="grid min-w-0 gap-4 border-t border-line-strong pt-4">
+            <h2 className="m-0 text-base font-semibold text-foreground">
               경기 설정
             </h2>
             <Label>
@@ -163,8 +163,8 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
             }
           />
         </div>
-        <section className="grid min-w-0 gap-4 border-t border-border pt-4">
-          <h2 className="m-0 text-base font-extrabold text-foreground">
+        <section className="grid min-w-0 gap-4 border-t border-line-strong pt-4">
+          <h2 className="m-0 text-base font-semibold text-foreground">
             대진 설정
           </h2>
           <div className="grid min-w-0 items-start gap-8 min-[960px]:grid-cols-2">
@@ -175,7 +175,7 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
                 selected={scheduleVariant}
               />
             ) : (
-              <p className="m-0 grid min-h-13 place-items-center rounded-lg border border-dashed border-border bg-muted/30 px-3 py-3 text-center text-sm font-bold text-muted-foreground">
+              <p className="m-0 text-sm font-semibold text-muted-foreground">
                 참가자를 5명 이상 추가하면 여러 경기 순서를 비교할 수 있습니다.
               </p>
             )}
@@ -209,13 +209,13 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
           {state.message ? (
             <p
               aria-live="polite"
-              className="m-0 text-sm font-bold text-destructive"
+              className="m-0 text-sm font-semibold text-destructive"
             >
               {state.message}
             </p>
           ) : null}
         </div>
-        <div className="grid grid-cols-2 gap-2 border-t border-border pt-4 min-[620px]:flex min-[620px]:items-center min-[620px]:justify-between">
+        <div className="grid grid-cols-2 gap-2 border-t border-line-strong pt-4 min-[620px]:flex min-[620px]:items-center min-[620px]:justify-between">
           <Button
             asChild
             className="h-11 w-full min-[620px]:w-auto"
@@ -295,12 +295,12 @@ function CreateParticipantsControl({
   }
 
   return (
-    <section className="grid min-w-0 gap-4 border-t border-border pt-4">
+    <section className="grid min-w-0 gap-4 border-t border-line-strong pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-base font-extrabold text-foreground">
+        <h2 className="m-0 text-base font-semibold text-foreground">
           참가자 관리
         </h2>
-        <span className="font-mono text-[13px] font-extrabold text-muted-foreground">
+        <span className="font-mono text-[13px] font-semibold text-muted-foreground">
           {members.length}명
         </span>
       </div>
@@ -312,7 +312,7 @@ function CreateParticipantsControl({
         }
         onSubmit={addMember}
       >
-        <Label className="min-w-0 text-[13px] font-extrabold">
+        <Label className="min-w-0 text-[13px] font-semibold">
           참가자 추가
           <Input
             autoComplete="off"
@@ -335,7 +335,7 @@ function CreateParticipantsControl({
           </div>
         ) : null}
         <Button
-          className="h-11 w-full px-3 font-extrabold min-[620px]:w-auto"
+          className="h-11 w-full px-3 font-semibold min-[620px]:w-auto"
           type="submit"
         >
           추가
@@ -345,8 +345,8 @@ function CreateParticipantsControl({
             aria-live="polite"
             className={
               handicapEnabled
-                ? "m-0 text-sm font-extrabold text-destructive min-[620px]:col-span-3"
-                : "m-0 text-sm font-extrabold text-destructive min-[620px]:col-span-2"
+                ? "m-0 text-sm font-semibold text-destructive min-[620px]:col-span-3"
+                : "m-0 text-sm font-semibold text-destructive min-[620px]:col-span-2"
             }
           >
             {message}
@@ -354,9 +354,9 @@ function CreateParticipantsControl({
         ) : null}
       </form>
       {members.length > 0 ? (
-        <div className="overflow-x-auto rounded-lg border border-border bg-card">
+        <div className="overflow-x-auto">
           <table className="w-full min-w-[28rem] border-collapse text-sm">
-            <thead className="bg-muted/55 text-[12px] font-extrabold text-muted-foreground">
+            <thead className="text-[12px] font-semibold text-muted-foreground">
               <tr>
                 <th className="w-14 px-3 py-2 text-left font-mono">#</th>
                 <th className="px-3 py-2 text-left">이름</th>
@@ -369,12 +369,12 @@ function CreateParticipantsControl({
             <tbody>
               {members.map((member, index) => (
                 <tr className="h-11 border-t border-border" key={member.id}>
-                  <td className="px-3 py-1 align-middle font-mono text-[12px] font-extrabold text-primary">
+                  <td className="px-3 py-1 align-middle font-mono text-[12px] font-semibold text-foreground">
                     {index + 1}
                   </td>
                   <td className="min-w-0 px-3 py-1 align-middle">
                     <strong
-                      className="block truncate text-sm font-extrabold text-foreground"
+                      className="block truncate text-sm font-semibold text-foreground"
                       title={member.displayName}
                     >
                       {member.displayName}
@@ -450,7 +450,7 @@ function CreateParticipantsControl({
           </table>
         </div>
       ) : (
-        <p className="m-0 rounded-lg border border-dashed border-border px-3 py-5 text-center text-sm font-bold text-muted-foreground">
+        <p className="m-0 text-sm font-semibold text-muted-foreground">
           참가자를 추가하면 이곳에 표시됩니다.
         </p>
       )}
