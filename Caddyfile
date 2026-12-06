@@ -3,7 +3,6 @@
 }
 
 :80 {
-	header X-Caddyfile-Source image
 	map {env.PUBLIC_ORIGIN} {public_scheme} {
 		~^https:// https
 		default http
