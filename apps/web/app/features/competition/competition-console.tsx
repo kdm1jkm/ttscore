@@ -171,34 +171,25 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
       resource={{ kind: "competition", code: model.realtimeKey }}
     >
       <main className="mx-auto grid w-[min(1180px,calc(100%_-_32px))] gap-7 py-10 max-[620px]:w-[min(calc(100%_-_20px),1180px)] max-[620px]:py-5">
-        <header className="competition-hero grid gap-4 rounded-2xl border border-border bg-card px-6 py-7 shadow-[0_18px_44px_rgb(17_24_39_/_7%)] max-[620px]:px-4 max-[620px]:py-5">
+        <header className="grid gap-4">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="grid gap-2">
-              <p className="m-0 font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-primary">
+              <p className="m-0 text-xs font-medium text-muted-foreground">
                 대회 / {model.access === "edit" ? "편집" : "공개"}
               </p>
-              <h1 className="m-0 text-[clamp(30px,5vw,54px)] font-black leading-none tracking-[-0.05em]">
+              <h1 className="m-0 text-3xl font-bold leading-tight">
                 {model.name}
               </h1>
-              <p className="m-0 text-sm font-bold text-muted-foreground">
-                {status} · revision {revision} · 참가자{" "}
+              <p className="m-0 text-sm font-semibold text-muted-foreground">
+                {status} · 참가자{" "}
                 {entries ? entries.split(/\r?\n/).filter(Boolean).length : 0}명
               </p>
             </div>
-            <div className="event-stamp">
-              <span className="sr-only">대회 구조 상태</span>
-              DSL v1
-              <span>
-                {model.nodes.length
-                  ? `${model.nodes.length} rooms`
-                  : "not started"}
-              </span>
-            </div>
           </div>
           {model.code !== model.viewCode ? (
-            <p className="m-0 border-t border-border pt-3 text-sm font-bold text-muted-foreground">
+            <p className="m-0 text-sm font-semibold text-muted-foreground">
               <Link
-                className="font-black text-primary underline underline-offset-4"
+                className="font-bold text-foreground underline underline-offset-4"
                 to={`/c/${model.viewCode}`}
               >
                 공개 현황 링크 보기
@@ -206,17 +197,17 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
             </p>
           ) : null}
           {model.parentEvent ? (
-            <p className="m-0 border-t border-border pt-3 text-sm font-bold text-muted-foreground">
+            <p className="m-0 text-sm font-semibold text-muted-foreground">
               행사 소속 ·{" "}
               <Link
-                className="font-black text-primary underline underline-offset-4"
+                className="font-bold text-foreground underline underline-offset-4"
                 to={`/e/${model.parentEvent.viewCode}`}
               >
                 {model.parentEvent.name} 현황 보기
               </Link>
             </p>
           ) : (
-            <p className="m-0 border-t border-border pt-3 text-sm font-bold text-muted-foreground">
+            <p className="m-0 text-sm font-semibold text-muted-foreground">
               독립 대회 · 행사와 내부 데이터를 공유하지 않습니다.
             </p>
           )}
@@ -224,24 +215,21 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
 
         <section className="grid gap-4 min-[980px]:grid-cols-[minmax(0,1.12fr)_minmax(18rem,0.88fr)]">
           <div className="grid gap-4">
-            <section className="grid gap-4 rounded-xl border border-border bg-card p-4 shadow-[0_8px_24px_rgb(17_24_39_/_5%)]">
+            <section className="grid gap-4">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <p className="m-0 font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-primary">
-                    structure editor
-                  </p>
-                  <h2 className="m-0 mt-1 text-xl font-black">DSL 초안</h2>
+                  <h2 className="m-0 text-xl font-bold">DSL 초안</h2>
                 </div>
-                <span className="font-mono text-xs font-bold text-muted-foreground">
+                <span className="font-mono text-xs font-semibold text-muted-foreground">
                   64 KiB max
                 </span>
               </div>
               <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-                <Label className="gap-1.5 text-xs font-extrabold">
+                <Label className="gap-1.5 text-xs font-semibold">
                   반복 구조 템플릿
                   <select
                     aria-label="반복 구조 템플릿"
-                    className="h-10 rounded-lg border border-input bg-background px-3 text-sm font-bold"
+                    className="h-10 border-0 border-b border-input bg-background px-0 text-sm font-semibold outline-none focus-visible:border-ring"
                     disabled={locked}
                     onChange={(event) =>
                       chooseTemplate(
@@ -268,7 +256,7 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
               </div>
               <textarea
                 aria-label="대회 DSL JSON"
-                className="min-h-[30rem] w-full resize-y rounded-xl border border-border bg-[#101820] p-4 font-mono text-[13px] leading-6 text-[#d8f3ef] outline-none focus-visible:ring-2 focus-visible:ring-primary/60 disabled:cursor-not-allowed disabled:opacity-60"
+                className="min-h-[30rem] w-full resize-y border-0 border-l-2 border-input bg-transparent pl-3 outline-none focus-visible:border-ring py-1 font-mono text-[13px] leading-6 text-foreground disabled:cursor-not-allowed disabled:opacity-60"
                 disabled={locked}
                 onChange={(event) => setDsl(event.target.value)}
                 spellCheck={false}
@@ -276,7 +264,7 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
               />
               <p
                 aria-live="polite"
-                className="m-0 text-sm font-bold text-primary"
+                className="m-0 text-sm font-semibold text-foreground"
               >
                 {clientCheck.message ||
                   draftState.message ||
@@ -289,7 +277,7 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
               />
               {dslConflict ? <StaleRevisionRecovery /> : null}
               {model.access === "edit" && !locked ? (
-                <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
+                <div className="flex flex-wrap justify-end gap-2">
                   <form action={draftAction}>
                     <input name="code" type="hidden" value={model.code} />
                     <input
@@ -323,18 +311,13 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
             </section>
 
             {model.access === "edit" && !locked ? (
-              <section className="grid gap-3 rounded-xl border border-border bg-card p-4 shadow-[0_8px_24px_rgb(17_24_39_/_5%)]">
-                <div>
-                  <p className="m-0 font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-primary">
-                    entries
-                  </p>
-                  <h2 className="m-0 mt-1 text-xl font-black">참가자 등록</h2>
-                </div>
-                <Label className="gap-1.5 text-xs font-extrabold">
+              <section className="grid gap-3">
+                <h2 className="m-0 text-xl font-bold">참가자 등록</h2>
+                <Label className="gap-1.5 text-xs font-semibold">
                   한 줄에 한 명 · 2-40자
                   <textarea
                     aria-label="대회 참가자 이름 목록"
-                    className="min-h-36 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                    className="min-h-36 w-full border-0 border-l-2 border-input bg-transparent pl-3 outline-none focus-visible:border-ring py-1 text-sm font-semibold"
                     onChange={(event) => setEntries(event.target.value)}
                     value={entries}
                   />
@@ -343,7 +326,7 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
                   <div className="grid gap-2">
                     <p
                       aria-live="polite"
-                      className="m-0 text-sm font-bold text-primary"
+                      className="m-0 text-sm font-semibold text-foreground"
                     >
                       {entryState.message}
                     </p>
@@ -369,24 +352,17 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
           </div>
 
           <aside className="grid content-start gap-4">
-            <section className="grid gap-3 rounded-xl border border-primary/25 bg-primary/5 p-4">
-              <div>
-                <p className="m-0 font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-primary">
-                  prompt bridge
-                </p>
-                <h2 className="m-0 mt-1 text-xl font-black">
-                  내 LLM으로 구조 만들기
-                </h2>
-              </div>
+            <section className="grid gap-3">
+              <h2 className="m-0 text-xl font-bold">내 LLM으로 구조 만들기</h2>
               <p className="m-0 text-sm font-semibold leading-6 text-muted-foreground">
                 외부 LLM에 붙여 넣을 프롬프트만 생성합니다. TTScore는 LLM
                 endpoint나 API key를 사용하지 않습니다.
               </p>
-              <Label className="gap-1.5 text-xs font-extrabold">
+              <Label className="gap-1.5 text-xs font-semibold">
                 원하는 구조 설명
                 <textarea
                   aria-label="원하는 구조 설명"
-                  className="min-h-28 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                  className="min-h-28 w-full border-0 border-l-2 border-input bg-transparent pl-3 outline-none focus-visible:border-ring py-1 text-sm font-semibold"
                   maxLength={4000}
                   onChange={(event) => setRequest(event.target.value)}
                   placeholder="예: 16조, 조별 3명 round-robin, 각 조 1·2등 진출"
@@ -397,12 +373,12 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
                 {copied ? "프롬프트를 복사했습니다" : "프롬프트 복사"}
               </Button>
               <details>
-                <summary className="cursor-pointer text-xs font-extrabold text-primary">
+                <summary className="cursor-pointer text-xs font-semibold text-foreground">
                   프롬프트 미리 보기
                 </summary>
                 <textarea
                   aria-label="LLM 프롬프트 미리 보기"
-                  className="mt-2 min-h-52 w-full rounded-lg border border-border bg-background p-2 font-mono text-[11px] leading-5"
+                  className="mt-2 min-h-52 w-full border-0 border-l-2 border-border bg-transparent py-1 pl-3 font-mono text-[11px] leading-5"
                   readOnly
                   value={prompt}
                 />
@@ -412,8 +388,8 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
             {model.access === "edit" &&
             (model.status === "compiled" || applied) &&
             model.nodes.length === 0 ? (
-              <section className="grid gap-3 rounded-xl border border-primary/30 bg-card p-4 shadow-[0_8px_24px_rgb(17_24_39_/_5%)]">
-                <h2 className="m-0 text-xl font-black">경기방 생성</h2>
+              <section className="grid gap-3">
+                <h2 className="m-0 text-xl font-bold">경기방 생성</h2>
                 <p className="m-0 text-sm font-semibold leading-6 text-muted-foreground">
                   적용된 DSL과 참가자 목록으로 준비된 node의 경기방을 만듭니다.
                   생성 뒤에는 구조와 소유 관계가 잠깁니다.
@@ -431,7 +407,7 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
                 </form>
                 <p
                   aria-live="polite"
-                  className="m-0 text-sm font-bold text-primary"
+                  className="m-0 text-sm font-semibold text-foreground"
                 >
                   {startState.message}
                 </p>
@@ -449,20 +425,10 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
 
 function CompetitionTree({ model }: { model: CompetitionPageModel }) {
   return (
-    <section className="grid gap-4 rounded-xl border border-border bg-card p-4 shadow-[0_8px_24px_rgb(17_24_39_/_5%)]">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="m-0 font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-primary">
-            runtime tree
-          </p>
-          <h2 className="m-0 mt-1 text-xl font-black">대회 안의 경기방</h2>
-        </div>
-        <span className="font-mono text-xs font-bold text-muted-foreground">
-          parent → child
-        </span>
-      </div>
+    <section className="grid gap-4">
+      <h2 className="m-0 text-xl font-bold">대회 안의 경기방</h2>
       {model.nodes.length > 0 ? (
-        <ol className="grid gap-2">
+        <ol className="m-0 grid list-none border-t border-border p-0">
           {model.nodes
             .slice()
             .sort(
@@ -473,14 +439,13 @@ function CompetitionTree({ model }: { model: CompetitionPageModel }) {
                 className={`competition-node ${competitionNodeDepthClass(node.depth)}`}
                 key={node.nodeKey}
               >
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="size-2 shrink-0 rounded-full bg-primary" />
                     <div className="min-w-0">
-                      <strong className="block truncate font-mono text-sm font-black">
+                      <strong className="block truncate font-mono text-sm font-bold">
                         {node.nodeKey}
                       </strong>
-                      <span className="text-xs font-bold text-muted-foreground">
+                      <span className="text-xs font-semibold text-muted-foreground">
                         {node.kind === "round_robin"
                           ? "round-robin"
                           : "knockout"}{" "}
@@ -507,7 +472,7 @@ function CompetitionTree({ model }: { model: CompetitionPageModel }) {
             ))}
         </ol>
       ) : (
-        <p className="m-0 rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm font-bold text-muted-foreground">
+        <p className="m-0 text-sm font-semibold text-muted-foreground">
           DSL을 적용하고 경기방을 생성하면 실행 tree가 이곳에 나타납니다.
         </p>
       )}
@@ -518,7 +483,7 @@ function CompetitionTree({ model }: { model: CompetitionPageModel }) {
 function IssueList({ issues }: { issues?: CompetitionFormState["issues"] }) {
   if (!issues?.length) return null;
   return (
-    <ul className="m-0 grid gap-1 rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs font-bold text-destructive">
+    <ul className="m-0 grid gap-1 pl-4 text-xs font-semibold text-destructive">
       {issues.map((issue, index) => (
         <li key={`${issue.code}-${index}`}>
           {issue.path.join(".") || "root"}: {issue.message}

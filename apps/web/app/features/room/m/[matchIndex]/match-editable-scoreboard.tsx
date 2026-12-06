@@ -36,7 +36,7 @@ export function MatchEditableScoreboard({
   return (
     <section
       aria-label="상세 점수 입력"
-      className="grid min-h-0 gap-2 overflow-y-auto rounded-xl border border-border bg-background/75 p-2 [grid-template-rows:minmax(max-content,1fr)_auto] sm:gap-3 lg:rounded-2xl lg:p-4"
+      className="grid min-h-0 gap-2 overflow-y-auto [grid-template-rows:minmax(max-content,1fr)_auto] sm:gap-3"
     >
       <MatchScoreGrid
         leftHeader={
@@ -84,10 +84,12 @@ export function MatchEditableScoreboard({
           />
         }
       />
-      <ScoreboardMatchMeta
-        activeSetIndex={activeSetIndex}
-        scoringRule={scoringRule}
-      />
+      <div className="border-t border-border">
+        <ScoreboardMatchMeta
+          activeSetIndex={activeSetIndex}
+          scoringRule={scoringRule}
+        />
+      </div>
     </section>
   );
 }

@@ -56,7 +56,7 @@ export function NumberKeypadField({
       <span
         className={
           showLabel
-            ? "text-[13px] font-extrabold text-muted-foreground select-none"
+            ? "text-[13px] font-semibold text-muted-foreground select-none"
             : "sr-only"
         }
       >
@@ -68,7 +68,7 @@ export function NumberKeypadField({
       <button
         aria-label={`${label} ${normalizedValue}`}
         className={cn(
-          "grid w-full place-items-center rounded-[6px] border border-input bg-background/70 px-3 py-1 font-mono text-[15px] font-black text-foreground transition-colors outline-none hover:border-primary/45 hover:bg-accent focus-visible:border-ring focus-visible:bg-card focus-visible:ring-3 focus-visible:ring-ring/45 disabled:pointer-events-none disabled:bg-input/50 disabled:opacity-50",
+          "grid w-full place-items-center rounded-none border-0 border-b border-input bg-transparent px-3 py-1 font-mono text-[15px] font-bold text-foreground transition-colors outline-none hover:border-foreground focus-visible:border-ring focus-visible:shadow-[inset_0_-1px_0_var(--ring)] disabled:pointer-events-none disabled:opacity-50",
           dense
             ? "h-7 min-w-14 px-2 text-[13px]"
             : compact

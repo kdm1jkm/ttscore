@@ -125,8 +125,8 @@ export function RoomControlPanel({
       <PanelBody className="grid gap-5">
         <SectionHeading title="경기 준비" />
         <div className="mx-auto grid w-full max-w-[72rem] gap-6 min-[960px]:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] min-[960px]:items-start">
-          <section className="grid min-w-0 gap-4 border-t border-primary/70 pt-4">
-            <h3 className="m-0 text-base font-extrabold text-foreground">
+          <section className="grid min-w-0 gap-4 border-t border-border pt-4">
+            <h3 className="m-0 text-base font-semibold text-foreground">
               경기 설정
             </h3>
             <RoomMatchFormatControl
@@ -148,7 +148,7 @@ export function RoomControlPanel({
             />
           </section>
           <section className="grid min-w-0 gap-3 border-t border-border pt-4">
-            <h3 className="m-0 text-base font-extrabold text-foreground">
+            <h3 className="m-0 text-base font-semibold text-foreground">
               참가자 관리
             </h3>
             <RoomParticipantsControl
@@ -161,7 +161,7 @@ export function RoomControlPanel({
           </section>
         </div>
         <section className="mx-auto grid w-full max-w-[72rem] gap-4 border-t border-border pt-4">
-          <h3 className="m-0 text-base font-extrabold text-foreground">
+          <h3 className="m-0 text-base font-semibold text-foreground">
             대진 설정
           </h3>
           <div
@@ -230,7 +230,7 @@ function RoomShuffleControl({
         ]}
         value={enabled ? "enabled" : "disabled"}
       />
-      <span className="text-[13px] font-bold text-muted-foreground">
+      <span className="text-[13px] font-semibold text-muted-foreground">
         {canChangeMatchSetup
           ? "선택은 경기 시작에만 적용되며, 새로고침하면 끄기로 초기화됩니다."
           : "대진 생성 후에는 참가자 셔플을 변경할 수 없습니다."}
@@ -270,7 +270,7 @@ function RoomDetailedScoreControl({
         value={enabled ? "detailed" : "winner_only"}
       />
       {!canChangeMatchSetup ? (
-        <span className="text-[13px] font-bold text-muted-foreground">
+        <span className="text-[13px] font-semibold text-muted-foreground">
           대진 생성 후에는 결과 기록 방식을 변경할 수 없습니다.
         </span>
       ) : null}
@@ -339,7 +339,7 @@ function RoomHandicapControl({
         ) : null}
       </div>
       {!canChangeMatchSetup ? (
-        <span className="text-[13px] font-bold text-muted-foreground">
+        <span className="text-[13px] font-semibold text-muted-foreground">
           대진 생성 후에는 핸디 설정을 바꿀 수 없습니다.
         </span>
       ) : null}

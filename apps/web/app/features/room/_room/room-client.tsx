@@ -97,9 +97,9 @@ export function RoomClient({ activeTab = "status" }: Props) {
         />
       ) : (
         <Panel className="min-w-0 overflow-visible" id="status">
-          <PanelBody className="min-w-0 pt-0 max-[620px]:pt-0">
+          <PanelBody className="min-w-0 pt-6 max-[620px]:pt-4">
             {!canEdit ? (
-              <p className="m-0 py-3 text-center text-sm font-extrabold text-muted-foreground">
+              <p className="m-0 py-3 text-center text-sm font-semibold text-muted-foreground">
                 읽기 전용 링크입니다. 경기 현황과 결과만 확인할 수 있습니다.
               </p>
             ) : null}
@@ -131,7 +131,7 @@ function RoomIdentity({
     <>
       <Link
         aria-label="메인 화면으로 이동"
-        className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-card text-primary transition hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20"
+        className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"
         to="/"
       >
         <House className="h-4 w-4" />

@@ -52,14 +52,14 @@ export function ScoreSide({
     <div className="grid min-h-0 min-w-0 gap-2 lg:gap-3">
       <button
         aria-label={`${label} 점수 수정, ${score === undefined ? "현재 입력 안 됨" : `현재 ${score}점`}`}
-        className={`${scoreboardPointCardClassName} h-[clamp(6rem,24vmin,11rem)] w-full cursor-pointer grid-rows-[minmax(0,1fr)_auto] py-1 text-center outline-none transition-colors hover:border-primary/45 hover:bg-accent/55 focus-visible:border-primary focus-visible:bg-background focus-visible:ring-3 focus-visible:ring-ring/25`}
+        className={`${scoreboardPointCardClassName} h-[clamp(6rem,24vmin,11rem)] w-full cursor-pointer border border-line-strong grid-rows-[minmax(0,1fr)_auto] py-1 text-center outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring`}
         onClick={openKeypad}
         type="button"
       >
-        <span className="self-center font-mono text-[clamp(48px,14vmin,96px)] font-black leading-none">
+        <span className="self-center font-mono text-[clamp(48px,14vmin,96px)] font-bold leading-none">
           {displayScore}
         </span>
-        <span className="text-[11px] font-extrabold text-muted-foreground">
+        <span className="text-[11px] font-semibold text-muted-foreground">
           점수 수정
         </span>
       </button>
@@ -94,21 +94,21 @@ function ScoreStepButton({
   return (
     <button
       aria-label={`${label} ${action}`}
-      className={`grid h-11 min-w-0 grid-cols-[auto_auto] place-content-center items-center gap-1 rounded-lg border bg-card px-1 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20 lg:h-12 ${
-        sign === "+"
-          ? "border-primary/45 text-primary"
-          : "border-border text-muted-foreground"
+      className={`grid h-11 min-w-0 grid-cols-[auto_auto] place-content-center items-center gap-1 border border-border px-1 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring lg:h-12 ${
+        sign === "+" ? "text-foreground" : "text-muted-foreground"
       }`}
       onClick={onClick}
       type="button"
     >
       <span
         aria-hidden="true"
-        className="font-mono text-xl font-black leading-none"
+        className="font-mono text-2xl font-bold leading-none min-[480px]:text-xl"
       >
         {sign}
       </span>
-      <span className="text-[11px] font-extrabold sm:text-xs">{action}</span>
+      <span className="hidden whitespace-nowrap text-xs font-semibold min-[480px]:inline">
+        {action}
+      </span>
     </button>
   );
 }

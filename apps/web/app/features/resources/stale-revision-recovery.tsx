@@ -7,11 +7,11 @@ export function StaleRevisionRecovery({ className }: { className?: string }) {
   return (
     <output
       className={cn(
-        "grid gap-2 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm font-semibold text-muted-foreground",
+        "grid gap-2 text-sm font-semibold text-muted-foreground",
         className,
       )}
     >
-      <p className="m-0 font-black text-primary">
+      <p className="m-0 font-bold text-foreground">
         최신 상태 확인이 필요합니다.
       </p>
       <p className="m-0">

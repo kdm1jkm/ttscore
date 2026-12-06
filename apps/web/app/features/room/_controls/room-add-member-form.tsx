@@ -55,7 +55,7 @@ export function AddMemberForm({
       }`}
     >
       <input type="hidden" name="roomCode" value={roomCode} />
-      <Label className="text-[13px] font-extrabold">
+      <Label className="text-[13px] font-semibold">
         참가자 추가
         <Input
           autoComplete="off"
@@ -76,7 +76,7 @@ export function AddMemberForm({
           required
         />
       </Label>
-      <Label className="text-[13px] font-extrabold">
+      <Label className="text-[13px] font-semibold">
         소속
         <Input
           autoComplete="organization"
@@ -107,7 +107,7 @@ export function AddMemberForm({
         <input type="hidden" name="skillLevel" value={10} />
       )}
       <Button
-        className="h-10 self-end px-3 font-extrabold"
+        className="h-10 self-end px-3 font-semibold"
         disabled={pending}
         type="submit"
       >
@@ -115,7 +115,7 @@ export function AddMemberForm({
       </Button>
       {state.message ? (
         <p
-          className={`m-0 text-sm font-extrabold text-destructive ${
+          className={`m-0 text-sm font-semibold text-destructive ${
             handicapEnabled
               ? "col-span-4 max-[620px]:col-span-1"
               : "col-span-3 max-[620px]:col-span-1"

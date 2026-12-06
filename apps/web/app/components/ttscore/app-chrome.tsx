@@ -16,10 +16,7 @@ export function Shell({ className, ...props }: React.ComponentProps<"main">) {
 export function Eyebrow({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
-      className={cn(
-        "m-0 font-mono text-xs font-extrabold uppercase tracking-normal text-primary",
-        className,
-      )}
+      className={cn("m-0 text-xs font-medium text-muted-foreground", className)}
       {...props}
     />
   );
@@ -29,7 +26,7 @@ export function RoomTitle({ className, ...props }: React.ComponentProps<"h1">) {
   return (
     <h1
       className={cn(
-        "m-0 max-w-[820px] text-[clamp(24px,3.2vw,40px)] font-extrabold leading-[1.08] tracking-normal text-foreground [word-break:keep-all]",
+        "m-0 max-w-[820px] text-[clamp(24px,3.2vw,40px)] font-semibold leading-[1.08] tracking-normal text-foreground [word-break:keep-all]",
         className,
       )}
       {...props}
@@ -53,9 +50,7 @@ export function PanelBody({
   className,
   ...props
 }: React.ComponentProps<"div">) {
-  return (
-    <div className={cn("py-4 max-[620px]:py-3.5", className)} {...props} />
-  );
+  return <div className={cn("py-4 max-[620px]:py-3", className)} {...props} />;
 }
 
 export function SectionHeading({
@@ -67,11 +62,9 @@ export function SectionHeading({
 }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 className="m-0 text-[17px] font-extrabold text-foreground">
-        {title}
-      </h2>
+      <h2 className="m-0 text-lg font-bold text-foreground">{title}</h2>
       {meta ? (
-        <span className="font-mono text-xs font-extrabold uppercase text-muted-foreground">
+        <span className="text-xs font-medium text-muted-foreground">
           {meta}
         </span>
       ) : null}
@@ -83,7 +76,7 @@ export function Notice({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "relative grid w-full gap-0.5 rounded-lg border border-primary/25 bg-primary/8 px-2.5 py-2 text-left text-sm font-extrabold text-card-foreground",
+        "grid w-full gap-0.5 text-left text-sm font-medium text-foreground",
         className,
       )}
       data-slot="alert"
@@ -98,6 +91,12 @@ export function RoomHeader({
   ...props
 }: React.ComponentProps<typeof Panel>) {
   return (
-    <Panel className={cn("py-4 max-[620px]:py-3", className)} {...props} />
+    <Panel
+      className={cn(
+        "border-b border-line-strong py-4 max-[620px]:py-3",
+        className,
+      )}
+      {...props}
+    />
   );
 }

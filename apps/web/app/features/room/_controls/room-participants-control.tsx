@@ -30,20 +30,20 @@ export function RoomParticipantsControl({
     <div className="grid w-full min-w-0 list-none gap-3 p-0" id="participants">
       <div className="flex flex-wrap items-start gap-2">
         {!canManageParticipants ? (
-          <span className="text-[13px] font-bold text-muted-foreground">
+          <span className="text-[13px] font-semibold text-muted-foreground">
             대진 생성 후에는 참가자를 추가하거나 삭제할 수 없습니다.
           </span>
         ) : null}
-        <span className="ml-auto font-mono text-[13px] font-extrabold text-muted-foreground">
+        <span className="ml-auto font-mono text-[13px] font-semibold text-muted-foreground">
           {members.length}명
         </span>
       </div>
       {canManageParticipants ? (
         <AddMemberForm handicapEnabled={handicapEnabled} roomCode={roomCode} />
       ) : null}
-      <div className="overflow-x-auto rounded-lg border border-border bg-card">
+      <div className="overflow-x-auto">
         <table className="w-full min-w-[28rem] border-collapse text-sm">
-          <thead className="bg-muted/55 text-[12px] font-extrabold text-muted-foreground">
+          <thead className="text-[12px] font-semibold text-muted-foreground">
             <tr>
               <th className="w-14 px-3 py-2 text-left font-mono">#</th>
               <th className="px-3 py-2 text-left">이름</th>
@@ -59,12 +59,12 @@ export function RoomParticipantsControl({
             {members.map((member, index) => (
               <tr className="h-10 border-t border-border" key={member.id}>
                 <td
-                  className={`${cellClassName} align-middle font-mono text-[12px] font-extrabold text-primary`}
+                  className={`${cellClassName} align-middle font-mono text-[12px] font-semibold text-foreground`}
                 >
                   {index + 1}
                 </td>
                 <td className={`min-w-0 ${cellClassName} align-middle`}>
-                  <strong className="block truncate text-sm font-extrabold text-foreground">
+                  <strong className="block truncate text-sm font-semibold text-foreground">
                     {member.displayName}
                   </strong>
                   {member.affiliation ? (
@@ -81,7 +81,7 @@ export function RoomParticipantsControl({
                     {canDeleteMembers ? (
                       <SkillLevelForm member={member} roomCode={roomCode} />
                     ) : (
-                      <span className="font-mono text-[13px] font-extrabold text-muted-foreground">
+                      <span className="font-mono text-[13px] font-semibold text-muted-foreground">
                         {member.skillLevel}부
                       </span>
                     )}

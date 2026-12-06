@@ -47,10 +47,10 @@ export function MatchSetEditModal({
         onClick={onClose}
         type="button"
       />
-      <section className="relative z-10 grid w-full max-w-[20rem] gap-2 rounded-xl border border-border bg-card p-3 text-foreground shadow-xl">
+      <section className="relative z-10 grid w-full max-w-[20rem] gap-2 rounded-lg border border-line-strong bg-card p-3 pt-10 text-foreground">
         <button
           aria-label="닫기"
-          className="-right-2 -top-2 absolute grid size-7 place-items-center rounded-md border border-border bg-card text-lg font-black leading-none text-muted-foreground shadow-sm transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25"
+          className="right-1 top-1 absolute grid size-7 place-items-center text-lg font-bold leading-none text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={onClose}
           type="button"
         >
@@ -63,7 +63,7 @@ export function MatchSetEditModal({
             onClick={() => onOpenKeypad("A")}
             score={set.playerAScore}
           />
-          <span className="grid place-items-center font-mono text-2xl font-black text-muted-foreground/45">
+          <span className="grid place-items-center font-mono text-2xl font-bold text-muted-foreground">
             :
           </span>
           <ScoreEditButton
@@ -76,7 +76,7 @@ export function MatchSetEditModal({
 
         {saveError || saving ? (
           <p
-            className={`m-0 text-center text-xs font-extrabold ${
+            className={`m-0 text-center text-xs font-semibold ${
               saveError ? "text-destructive" : "text-muted-foreground"
             }`}
           >
@@ -85,7 +85,7 @@ export function MatchSetEditModal({
         ) : null}
 
         {keypadTarget ? (
-          <div className="grid gap-2 rounded-lg bg-background p-2">
+          <div className="grid gap-2 border-t border-border pt-2">
             <NumberKeypadCore
               buttonClassName="h-12 bg-card"
               disabled={saving}
@@ -121,24 +121,22 @@ function ScoreEditButton({
 }) {
   return (
     <button
-      className={`grid min-w-0 gap-1 rounded-lg border p-2 text-center transition hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 ${
-        active
-          ? "border-primary bg-primary/10 text-primary"
-          : "border-border bg-background text-foreground"
+      className={`grid min-w-0 gap-1 border-b-2 p-2 text-center transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring ${
+        active ? "border-primary" : "border-transparent"
       }`}
       onClick={onClick}
       type="button"
     >
       <span
-        className={`truncate text-sm font-extrabold ${
-          active ? "text-primary" : "text-muted-foreground"
+        className={`truncate text-sm font-semibold ${
+          active ? "text-foreground" : "text-muted-foreground"
         }`}
       >
         {name}
       </span>
       <strong
-        className={`font-mono text-5xl font-black leading-none ${
-          active ? "text-primary" : "text-foreground"
+        className={`font-mono text-5xl font-bold leading-none ${
+          active ? "text-foreground" : "text-foreground"
         }`}
       >
         {score}

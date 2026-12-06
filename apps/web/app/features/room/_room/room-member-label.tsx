@@ -1,7 +1,7 @@
 export function RoomMemberLabel({
   className = "inline-flex items-baseline gap-1 whitespace-nowrap",
   index,
-  indexClassName = "font-mono text-[11px] text-primary",
+  indexClassName = "text-[11px] text-muted-foreground",
   name,
   nameClassName,
 }: {

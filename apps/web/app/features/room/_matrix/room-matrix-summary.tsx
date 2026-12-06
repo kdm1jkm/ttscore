@@ -62,9 +62,9 @@ export function RoundRobinSummary({
   });
 
   return (
-    <div className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-card shadow-sm">
+    <div className="min-w-0 overflow-hidden">
       <div className="w-0 min-w-full max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
-        <table className="mx-auto w-[min(100%,34rem)] min-w-[380px] table-auto border-separate border-spacing-0 text-[13px] [&_tbody_td]:border-b [&_tbody_td]:border-border/55 [&_tbody_tr:last-child>td]:border-b-0 [&_thead_th]:border-b [&_thead_th]:border-border/70 min-[621px]:text-sm">
+        <table className="mx-auto w-[min(100%,34rem)] min-w-[380px] table-auto border-separate border-spacing-0 text-[13px] [&_tbody_td]:border-b [&_tbody_td]:border-border/55 [&_tbody_tr:last-child>td]:border-b-0 [&_thead_th]:border-b [&_thead_th]:border-line-strong min-[621px]:text-sm">
           <colgroup>
             <col className="w-px" />
             <col className="w-14 min-[621px]:w-[11%]" />
@@ -74,13 +74,13 @@ export function RoundRobinSummary({
             <col className="w-20 min-[621px]:w-[16%]" />
             <col className="w-20 min-[621px]:w-[16%]" />
           </colgroup>
-          <thead className="bg-muted/80 text-muted-foreground">
+          <thead className="text-muted-foreground">
             <tr>
-              <th className="px-2 py-1.5 text-left font-extrabold min-[621px]:py-2">
+              <th className="px-2 py-1.5 text-left font-semibold min-[621px]:py-2">
                 선수
               </th>
               <AggregateHeaderCells
-                className="px-1 py-1.5 text-center font-extrabold min-[621px]:px-1.5 min-[621px]:py-2"
+                className="px-1 py-1.5 text-center font-semibold min-[621px]:px-1.5 min-[621px]:py-2"
                 includePointDiff={detailedScoreEnabled}
               />
             </tr>
@@ -127,8 +127,8 @@ function RoundRobinAggregateRow({
   });
 
   return (
-    <tr className="bg-card">
-      <td className="whitespace-nowrap px-2 py-1.5 font-extrabold min-[621px]:py-2">
+    <tr>
+      <td className="whitespace-nowrap px-2 py-1.5 font-semibold min-[621px]:py-2">
         <RoomMemberLabel
           index={memberIndexById.get(member.id)}
           name={member.displayName}

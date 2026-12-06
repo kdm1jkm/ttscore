@@ -42,7 +42,7 @@ export function DialogPanel({
     <section
       aria-modal="true"
       className={cn(
-        "relative z-10 grid w-full max-w-sm gap-4 rounded-xl border border-border bg-card p-4 text-foreground shadow-[var(--ui-shadow-modal)]",
+        "relative z-10 grid w-full max-w-sm gap-4 rounded-lg border border-line-strong bg-card p-4 text-foreground",
         className,
       )}
       role="dialog"
@@ -63,7 +63,7 @@ export function DialogTitle({
   ...props
 }: React.ComponentProps<"h2">) {
   return (
-    <h2 className={cn("m-0 text-lg font-extrabold", className)} {...props} />
+    <h2 className={cn("m-0 text-lg font-semibold", className)} {...props} />
   );
 }
 
