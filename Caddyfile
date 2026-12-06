@@ -1,0 +1,21 @@
+{
+	auto_https off
+}
+
+:80 {
+	map {env.PUBLIC_ORIGIN} {public_scheme} {
+		~^https:// https
+		default http
+	}
+	handle /internal* {
+		respond 404
+	}
+	handle /rt* {
+		reverse_proxy realtime:8081
+	}
+	handle {
+		reverse_proxy api:8080 {
+			header_up X-Forwarded-Proto {public_scheme}
+		}
+	}
+}

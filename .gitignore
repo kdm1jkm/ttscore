@@ -13,13 +13,13 @@
 # testing
 /coverage
 
-# next.js
-/.next/
+# 프론트엔드 생성물
+.react-router/
 /out/
 
 # production
-/build
-/.data
+build/
+/.data/
 
 # misc
 .DS_Store
@@ -35,8 +35,6 @@ yarn-error.log*
 .env*
 !.env.example
 
-# Supabase CLI project link and local runtime state
-/supabase/.temp/
 
 # vercel
 .vercel

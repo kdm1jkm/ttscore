@@ -1,0 +1,24 @@
+{
+  "name": "@ttscore/realtime",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.ts",
+    "start": "node src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@ttscore/api": "workspace:*",
+    "@ttscore/domain": "workspace:*",
+    "@ttscore/protocol": "workspace:*",
+    "hono": "^4.13.23",
+    "ws": "^8.23.1",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/ws": "^8.18.1"
+  }
+}

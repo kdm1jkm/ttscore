@@ -1,60 +1,32 @@
 {
   "name": "ttscore",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.7.0",
   "engines": {
-    "node": "24.x"
+    "node": ">=24.0.0"
   },
   "scripts": {
-    "dev": "next dev",
-    "devup": "node scripts/local-up.mjs dev",
-    "build": "next build",
-    "produp": "node scripts/local-up.mjs prod",
-    "start": "next start",
-    "env:local": "node scripts/create-local-env.mjs",
-    "supabase:up": "node scripts/local-supabase.mjs up",
-    "supabase:down": "node scripts/local-supabase.mjs down",
-    "supabase:selfhost:init": "node -- scripts/selfhost-supabase.mjs init",
-    "supabase:selfhost:up": "node -- scripts/selfhost-supabase.mjs up",
-    "supabase:selfhost:down": "node -- scripts/selfhost-supabase.mjs down",
-    "supabase:verify": "node --env-file=.env.local scripts/verify-local-supabase.mjs",
-    "lint": "biome check src tests scripts next.config.ts postcss.config.mjs",
-    "format": "biome format --write",
-    "test": "node --env-file-if-exists=.env --test \"tests/**/*.test.ts\"",
-    "test:coverage": "node --env-file-if-exists=.env --experimental-test-coverage --test-coverage-lines=70 --test-coverage-branches=60 --test \"tests/**/*.test.ts\"",
-    "test:coverage:core": "node --env-file-if-exists=.env --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-include=\"src/domain/**/*.ts\" --test-coverage-include=\"src/server/room/application-service.ts\" --test \"tests/**/*.test.ts\"",
+    "dev": "node scripts/dev.mjs",
+    "build": "pnpm --filter @ttscore/web build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "biome check packages apps scripts tests",
+    "format": "biome format --write packages apps scripts tests",
+    "test": "node --test \"packages/*/test/**/*.test.ts\" \"apps/*/test/**/*.test.ts\" \"tests/**/*.test.ts\"",
+    "test:domain": "pnpm --filter @ttscore/domain test",
+    "test:protocol": "pnpm --filter @ttscore/protocol test",
+    "test:api": "pnpm --filter @ttscore/api test",
+    "test:realtime": "pnpm --filter @ttscore/realtime test",
+    "test:web": "pnpm --filter @ttscore/web test",
+    "test:coverage": "node --experimental-test-coverage --test-coverage-lines=70 --test-coverage-branches=60 --test \"packages/*/test/**/*.test.ts\" \"apps/*/test/**/*.test.ts\" \"tests/**/*.test.ts\"",
+    "test:coverage:core": "node --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-include=\"packages/domain/src/**/*.ts\" --test \"packages/domain/test/**/*.test.ts\" \"apps/api/test/**/*.test.ts\"",
     "test:mutation": "node scripts/mutation-core.mjs",
-    "verify": "pnpm lint && pnpm test:coverage && pnpm test:coverage:core && pnpm build"
-  },
-  "dependencies": {
-    "@supabase/supabase-js": "^2.52.1",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "lucide-react": "^1.23.0",
-    "next": "16.2.10",
-    "qrcode": "^1.5.4",
-    "radix-ui": "^1.6.1",
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
-    "server-only": "^0.0.1",
-    "tailwind-merge": "^3.6.0",
-    "tw-animate-css": "^1.4.0",
-    "zod": "^4.4.3",
-    "zustand": "^5.0.14"
+    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {
     "@biomejs/biome": "2.2.0",
-    "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
-    "@types/qrcode": "^1.5.6",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "babel-plugin-react-compiler": "1.0.0",
-    "shadcn": "^4.12.0",
-    "supabase": "2.109.1",
-    "tailwindcss": "^4",
-    "typescript": "^5"
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.3"
   }
 }
