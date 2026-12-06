@@ -1,12 +1,12 @@
 services:
   proxy:
-    image: caddy:2-alpine
+    build:
+      context: .
+      dockerfile: Dockerfile.proxy
     environment:
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?PUBLIC_ORIGIN is required}
-    ports:
-      - "${APP_PORT:-80}:80"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    expose:
+      - "80"
     depends_on:
       api:
         condition: service_healthy
