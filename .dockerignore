@@ -3,10 +3,7 @@
 **/.next
 **/.react-router
 apps/web/build
-mydocs
-openspec
 .specify
-.taskmaster
 **/*.sqlite*
 **/.env*
 .data
