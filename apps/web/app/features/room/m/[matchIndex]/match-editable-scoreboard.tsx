@@ -1,42 +1,37 @@
-import type { ScoringRule } from "@ttscore/domain/match/types";
 import type { DisplaySide } from "./match-display-side";
 import { ScoreSide } from "./match-score-controls";
 import {
   MatchScoreGrid,
-  ScoreboardMatchMeta,
   ScoreboardPlayerHeader,
   ScoreboardSetScoreCard,
 } from "./match-scoreboard-surface";
 
 export function MatchEditableScoreboard({
-  activeSetIndex,
+  invalid,
   leftName,
   leftScore,
   leftSetScore,
   onScoreChange,
-  onStep,
   rightName,
   rightScore,
   rightSetScore,
-  scoringRule,
   servingSide,
 }: {
-  activeSetIndex: number;
+  /** 현재 세트 점수가 규칙에 맞지 않으면 점수 칸을 오류로 표시한다. */
+  invalid: boolean;
   leftName: string;
   leftScore: number | undefined;
   leftSetScore: number;
   onScoreChange: (side: DisplaySide, score: number | undefined) => void;
-  onStep: (side: DisplaySide, delta: -1 | 1) => void;
   rightName: string;
   rightScore: number | undefined;
   rightSetScore: number;
-  scoringRule: ScoringRule;
   servingSide?: DisplaySide;
 }) {
   return (
     <section
       aria-label="상세 점수 입력"
-      className="grid min-h-0 gap-2 overflow-y-auto [grid-template-rows:minmax(max-content,1fr)_auto] sm:gap-3"
+      className="min-w-0 phone-landscape:h-full"
     >
       <MatchScoreGrid
         leftHeader={
@@ -47,9 +42,8 @@ export function MatchEditableScoreboard({
         }
         leftPoint={
           <ScoreSide
+            invalid={invalid}
             label={leftName}
-            onMinus={() => onStep("left", -1)}
-            onPlus={() => onStep("left", 1)}
             onScoreChange={(score) => onScoreChange("left", score)}
             score={leftScore}
           />
@@ -70,9 +64,8 @@ export function MatchEditableScoreboard({
         }
         rightPoint={
           <ScoreSide
+            invalid={invalid}
             label={rightName}
-            onMinus={() => onStep("right", -1)}
-            onPlus={() => onStep("right", 1)}
             onScoreChange={(score) => onScoreChange("right", score)}
             score={rightScore}
           />
@@ -84,12 +77,6 @@ export function MatchEditableScoreboard({
           />
         }
       />
-      <div className="border-t border-border">
-        <ScoreboardMatchMeta
-          activeSetIndex={activeSetIndex}
-          scoringRule={scoringRule}
-        />
-      </div>
     </section>
   );
 }

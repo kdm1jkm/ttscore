@@ -380,6 +380,35 @@ describe("domain / room / commands / detailed scores", () => {
     assert.deepEqual("sets" in match ? match.sets[2] : null, set(11, 4));
   });
 
+  test("a server-only correction keeps scores and match status", () => {
+    const { document } = scheduledRoom();
+    const final = run(document, commit(document, [set(11, 5), set(11, 3)])).doc;
+    const serverOnly = (doc: RoomDocument, setIndex: number): RoomCommand => ({
+      type: "match.sets.correct",
+      matchId: matchOf(doc).id,
+      opId: uuid(7100 + setIndex),
+      changes: [],
+      initialServers: [{ setIndex, initialServer: "B" }],
+    });
+
+    const swapped = matchOf(run(final, serverOnly(final, 1)).doc);
+    assert.equal(swapped.status, "completed");
+    assert.deepEqual("sets" in swapped ? swapped.sets : null, [
+      set(11, 5),
+      { ...set(11, 3), initialServer: "B" },
+    ]);
+
+    const progressed = run(document, commit(document, [set(11, 5)])).doc;
+    const live = matchOf(run(progressed, serverOnly(progressed, 0)).doc);
+    assert.equal(live.status, "in_progress");
+    assert.deepEqual(committedSetsOf(live, ft2), [
+      { ...set(11, 5), initialServer: "B" },
+    ]);
+
+    rejects(progressed, serverOnly(progressed, 1), "validation");
+    rejects(progressed, correct(progressed, []), "validation");
+  });
+
   test("corrections must target committed sets and change something", () => {
     const { document } = scheduledRoom();
     const progressed = run(document, commit(document, [set(11, 0)])).doc;

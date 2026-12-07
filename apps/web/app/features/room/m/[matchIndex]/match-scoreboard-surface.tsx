@@ -100,7 +100,7 @@ export function ScoreboardSetScoreCard({
   return (
     <div
       className={`grid min-h-0 min-w-0 place-items-center overflow-hidden border border-border px-0.5 text-foreground ${
-        variant === "editable" ? "h-[clamp(4rem,16vmin,7.25rem)]" : "h-2/3"
+        variant === "editable" ? "h-14 phone-landscape:h-2/3" : "h-2/3"
       }`}
     >
       <span className="sr-only">
@@ -108,7 +108,11 @@ export function ScoreboardSetScoreCard({
       </span>
       <span
         aria-hidden="true"
-        className="font-mono text-[clamp(32px,12vmin,90px)] font-bold leading-none"
+        className={`font-mono font-bold leading-none ${
+          variant === "editable"
+            ? "text-3xl phone-landscape:text-[clamp(32px,12vmin,90px)]"
+            : "text-[clamp(32px,12vmin,90px)]"
+        }`}
       >
         {score}
       </span>

@@ -1,13 +1,18 @@
 import {
   ArrowLeftRight,
+  ChevronsRight,
+  CircleAlert,
   CornerUpLeft,
   Maximize2,
   MonitorUp,
   Repeat2,
   Shrink,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { setScoreDisplay } from "../../_matches/set-score-label";
+import type { DisplaySide } from "./match-display-side";
+import { MatchScoreStepPad } from "./match-score-controls";
 
 export function MatchSetStrip({
   activeSetIndex,
@@ -141,77 +146,119 @@ export function MatchScoreboardToolbar({
 }
 
 export function MatchInputActions({
+  leftName,
   nextSetIndex,
   onSelectSet,
   onServerSwap,
   onShowScoreboard,
+  onStep,
   onSwap,
+  rightName,
   serverSwapDisabled = false,
+  status,
 }: {
+  leftName: string;
   nextSetIndex: number | null;
   onSelectSet: (index: number) => void;
   onServerSwap?: () => void;
   onShowScoreboard: () => void;
+  onStep: (side: DisplaySide, delta: -1 | 1) => void;
   onSwap: () => void;
+  rightName: string;
   serverSwapDisabled?: boolean;
+  status: { error: boolean; message: string };
 }) {
   const utilityButtonClassName =
-    "h-11 min-w-0 gap-1 px-1 text-[11px] leading-none lg:h-12 lg:justify-start lg:gap-2 lg:border-b lg:border-b-border lg:px-3 lg:text-sm";
+    "h-12 min-w-0 flex-col gap-0.5 px-1 text-[11px] leading-none phone-landscape:h-11 phone-landscape:flex-row phone-landscape:gap-1.5 phone-landscape:text-xs";
 
   return (
     <section
       aria-label="점수 입력 조작"
-      className="w-full lg:flex lg:h-full lg:items-end"
+      className="grid w-full gap-1.5 phone-landscape:h-full phone-landscape:grid-rows-[auto_auto_minmax(0,1fr)]"
     >
-      <div className="grid w-full gap-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(8rem,0.45fr)] lg:grid-cols-1 lg:gap-2">
-        <div className="grid grid-cols-2 gap-1.5 min-[390px]:grid-cols-3 lg:grid-cols-1 lg:gap-0 lg:border-t lg:border-border">
-          <Button
-            className={utilityButtonClassName}
-            onClick={onSwap}
-            type="button"
-            variant="ghost"
-          >
-            <ArrowLeftRight />
-            <span>좌우 교체</span>
-          </Button>
-          <Button
-            aria-label="서브 바꾸기"
-            className={utilityButtonClassName}
-            disabled={!onServerSwap || serverSwapDisabled}
-            onClick={onServerSwap}
-            type="button"
-            variant="ghost"
-          >
-            <Repeat2 />
-            <span>서브 바꾸기</span>
-          </Button>
-          <Button
-            aria-label="점수판으로 전환"
-            className={`${utilityButtonClassName} col-span-2 min-[390px]:col-span-1 lg:col-span-1`}
-            onClick={onShowScoreboard}
-            type="button"
-            variant="ghost"
-          >
-            <MonitorUp />
-            <span>점수판으로 전환</span>
-          </Button>
-        </div>
+      <p
+        aria-live="polite"
+        className={`m-0 flex min-h-5 min-w-0 items-center gap-1 px-1 text-[13px] font-semibold ${
+          status.error ? "text-destructive" : "text-foreground"
+        } ${status.message ? "" : "invisible"}`}
+      >
+        {status.error ? (
+          <>
+            <CircleAlert aria-hidden="true" className="size-4 shrink-0" />
+            <span className="sr-only">오류:</span>
+          </>
+        ) : null}
+        <span className="truncate">{status.message || "안내"}</span>
+      </p>
+      <div className="grid grid-cols-4 gap-1 phone-landscape:grid-cols-2">
+        <Button
+          className={utilityButtonClassName}
+          onClick={onSwap}
+          type="button"
+          variant="ghost"
+        >
+          <ArrowLeftRight />
+          <span>좌우 교체</span>
+        </Button>
+        <Button
+          aria-label="서브 바꾸기"
+          className={utilityButtonClassName}
+          disabled={!onServerSwap || serverSwapDisabled}
+          onClick={onServerSwap}
+          type="button"
+          variant="ghost"
+        >
+          <Repeat2 />
+          <span>서브 바꾸기</span>
+        </Button>
+        <Button
+          aria-label="점수판으로 전환"
+          className={utilityButtonClassName}
+          onClick={onShowScoreboard}
+          type="button"
+          variant="ghost"
+        >
+          <MonitorUp />
+          <span>점수판</span>
+        </Button>
         <Button
           aria-label={
             nextSetIndex === null
               ? "다음 세트"
               : `${nextSetIndex + 1}세트로 이동`
           }
-          className="h-11 w-full lg:h-12 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+          className={`${utilityButtonClassName} disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100`}
           disabled={nextSetIndex === null}
           onClick={() => {
             if (nextSetIndex !== null) onSelectSet(nextSetIndex);
           }}
           type="button"
         >
-          다음 세트
+          <ChevronsRight />
+          <span>다음 세트</span>
         </Button>
       </div>
+      <MatchScoreStepPad
+        leftName={leftName}
+        onStep={onStep}
+        rightName={rightName}
+      />
     </section>
+  );
+}
+
+export function MatchInputPanelClose({ onClose }: { onClose: () => void }) {
+  return (
+    <Button
+      aria-label="점수 입력 닫기"
+      className="size-11 shrink-0"
+      onClick={onClose}
+      size="icon"
+      title="닫기"
+      type="button"
+      variant="ghost"
+    >
+      <X />
+    </Button>
   );
 }

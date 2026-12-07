@@ -95,32 +95,32 @@ describe("domain / match / match input draft", () => {
     );
   });
 
-  test("match input validation keeps guidance messages simple", () => {
+  test("match input validation keeps guidance messages simple and flags only invalid scores", () => {
     const rule = scoringRuleForFormat("FT2");
 
-    assert.equal(
+    assert.deepEqual(
       matchInputGuidance({
         currentSet: { playerAScore: 10, playerBScore: 9 },
         rule,
         sets: [{ playerAScore: 10, playerBScore: 9 }],
       }),
-      "세트가 끝나지 않았습니다.",
+      { invalid: false, message: "세트가 끝나지 않았습니다." },
     );
-    assert.equal(
+    assert.deepEqual(
       matchInputGuidance({
         currentSet: { playerAScore: 17, playerBScore: 13 },
         rule,
         sets: [{ playerAScore: 17, playerBScore: 13 }],
       }),
-      "잘못된 점수입니다.",
+      { invalid: true, message: "잘못된 점수입니다." },
     );
-    assert.equal(
+    assert.deepEqual(
       matchInputGuidance({
         currentSet: { playerAScore: 11, playerBScore: 8 },
         rule,
         sets: [{ playerAScore: 11, playerBScore: 8 }],
       }),
-      "",
+      { invalid: false, message: "" },
     );
   });
 });

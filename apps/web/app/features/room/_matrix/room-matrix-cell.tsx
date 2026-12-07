@@ -68,6 +68,7 @@ export function RoundRobinCell({
           <Link
             aria-label={`M${matchIndex} 경기 결과 ${canEdit ? "입력" : "보기"}`}
             className="absolute inset-0 rounded-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            preventScrollReset
             to={roomMatchHref({ matchIndex, roomCode })}
           >
             <span className="absolute right-0 bottom-0 px-1 text-[11px] font-medium leading-4 text-muted-foreground underline underline-offset-2 transition-colors group-hover:text-foreground max-[620px]:hidden">

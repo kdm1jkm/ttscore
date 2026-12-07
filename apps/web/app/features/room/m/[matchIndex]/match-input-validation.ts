@@ -76,10 +76,16 @@ export function matchInputGuidance({
 }) {
   const validation = validateLocalSets(sets, rule);
   const currentSetCompletion = validateSetCompletion(currentSet, rule);
+  const message =
+    validation.ok || currentSetCompletion.ok
+      ? ""
+      : currentSetCompletion.message;
 
-  return validation.ok || currentSetCompletion.ok
-    ? ""
-    : currentSetCompletion.message;
+  // 끝나지 않은 세트는 진행 안내이고, 규칙에 맞지 않는 점수만 오류다.
+  return {
+    invalid: message === matchInputValidationMessages.invalidScore,
+    message,
+  };
 }
 
 function sortedScores(left: number, right: number) {

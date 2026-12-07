@@ -396,13 +396,19 @@ function correctMatchSets(
   const match = requireOpenMatch(document, command.matchId);
   assertScoreMode(document, "detailed");
   const rule = effectiveScoringRule(document);
-  const op = normalizePointOp({
-    opId: command.opId,
-    matchId: command.matchId,
-    changes: command.changes,
-  });
-  const committed = committedSetsOf(match, rule) as DetailedSetResult[];
   const servers = command.initialServers ?? [];
+  // 서브만 바꾸는 정정은 점수 변경 없이 보낼 수 있다.
+  const op =
+    Array.isArray(command.changes) &&
+    command.changes.length === 0 &&
+    servers.length > 0
+      ? { changes: [] as PointChange[] }
+      : normalizePointOp({
+          opId: command.opId,
+          matchId: command.matchId,
+          changes: command.changes,
+        });
+  const committed = committedSetsOf(match, rule) as DetailedSetResult[];
   if (
     committed.length === 0 ||
     op.changes.some((change) => change.setIndex >= committed.length) ||
@@ -432,6 +438,13 @@ function correctMatchSets(
   }
   if (sets.every((set, index) => sameSetScore(set, committed[index]))) {
     return unchanged();
+  }
+  if (op.changes.length === 0) {
+    // 서브는 점수·승패 계산에 영향을 주지 않으므로 경기 상태를 유지한 채 바꾼다.
+    return plan({
+      kind: "match.updated",
+      match: withCommittedSets(match, sets, context),
+    });
   }
 
   const window = validDraftSetWindow(sets, rule);
@@ -596,6 +609,28 @@ function finalMatch(
     status: nextFinalMatchStatus(match.status),
     sets: structuredClone(sets),
   } as unknown as RoomDocumentMatch;
+}
+
+/** 확정 세트 값만 바꾸고 상태와 진행 중인 세트는 그대로 둔다. */
+function withCommittedSets(
+  match: RoomDocumentMatch,
+  sets: DetailedSetResult[],
+  context: RoomCommandContext,
+): RoomDocumentMatch {
+  if (match.status === "in_progress") {
+    const draftSets = (match.draft.sets as DraftSetScore[]).map((set, index) =>
+      index < sets.length ? { ...sets[index] } : { ...set },
+    );
+    return {
+      ...match,
+      draft: {
+        ...match.draft,
+        sets: draftSets,
+        updatedAt: context.now().toISOString(),
+      },
+    } as RoomDocumentMatch;
+  }
+  return { ...match, sets: structuredClone(sets) } as RoomDocumentMatch;
 }
 
 function inProgressMatch(
