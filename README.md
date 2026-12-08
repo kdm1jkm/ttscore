@@ -29,7 +29,7 @@ pnpm dev
 
 브라우저에서 http://localhost:5173 을 엽니다. 개발 서버가 API(8080)와 실시간 서버(8081)로 요청을 전달합니다. 데이터는 `.data/dev.sqlite`에 보관되며 Ctrl+C로 세 서버를 함께 종료합니다. 전체 검증은 `pnpm verify`로 실행합니다.
 
-운영 환경에서는 `.env.example`을 `.env`로 복사해 공개 주소와 두 토큰을 설정한 뒤 `docker compose up -d --build`를 실행합니다.
+운영 환경에서는 `.env.example`을 `.env`로 복사해 두 토큰을 설정한 뒤 `docker compose up -d --build`를 실행합니다.
 
 - [아키텍처와 데이터 경로](docs/architecture.md)
 - [배포 및 백업 복구](docs/deployment.md)

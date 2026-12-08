@@ -37,7 +37,6 @@ if (process.argv[2] === "--web") {
   const shared = {
     ...process.env,
     HOST: "127.0.0.1",
-    PUBLIC_ORIGIN: process.env.PUBLIC_ORIGIN ?? `http://localhost:${webPort}`,
     INTERNAL_TOKEN:
       process.env.INTERNAL_TOKEN || randomBytes(32).toString("hex"),
   };
