@@ -109,7 +109,7 @@ export function createCompetitionService(deps: CompetitionServiceDeps) {
     if ("competitionId" in target) return target.competitionId;
     const access = findCompetitionAccess(tx, target.code);
     if (!access) throw notFound("대회를 찾을 수 없습니다.");
-    if (access.mode !== "edit") throw readOnly("읽기 전용 대회 링크입니다.");
+    if (access.mode !== "edit") throw readOnly("보기 전용 대회 링크입니다.");
     return access.competitionId;
   }
 
@@ -194,7 +194,7 @@ export function createCompetitionService(deps: CompetitionServiceDeps) {
       if (node.kind === "single_elimination" && members.length < 2) {
         throw new ApiFailure(
           "competition_not_ready",
-          "토너먼트 경기방은 참가자 2명 이상이 필요합니다.",
+          "토너먼트는 참가자 2명 이상이 필요합니다.",
         );
       }
       const roomId = createUuidV7String();
@@ -276,7 +276,7 @@ export function createCompetitionService(deps: CompetitionServiceDeps) {
           const node = runtime.nodes.find(
             (candidate) => candidate.nodeKey === nodeKey,
           );
-          if (!node) throw notFound("대회 경기방 node를 찾을 수 없습니다.");
+          if (!node) throw notFound("대회 대진 node를 찾을 수 없습니다.");
           if (node.processedRoomRevision !== null) {
             if (
               roomRevision === undefined ||
@@ -289,7 +289,7 @@ export function createCompetitionService(deps: CompetitionServiceDeps) {
           if (!node.room) {
             throw new ApiFailure(
               "competition_not_ready",
-              "결과를 취합할 대회 경기방이 없습니다.",
+              "결과를 취합할 대회 대진이 없습니다.",
             );
           }
           const room = loadRoom(tx, node.room.roomId);
@@ -301,7 +301,7 @@ export function createCompetitionService(deps: CompetitionServiceDeps) {
           ) {
             throw new ApiFailure(
               "conflict",
-              "대회 경기방 소유권이 올바르지 않습니다.",
+              "대회 대진 소유권이 올바르지 않습니다.",
             );
           }
           if (

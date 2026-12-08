@@ -28,7 +28,7 @@ export function RoomSyncProvider({
 }
 function useRoom() {
   const room = useContext(Context);
-  if (!room) throw new Error("경기방 연결이 필요합니다.");
+  if (!room) throw new Error("실시간 연결이 필요합니다.");
   return room;
 }
 export function useRoomSyncStoreApi() {

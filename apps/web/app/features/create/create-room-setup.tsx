@@ -87,15 +87,15 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
   return (
     <Panel className="min-w-0">
       <PanelBody className="grid min-w-0 gap-6 pt-6 max-[620px]:gap-6 max-[620px]:pt-4">
-        <SectionHeading title="경기 준비" meta="미생성" />
+        <SectionHeading title="준비" />
         <div className="grid min-w-0 items-start gap-8 min-[960px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <section className="grid min-w-0 gap-4 border-t border-line-strong pt-4">
             <h2 className="m-0 text-base font-semibold text-foreground">
-              경기 설정
+              기본 설정
             </h2>
             <Label>
               <span className="flex items-baseline gap-2">
-                방 이름
+                이름
                 <span className="font-medium text-muted-foreground">선택</span>
               </span>
               <Input
@@ -117,7 +117,7 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
             />
             <ChoiceGroup
               className="grid-cols-2"
-              label="세트 점수 기록"
+              label="점수 기록"
               onValueChange={(value) =>
                 setDraft((current) => ({
                   ...current,
@@ -126,7 +126,7 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
               }
               options={[
                 { label: "세부 점수", value: "detailed" },
-                { label: "세트 점수만", value: "sets-only" },
+                { label: "승자만", value: "sets-only" },
               ]}
               value={draft.detailedScoreEnabled ? "detailed" : "sets-only"}
             />
@@ -190,7 +190,7 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
               }
               options={[
                 {
-                  description: "경기 시작 때 무작위 배치",
+                  description: "시작 때 무작위 배치",
                   label: "켜기",
                   value: "enabled",
                 },
@@ -205,7 +205,7 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
           </div>
         </section>
         <div className="grid min-w-0 gap-2">
-          <Notice>경기를 시작하면 방 번호와 공유 링크가 만들어집니다.</Notice>
+          <Notice>시작하면 공유 링크가 만들어집니다.</Notice>
           {state.message && !pending ? (
             <p
               className="m-0 text-sm font-semibold text-destructive"
@@ -237,7 +237,7 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
               }
               type="submit"
             >
-              {pending ? "경기 만드는 중" : "경기 시작"}
+              {pending ? "만드는 중" : "시작"}
             </Button>
           </form>
         </div>

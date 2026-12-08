@@ -140,7 +140,7 @@ export function createRoomService(deps: RoomServiceDeps) {
         ownership: { ownershipMode: "standalone" },
       });
     } catch {
-      throw new ApiFailure("validation", "경기방 설정을 확인해 주세요.");
+      throw new ApiFailure("validation", "설정을 확인해 주세요.");
     }
   }
 
@@ -162,8 +162,8 @@ export function createRoomService(deps: RoomServiceDeps) {
           detailedScoreEnabled: true,
           handicap: { enabled: false },
           members: [
-            { displayName: "선수 1", skillLevel: 10 },
-            { displayName: "선수 2", skillLevel: 10 },
+            { displayName: "참가자 1", skillLevel: 10 },
+            { displayName: "참가자 2", skillLevel: 10 },
           ],
           scheduleVariant: 0,
           shuffleEnabled: false,
@@ -209,12 +209,12 @@ export function createRoomService(deps: RoomServiceDeps) {
 
     getRoomBootstrap(code: string, origin: string): RoomBootstrapResponse {
       if (!isUuidV7Base64Url(code))
-        throw notFound("경기방을 찾을 수 없습니다.");
+        throw notFound("페이지를 찾을 수 없습니다.");
       return db.transaction((tx) => {
         const access = findRoomAccess(tx, code);
-        if (!access) throw notFound("경기방을 찾을 수 없습니다.");
+        if (!access) throw notFound("페이지를 찾을 수 없습니다.");
         const loaded = loadRoom(tx, access.roomId);
-        if (!loaded) throw notFound("경기방을 찾을 수 없습니다.");
+        if (!loaded) throw notFound("페이지를 찾을 수 없습니다.");
         const live = loadLiveMatches(tx, loaded.row.id, loaded.document);
         const base = origin.replace(/\/+$/, "");
         const codes =
@@ -247,7 +247,7 @@ export function createRoomService(deps: RoomServiceDeps) {
     getInternalRoomState(roomId: string): InternalRoomStateResponse {
       return db.transaction((tx) => {
         const loaded = loadRoom(tx, roomId);
-        if (!loaded) throw notFound("경기방을 찾을 수 없습니다.");
+        if (!loaded) throw notFound("페이지를 찾을 수 없습니다.");
         const live = loadLiveMatches(tx, roomId, loaded.document);
         const competitionId = loaded.row.ownerCompetitionId;
         const competition = competitionId
@@ -296,7 +296,7 @@ export function createRoomService(deps: RoomServiceDeps) {
           if (replay) return { replayed: true as const, result: replay };
 
           const loaded = loadRoom(tx, roomId);
-          if (!loaded) throw notFound("경기방을 찾을 수 없습니다.");
+          if (!loaded) throw notFound("페이지를 찾을 수 없습니다.");
           const { row } = loaded;
           if (row.revision !== body.expectedRevision) {
             throw new ApiFailure("conflict", undefined, {
@@ -421,7 +421,7 @@ export function createRoomService(deps: RoomServiceDeps) {
       return db.transaction(
         (tx) => {
           const loaded = loadRoom(tx, roomId);
-          if (!loaded) throw notFound("경기방을 찾을 수 없습니다.");
+          if (!loaded) throw notFound("페이지를 찾을 수 없습니다.");
           const applied = applyLiveFlush(
             tx,
             loaded.row,

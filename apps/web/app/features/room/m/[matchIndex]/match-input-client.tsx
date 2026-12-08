@@ -39,7 +39,7 @@ export function MatchInputClient({
   match,
   room,
 }: {
-  /** 점수 입력 패널 뒤에 보여 줄 경기방 탭. */
+  /** 점수 입력 패널 뒤에 보여 줄 탭. */
   backgroundTab: RoomTab;
   match: MatchTableMatch;
   room: MatchInputRoom;

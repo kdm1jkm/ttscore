@@ -95,7 +95,7 @@ function validateTreeBudget(value: unknown): CompetitionDslIssue[] {
       return [
         issue(
           "too_many_nodes",
-          `확장된 경기방 node는 ${competitionDslLimits.maxNodes}개 이하여야 합니다.`,
+          `확장된 대진 node는 ${competitionDslLimits.maxNodes}개 이하여야 합니다.`,
           ["root"],
         ),
       ];

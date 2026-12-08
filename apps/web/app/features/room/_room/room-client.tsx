@@ -83,9 +83,7 @@ export function RoomClient({
         roomCode={roomCode}
         statusSortMode={statusSortMode}
       />
-      {isCompleted ? (
-        <Notice>종료된 경기방입니다. 결과는 보존됩니다.</Notice>
-      ) : null}
+      {isCompleted ? <Notice>종료되었습니다. 결과는 보존됩니다.</Notice> : null}
       {connectionMessage ? <Notice>{connectionMessage}</Notice> : null}
       {isSetupPhase && canEdit ? (
         <RoomControlPanel
@@ -99,7 +97,7 @@ export function RoomClient({
           <PanelBody className="min-w-0 pt-6 max-[620px]:pt-4">
             {!canEdit ? (
               <p className="m-0 py-3 text-center text-sm font-semibold text-muted-foreground">
-                읽기 전용 링크입니다. 경기 현황과 결과만 확인할 수 있습니다.
+                보기 전용 링크입니다. 현황과 결과만 확인할 수 있습니다.
               </p>
             ) : null}
             <RoomTabContent

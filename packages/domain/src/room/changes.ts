@@ -163,5 +163,5 @@ function replaceMatch(document: RoomDocument, match: RoomDocumentMatch) {
 }
 
 function conflict() {
-  return new DomainError("conflict", "경기방 변경을 적용할 수 없습니다.");
+  return new DomainError("conflict", "변경을 적용할 수 없습니다.");
 }

@@ -5,7 +5,7 @@ import {
   roomOwnershipSchema,
 } from "../resource/ownership.ts";
 
-const invalidRoomMessage = "경기방 도메인 데이터를 읽을 수 없습니다.";
+const invalidRoomMessage = "도메인 데이터를 읽을 수 없습니다.";
 const uuidV7Pattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
