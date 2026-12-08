@@ -1,3 +1,4 @@
+import { eventsAndCompetitionsEnabled as defaultEventsAndCompetitionsEnabled } from "@ttscore/protocol/feature-flags";
 import { and, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import type { Executor } from "../db/client.ts";
@@ -60,7 +61,13 @@ function resourceMeta(input: {
 }
 
 /** 경로마다 PK 조회 한 번으로 head 메타데이터를 정한다. */
-export function resolveRouteMeta(ex: Executor, pathname: string): RouteMeta {
+export function resolveRouteMeta(
+  ex: Executor,
+  pathname: string,
+  options: { eventsAndCompetitionsEnabled?: boolean } = {},
+): RouteMeta {
+  const wipEnabled =
+    options.eventsAndCompetitionsEnabled ?? defaultEventsAndCompetitionsEnabled;
   if (pathname === "/" || pathname === "") {
     return {
       status: 200,
@@ -110,6 +117,7 @@ export function resolveRouteMeta(ex: Executor, pathname: string): RouteMeta {
   }
   if (rest.length > 0) return notFoundMeta(pathname);
   if (section === "e") {
+    if (!wipEnabled) return notFoundMeta(pathname);
     const row = ex
       .select({
         name: events.name,
@@ -137,6 +145,7 @@ export function resolveRouteMeta(ex: Executor, pathname: string): RouteMeta {
     });
   }
   if (section === "c") {
+    if (!wipEnabled) return notFoundMeta(pathname);
     const row = ex
       .select({
         name: competitions.name,

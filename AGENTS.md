@@ -38,6 +38,16 @@ TTScore는 탁구 경기방을 만들고 참가자들이 각자 결과를 입력
 - 요소 추가보다 제거를 우선한다.
 - 시각 기준은 ObsidianUI(https://www.obsidianui.dev/)의 기본 스타일을 따른다. 그 컴포넌트는 필요한 곳이 생기면 가져와 위 원칙에 맞게 고쳐 쓸 수 있다.
 
+## 명세 주도 개발
+
+새로운 기능 개발 및 주요 변경에는 설치된 Spec Kit 스킬을 사용한다.
+
+- 기본 실행 순서: `speckit-specify` → `speckit-plan` → `speckit-tasks` → `speckit-implement` → `speckit-converge`.
+- 필요에 따라 `speckit-clarify`, `speckit-checklist`, `speckit-analyze`를 품질 검증 단계로 실행한다.
+- 각 단계는 에이전트가 자동으로 연결하여 수행하며, 사용자의 의사결정이 필요한 경우에만 중단한다.
+- 기존 명세와 작업 진행 상태를 확인하여 미완료 단계부터 재개한다.
+- 별도의 Spec Kit CLI 워크플로우 엔진이나 외부 에이전트 프로세스를 실행하지 않는다.
+
 ## 문서
 
 - [실행 안내](README.md) - 프로젝트 개요, 초기 설정, 빌드

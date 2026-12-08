@@ -63,7 +63,9 @@ function listen(server: Server) {
 export type ApiHandle = Awaited<ReturnType<typeof startApi>>;
 
 /** 임시 SQLite 파일을 쓰는 실제 apps/api를 임의 포트로 띄운다. */
-export async function startApi() {
+export async function startApi(
+  options: { eventsAndCompetitionsEnabled?: boolean } = {},
+) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ttscore-rt-"));
   const database = createDatabase(path.join(dir, "ttscore.sqlite"));
   let target: (Notifier & { drain(): Promise<void> }) | undefined;
@@ -78,6 +80,7 @@ export async function startApi() {
     rateLimit: false,
     config: { nodeEnv: "test", internalToken },
     onAutoAdvanceError: () => {},
+    eventsAndCompetitionsEnabled: options.eventsAndCompetitionsEnabled,
   });
   const server = serveFetch(app.fetch);
   const url = await listen(server);

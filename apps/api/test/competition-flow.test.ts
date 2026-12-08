@@ -29,7 +29,7 @@ describe("competition start → room complete → auto-advance", () => {
   };
 
   before(async () => {
-    ctx = createTestContext();
+    ctx = createTestContext({ eventsAndCompetitionsEnabled: true });
     const event = createEventResponseSchema.parse(
       await readJson(
         await ctx.request("POST", "/api/events", { name: "봄 행사" }),

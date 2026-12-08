@@ -18,7 +18,7 @@ describe("presence, protocol guards and graceful shutdown", () => {
   const clients: TestClient[] = [];
 
   before(async () => {
-    api = await startApi();
+    api = await startApi({ eventsAndCompetitionsEnabled: true });
   });
 
   after(async () => {
