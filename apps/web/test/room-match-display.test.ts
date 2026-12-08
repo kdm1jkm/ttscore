@@ -240,6 +240,31 @@ describe("domain / match / room match display", () => {
     ]);
   });
 
+  test("match set display marks a reverted set saved with an unreachable score", () => {
+    const display = matchDisplay(
+      match({
+        draft: {
+          activeSetIndex: 1,
+          matchId: "match",
+          roomCode: "room",
+          sets: [
+            { playerAScore: 11, playerBScore: 0 },
+            { playerAScore: 11, playerBScore: 15 },
+          ],
+        },
+        status: "in_progress",
+      }),
+      {},
+      scoringRuleForFormat("FT2"),
+    ).setDisplay;
+
+    assert.equal(display.setScore, "1:0");
+    assert.deepEqual(display.sets, [
+      { index: 0, playerAScore: 11, playerBScore: 0 },
+      { index: 1, playerAScore: 11, playerBScore: 15, invalid: true },
+    ]);
+  });
+
   test("match set window status follows visible set progress", () => {
     const scoringRule = scoringRuleForFormat("FT2");
 

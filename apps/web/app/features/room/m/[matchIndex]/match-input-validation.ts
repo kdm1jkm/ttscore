@@ -1,5 +1,9 @@
 import { winsRequiredForRule } from "@ttscore/domain/match/rules";
-import { countSets, isValidSetScore } from "@ttscore/domain/match/scoring";
+import {
+  countSets,
+  isUnreachableSetScore,
+  isValidSetScore,
+} from "@ttscore/domain/match/scoring";
 import type {
   DetailedSetResult,
   ScoringRule,
@@ -17,18 +21,12 @@ function validateSetCompletion(set: DraftSetScore, rule: ScoringRule) {
     return { ok: false, message: matchInputValidationMessages.incompleteSet };
   }
 
-  if (set.playerAScore === set.playerBScore) {
-    return { ok: false, message: matchInputValidationMessages.incompleteSet };
-  }
-
-  const { loser, winner } = sortedScores(set.playerAScore, set.playerBScore);
-
-  if (winner < rule.targetPoints || winner - loser < rule.winBy) {
-    return { ok: false, message: matchInputValidationMessages.incompleteSet };
+  if (isUnreachableSetScore(set, rule)) {
+    return { ok: false, message: matchInputValidationMessages.invalidScore };
   }
 
   if (!isValidSetScore(set, rule)) {
-    return { ok: false, message: matchInputValidationMessages.invalidScore };
+    return { ok: false, message: matchInputValidationMessages.incompleteSet };
   }
 
   return { ok: true, message: matchInputValidationMessages.ok };

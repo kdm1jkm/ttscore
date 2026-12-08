@@ -123,7 +123,7 @@ function MatchSetMiniCards({
 }: {
   canEdit: boolean;
   onEdit: (setIndex: number) => void;
-  sets: Array<DraftSetScore & { index: number }>;
+  sets: MatchSetCard[];
 }) {
   return (
     <div className="flex min-w-max flex-nowrap gap-1">
@@ -146,7 +146,7 @@ function MatchSetMiniCard({
 }: {
   canEdit: boolean;
   onEdit: (setIndex: number) => void;
-  set: DraftSetScore & { index: number };
+  set: MatchSetCard;
 }) {
   const display = setScoreDisplay({
     leftScore: set.playerAScore,
@@ -155,13 +155,20 @@ function MatchSetMiniCard({
   });
   const label = set.winner ? `${set.winner} 승` : display.label;
   const className = `inline-flex min-h-9 min-w-9 items-center justify-center rounded-md px-1 font-mono text-[11px] font-semibold ${
-    display.hasScore ? "text-foreground" : "text-muted-foreground"
+    set.invalid
+      ? "border-2 border-destructive text-destructive"
+      : display.hasScore
+        ? "text-foreground"
+        : "text-muted-foreground"
   }`;
+  const invalidNote = set.invalid ? (
+    <span className="sr-only"> 잘못된 점수</span>
+  ) : null;
 
   if (canEdit) {
     return (
       <button
-        aria-label={`S${set.index + 1} 세트 점수 수정`}
+        aria-label={`S${set.index + 1} 세트 점수 수정${set.invalid ? ", 잘못된 점수" : ""}`}
         className={`${className} transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
         onClick={() => onEdit(set.index)}
         type="button"
@@ -171,8 +178,15 @@ function MatchSetMiniCard({
     );
   }
 
-  return <span className={className}>{label}</span>;
+  return (
+    <span className={className}>
+      {label}
+      {invalidNote}
+    </span>
+  );
 }
+
+type MatchSetCard = DraftSetScore & { index: number; invalid?: boolean };
 
 function matchTone(status: ReturnType<typeof matchDisplay>["status"]) {
   if (status === "in_progress") {

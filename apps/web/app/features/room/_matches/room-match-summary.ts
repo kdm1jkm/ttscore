@@ -1,4 +1,8 @@
-import { countSets, winnerSideFromSets } from "@ttscore/domain/match/scoring";
+import {
+  countSets,
+  isUnreachableSetScore,
+  winnerSideFromSets,
+} from "@ttscore/domain/match/scoring";
 import { validSetWindow } from "@ttscore/domain/match/set-window";
 import type {
   MatchStatus,
@@ -55,10 +59,16 @@ function matchSetDisplay(
   scoringRule: ScoringRule,
 ) {
   const sourceSets = sourceSetsForMatch(match, matchDrafts);
-  return matchSetWindowDisplay(validSetWindow(sourceSets, scoringRule));
+  return matchSetWindowDisplay(
+    validSetWindow(sourceSets, scoringRule),
+    scoringRule,
+  );
 }
 
-function matchSetWindowDisplay(setWindow: ReturnType<typeof validSetWindow>) {
+function matchSetWindowDisplay(
+  setWindow: ReturnType<typeof validSetWindow>,
+  scoringRule: ScoringRule,
+) {
   const completedSets = setWindow.completedSets;
   const setCounts = countSets(completedSets);
 
@@ -68,7 +78,7 @@ function matchSetWindowDisplay(setWindow: ReturnType<typeof validSetWindow>) {
       playerASets: setCounts.playerASets,
       playerBSets: setCounts.playerBSets,
     }),
-    sets: matchSetCards(setWindow.validSets),
+    sets: matchSetCards(setWindow.validSets, scoringRule),
   };
 }
 
@@ -83,8 +93,13 @@ function matchSetWindowStatus(
   return setWindow.hasProgress ? "in_progress" : "scheduled";
 }
 
-function matchSetCards(sets: SetScore[]) {
-  return sets.map((set, index) => ({ index, ...set }));
+// 진행 중으로 되돌아간 세트는 규칙상 나올 수 없는 점수로 저장될 수 있어 따로 표시한다.
+function matchSetCards(sets: SetScore[], scoringRule: ScoringRule) {
+  return sets.map((set, index) =>
+    "playerAScore" in set && isUnreachableSetScore(set, scoringRule)
+      ? { index, ...set, invalid: true }
+      : { index, ...set },
+  );
 }
 
 function matchSetScoreText({
