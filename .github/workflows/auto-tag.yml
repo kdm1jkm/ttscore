@@ -1,0 +1,41 @@
+name: Auto Tag
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-tag-main
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Create YY.MM.NN tag
+        run: |
+          existing=$(git tag --points-at HEAD | grep -E '^[0-9]{2}\.[0-9]{2}\.[0-9]{2,}$' || true)
+          if [ -n "$existing" ]; then
+            echo "HEAD already tagged: $existing"
+            exit 0
+          fi
+
+          prefix=$(TZ=Asia/Seoul date +%y.%m)
+          last=$(git tag -l "${prefix}.*" | sed -E "s/^${prefix}\.//" | grep -E '^[0-9]+$' | sort -n | tail -n 1 || true)
+          next=$((10#${last:-0} + 1))
+          tag=$(printf "%s.%02d" "$prefix" "$next")
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag "$tag"
+          git push origin "$tag"
+          echo "Created tag: $tag"

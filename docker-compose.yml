@@ -17,6 +17,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.api
+      args:
+        APP_VERSION: ${APP_VERSION:-}
+        SOURCE_COMMIT: ${SOURCE_COMMIT:-}
     volumes:
       - ttscore-data:/data
       - ttscore-backups:/data/backups
