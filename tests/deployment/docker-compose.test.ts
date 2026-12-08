@@ -15,7 +15,9 @@ test("운영 진입점은 내부 HTTP를 차단하고 실시간 연결을 분리
   const caddy = read("Caddyfile");
   assert.match(caddy, /handle \/internal\*\s*\{\s*respond 404\s*\}/);
   assert.match(caddy, /handle \/rt\*\s*\{\s*reverse_proxy realtime:8081\s*\}/);
-  assert.match(caddy, /handle\s*\{\s*reverse_proxy api:8080\s*\{/);
+  assert.match(caddy, /handle\s*\{\s*reverse_proxy api:8080\s*\}/);
+  // 앞단 프록시의 X-Forwarded-*를 덮어쓰면 모든 접속자가 프록시 IP 하나로 보인다.
+  assert.match(caddy, /trusted_proxies static private_ranges/);
   // Coolify는 bind mount 원본을 복사하지 않으므로 Caddyfile은 이미지에 내장한다.
   // 스택은 HTTP만 제공하고, 호스트 노출과 TLS는 앞단 리버스 프록시가 맡는다.
   includes(proxy, ["Dockerfile.proxy", 'expose:\n      - "80"']);
@@ -27,12 +29,7 @@ test("운영 진입점은 내부 HTTP를 차단하고 실시간 연결을 분리
   assert.doesNotMatch(read(".dockerignore"), /^Caddyfile$/m);
   for (const service of [api, rt]) {
     assert.doesNotMatch(service, /^ {4}ports:/m);
-    includes(service, [
-      "PUBLIC_ORIGIN:",
-      "INTERNAL_TOKEN:",
-      'TRUST_PROXY: "true"',
-      "/health",
-    ]);
+    includes(service, ["INTERNAL_TOKEN:", 'TRUST_PROXY: "true"', "/health"]);
   }
   includes(api, [
     "Dockerfile.api",
@@ -71,7 +68,6 @@ test("이미지와 환경 예시는 서비스별 실행 계약을 지킨다", ()
     "WEB_DIST=/app/apps/web/build/client",
   ]);
   includes(read(".env.example"), [
-    "PUBLIC_ORIGIN=",
     "API_PORT=",
     "REALTIME_PORT=",
     "INTERNAL_TOKEN=",

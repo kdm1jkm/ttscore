@@ -1,12 +1,13 @@
 {
 	auto_https off
+	# 앞단 리버스 프록시가 보낸 X-Forwarded-For/Proto/Host를 그대로 전달한다.
+	# proxy는 호스트 포트를 게시하지 않으므로 Docker 사설 대역에서만 요청이 들어온다.
+	servers {
+		trusted_proxies static private_ranges
+	}
 }
 
 :80 {
-	map {env.PUBLIC_ORIGIN} {public_scheme} {
-		~^https:// https
-		default http
-	}
 	handle /internal* {
 		respond 404
 	}
@@ -14,8 +15,6 @@
 		reverse_proxy realtime:8081
 	}
 	handle {
-		reverse_proxy api:8080 {
-			header_up X-Forwarded-Proto {public_scheme}
-		}
+		reverse_proxy api:8080
 	}
 }
