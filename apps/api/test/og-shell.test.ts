@@ -31,7 +31,10 @@ describe("OG HTML shell", () => {
     fs.writeFileSync(path.join(webDist, "fonts", "font.woff2"), "woff2");
     fs.writeFileSync(path.join(webDist, "favicon.ico"), "ico");
     fs.writeFileSync(path.join(root, "secret.txt"), "secret");
-    ctx = createTestContext({ config: { webDist, nodeEnv: "production" } });
+    ctx = createTestContext({
+      eventsAndCompetitionsEnabled: true,
+      config: { webDist, nodeEnv: "production" },
+    });
   });
   after(() => {
     ctx.cleanup();

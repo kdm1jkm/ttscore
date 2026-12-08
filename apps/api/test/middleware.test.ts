@@ -37,6 +37,7 @@ describe("rate limiting", () => {
 
   test("keys resource writes by access code", async () => {
     const ctx = createTestContext({
+      eventsAndCompetitionsEnabled: true,
       rateLimit: {
         limits: { "resource:event-write": { max: 1, windowMs: 60_000 } },
       },

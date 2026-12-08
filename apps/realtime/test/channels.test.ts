@@ -47,7 +47,7 @@ describe("event & competition invalidation channels", () => {
   const clients: TestClient[] = [];
 
   before(async () => {
-    api = await startApi();
+    api = await startApi({ eventsAndCompetitionsEnabled: true });
     realtime = await startRealtime(api);
   });
 

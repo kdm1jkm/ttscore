@@ -1,3 +1,4 @@
+import { eventsAndCompetitionsEnabled } from "@ttscore/protocol/feature-flags";
 import { isRouteErrorResponse, useRouteError } from "react-router";
 import { RouteErrorView } from "../components/ttscore/route-error-view";
 import { CompetitionConsole } from "../features/competition/competition-console";
@@ -7,6 +8,7 @@ export async function clientLoader({
   params,
   request,
 }: Route.ClientLoaderArgs) {
+  if (!eventsAndCompetitionsEnabled) throw new Response(null, { status: 404 });
   try {
     return await getCompetition(params.competitionCode, request.signal);
   } catch (e) {

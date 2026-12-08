@@ -70,6 +70,7 @@ export type ShellRenderer = {
 export function createShellRenderer(options: {
   webDist: string;
   nodeEnv: string;
+  eventsAndCompetitionsEnabled?: boolean;
 }): ShellRenderer {
   let template: string | undefined;
   function loadTemplate() {
@@ -88,7 +89,9 @@ export function createShellRenderer(options: {
 
   return {
     render({ ex, pathname, origin }) {
-      const meta = resolveRouteMeta(ex, pathname);
+      const meta = resolveRouteMeta(ex, pathname, {
+        eventsAndCompetitionsEnabled: options.eventsAndCompetitionsEnabled,
+      });
       const nonce = createNonce();
       return {
         status: meta.status,
