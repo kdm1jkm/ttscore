@@ -6,6 +6,7 @@ import {
 import * as competitions from "@ttscore/protocol/http/competitions";
 import * as events from "@ttscore/protocol/http/events";
 import * as rooms from "@ttscore/protocol/http/rooms";
+import { versionResponseSchema } from "@ttscore/protocol/http/version";
 import type { z } from "zod";
 export class ApiClientError extends Error {
   readonly status: number;
@@ -226,4 +227,7 @@ export function advanceCompetition(
     signal,
     competitions.competitionAdvanceBodySchema.parse(body),
   );
+}
+export function getVersion(signal?: AbortSignal) {
+  return request(`version`, "GET", versionResponseSchema, signal);
 }

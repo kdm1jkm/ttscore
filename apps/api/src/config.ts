@@ -13,6 +13,7 @@ export type ApiConfig = {
   adminToken: string | undefined;
   realtimeInternalUrl: string | undefined;
   trustProxy: boolean;
+  sourceCommit: string | undefined;
 };
 
 const sixHoursMs = 6 * 60 * 60 * 1000;
@@ -32,6 +33,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     adminToken: nonEmpty(env.ADMIN_TOKEN),
     realtimeInternalUrl: nonEmpty(env.REALTIME_INTERNAL_URL),
     trustProxy: env.TRUST_PROXY === "true",
+    sourceCommit: nonEmpty(env.SOURCE_COMMIT?.trim()),
   };
 }
 

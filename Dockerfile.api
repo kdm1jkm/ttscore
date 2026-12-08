@@ -9,14 +9,15 @@ COPY apps/realtime/package.json apps/realtime/
 COPY apps/web/package.json apps/web/
 RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && rm -rf /var/lib/apt/lists/*
 FROM builder AS web
-ARG APP_VERSION=""
-ARG SOURCE_COMMIT=""
-ENV APP_VERSION=${APP_VERSION} SOURCE_COMMIT=${SOURCE_COMMIT}
 RUN pnpm --filter @ttscore/web... install --frozen-lockfile
 COPY packages packages
 COPY apps/api apps/api
 COPY apps/web apps/web
 COPY tsconfig.base.json ./
+# 커밋마다 바뀌는 값이므로 의존성 설치 뒤에 받아 설치 캐시를 유지한다.
+ARG APP_CHANNEL=""
+ARG SOURCE_COMMIT=""
+ENV APP_CHANNEL=${APP_CHANNEL} SOURCE_COMMIT=${SOURCE_COMMIT}
 RUN pnpm --filter @ttscore/web build
 
 FROM builder AS runtime-deps

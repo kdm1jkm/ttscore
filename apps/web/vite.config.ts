@@ -4,44 +4,33 @@ import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 
-function resolveAppVersion(): string {
-  const fromEnv = process.env.APP_VERSION?.trim();
-  if (fromEnv) return fromEnv;
+const channels = ["main", "dev", "pr"] as const;
 
-  try {
-    const exactTag = execFileSync(
-      "git",
-      ["describe", "--tags", "--exact-match"],
-      {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-      },
-    ).trim();
-    if (exactTag) return exactTag;
-  } catch {
-    // Not on an exact tag or .git unavailable
-  }
+/** 배포 채널은 Coolify의 APP_CHANNEL, 커밋은 SOURCE_COMMIT이나 로컬 git에서 읽는다. */
+function resolveBuildInfo() {
+  const requested = process.env.APP_CHANNEL?.trim();
+  const channel = channels.find((value) => value === requested) ?? "local";
+  return { channel, sha: resolveSourceCommit() };
+}
 
+function resolveSourceCommit(): string {
+  const sourceCommit = process.env.SOURCE_COMMIT?.trim();
+  if (sourceCommit) return sourceCommit;
   try {
-    const shortSha = execFileSync("git", ["rev-parse", "--short", "HEAD"], {
+    return execFileSync("git", ["rev-parse", "HEAD"], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
     }).trim();
-    if (shortSha) return shortSha;
   } catch {
-    // .git unavailable inside Docker build context
+    // Docker 빌드 컨텍스트에는 .git이 없다.
+    return "";
   }
-
-  const sourceCommit = process.env.SOURCE_COMMIT?.trim();
-  if (sourceCommit) return sourceCommit.slice(0, 7);
-
-  return "dev";
 }
 
 export default defineConfig({
   css: { postcss: { plugins: [] } },
   define: {
-    __APP_VERSION__: JSON.stringify(resolveAppVersion()),
+    __APP_BUILD__: JSON.stringify(resolveBuildInfo()),
   },
   plugins: [tailwindcss(), reactRouter()],
   resolve: { alias: { "@": fileURLToPath(new URL("./app", import.meta.url)) } },

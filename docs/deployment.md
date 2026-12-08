@@ -16,7 +16,9 @@
 - 환경 변수는 `PUBLIC_ORIGIN`, `INTERNAL_TOKEN`, `ADMIN_TOKEN`, `BACKUP_INTERVAL_MS`, `BACKUP_KEEP`을 등록한다. `PUBLIC_ORIGIN`은 Coolify에 연결한 도메인과 같아야 한다.
 - 빌드 비밀(`use_build_secrets`)과 Dockerfile ARG 주입(`inject_build_args_to_dockerfile`)은 끈다. 켜 두면 Coolify가 Dockerfile을 고쳐 쓰면서 서비스별 빌드 단계가 섞이고 `/app/node_modules` not found 오류로 빌드가 실패한다.
 - Caddyfile을 Coolify 파일 저장소에 넣지 않는다. 이미지에 내장된 파일을 덮어써 저장소 변경이 반영되지 않는다.
-- PR 미리보기 배포는 `https://<PR번호>.ttscore-prev.c.kdm1jkm.com`으로 열린다.
+- 앱은 둘이다. `ttscore`는 `main`을 `https://ttscore.kro.kr`로, `ttscore-dev`는 `dev`를 `https://dev.ttscore.c.kdm1jkm.com`으로 배포한다.
+- PR 미리보기는 대상 브랜치의 앱이 만든다. `dev` 대상 PR은 `https://pr-<PR번호>.ttscore.c.kdm1jkm.com`, `main` 대상 릴리스 PR은 `https://<PR번호>.ttscore-prev.c.kdm1jkm.com`으로 열린다. Allow Public PR Deployments는 꺼 두어 저장소 협업자의 PR만 미리보기로 배포한다.
+- 화면 하단 버전 표시를 위해 두 앱 모두 Include Source Commit in Build를 켜고 `APP_CHANNEL`을 등록한다. 일반 변수는 `ttscore`에 `main`, `ttscore-dev`에 `dev`, 미리보기 변수는 두 앱 모두 `pr`이다. `main` 배포는 API가 GitHub에서 배포 커밋의 `YY.MM.NN` 태그를 찾아 표시하고, 태그가 생기기 전에는 커밋을 표시한다.
 
 ## 데이터와 백업
 
