@@ -45,7 +45,6 @@ export function createCompetitionRoomDocument(
       handicap: normalizeHandicapSettings(
         input.handicap ?? defaultHandicapSettings(),
       ),
-      archived: false,
       phase: "setup",
       scoreMode:
         (input.detailedScoreEnabled ?? true) ? "detailed" : "winner_only",

@@ -118,7 +118,6 @@ export const roomStateRoomSchema = z
   .object({
     id: uuidV7Schema,
     name: z.string().min(1).max(120),
-    archived: z.boolean(),
     matchFormat: matchFormatSchema,
     phase: roomPhaseSchema,
     scoringRule: scoringRuleSchema,

@@ -274,7 +274,6 @@ export const rooms = sqliteTable(
     handicapEnabled: integer("handicap_enabled", { mode: "boolean" }).notNull(),
     handicapFormula: text("handicap_formula", { enum: ["1+1", "2+1"] }),
     maxHandicap: integer("max_handicap"),
-    archived: integer("archived", { mode: "boolean" }).notNull().default(false),
     phase: text("phase", { enum: ["setup", "league", "completed"] }).notNull(),
     scoreMode: text("score_mode", {
       enum: ["detailed", "winner_only"],

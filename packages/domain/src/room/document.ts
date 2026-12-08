@@ -164,7 +164,6 @@ export const roomDocumentRoomSchema = z
     matchFormat: matchFormatSchema,
     pointRule: pointRuleSchema,
     handicap: roomDocumentHandicapSchema,
-    archived: z.boolean(),
     phase: roomPhaseSchema,
     scoreMode: scoreModeSchema,
   })

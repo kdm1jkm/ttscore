@@ -108,7 +108,6 @@ export function loadRoomDocument(ex: Executor, row: RoomRow): RoomDocument {
             maxHandicap: row.maxHandicap,
           }
         : { enabled: false },
-      archived: row.archived,
       phase: row.phase,
       scoreMode: row.scoreMode,
     },
@@ -267,7 +266,6 @@ function roomColumns(document: RoomDocument) {
     handicapEnabled: handicap.enabled,
     handicapFormula: handicap.enabled ? handicap.formula : null,
     maxHandicap: handicap.enabled ? handicap.maxHandicap : null,
-    archived: document.room.archived,
     phase: document.room.phase,
     scoreMode: document.room.scoreMode,
     scheduleKind: document.scheduleKind,

@@ -71,7 +71,6 @@ export type RoomCompetitionLink = {
 export type RoomStateRoom = {
   id: string;
   name: string;
-  archived: boolean;
   matchFormat: MatchFormat;
   phase: RoomPhase;
   scoringRule: ScoringRule;

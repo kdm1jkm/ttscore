@@ -23,7 +23,6 @@ function bootstrap(): RoomBootstrapResponse {
         id: roomId,
         name: "리그",
         phase: "league",
-        archived: false,
         scoreMode: "detailed",
         matchFormat: "FT2",
         scheduleKind: "round_robin",
