@@ -50,6 +50,31 @@ export function isValidSetScore(set: SetScore, scoringRule: ScoringRule) {
   );
 }
 
+/**
+ * 경기 중에는 나올 수 없는 점수인지 판정한다(예: 11점제의 11-15, 13-0).
+ * 승패가 갈릴 만큼 점수가 났는데 규칙상 끝난 세트가 아니면 도달할 수 없는 점수다.
+ * 아직 끝나지 않은 점수(8-3, 11-11)는 해당하지 않는다.
+ */
+export function isUnreachableSetScore(
+  set: { playerAScore?: number; playerBScore?: number },
+  scoringRule: ScoringRule,
+) {
+  if (set.playerAScore === undefined || set.playerBScore === undefined) {
+    return false;
+  }
+  const winnerScore = Math.max(set.playerAScore, set.playerBScore);
+  const loserScore = Math.min(set.playerAScore, set.playerBScore);
+
+  return (
+    winnerScore >= scoringRule.targetPoints &&
+    winnerScore - loserScore >= scoringRule.winBy &&
+    !isValidSetScore(
+      { playerAScore: set.playerAScore, playerBScore: set.playerBScore },
+      scoringRule,
+    )
+  );
+}
+
 function isNormalSetWin({
   loserScore,
   scoringRule,
