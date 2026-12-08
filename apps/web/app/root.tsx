@@ -3,6 +3,8 @@ import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./app.css";
 
+declare const __APP_VERSION__: string;
+
 export function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="ko">
@@ -13,8 +15,26 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta name="ttscore-head" content="" />
         <Links />
       </head>
-      <body>
-        {children}
+      <body className="flex min-h-dvh flex-col">
+        <div className="flex-1">{children}</div>
+        <footer className="px-4 py-4 text-center text-xs text-muted-foreground">
+          <div className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+            <span>{__APP_VERSION__}</span>
+            <span aria-hidden="true">·</span>
+            <a
+              href="https://github.com/kdm1jkm/ttscore"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-foreground"
+            >
+              GitHub
+            </a>
+            <span aria-hidden="true">·</span>
+            <a href="mailto:me@kdm1jkm.com" className="hover:text-foreground">
+              me@kdm1jkm.com
+            </a>
+          </div>
+        </footer>
         <ScrollRestoration />
         <Scripts />
       </body>
