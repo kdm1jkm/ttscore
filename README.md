@@ -1,3 +1,6 @@
+[![Release PR](https://github.com/kdm1jkm/ttscore/actions/workflows/release-pr.yml/badge.svg)](https://github.com/kdm1jkm/ttscore/actions/workflows/release-pr.yml)
+[![Verify](https://github.com/kdm1jkm/ttscore/actions/workflows/verify.yml/badge.svg)](https://github.com/kdm1jkm/ttscore/actions/workflows/verify.yml)
+
 # TTScore
 
 TTScore는 탁구 경기방을 만들고, 참가자들과 경기 결과를 실시간으로 공유하는 앱입니다.
