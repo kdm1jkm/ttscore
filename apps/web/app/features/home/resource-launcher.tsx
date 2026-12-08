@@ -1,3 +1,4 @@
+import { eventsAndCompetitionsEnabled } from "@ttscore/protocol/feature-flags";
 import { ChevronRight } from "lucide-react";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,29 @@ const resourceInitialState: ResourceFormState = { message: "" };
 const competitionInitialState: CompetitionFormState = { message: "" };
 
 export function ResourceLauncher() {
+  if (!eventsAndCompetitionsEnabled) return <DisabledResourceLauncher />;
+  return <EnabledResourceLauncher />;
+}
+
+function DisabledResourceLauncher() {
+  return (
+    <button
+      type="button"
+      disabled
+      className="flex min-h-12 w-full cursor-not-allowed items-center justify-between gap-3 px-1 text-left text-sm font-semibold text-muted-foreground/60"
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+        <span>행사·대회 만들기</span>
+      </span>
+      <span className="shrink-0 font-mono text-[11px] font-medium">
+        개발 중
+      </span>
+    </button>
+  );
+}
+
+function EnabledResourceLauncher() {
   const { createStandaloneCompetitionAction, createEventAction } =
     useFormActions();
   const [eventState, eventAction, eventPending] = useActionState(

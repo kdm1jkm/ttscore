@@ -164,7 +164,7 @@ describe("public rooms API", () => {
 describe("public events API", () => {
   let ctx: TestContext;
   before(() => {
-    ctx = createTestContext();
+    ctx = createTestContext({ eventsAndCompetitionsEnabled: true });
   });
   after(() => ctx.cleanup());
 
@@ -300,7 +300,7 @@ describe("public events API", () => {
 describe("public competitions API", () => {
   let ctx: TestContext;
   before(() => {
-    ctx = createTestContext();
+    ctx = createTestContext({ eventsAndCompetitionsEnabled: true });
   });
   after(() => ctx.cleanup());
 

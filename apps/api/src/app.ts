@@ -1,5 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import type { ApiError } from "@ttscore/protocol/errors";
+import { eventsAndCompetitionsEnabled as defaultEventsAndCompetitionsEnabled } from "@ttscore/protocol/feature-flags";
 import {
   competitionAdvanceBodySchema,
   competitionDslBodySchema,
@@ -21,7 +22,7 @@ import {
 } from "@ttscore/protocol/http/internal";
 import { createRoomBodySchema } from "@ttscore/protocol/http/rooms";
 import { sql } from "drizzle-orm";
-import { type Context, Hono } from "hono";
+import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { ZodType } from "zod";
 import type { BackupScheduler } from "./backup/scheduler.ts";
@@ -56,6 +57,7 @@ export type AppDeps = {
   backup?: Pick<BackupScheduler, "runNow" | "lastBackupAt">;
   now?: () => number;
   onAutoAdvanceError?: (error: unknown) => void;
+  eventsAndCompetitionsEnabled?: boolean;
 };
 
 type AppContext = {
@@ -65,6 +67,7 @@ type AppContext = {
   config: NonNullable<AppDeps["config"]>;
   trustProxy: boolean;
   backup?: AppDeps["backup"];
+  eventsAndCompetitionsEnabled: boolean;
 };
 
 const maximumBodyBytes = 1024 * 1024;
@@ -110,6 +113,8 @@ function createContext(deps: AppDeps): AppContext {
     config,
     trustProxy,
     backup: deps.backup,
+    eventsAndCompetitionsEnabled:
+      deps.eventsAndCompetitionsEnabled ?? defaultEventsAndCompetitionsEnabled,
   };
 }
 
@@ -117,6 +122,12 @@ function createContext(deps: AppDeps): AppContext {
 export function createPublicRoutes(ctx: AppContext) {
   const { services, limiter } = ctx;
   const { rooms, events, competitions } = services;
+  const guardEventsAndCompetitions: MiddlewareHandler = async (_c, next) => {
+    if (!ctx.eventsAndCompetitionsEnabled) {
+      throw new ApiFailure("not_found", "API 경로를 찾을 수 없습니다.");
+    }
+    await next();
+  };
   return new Hono()
     .get("/health", (c) => {
       const lastBackupAt = ctx.backup?.lastBackupAt() ?? null;
@@ -150,6 +161,7 @@ export function createPublicRoutes(ctx: AppContext) {
     )
     .post(
       "/api/events",
+      guardEventsAndCompetitions,
       limiter.middleware("resource:create"),
       json(createEventBodySchema),
       (c) => c.json(events.createEvent(c.req.valid("json").name), 201),
@@ -159,6 +171,7 @@ export function createPublicRoutes(ctx: AppContext) {
     )
     .patch(
       "/api/events/:code",
+      guardEventsAndCompetitions,
       limiter.middleware("resource:event-write", codeParam),
       json(updateEventNameBodySchema),
       (c) => {
@@ -175,6 +188,7 @@ export function createPublicRoutes(ctx: AppContext) {
     )
     .post(
       "/api/events/:code/competitions",
+      guardEventsAndCompetitions,
       limiter.middleware("resource:event-create", codeParam),
       json(createEventCompetitionBodySchema),
       (c) =>
@@ -188,6 +202,7 @@ export function createPublicRoutes(ctx: AppContext) {
     )
     .post(
       "/api/events/:code/competitions/reorder",
+      guardEventsAndCompetitions,
       limiter.middleware("resource:event-write", codeParam),
       json(reorderEventCompetitionBodySchema),
       (c) =>
@@ -201,6 +216,7 @@ export function createPublicRoutes(ctx: AppContext) {
     )
     .post(
       "/api/competitions",
+      guardEventsAndCompetitions,
       limiter.middleware("resource:create"),
       json(createCompetitionBodySchema),
       (c) =>
@@ -214,6 +230,7 @@ export function createPublicRoutes(ctx: AppContext) {
     )
     .patch(
       "/api/competitions/:code",
+      guardEventsAndCompetitions,
       limiter.middleware("resource:competition-name", codeParam),
       json(competitionRenameBodySchema),
       (c) => {
@@ -230,6 +247,7 @@ export function createPublicRoutes(ctx: AppContext) {
     )
     .put(
       "/api/competitions/:code/dsl",
+      guardEventsAndCompetitions,
       limiter.middleware("resource:competition-dsl", codeParam),
       json(competitionDslBodySchema),
       (c) => {
@@ -246,6 +264,7 @@ export function createPublicRoutes(ctx: AppContext) {
     )
     .post(
       "/api/competitions/:code/dsl/compile",
+      guardEventsAndCompetitions,
       limiter.middleware("resource:competition-compile", codeParam),
       json(competitionDslBodySchema),
       (c) => {
@@ -262,6 +281,7 @@ export function createPublicRoutes(ctx: AppContext) {
     )
     .put(
       "/api/competitions/:code/entries",
+      guardEventsAndCompetitions,
       limiter.middleware("resource:competition-entries", codeParam),
       json(competitionEntriesBodySchema),
       (c) => {
@@ -278,6 +298,7 @@ export function createPublicRoutes(ctx: AppContext) {
     )
     .post(
       "/api/competitions/:code/start",
+      guardEventsAndCompetitions,
       limiter.middleware("resource:competition-start", codeParam),
       json(competitionStartBodySchema),
       (c) =>
@@ -291,6 +312,7 @@ export function createPublicRoutes(ctx: AppContext) {
     )
     .post(
       "/api/competitions/:code/nodes/:nodeKey/advance",
+      guardEventsAndCompetitions,
       limiter.middleware("resource:competition-advance", codeParam),
       json(competitionAdvanceBodySchema),
       (c) => {
@@ -383,7 +405,11 @@ export function createApp(deps: AppDeps) {
   const nodeEnv = ctx.config.nodeEnv ?? "development";
   const headers = securityHeaders(nodeEnv);
   const webDist = ctx.config.webDist ?? "";
-  const shell = createShellRenderer({ webDist, nodeEnv });
+  const shell = createShellRenderer({
+    webDist,
+    nodeEnv,
+    eventsAndCompetitionsEnabled: ctx.eventsAndCompetitionsEnabled,
+  });
 
   const app = new Hono()
     .use("*", async (c, next) => {
