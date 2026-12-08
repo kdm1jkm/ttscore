@@ -68,7 +68,7 @@ export function createEventService(deps: EventServiceDeps) {
   function requireEditable(tx: Tx, code: string): EventRow {
     const access = findEventAccess(tx, code);
     if (!access) throw notFound("행사를 찾을 수 없습니다.");
-    if (access.mode !== "edit") throw readOnly("읽기 전용 행사 링크입니다.");
+    if (access.mode !== "edit") throw readOnly("보기 전용 행사 링크입니다.");
     const row = findEventRow(tx, access.eventId);
     if (!row) throw notFound("행사를 찾을 수 없습니다.");
     return row;

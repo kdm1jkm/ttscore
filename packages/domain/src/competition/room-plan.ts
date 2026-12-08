@@ -46,19 +46,19 @@ export function createCompetitionRoomPlan(input: {
   const nodesByKey = new Map(input.ir.nodes.map((node) => [node.key, node]));
 
   if (nodesByKey.size !== input.ir.nodes.length) {
-    throw new Error("compiled IR의 경기방 key가 중복되었습니다.");
+    throw new Error("compiled IR의 대진 key가 중복되었습니다.");
   }
   if (!nodesByKey.has(input.ir.rootKey)) {
-    throw new Error("compiled IR의 root 경기방을 찾을 수 없습니다.");
+    throw new Error("compiled IR의 root 대진을 찾을 수 없습니다.");
   }
   const root = nodesByKey.get(input.ir.rootKey);
   if (!root || root.parentKey !== null || root.depth !== 1) {
-    throw new Error("compiled IR의 root 경기방 관계가 올바르지 않습니다.");
+    throw new Error("compiled IR의 root 대진 관계가 올바르지 않습니다.");
   }
 
   const nodes = input.ir.nodes.map((node, index) => {
     if (node.parentKey !== null && !nodesByKey.has(node.parentKey)) {
-      throw new Error("compiled IR의 parent 경기방을 찾을 수 없습니다.");
+      throw new Error("compiled IR의 parent 대진을 찾을 수 없습니다.");
     }
     if (node.parentKey !== null) {
       const parent = nodesByKey.get(node.parentKey);
@@ -88,7 +88,7 @@ export function createCompetitionRoomPlan(input: {
       (node) => node.parentKey === null && node.nodeKey !== input.ir.rootKey,
     )
   ) {
-    throw new Error("compiled IR에 연결되지 않은 root 경기방이 있습니다.");
+    throw new Error("compiled IR에 연결되지 않은 root 대진이 있습니다.");
   }
 
   return {

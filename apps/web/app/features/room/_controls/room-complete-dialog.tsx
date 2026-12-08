@@ -18,10 +18,10 @@ export function CompleteRoomDialog({
 }) {
   const { completeRoomAction } = useRoomFormActions();
   return (
-    <Dialog closeLabel="경기 종료 확인 닫기" onClose={onClose}>
+    <Dialog closeLabel="종료 확인 닫기" onClose={onClose}>
       <DialogPanel aria-labelledby="complete-room-title">
         <DialogHeader>
-          <DialogTitle id="complete-room-title">대회를 종료할까요?</DialogTitle>
+          <DialogTitle id="complete-room-title">종료할까요?</DialogTitle>
           <DialogDescription>
             종료 후에는 점수를 입력하거나 정정할 수 없고 결과만 볼 수 있습니다.
           </DialogDescription>

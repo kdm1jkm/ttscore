@@ -44,7 +44,7 @@ export const eventCompetitionRoomCountsSchema = z
   .refine(
     (counts) =>
       counts.setup + counts.active + counts.completed === counts.total,
-    "행사 대회 경기방 수가 일치하지 않습니다.",
+    "행사 대회 대진 수가 일치하지 않습니다.",
   );
 
 export const eventCompetitionSummarySchema = z

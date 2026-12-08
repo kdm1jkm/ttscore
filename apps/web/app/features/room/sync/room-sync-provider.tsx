@@ -28,7 +28,7 @@ export function RoomSyncProvider({
 }
 function useRoom() {
   const room = useContext(Context);
-  if (!room) throw new Error("경기방 연결이 필요합니다.");
+  if (!room) throw new Error("실시간 연결이 필요합니다.");
   return room;
 }
 export function useRoomSyncStoreApi() {
@@ -36,6 +36,19 @@ export function useRoomSyncStoreApi() {
 }
 export function useRoomSyncState() {
   return useStore(useRoomSyncStoreApi());
+}
+export function useRoomConnection() {
+  return useStore(useRoomSyncStoreApi(), (s) => s.connection);
+}
+export function useMatchHasPendingSave(matchId: string) {
+  return useStore(
+    useRoomSyncStoreApi(),
+    (s) =>
+      s.pendingPoints.some((op) => op.matchId === matchId) ||
+      Array.from(s.pendingCmds.values()).some(
+        (cmd) => "matchId" in cmd && cmd.matchId === matchId,
+      ),
+  );
 }
 export function useRoomSyncActions() {
   return useRoom().client.actions;

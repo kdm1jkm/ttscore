@@ -77,7 +77,7 @@ export function RoundRobinSummary({
           <thead className="text-muted-foreground">
             <tr>
               <th className="px-2 py-2 text-left font-semibold min-[621px]:py-2">
-                선수
+                참가자
               </th>
               <AggregateHeaderCells
                 className="px-1 py-2 text-center font-semibold min-[621px]:px-2 min-[621px]:py-2"

@@ -97,7 +97,7 @@ export function MatchListSection({
       <Panel className="min-w-0 overflow-visible">
         <PanelBody className="min-w-0 gap-0 p-0">
           <div className="grid gap-2 py-3">
-            <SectionHeading title="경기" meta={`${matches.length} matches`} />
+            <SectionHeading title="경기" meta={`${matches.length}경기`} />
           </div>
           {result}
         </PanelBody>

@@ -36,16 +36,15 @@ export function useFormActions() {
         if (result) await revalidate();
         return { message: "저장했습니다.", ...result };
       } catch (e) {
-        return {
-          message: e instanceof Error ? e.message : "저장하지 못했습니다.",
-          ...(e instanceof api.ApiClientError
-            ? {
-                issues: e.issues,
-                conflict:
-                  e.code === "stale_revision" ? "stale-revision" : undefined,
-              }
-            : {}),
-        };
+        if (e instanceof api.ApiClientError) {
+          return {
+            message: e.message,
+            issues: e.issues,
+            conflict:
+              e.code === "stale_revision" ? "stale-revision" : undefined,
+          };
+        }
+        return { message: "요청을 처리하지 못했습니다." };
       }
     };
   }

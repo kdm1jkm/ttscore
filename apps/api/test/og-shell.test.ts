@@ -83,7 +83,7 @@ describe("OG HTML shell", () => {
     assert.equal(html.includes(`<script>alert`), false);
     assert.match(
       html,
-      /<title>&lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt;&amp;&#39; · 경기방 · TTScore<\/title>/,
+      /<title>&lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt;&amp;&#39; · TTScore<\/title>/,
     );
     const scripts = html.match(/<script\b[^>]*>/g) ?? [];
     assert.equal(scripts.length, 3);
@@ -163,12 +163,9 @@ describe("OG HTML shell", () => {
   test("home and create pages render metadata", async () => {
     const home = await ctx.request("GET", "/");
     assert.equal(home.status, 200);
-    assert.match(
-      await home.text(),
-      /<title>TTScore · 탁구 경기 현황판<\/title>/,
-    );
+    assert.match(await home.text(), /<title>TTScore · 탁구 현황판<\/title>/);
     const create = await ctx.request("GET", "/create");
-    assert.match(await create.text(), /경기방 만들기/);
+    assert.match(await create.text(), /만들기 · TTScore/);
   });
 
   test("serves static assets and never falls back to HTML", async () => {

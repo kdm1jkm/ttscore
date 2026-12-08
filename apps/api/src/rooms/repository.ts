@@ -54,7 +54,7 @@ export function findRoomCodes(ex: Executor, roomId: string) {
     .all();
   const edit = rows.find((row) => row.mode === "edit")?.code;
   const view = rows.find((row) => row.mode === "view")?.code;
-  if (!edit || !view) throw new Error("경기방 접근 코드가 없습니다.");
+  if (!edit || !view) throw new Error("접근 코드가 없습니다.");
   return { edit, view };
 }
 

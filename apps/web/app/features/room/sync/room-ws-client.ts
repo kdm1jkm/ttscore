@@ -123,7 +123,7 @@ export function createRoomWsClient(store: RoomSyncStore) {
   }
   async function submit(id: string, msg: RoomClientMessage) {
     if (terminal || store.getState().access !== "edit")
-      throw new Error("편집할 수 없는 경기방입니다.");
+      throw new Error("편집할 수 없습니다.");
     roomClientMessageSchema.parse(msg);
     const s = store.getState();
     if (msg.t === "point") s.enqueueLocalPoint(msg);

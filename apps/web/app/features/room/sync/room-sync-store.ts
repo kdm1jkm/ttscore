@@ -15,9 +15,10 @@ import type { RoomCommandInput } from "@ttscore/protocol/ws/client";
 import type { Presence } from "@ttscore/protocol/ws/room-state";
 import type { RoomServerMessage } from "@ttscore/protocol/ws/server";
 import { createStore } from "zustand/vanilla";
+import type { RoomConnection } from "./connection-message.ts";
 
 type Frame<T> = Extract<RoomServerMessage, { t: T }>;
-type Connection = "connecting" | "live" | "reconnecting" | "offline";
+type Connection = RoomConnection;
 type Metadata = Pick<
   RoomBootstrapResponse,
   "access" | "code" | "shareUrls" | "roomId"

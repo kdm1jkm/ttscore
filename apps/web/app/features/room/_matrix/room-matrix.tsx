@@ -151,7 +151,7 @@ function RoundRobinMatrixHeader({
     <thead className="text-muted-foreground">
       <tr>
         <th className="sticky left-0 z-20 whitespace-nowrap bg-background px-1 py-1 text-center text-[11px] font-medium shadow-[inset_-1px_0_0_var(--border),inset_0_-1px_0_var(--border)] min-[621px]:px-2 min-[621px]:py-2 min-[621px]:text-xs">
-          선수
+          참가자
         </th>
         {sortedMembers.map((member) => (
           <th

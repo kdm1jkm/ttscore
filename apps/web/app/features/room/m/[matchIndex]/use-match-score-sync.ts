@@ -4,6 +4,8 @@ import type {
   MatchTableMatch,
 } from "../../_matches/room-match-utils";
 import {
+  useMatchHasPendingSave,
+  useRoomConnection,
   useRoomSyncActions,
   useRoomSyncStoreApi,
 } from "../../sync/room-sync-provider";
@@ -32,7 +34,9 @@ export function useMatchScoreSync({
   swapped: boolean;
 }) {
   const { editScores, sendServer } = useRoomSyncActions(),
-    store = useRoomSyncStoreApi();
+    store = useRoomSyncStoreApi(),
+    connection = useRoomConnection(),
+    hasPendingMatchSave = useMatchHasPendingSave(match.id);
   const [saveError, setSaveError] = useState(""),
     [serverPending, setPending] = useState(false);
   useEffect(() => {
@@ -75,6 +79,8 @@ export function useMatchScoreSync({
     swapServer: () => server("swap"),
     serverPending,
     saveError,
+    connection,
+    hasPendingSave: hasPendingMatchSave || serverPending,
     isRoomCompleted: roomCompleted,
     stepDisplaySide: (s: DisplaySide, d: number) => change(s, d, false),
     setDisplaySide: (s: DisplaySide, v: number | undefined) =>

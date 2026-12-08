@@ -11,6 +11,7 @@ import {
 } from "@/components/ttscore/app-chrome";
 import { RoomControlPanel } from "../_controls/room-controls";
 import { matchDraftsFromSnapshot } from "../_matches/room-match-utils";
+import { roomConnectionMessage } from "../sync/connection-message";
 import {
   useRoomSyncActions,
   useRoomSyncState,
@@ -55,14 +56,7 @@ export function RoomClient({
   const canEdit = canEditRoom(snapshot.room.access);
   const members = snapshot.members;
   const memberIndexById = useMemo(() => idIndexById(members), [members]);
-  const connectionMessage =
-    lastError ||
-    {
-      live: null,
-      connecting: "경기방에 연결하는 중입니다.",
-      reconnecting: "경기방에 다시 연결하는 중입니다.",
-      offline: "경기방 연결이 끊겼습니다.",
-    }[connection];
+  const connectionMessage = lastError || roomConnectionMessage(connection);
 
   return (
     <>
@@ -89,9 +83,7 @@ export function RoomClient({
         roomCode={roomCode}
         statusSortMode={statusSortMode}
       />
-      {isCompleted ? (
-        <Notice>종료된 경기방입니다. 결과는 보존됩니다.</Notice>
-      ) : null}
+      {isCompleted ? <Notice>종료되었습니다. 결과는 보존됩니다.</Notice> : null}
       {connectionMessage ? <Notice>{connectionMessage}</Notice> : null}
       {isSetupPhase && canEdit ? (
         <RoomControlPanel
@@ -105,7 +97,7 @@ export function RoomClient({
           <PanelBody className="min-w-0 pt-6 max-[620px]:pt-4">
             {!canEdit ? (
               <p className="m-0 py-3 text-center text-sm font-semibold text-muted-foreground">
-                읽기 전용 링크입니다. 경기 현황과 결과만 확인할 수 있습니다.
+                보기 전용 링크입니다. 현황과 결과만 확인할 수 있습니다.
               </p>
             ) : null}
             <RoomTabContent

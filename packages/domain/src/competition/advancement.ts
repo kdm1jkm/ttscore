@@ -17,14 +17,14 @@ import {
 
 export class CompetitionAdvancementNotReadyError extends Error {
   constructor() {
-    super("대회 결과가 아직 다음 경기방을 만들 수 있는 상태가 아닙니다.");
+    super("대회 결과가 아직 다음 대진을 만들 수 있는 상태가 아닙니다.");
     this.name = "CompetitionAdvancementNotReadyError";
   }
 }
 
 export class CompetitionAdvancementConflictError extends Error {
   constructor() {
-    super("대회 결과가 이미 다음 경기방에 반영되어 정정할 수 없습니다.");
+    super("대회 결과가 이미 다음 대진에 반영되어 정정할 수 없습니다.");
     this.name = "CompetitionAdvancementConflictError";
   }
 }
@@ -55,7 +55,7 @@ export function resolveReadyCompetitionNodes(input: {
     );
     if (selected === null) continue;
     if (selected.length > node.slots) {
-      throw new Error("대회 참가자 수가 경기방 slots를 초과했습니다.");
+      throw new Error("대회 참가자 수가 대진 slots를 초과했습니다.");
     }
     node.participantIds = selected;
     readyNodeKeys.push(nodeKey);
@@ -75,7 +75,7 @@ export function markCompetitionRoomCreated(
   const next = structuredClone(runtime);
   const node = runtimeNode(next, input.nodeKey);
   if (node.status !== "pending" || node.room !== null) {
-    throw new Error("대회 경기방이 이미 생성되었습니다.");
+    throw new Error("대회 대진이 이미 생성되었습니다.");
   }
   node.status = "room_created";
   node.room = { roomId: input.roomId, viewCode: input.viewCode };
@@ -99,7 +99,7 @@ export function applyCompetitionRoomResult(input: {
     throw new CompetitionAdvancementConflictError();
   }
   if (node.status !== "room_created" || node.room === null) {
-    throw new Error("결과를 취합할 대회 경기방이 없습니다.");
+    throw new Error("결과를 취합할 대회 대진이 없습니다.");
   }
   assertResultParticipants(node, input.result);
   node.status = "completed";
@@ -271,6 +271,6 @@ function assertResultParticipants(
     new Set(result.ranking).size !== result.ranking.length ||
     result.ranking.some((id) => !node.participantIds.includes(id))
   ) {
-    throw new Error("대회 경기방 결과 참가자가 올바르지 않습니다.");
+    throw new Error("대회 대진 결과 참가자가 올바르지 않습니다.");
   }
 }

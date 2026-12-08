@@ -28,13 +28,12 @@ export function NewRoomForm() {
               type="submit"
               variant="outline"
             >
-              {pending ? "1:1 경기 만드는 중" : "1:1 경기 바로 만들기"}
+              {pending ? "1:1 만드는 중" : "1:1 바로 만들기"}
             </Button>
           </form>
         </div>
-        {state.message ? (
+        {state.message && !pending ? (
           <p
-            aria-live="polite"
             className="m-0 mt-2 text-sm font-medium text-destructive"
             role="alert"
           >

@@ -9,7 +9,11 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { useNavigate } from "react-router";
 import type { MatchTableMatch } from "../../_matches/room-match-utils";
 import { roomHref } from "../../_room/room-tabs";
-import { useRoomSyncActions } from "../../sync/room-sync-provider";
+import { roomConnectionMessage } from "../../sync/connection-message";
+import {
+  useRoomConnection,
+  useRoomSyncActions,
+} from "../../sync/room-sync-provider";
 import {
   initialMatchRealtimeSnapshot,
   type MatchRealtimeSnapshot,
@@ -50,6 +54,7 @@ export function WinnerOnlyMatchInput({
   const [saveError, setSaveError] = useState("");
   const [roomCompleted, setRoomCompleted] = useState(initialRoomCompleted);
   const { sendCommand } = useRoomSyncActions();
+  const connection = useRoomConnection();
 
   const applySurface = useCallback(
     (nextSurface: MatchRealtimeSnapshot) => {
@@ -106,6 +111,7 @@ export function WinnerOnlyMatchInput({
   const view = winnerOnlyMatchView({
     activeSetIndex,
     bestOfSets,
+    connectionMessage: roomConnectionMessage(connection),
     leftName: match.player_a_name,
     matchStatus,
     pending,

@@ -12,8 +12,8 @@ export default function Home() {
             TTScore
           </h1>
           <p className="m-0 max-w-[560px] text-pretty text-base leading-7 text-muted-foreground [word-break:keep-all] max-[620px]:text-[15px] max-[620px]:leading-6">
-            탁구 경기방을 만들어 링크로 공유하세요. 각자 입력한 결과가 현황표와
-            순위에 실시간으로 모입니다.
+            링크를 공유하고 각자 결과를 입력하면 현황표와 순위가 실시간으로
+            모입니다.
           </p>
         </div>
         <div id="create-room">

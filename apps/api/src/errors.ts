@@ -28,7 +28,7 @@ const statusByCode = {
 
 const defaultMessages: Partial<Record<ErrorCode, string>> = {
   not_found: "요청한 항목을 찾을 수 없습니다.",
-  read_only: "읽기 전용 링크입니다.",
+  read_only: "보기 전용 링크입니다.",
   validation: "요청 내용을 확인해 주세요.",
   stale_revision:
     "다른 곳에서 먼저 변경되었습니다. 새로고침 후 다시 시도해 주세요.",
