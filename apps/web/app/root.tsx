@@ -25,12 +25,15 @@ export function Layout({ children }: { children: ReactNode }) {
               href="https://github.com/kdm1jkm/ttscore"
               target="_blank"
               rel="noreferrer"
-              className="hover:text-foreground"
+              className="inline-flex items-center hover:text-foreground pointer-coarse:min-h-12"
             >
               GitHub
             </a>
             <span aria-hidden="true">·</span>
-            <a href="mailto:me@kdm1jkm.com" className="hover:text-foreground">
+            <a
+              href="mailto:me@kdm1jkm.com"
+              className="inline-flex items-center hover:text-foreground pointer-coarse:min-h-12"
+            >
               me@kdm1jkm.com
             </a>
           </div>

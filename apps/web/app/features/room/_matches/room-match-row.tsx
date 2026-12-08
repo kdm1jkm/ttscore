@@ -83,7 +83,7 @@ export function MatchRow({
       >
         {showMatchDetail ? (
           <Link
-            className="flex min-h-10 items-center rounded-md px-1 outline-offset-0"
+            className="flex min-h-10 items-center rounded-md px-1 outline-offset-0 pointer-coarse:min-h-12"
             preventScrollReset
             state={linkState}
             to={href}
@@ -91,7 +91,9 @@ export function MatchRow({
             {label}
           </Link>
         ) : (
-          <span className="flex min-h-10 items-center px-1">{label}</span>
+          <span className="flex min-h-10 items-center px-1 pointer-coarse:min-h-12">
+            {label}
+          </span>
         )}
       </td>
       <td
@@ -209,7 +211,7 @@ function MatchSetMiniCard({
     separator: "-",
   });
   const label = set.winner ? `${set.winner} 승` : display.label;
-  const className = `inline-flex min-h-10 min-w-10 items-center justify-center rounded-md px-1 font-mono text-[12px] ${
+  const className = `inline-flex min-h-10 min-w-10 pointer-coarse:min-h-12 pointer-coarse:min-w-12 items-center justify-center rounded-md px-1 font-mono text-[12px] ${
     set.invalid
       ? "border-2 border-destructive font-medium text-destructive"
       : "text-muted-foreground"

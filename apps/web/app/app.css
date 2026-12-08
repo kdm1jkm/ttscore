@@ -38,6 +38,7 @@
    * ObsidianUI 밝은 테마의 무채색 값을 따른다.
    * 상자 대신 구분선으로 계층을 표현한다. line-strong은 구역 사이, border는 항목 사이에 쓴다.
    * 포인트 컬러(primary)는 주요 동작의 채움에만 쓴다. 흰 글자와 AA 대비(4.77:1)를 내는 Radix blue-11이다.
+   * muted-foreground는 background(5.06:1)와 muted(4.64:1) 위 모두에서 AA를 넘도록 ObsidianUI 값보다 조금 어둡게 둔다.
    * 선택 표시는 foreground, 초점 표시는 ring(회색)으로 한다. 빨강은 오류와 되돌릴 수 없는 동작에만 쓴다.
    */
   --background: oklch(1 0 0);
@@ -52,7 +53,7 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: oklch(0.54 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);

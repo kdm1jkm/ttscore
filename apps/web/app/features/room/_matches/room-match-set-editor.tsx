@@ -47,10 +47,10 @@ export function MatchSetEditModal({
         onClick={onClose}
         type="button"
       />
-      <section className="relative z-10 grid w-full max-w-[20rem] gap-2 rounded-lg border border-line-strong bg-card p-3 pt-10 text-foreground">
+      <section className="relative z-10 grid w-full max-w-[20rem] gap-2 rounded-lg border border-line-strong bg-card p-3 pt-10 text-foreground pointer-coarse:pt-14">
         <button
           aria-label="닫기"
-          className="right-1 top-1 absolute grid size-8 place-items-center text-lg font-semibold leading-none text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="right-1 top-1 absolute grid size-8 place-items-center pointer-coarse:size-12 text-lg font-semibold leading-none text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={onClose}
           type="button"
         >

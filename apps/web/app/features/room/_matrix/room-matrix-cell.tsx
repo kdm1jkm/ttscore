@@ -114,7 +114,7 @@ function EmptyMatrixCell() {
           aria-hidden="true"
           className={matrixCellTone("not-played").markerClass}
         />
-        <span className="font-mono text-base font-medium text-muted-foreground/45 max-[620px]:text-[11px]">
+        <span className="font-mono text-base font-medium text-muted-foreground max-[620px]:text-[11px]">
           -
         </span>
       </div>
