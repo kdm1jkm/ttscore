@@ -24,42 +24,42 @@ export function RoomParticipantsControl({
     canManageParticipants,
     hasMatches,
   });
-  const cellClassName = "px-3 py-1";
+  const cellClassName = "px-4 py-2";
 
   return (
-    <div className="grid w-full min-w-0 list-none gap-3 p-0" id="participants">
+    <div className="grid w-full min-w-0 list-none gap-4 p-0" id="participants">
       <div className="flex flex-wrap items-start gap-2">
         {!canManageParticipants ? (
-          <span className="text-[13px] font-semibold text-muted-foreground">
+          <span className="text-[13px] font-medium text-muted-foreground">
             대진 생성 후에는 참가자를 추가하거나 삭제할 수 없습니다.
           </span>
         ) : null}
-        <span className="ml-auto font-mono text-[13px] font-semibold text-muted-foreground">
+        <span className="ml-auto font-mono text-[13px] font-medium text-muted-foreground">
           {members.length}명
         </span>
       </div>
       {canManageParticipants ? (
         <AddMemberForm handicapEnabled={handicapEnabled} roomCode={roomCode} />
       ) : null}
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-xs">
         <table className="w-full min-w-[28rem] border-collapse text-sm">
-          <thead className="text-[12px] font-semibold text-muted-foreground">
+          <thead className="text-[12px] font-medium text-muted-foreground">
             <tr>
-              <th className="w-14 px-3 py-2 text-left font-mono">#</th>
-              <th className="px-3 py-2 text-left">이름</th>
+              <th className="w-14 px-4 py-2 text-left font-mono">#</th>
+              <th className="px-4 py-2 text-left">이름</th>
               {handicapEnabled ? (
-                <th className="w-20 px-3 py-2 text-left">부수</th>
+                <th className="w-20 px-4 py-2 text-left">부수</th>
               ) : null}
               {canDeleteMembers ? (
-                <th className="w-36 px-3 py-2 text-right">관리</th>
+                <th className="w-36 px-4 py-2 text-right">관리</th>
               ) : null}
             </tr>
           </thead>
           <tbody>
             {members.map((member, index) => (
-              <tr className="h-10 border-t border-border" key={member.id}>
+              <tr className="h-12 border-t border-border" key={member.id}>
                 <td
-                  className={`${cellClassName} align-middle font-mono text-[12px] font-semibold text-foreground`}
+                  className={`${cellClassName} align-middle font-mono text-[12px] font-medium text-foreground`}
                 >
                   {index + 1}
                 </td>
@@ -69,7 +69,7 @@ export function RoomParticipantsControl({
                   </strong>
                   {member.affiliation ? (
                     <span
-                      className="block truncate text-xs font-semibold text-muted-foreground"
+                      className="block truncate text-xs font-medium text-muted-foreground"
                       title={member.affiliation}
                     >
                       {member.affiliation}
@@ -81,7 +81,7 @@ export function RoomParticipantsControl({
                     {canDeleteMembers ? (
                       <SkillLevelForm member={member} roomCode={roomCode} />
                     ) : (
-                      <span className="font-mono text-[13px] font-semibold text-muted-foreground">
+                      <span className="font-mono text-[13px] font-medium text-muted-foreground">
                         {member.skillLevel}부
                       </span>
                     )}
@@ -89,7 +89,7 @@ export function RoomParticipantsControl({
                 ) : null}
                 {canDeleteMembers ? (
                   <td className={`${cellClassName} align-middle`}>
-                    <div className="flex justify-end gap-1.5">
+                    <div className="flex justify-end gap-2">
                       <MoveMemberForm
                         disabled={participantMoveDisabled({
                           direction: "up",
@@ -209,7 +209,7 @@ function MoveMemberForm({
       <Button
         aria-label={`${member.displayName} ${label}`}
         disabled={disabled}
-        size="icon-sm"
+        size="icon"
         type="submit"
         variant="outline"
       >

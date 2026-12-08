@@ -53,7 +53,9 @@ export function ScoreSide({
         aria-invalid={invalid || undefined}
         aria-label={`${label} 점수 수정, ${score === undefined ? "현재 입력 안 됨" : `현재 ${score}점`}`}
         className={`${scoreboardPointCardClassName} h-20 w-full cursor-pointer phone-landscape:h-full grid-rows-[minmax(0,1fr)_auto] py-1 text-center outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring ${
-          invalid ? "border-2 border-destructive" : "border border-line-strong"
+          invalid
+            ? "border-2 border-destructive"
+            : "border border-border shadow-xs"
         }`}
         onClick={openKeypad}
         type="button"
@@ -61,7 +63,7 @@ export function ScoreSide({
         <span className="self-center font-mono text-5xl font-bold leading-none phone-landscape:text-[clamp(48px,20vmin,96px)]">
           {displayScore}
         </span>
-        <span className="text-[11px] font-semibold text-muted-foreground">
+        <span className="text-[11px] font-medium text-muted-foreground">
           점수 수정
         </span>
       </button>
@@ -95,7 +97,7 @@ function ScoreStepButton({
   return (
     <button
       aria-label={`${label} ${action}`}
-      className={`grid h-14 min-w-0 grid-cols-[auto_auto] place-content-center items-center gap-1 border border-border px-1 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring phone-landscape:h-auto ${
+      className={`grid h-14 min-w-0 grid-cols-[auto_auto] place-content-center items-center gap-1 rounded-lg border border-border px-1 shadow-xs transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring phone-landscape:h-auto ${
         sign === "+"
           ? "text-foreground phone-landscape:order-first"
           : "text-muted-foreground"
@@ -109,7 +111,7 @@ function ScoreStepButton({
       >
         {sign}
       </span>
-      <span className="hidden whitespace-nowrap text-xs font-semibold min-[480px]:inline">
+      <span className="hidden whitespace-nowrap text-xs font-medium min-[480px]:inline">
         {action}
       </span>
     </button>

@@ -32,153 +32,72 @@
 @custom-variant phone-landscape (@media (orientation: landscape) and (max-height: 520px));
 
 :root {
-  --font-system:
-    system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic",
-    "Noto Sans KR", sans-serif;
   color-scheme: light;
 
   /*
-   * Radix Colors 3.0 밝은 테마의 gray·blue·red 스케일을 그대로 쓴다. 괄호는 스케일 단계다.
-   * 상자 대신 구분선으로 계층을 표현한다. border-strong은 구역 사이, border는 항목 사이에 쓴다.
-   * 포인트 컬러는 주요 동작의 채움과 선택 표시(밑줄)에만 쓴다. 흰 글자와 AA 대비(4.77:1)를 내는 blue-11을 채움에,
-   * 더 밝은 blue-9를 초점 표시에 쓴다. 빨강은 오류와 되돌릴 수 없는 동작에만 쓴다.
+   * ObsidianUI 밝은 테마의 무채색 값을 따른다.
+   * 상자 대신 구분선으로 계층을 표현한다. line-strong은 구역 사이, border는 항목 사이에 쓴다.
+   * 포인트 컬러(primary)는 주요 동작의 채움에만 쓴다. 흰 글자와 AA 대비(4.77:1)를 내는 Radix blue-11이다.
+   * 선택 표시는 foreground, 초점 표시는 ring(회색)으로 한다. 빨강은 오류와 되돌릴 수 없는 동작에만 쓴다.
    */
-  --ui-page: #ffffff;
-  --ui-panel: #ffffff;
-  --ui-panel-muted: #f0f0f0; /* gray-3 */
-  --ui-border: #e0e0e0; /* gray-5 */
-  --ui-border-strong: #bbbbbb; /* gray-8 */
-  --ui-text: #202020; /* gray-12 */
-  --ui-muted: #646464; /* gray-11 */
-  --ui-accent: #0d74ce; /* blue-11 */
-  --ui-accent-strong: color-mix(in srgb, #0d74ce 80%, #113264); /* blue-11 → blue-12 */
-  --ui-accent-soft: #e6f4fe; /* blue-3 */
-  --ui-focus: #0090ff; /* blue-9 */
-  --ui-danger: #ce2c31; /* red-11 */
-  --ui-danger-soft: #feebec; /* red-3 */
-  --ui-warning: #8d8d8d; /* gray-9 */
-  --ui-warning-soft: #f0f0f0; /* gray-3 */
-  --ui-warning-strong: #646464; /* gray-11 */
-  --ui-on-accent: #ffffff;
-  --ui-overlay: rgb(0 0 0 / 40%);
-  --ui-qr-background: #ffffff;
-
-  /* Semantic aliases consumed by Tailwind and shadcn components. */
-  --surface: var(--ui-page);
-  --surface-strong: var(--ui-panel-muted);
-  --ink-soft: var(--ui-muted);
-  --line: var(--ui-border);
-  --line-strong: var(--ui-border-strong);
-  --table: var(--ui-accent);
-  --table-dark: var(--ui-accent-strong);
-  --rubber: var(--ui-danger);
-  --chalk: var(--ui-panel);
-  --score: var(--ui-warning);
-  --night: var(--ui-text);
-  --font-sans-body: var(--font-system);
-  --background: var(--ui-page);
-  --foreground: var(--ui-text);
-  --card: var(--ui-panel);
-  --card-foreground: var(--ui-text);
-  --popover: var(--ui-panel);
-  --popover-foreground: var(--ui-text);
-  --primary: var(--ui-accent);
-  --primary-foreground: var(--ui-on-accent);
-  --secondary: var(--ui-panel-muted);
-  --secondary-foreground: var(--ui-text);
-  --muted: var(--ui-panel-muted);
-  --muted-foreground: var(--ui-muted);
-  --accent: var(--ui-accent-soft);
-  --accent-foreground: var(--ui-text);
-  --destructive: var(--ui-danger);
-  --border: var(--ui-border);
-  --input: var(--ui-border-strong);
-  --ring: var(--ui-focus);
-  --chart-1: var(--ui-accent);
-  --chart-2: var(--ui-warning);
-  --chart-3: var(--ui-danger);
-  --chart-4: var(--ui-accent-strong);
-  --chart-5: var(--ui-muted);
-  --radius: 0.125rem;
-  --sidebar: var(--ui-panel);
-  --sidebar-foreground: var(--ui-text);
-  --sidebar-primary: var(--ui-accent);
-  --sidebar-primary-foreground: var(--ui-on-accent);
-  --sidebar-accent: var(--ui-accent-soft);
-  --sidebar-accent-foreground: var(--ui-text);
-  --sidebar-border: var(--ui-border);
-  --sidebar-ring: var(--ui-focus);
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: #0d74ce;
+  --primary-hover: color-mix(in srgb, #0d74ce 80%, #113264);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --line-strong: oklch(0.87 0 0);
+  --ring: oklch(0.556 0 0);
+  --overlay: rgb(0 0 0 / 40%);
+  --qr-background: oklch(1 0 0);
+  --radius: 0.625rem;
 }
 
 @theme inline {
+  --font-sans: "Pretendard Variable", Pretendard, sans-serif;
+  /* 숫자와 식별자도 같은 글꼴을 쓴다. 숫자 폭은 body의 tabular-nums로 맞춘다. */
+  --font-mono: var(--font-sans);
+  --font-heading: var(--font-sans);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-ui-page: var(--ui-page);
-  --color-ui-panel: var(--ui-panel);
-  --color-ui-panel-muted: var(--ui-panel-muted);
-  --color-ui-border: var(--ui-border);
-  --color-ui-text: var(--ui-text);
-  --color-ui-muted: var(--ui-muted);
-  --color-ui-accent: var(--ui-accent);
-  --color-ui-accent-soft: var(--ui-accent-soft);
-  --color-ui-danger: var(--ui-danger);
-  --color-ui-danger-soft: var(--ui-danger-soft);
-  --color-ui-warning: var(--ui-warning);
-  --color-ui-warning-soft: var(--ui-warning-soft);
-  --color-overlay: var(--ui-overlay);
-  --color-qr-background: var(--ui-qr-background);
-  --color-surface: var(--surface);
-  --color-surface-strong: var(--surface-strong);
-  --color-ink-soft: var(--ink-soft);
-  --color-line: var(--line);
-  --color-line-strong: var(--line-strong);
-  --color-table: var(--table);
-  --color-table-dark: var(--table-dark);
-  --color-rubber: var(--rubber);
-  --color-chalk: var(--chalk);
-  --color-score: var(--score);
-  --color-score-strong: var(--ui-warning-strong);
-  --color-night: var(--night);
-  --font-sans: var(--font-sans-body);
-  /* Keep existing data and identifier utilities on the single product font. */
-  --font-mono: var(--font-sans-body);
-  --font-heading: var(--font-sans-body);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-line: var(--border);
+  --color-line-strong: var(--line-strong);
+  --color-ring: var(--ring);
+  --color-overlay: var(--overlay);
+  --color-qr-background: var(--qr-background);
+  --color-score-strong: var(--muted-foreground);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: calc(var(--radius) + 4px);
 }
 
 @layer base {
@@ -188,6 +107,10 @@
 
   html {
     @apply font-sans;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
@@ -195,8 +118,14 @@
     font-variant-numeric: tabular-nums;
   }
 
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.015em;
+  }
+
   ::selection {
-    @apply bg-primary/18 text-foreground;
+    @apply bg-foreground/10 text-foreground;
   }
 
   button,
@@ -211,19 +140,20 @@
   }
 
   a:focus-visible {
-    @apply outline-3 outline-offset-2 outline-ring;
+    @apply outline-2 outline-offset-2 outline-ring;
   }
 
   input[type="checkbox"] {
-    @apply size-4 accent-primary;
+    @apply size-4 accent-foreground;
   }
 }
 
 @layer components {
+  /* 현황표는 표 자체에 둥근 테두리를 두고, 칸 사이 선은 오른쪽·아래 안쪽 선으로 긋는다. */
   .round-robin-grid {
-    box-shadow:
-      inset 1px 0 0 var(--border),
-      inset 0 1px 0 var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   }
 
   .round-robin-grid th,
@@ -231,6 +161,34 @@
     box-shadow:
       inset -1px 0 0 var(--border),
       inset 0 -1px 0 var(--border);
+  }
+
+  .round-robin-grid tr > :last-child {
+    box-shadow: inset 0 -1px 0 var(--border);
+  }
+
+  .round-robin-grid tbody tr:last-child > * {
+    box-shadow: inset -1px 0 0 var(--border);
+  }
+
+  .round-robin-grid tbody tr:last-child > :last-child {
+    box-shadow: none;
+  }
+
+  .round-robin-grid thead tr:first-child > :first-child {
+    border-top-left-radius: calc(var(--radius-xl) - 1px);
+  }
+
+  .round-robin-grid thead tr:first-child > :last-child {
+    border-top-right-radius: calc(var(--radius-xl) - 1px);
+  }
+
+  .round-robin-grid tbody tr:last-child > :first-child {
+    border-bottom-left-radius: calc(var(--radius-xl) - 1px);
+  }
+
+  .round-robin-grid tbody tr:last-child > :last-child {
+    border-bottom-right-radius: calc(var(--radius-xl) - 1px);
   }
 
   .competition-node {

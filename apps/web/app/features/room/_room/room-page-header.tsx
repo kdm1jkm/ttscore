@@ -71,7 +71,7 @@ export function RoomPageHeader({
               </>
             ) : null}
           </div>
-          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 max-[759px]:justify-start">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 max-[759px]:justify-start">
             {canEdit && !isSetupPhase && room.shareUrls ? (
               <RoomShare shareUrls={room.shareUrls} />
             ) : null}

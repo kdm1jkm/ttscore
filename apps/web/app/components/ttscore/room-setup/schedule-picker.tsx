@@ -3,9 +3,9 @@ import type { RoundRobinVariant } from "@ttscore/domain/room/schedule/types";
 import { Eyebrow } from "@/components/ttscore/app-chrome";
 
 const optionIdle = "text-muted-foreground hover:text-foreground";
-const optionActive = "text-foreground shadow-[inset_2px_0_0_var(--primary)]";
+const optionActive = "text-foreground shadow-[inset_2px_0_0_var(--foreground)]";
 const optionBase =
-  "grid min-h-11 min-w-0 items-center border-b border-border px-3 py-2 text-left transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+  "grid min-h-12 min-w-0 items-center border-b border-border px-3 py-2 text-left transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
 export function RoundRobinSchedulePicker({
   onSelect,
@@ -20,7 +20,7 @@ export function RoundRobinSchedulePicker({
     <fieldset className="grid w-full min-w-0 gap-3 border-0 p-0">
       <legend className="m-0 flex w-full flex-wrap items-center justify-between gap-2">
         <Eyebrow>경기 순서</Eyebrow>
-        <span className="font-mono text-[13px] font-semibold text-muted-foreground">
+        <span className="font-mono text-[13px] font-medium text-muted-foreground">
           참가자 번호 기준
         </span>
       </legend>
@@ -39,7 +39,7 @@ export function RoundRobinSchedulePicker({
               onClick={() => onSelect(option.index)}
               type="button"
             >
-              <span className="block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[13px] font-semibold">
+              <span className="block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[13px] font-medium">
                 {orderText}
               </span>
             </button>

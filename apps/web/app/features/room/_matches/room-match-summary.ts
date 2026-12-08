@@ -71,6 +71,10 @@ function matchSetWindowDisplay(
 ) {
   const completedSets = setWindow.completedSets;
   const setCounts = countSets(completedSets);
+  const winner: "A" | "B" | null = winnerSideFromSets(
+    completedSets,
+    scoringRule,
+  );
 
   return {
     setScore: matchSetScoreText({
@@ -79,6 +83,7 @@ function matchSetWindowDisplay(
       playerBSets: setCounts.playerBSets,
     }),
     sets: matchSetCards(setWindow.validSets, scoringRule),
+    winner,
   };
 }
 

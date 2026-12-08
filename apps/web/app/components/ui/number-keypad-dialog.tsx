@@ -32,11 +32,11 @@ export function NumberKeypadDialog({
       <DialogPanel aria-label={ariaLabel} className="max-w-[18rem] gap-3 p-3">
         <div className="grid gap-1 border-b border-border px-3 pb-3 text-center">
           {displayLabel ? (
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-xs font-medium text-muted-foreground">
               {displayLabel}
             </span>
           ) : null}
-          <strong className="font-mono text-4xl font-bold leading-none">
+          <strong className="font-mono text-4xl font-semibold leading-none">
             {displayValue}
           </strong>
         </div>

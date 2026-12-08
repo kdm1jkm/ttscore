@@ -42,7 +42,7 @@ export function DialogPanel({
     <section
       aria-modal="true"
       className={cn(
-        "relative z-10 grid w-full max-w-sm gap-4 rounded-lg border border-line-strong bg-card p-4 text-foreground",
+        "relative z-10 grid w-full max-w-sm gap-4 rounded-xl border border-border bg-card p-4 text-foreground shadow-xs",
         className,
       )}
       role="dialog"
@@ -63,7 +63,10 @@ export function DialogTitle({
   ...props
 }: React.ComponentProps<"h2">) {
   return (
-    <h2 className={cn("m-0 text-lg font-semibold", className)} {...props} />
+    <h2
+      className={cn("m-0 text-base font-semibold leading-6", className)}
+      {...props}
+    />
   );
 }
 
@@ -74,7 +77,7 @@ export function DialogDescription({
   return (
     <p
       className={cn(
-        "m-0 text-sm font-semibold leading-6 text-muted-foreground",
+        "m-0 text-[13px] leading-5 text-muted-foreground",
         className,
       )}
       {...props}

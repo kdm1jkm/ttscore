@@ -150,12 +150,12 @@ function RoundRobinMatrixHeader({
   return (
     <thead className="text-muted-foreground">
       <tr>
-        <th className="sticky left-0 z-20 whitespace-nowrap bg-background px-1 py-1 text-center text-[11px] font-semibold shadow-[inset_1px_0_0_var(--border),inset_0_1px_0_var(--border),inset_-1px_0_0_var(--border),inset_0_-1px_0_var(--border)] min-[621px]:px-1.5 min-[621px]:py-2 min-[621px]:text-xs">
+        <th className="sticky left-0 z-20 whitespace-nowrap bg-background px-1 py-1 text-center text-[11px] font-medium shadow-[inset_-1px_0_0_var(--border),inset_0_-1px_0_var(--border)] min-[621px]:px-2 min-[621px]:py-2 min-[621px]:text-xs">
           선수
         </th>
         {sortedMembers.map((member) => (
           <th
-            className="px-1 py-1 text-center text-[11px] font-semibold min-[621px]:px-2 min-[621px]:py-2 min-[621px]:text-xs"
+            className="px-1 py-1 text-center text-[11px] font-medium min-[621px]:px-2 min-[621px]:py-2 min-[621px]:text-xs"
             key={member.id}
           >
             <RoomMemberLabel
@@ -169,7 +169,7 @@ function RoundRobinMatrixHeader({
         ))}
         {showAggregateColumns ? (
           <AggregateHeaderCells
-            className="hidden px-2 py-2 text-center text-xs font-semibold min-[960px]:table-cell"
+            className="hidden px-2 py-2 text-center text-xs font-medium min-[960px]:table-cell"
             includePointDiff={detailedScoreEnabled}
           />
         ) : null}
@@ -210,7 +210,7 @@ function RoundRobinMatrixRow({
 }) {
   return (
     <tr>
-      <th className="sticky left-0 z-10 whitespace-nowrap bg-background px-1 py-1 text-left text-[11px] font-bold text-foreground shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border),inset_0_-1px_0_var(--border)] min-[621px]:px-1.5 min-[621px]:py-1.5 min-[621px]:text-sm">
+      <th className="sticky left-0 z-10 whitespace-nowrap bg-background px-1 py-1 text-left text-[11px] font-medium text-foreground shadow-[inset_-1px_0_0_var(--border),inset_0_-1px_0_var(--border)] [tr:last-child>&]:rounded-bl-[calc(var(--radius-xl)-1px)] [tr:last-child>&]:shadow-[inset_-1px_0_0_var(--border)] min-[621px]:px-2 min-[621px]:py-2 min-[621px]:text-sm">
         <RoomMemberLabel
           index={memberIndexById.get(rowMember.id)}
           indexClassName="text-[11px] text-muted-foreground"

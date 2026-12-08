@@ -86,7 +86,7 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
 
   return (
     <Panel className="min-w-0">
-      <PanelBody className="grid min-w-0 gap-6 pt-5 max-[620px]:gap-5 max-[620px]:pt-4">
+      <PanelBody className="grid min-w-0 gap-6 pt-6 max-[620px]:gap-6 max-[620px]:pt-4">
         <SectionHeading title="경기 준비" meta="미생성" />
         <div className="grid min-w-0 items-start gap-8 min-[960px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <section className="grid min-w-0 gap-4 border-t border-line-strong pt-4">
@@ -94,7 +94,7 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
               경기 설정
             </h2>
             <Label>
-              <span className="flex items-baseline gap-1.5">
+              <span className="flex items-baseline gap-2">
                 방 이름
                 <span className="font-medium text-muted-foreground">선택</span>
               </span>
@@ -218,7 +218,7 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
         <div className="grid grid-cols-2 gap-2 border-t border-line-strong pt-4 min-[620px]:flex min-[620px]:items-center min-[620px]:justify-between">
           <Button
             asChild
-            className="h-11 w-full min-[620px]:w-auto"
+            className="h-12 w-full min-[620px]:w-auto"
             type="button"
             variant="outline"
           >
@@ -227,7 +227,7 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
           <form action={action} className="min-w-0">
             <input name="draft" type="hidden" value={JSON.stringify(draft)} />
             <Button
-              className="h-11 w-full min-[620px]:w-auto"
+              className="h-12 w-full min-[620px]:w-auto"
               disabled={pending || draft.members.length < 2}
               title={
                 draft.members.length < 2
@@ -300,7 +300,7 @@ function CreateParticipantsControl({
         <h2 className="m-0 text-base font-semibold text-foreground">
           참가자 관리
         </h2>
-        <span className="font-mono text-[13px] font-semibold text-muted-foreground">
+        <span className="font-mono text-[13px] font-medium text-muted-foreground">
           {members.length}명
         </span>
       </div>
@@ -312,7 +312,7 @@ function CreateParticipantsControl({
         }
         onSubmit={addMember}
       >
-        <Label className="min-w-0 text-[13px] font-semibold">
+        <Label className="min-w-0 text-[13px] font-medium">
           참가자 추가
           <Input
             autoComplete="off"
@@ -335,8 +335,9 @@ function CreateParticipantsControl({
           </div>
         ) : null}
         <Button
-          className="h-11 w-full px-3 font-semibold min-[620px]:w-auto"
+          className="h-10 w-full self-end min-[620px]:w-auto"
           type="submit"
+          variant="outline"
         >
           추가
         </Button>
@@ -354,25 +355,25 @@ function CreateParticipantsControl({
         ) : null}
       </form>
       {members.length > 0 ? (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-xs">
           <table className="w-full min-w-[28rem] border-collapse text-sm">
-            <thead className="text-[12px] font-semibold text-muted-foreground">
+            <thead className="text-[12px] font-medium text-muted-foreground">
               <tr>
-                <th className="w-14 px-3 py-2 text-left font-mono">#</th>
-                <th className="px-3 py-2 text-left">이름</th>
+                <th className="w-14 px-4 py-2 text-left font-mono">#</th>
+                <th className="px-4 py-2 text-left">이름</th>
                 {handicapEnabled ? (
-                  <th className="w-20 px-3 py-2 text-left">부수</th>
+                  <th className="w-20 px-4 py-2 text-left">부수</th>
                 ) : null}
-                <th className="w-40 px-3 py-2 text-right">관리</th>
+                <th className="w-40 px-4 py-2 text-right">관리</th>
               </tr>
             </thead>
             <tbody>
               {members.map((member, index) => (
-                <tr className="h-11 border-t border-border" key={member.id}>
-                  <td className="px-3 py-1 align-middle font-mono text-[12px] font-semibold text-foreground">
+                <tr className="h-12 border-t border-border" key={member.id}>
+                  <td className="px-4 py-2 align-middle font-mono text-[12px] font-medium text-foreground">
                     {index + 1}
                   </td>
-                  <td className="min-w-0 px-3 py-1 align-middle">
+                  <td className="min-w-0 px-4 py-2 align-middle">
                     <strong
                       className="block truncate text-sm font-semibold text-foreground"
                       title={member.displayName}
@@ -381,7 +382,7 @@ function CreateParticipantsControl({
                     </strong>
                   </td>
                   {handicapEnabled ? (
-                    <td className="px-3 py-1 align-middle">
+                    <td className="px-4 py-2 align-middle">
                       <NumberKeypadField
                         compact
                         dense
@@ -402,14 +403,14 @@ function CreateParticipantsControl({
                       />
                     </td>
                   ) : null}
-                  <td className="px-3 py-1 align-middle">
-                    <div className="flex justify-end gap-1.5">
+                  <td className="px-4 py-2 align-middle">
+                    <div className="flex justify-end gap-2">
                       <Button
                         aria-label={`${member.displayName} 위로 이동`}
-                        className="size-11"
+                        className="size-10"
                         disabled={index === 0}
                         onClick={() => moveMember(index, "up")}
-                        size="icon-sm"
+                        size="icon"
                         type="button"
                         variant="outline"
                       >
@@ -417,10 +418,10 @@ function CreateParticipantsControl({
                       </Button>
                       <Button
                         aria-label={`${member.displayName} 아래로 이동`}
-                        className="size-11"
+                        className="size-10"
                         disabled={index === members.length - 1}
                         onClick={() => moveMember(index, "down")}
-                        size="icon-sm"
+                        size="icon"
                         type="button"
                         variant="outline"
                       >
@@ -428,7 +429,7 @@ function CreateParticipantsControl({
                       </Button>
                       <Button
                         aria-label={`${member.displayName} 삭제`}
-                        className="size-11"
+                        className="size-10"
                         onClick={() =>
                           onChange(
                             members.filter(
@@ -436,7 +437,7 @@ function CreateParticipantsControl({
                             ),
                           )
                         }
-                        size="icon-sm"
+                        size="icon"
                         type="button"
                         variant="destructive"
                       >

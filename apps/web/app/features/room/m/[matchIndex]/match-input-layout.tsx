@@ -45,9 +45,9 @@ export function MatchSetStrip({
           return (
             <button
               aria-current={active ? "step" : undefined}
-              className={`-mb-px min-h-11 w-16 border-b-2 px-1.5 py-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring lg:w-20 lg:px-2 ${
+              className={`-mb-px min-h-12 w-16 border-b-2 px-2 py-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring lg:w-20 lg:px-2 ${
                 active
-                  ? "border-primary text-foreground"
+                  ? "border-foreground text-foreground"
                   : hasResult
                     ? "border-transparent text-foreground enabled:hover:bg-muted"
                     : "border-transparent text-muted-foreground enabled:hover:bg-muted"
@@ -57,10 +57,10 @@ export function MatchSetStrip({
               onClick={() => onSelectSet?.(set.index)}
               type="button"
             >
-              <span className="block text-[11px] font-semibold">
+              <span className="block text-[11px] font-medium">
                 {set.index + 1}세트
               </span>
-              <strong className="mt-0.5 block font-mono text-[13px] font-semibold leading-none">
+              <strong className="mt-1 block font-mono text-[13px] font-medium leading-none">
                 {resultLabel}
               </strong>
             </button>
@@ -76,7 +76,7 @@ export function MatchInputToolbar({ onBack }: { onBack: () => void }) {
     <div className="flex min-w-0 items-center gap-2">
       <Button
         aria-label="돌아가기"
-        className="size-11"
+        className="size-12"
         onClick={onBack}
         size="icon"
         title="돌아가기"
@@ -106,7 +106,7 @@ export function MatchScoreboardToolbar({
     <div className="flex min-w-0 items-center justify-between gap-2">
       {onReturnToInput ? (
         <Button
-          className="h-11 px-3"
+          className="h-12 px-3"
           onClick={() => void onReturnToInput()}
           type="button"
           variant="ghost"
@@ -117,7 +117,7 @@ export function MatchScoreboardToolbar({
       ) : onBack ? (
         <Button
           aria-label="돌아가기"
-          className="size-11"
+          className="size-12"
           onClick={onBack}
           size="icon"
           title="돌아가기"
@@ -131,7 +131,7 @@ export function MatchScoreboardToolbar({
       )}
       <Button
         aria-label={isFullscreen ? "전체화면 해제" : "전체화면"}
-        className="size-11"
+        className="size-12"
         disabled={!fullscreenAvailable}
         onClick={onToggleFullscreen}
         size="icon"
@@ -169,16 +169,16 @@ export function MatchInputActions({
   status: { error: boolean; message: string };
 }) {
   const utilityButtonClassName =
-    "h-12 min-w-0 flex-col gap-0.5 px-1 text-[11px] leading-none phone-landscape:h-11 phone-landscape:flex-row phone-landscape:gap-1.5 phone-landscape:text-xs";
+    "h-12 min-w-0 flex-col gap-1 px-1 text-[11px] leading-none phone-landscape:h-12 phone-landscape:flex-row phone-landscape:gap-2 phone-landscape:text-xs";
 
   return (
     <section
       aria-label="점수 입력 조작"
-      className="grid w-full gap-1.5 phone-landscape:h-full phone-landscape:grid-rows-[auto_auto_minmax(0,1fr)]"
+      className="grid w-full gap-2 phone-landscape:h-full phone-landscape:grid-rows-[auto_auto_minmax(0,1fr)]"
     >
       <p
         aria-live="polite"
-        className={`m-0 flex min-h-5 min-w-0 items-center gap-1 px-1 text-[13px] font-semibold ${
+        className={`m-0 flex min-h-5 min-w-0 items-center gap-1 px-1 text-[13px] font-medium ${
           status.error ? "text-destructive" : "text-foreground"
         } ${status.message ? "" : "invisible"}`}
       >
@@ -251,7 +251,7 @@ export function MatchInputPanelClose({ onClose }: { onClose: () => void }) {
   return (
     <Button
       aria-label="점수 입력 닫기"
-      className="size-11 shrink-0"
+      className="size-12 shrink-0"
       onClick={onClose}
       size="icon"
       title="닫기"

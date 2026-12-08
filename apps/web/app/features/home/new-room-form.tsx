@@ -17,13 +17,13 @@ export function NewRoomForm() {
     <Panel>
       <PanelBody className="py-0 max-[620px]:py-0">
         <div className="grid gap-2 min-[620px]:grid-cols-2">
-          <Button asChild className="h-11 w-full">
+          <Button asChild className="h-12 w-full">
             <Link to="/create">만들기</Link>
           </Button>
           <form action={action} className="min-w-0">
             <Button
               aria-busy={pending}
-              className="h-11 w-full"
+              className="h-12 w-full"
               disabled={pending}
               type="submit"
               variant="outline"
