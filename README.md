@@ -1,5 +1,7 @@
 [![Release PR](https://github.com/kdm1jkm/ttscore/actions/workflows/release-pr.yml/badge.svg)](https://github.com/kdm1jkm/ttscore/actions/workflows/release-pr.yml)
 [![Verify](https://github.com/kdm1jkm/ttscore/actions/workflows/verify.yml/badge.svg)](https://github.com/kdm1jkm/ttscore/actions/workflows/verify.yml)
+[![Version](https://img.shields.io/github/v/tag/kdm1jkm/ttscore?sort=date&label=version)](https://github.com/kdm1jkm/ttscore/tags)
+[![License](https://img.shields.io/github/license/kdm1jkm/ttscore)](LICENSE)
 
 # TTScore
 
@@ -32,3 +34,17 @@ pnpm dev
 - [아키텍처와 데이터 경로](docs/architecture.md)
 - [배포 및 백업 복구](docs/deployment.md)
 - [테스트 가이드](docs/testing.md)
+
+## 버전
+
+`main`에 반영될 때마다 한국 시간 기준 `YY.MM.NN` 태그가 붙습니다(예: `26.12.04`는 2026년 12월의 네 번째 배포). 화면 하단에서 지금 보고 있는 배포를 확인할 수 있습니다.
+
+| 배포 | 주소 | 하단 표시 |
+|---|---|---|
+| 운영 (`main`) | https://ttscore.kro.kr | `26.12.04` |
+| 개발 (`dev`) | https://dev.ttscore.c.kdm1jkm.com | `dev · 커밋` |
+| PR 미리보기 | `pr-<번호>.ttscore.c.kdm1jkm.com` | `PR #번호 · 커밋` |
+
+## 라이선스
+
+[GNU AGPL-3.0](LICENSE). 수정한 버전을 네트워크 서비스로 운영하면 그 소스도 같은 라이선스로 공개해야 합니다.

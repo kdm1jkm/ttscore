@@ -4,6 +4,7 @@ import { createBackupScheduler } from "./backup/scheduler.ts";
 import { loadConfig } from "./config.ts";
 import { createDatabase } from "./db/client.ts";
 import { createHttpNotifier, type Notifier, noopNotifier } from "./notify.ts";
+import { createReleaseTagResolver } from "./release-tag.ts";
 import { createServices } from "./services.ts";
 
 const hourMs = 60 * 60 * 1000;
@@ -29,7 +30,13 @@ const backup = createBackupScheduler({
 });
 if (config.dbPath !== ":memory:") backup.start();
 
-const app = createApp({ db: database.db, notifier, config, backup });
+const app = createApp({
+  db: database.db,
+  notifier,
+  config,
+  backup,
+  releaseTag: createReleaseTagResolver({ sourceCommit: config.sourceCommit }),
+});
 
 // 7일이 지난 room 명령 로그를 매시간 정리한다.
 const maintenance = createServices({ db: database.db, notifier: noopNotifier });

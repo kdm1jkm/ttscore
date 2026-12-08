@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 import { Shell } from "@/components/ttscore/app-chrome";
+import { AppVersion } from "@/components/ttscore/app-version";
 import { Button } from "@/components/ui/button";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./app.css";
-
-declare const __APP_VERSION__: string;
 
 export function Layout({ children }: { children: ReactNode }) {
   return (
@@ -21,7 +20,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="flex-1">{children}</div>
         <footer className="px-4 py-4 text-center text-xs text-muted-foreground">
           <div className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-            <span>{__APP_VERSION__}</span>
+            <AppVersion />
             <span aria-hidden="true">·</span>
             <a
               href="https://github.com/kdm1jkm/ttscore"
