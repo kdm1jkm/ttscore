@@ -53,7 +53,7 @@ function AggregateValue({ detail, value }: { detail: string; value: number }) {
       <strong className="text-sm font-semibold text-foreground min-[621px]:text-base">
         {signedNumber(value)}
       </strong>
-      <span className="text-[11px] font-medium text-muted-foreground/70 min-[621px]:text-xs">
+      <span className="text-[11px] font-medium text-muted-foreground min-[621px]:text-xs">
         {detail}
       </span>
     </span>

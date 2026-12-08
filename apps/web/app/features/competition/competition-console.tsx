@@ -229,7 +229,7 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
                   반복 구조 템플릿
                   <select
                     aria-label="반복 구조 템플릿"
-                    className="h-10 border-0 border-b border-input bg-background px-0 text-sm font-semibold outline-none focus-visible:border-ring"
+                    className="h-10 border-0 border-b border-input bg-background px-0 pointer-coarse:h-12 text-sm font-semibold outline-none focus-visible:border-ring"
                     disabled={locked}
                     onChange={(event) =>
                       chooseTemplate(

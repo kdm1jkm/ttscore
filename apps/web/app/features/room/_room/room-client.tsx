@@ -136,7 +136,7 @@ function RoomIdentity({
     <>
       <Link
         aria-label="메인 화면으로 이동"
-        className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"
+        className="grid size-10 shrink-0 place-items-center rounded-lg pointer-coarse:size-12 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"
         to="/"
       >
         <House className="h-4 w-4" />

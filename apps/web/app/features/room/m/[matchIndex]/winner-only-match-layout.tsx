@@ -161,7 +161,7 @@ function WinnerOnlyResultSide({
       <span className="font-mono text-[clamp(56px,18vmin,132px)] font-bold leading-none">
         {setsWon}
       </span>
-      <span className="min-h-5 text-sm font-semibold opacity-75">
+      <span className="min-h-5 text-sm font-semibold">
         {winner ? "경기 승리" : "세트"}
       </span>
     </div>
