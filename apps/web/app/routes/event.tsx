@@ -1,4 +1,5 @@
-import { isRouteErrorResponse, Link, useRouteError } from "react-router";
+import { isRouteErrorResponse, useRouteError } from "react-router";
+import { RouteErrorView } from "../components/ttscore/route-error-view";
 import { EventConsole } from "../features/event/event-console";
 import { ApiClientError, getEvent } from "../lib/api-client";
 import type { Route } from "./+types/event";
@@ -23,16 +24,8 @@ export default function Screen({ loaderData }: Route.ComponentProps) {
 export function ErrorBoundary() {
   const error = useRouteError();
   return (
-    <main role="alert">
-      <h1>
-        {isRouteErrorResponse(error) && error.status === 404
-          ? "페이지를 찾을 수 없습니다."
-          : "페이지를 불러올 수 없습니다."}
-      </h1>
-      <button type="button" onClick={() => location.reload()}>
-        다시 시도
-      </button>{" "}
-      <Link to="/">홈으로</Link>
-    </main>
+    <RouteErrorView
+      notFound={isRouteErrorResponse(error) && error.status === 404}
+    />
   );
 }

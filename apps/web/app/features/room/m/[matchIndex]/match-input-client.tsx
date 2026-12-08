@@ -7,6 +7,7 @@ import {
 } from "../../_matches/room-match-utils";
 import { RoomPageView } from "../../_room/room-page";
 import { type RoomTab, roomHref, roomTabHref } from "../../_room/room-tabs";
+import { matchInputConnectionMessage } from "../../sync/connection-message";
 import { MatchEditableScoreboard } from "./match-editable-scoreboard";
 import { matchInputDisplay } from "./match-input-draft";
 import {
@@ -66,8 +67,11 @@ export function MatchInputClient({
   const serverInitializationRef = useRef("");
   const [panel, setPanel] = useState<HTMLElement | null>(null);
   const panelHeight = useElementHeight(panel);
+  const phoneLandscape = usePhoneLandscape();
   const {
+    connection,
     ensureServer,
+    hasPendingSave,
     isRoomCompleted,
     saveError,
     serverPending,
@@ -176,13 +180,22 @@ export function MatchInputClient({
         swapped,
       })
     : null;
-  const status = {
-    error: Boolean(saveError) || guidance.invalid,
-    message:
-      saveError ||
-      guidance.message ||
-      (serverPending ? "서브 정보를 준비하고 있습니다." : ""),
-  };
+  const connectionMessage = matchInputConnectionMessage({
+    connection,
+    hasPendingSave,
+    optimisticEnabled: room.access === "edit",
+    phoneLandscape,
+  });
+  const status =
+    saveError || guidance.invalid
+      ? { error: true, message: saveError || guidance.message }
+      : {
+          error: false,
+          message:
+            connectionMessage ||
+            guidance.message ||
+            (serverPending ? "서브 정보를 준비하고 있습니다." : ""),
+        };
   const readOnlyScreenProps = {
     activeSetIndex,
     fullscreenAvailable,
@@ -293,4 +306,20 @@ function useElementHeight(element: HTMLElement | null) {
   }, [element]);
 
   return height;
+}
+
+const phoneLandscapeQuery = "(orientation: landscape) and (max-height: 520px)";
+
+function usePhoneLandscape() {
+  const [matches, setMatches] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia(phoneLandscapeQuery);
+    const sync = () => setMatches(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  return matches;
 }

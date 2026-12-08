@@ -37,6 +37,19 @@ export function useRoomSyncStoreApi() {
 export function useRoomSyncState() {
   return useStore(useRoomSyncStoreApi());
 }
+export function useRoomConnection() {
+  return useStore(useRoomSyncStoreApi(), (s) => s.connection);
+}
+export function useMatchHasPendingSave(matchId: string) {
+  return useStore(
+    useRoomSyncStoreApi(),
+    (s) =>
+      s.pendingPoints.some((op) => op.matchId === matchId) ||
+      Array.from(s.pendingCmds.values()).some(
+        (cmd) => "matchId" in cmd && cmd.matchId === matchId,
+      ),
+  );
+}
 export function useRoomSyncActions() {
   return useRoom().client.actions;
 }

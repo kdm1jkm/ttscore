@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
+import { Shell } from "@/components/ttscore/app-chrome";
+import { Button } from "@/components/ui/button";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./app.css";
 
@@ -55,9 +57,20 @@ export function HydrateFallback() {
 
 export function ErrorBoundary() {
   return (
-    <main role="alert">
-      <h1>페이지를 불러올 수 없습니다</h1>
-      <a href="/">홈으로 돌아가기</a>
-    </main>
+    <Shell
+      className="grid min-h-[60dvh] place-items-center py-10 max-[620px]:py-6"
+      role="alert"
+    >
+      <div className="grid w-full max-w-[480px] gap-6">
+        <h1 className="m-0 text-2xl font-semibold text-foreground [word-break:keep-all]">
+          페이지를 불러올 수 없습니다.
+        </h1>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild className="h-12">
+            <a href="/">홈으로</a>
+          </Button>
+        </div>
+      </div>
+    </Shell>
   );
 }

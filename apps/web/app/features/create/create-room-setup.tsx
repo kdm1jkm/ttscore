@@ -206,10 +206,10 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
         </section>
         <div className="grid min-w-0 gap-2">
           <Notice>경기를 시작하면 방 번호와 공유 링크가 만들어집니다.</Notice>
-          {state.message ? (
+          {state.message && !pending ? (
             <p
-              aria-live="polite"
               className="m-0 text-sm font-semibold text-destructive"
+              role="alert"
             >
               {state.message}
             </p>
@@ -227,6 +227,7 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
           <form action={action} className="min-w-0">
             <input name="draft" type="hidden" value={JSON.stringify(draft)} />
             <Button
+              aria-busy={pending}
               className="h-12 w-full min-[620px]:w-auto"
               disabled={pending || draft.members.length < 2}
               title={

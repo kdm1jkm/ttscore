@@ -32,9 +32,8 @@ export function NewRoomForm() {
             </Button>
           </form>
         </div>
-        {state.message ? (
+        {state.message && !pending ? (
           <p
-            aria-live="polite"
             className="m-0 mt-2 text-sm font-medium text-destructive"
             role="alert"
           >

@@ -11,6 +11,7 @@ import {
 } from "@/components/ttscore/app-chrome";
 import { RoomControlPanel } from "../_controls/room-controls";
 import { matchDraftsFromSnapshot } from "../_matches/room-match-utils";
+import { roomConnectionMessage } from "../sync/connection-message";
 import {
   useRoomSyncActions,
   useRoomSyncState,
@@ -55,14 +56,7 @@ export function RoomClient({
   const canEdit = canEditRoom(snapshot.room.access);
   const members = snapshot.members;
   const memberIndexById = useMemo(() => idIndexById(members), [members]);
-  const connectionMessage =
-    lastError ||
-    {
-      live: null,
-      connecting: "경기방에 연결하는 중입니다.",
-      reconnecting: "경기방에 다시 연결하는 중입니다.",
-      offline: "경기방 연결이 끊겼습니다.",
-    }[connection];
+  const connectionMessage = lastError || roomConnectionMessage(connection);
 
   return (
     <>

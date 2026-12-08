@@ -1,4 +1,5 @@
-import { Link, Outlet, redirect } from "react-router";
+import { Outlet, redirect } from "react-router";
+import { RouteErrorView } from "../components/ttscore/route-error-view";
 import { RoomSyncProvider } from "../features/room/sync/room-sync-provider";
 import { ApiClientError, getRoom } from "../lib/api-client";
 import type { Route } from "./+types/room-layout";
@@ -24,13 +25,5 @@ export default function Screen({ loaderData }: Route.ComponentProps) {
   );
 }
 export function ErrorBoundary() {
-  return (
-    <main role="alert">
-      <h1>{"경기방을 불러올 수 없습니다."}</h1>
-      <button type="button" onClick={() => location.reload()}>
-        다시 시도
-      </button>{" "}
-      <Link to="/">홈으로</Link>
-    </main>
-  );
+  return <RouteErrorView />;
 }
