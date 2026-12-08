@@ -1,3 +1,4 @@
+import { CircleAlert } from "lucide-react";
 import { MatchInputToolbar, MatchSetStrip } from "./match-input-layout";
 import type {
   WinnerOnlyMatchView,
@@ -31,9 +32,17 @@ export function WinnerOnlyMatchLayout({
 
         <p
           aria-live="polite"
-          className="m-0 min-h-5 overflow-hidden text-ellipsis whitespace-nowrap px-1 text-center text-[13px] font-medium text-foreground [@media(max-height:520px)]:min-h-4 [@media(max-height:520px)]:text-xs"
+          className={`m-0 flex min-h-5 min-w-0 items-center justify-center gap-1 px-1 text-center text-[13px] font-medium [@media(max-height:520px)]:min-h-4 [@media(max-height:520px)]:text-xs ${
+            view.hasSaveError ? "text-destructive" : "text-foreground"
+          }`}
         >
-          {view.guidance}
+          {view.hasSaveError ? (
+            <>
+              <CircleAlert aria-hidden="true" className="size-4 shrink-0" />
+              <span className="sr-only">오류:</span>
+            </>
+          ) : null}
+          <span className="truncate">{view.guidance}</span>
         </p>
 
         {view.locked ? (
@@ -161,7 +170,7 @@ function WinnerOnlyResultSide({
       <span className="font-mono text-[clamp(56px,18vmin,132px)] font-bold leading-none">
         {setsWon}
       </span>
-      <span className="min-h-5 text-sm font-semibold opacity-75">
+      <span className="min-h-5 text-sm font-semibold">
         {winner ? "경기 승리" : "세트"}
       </span>
     </div>

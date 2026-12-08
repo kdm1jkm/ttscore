@@ -70,9 +70,9 @@ export function NumberKeypadField({
         className={cn(
           "grid w-full place-items-center rounded-none border-0 border-b border-input bg-transparent px-3 py-1 font-mono text-[15px] font-semibold text-foreground transition-colors outline-none hover:border-foreground focus-visible:border-ring focus-visible:shadow-[inset_0_-1px_0_var(--ring)] disabled:pointer-events-none disabled:opacity-50",
           dense
-            ? "h-8 min-w-14 px-2 text-[13px]"
+            ? "h-8 min-w-14 px-2 text-[13px] pointer-coarse:h-12"
             : compact
-              ? "h-10 min-w-16"
+              ? "h-10 min-w-16 pointer-coarse:h-12"
               : "h-12 min-w-24",
         )}
         disabled={disabled}

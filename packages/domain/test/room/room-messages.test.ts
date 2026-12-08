@@ -20,11 +20,8 @@ describe("domain / room / room messages", () => {
     );
     assert.equal(
       roomMessages.readOnlyAccess,
-      "읽기 전용 링크에서는 경기방을 변경할 수 없습니다.",
+      "보기 전용 링크에서는 변경할 수 없습니다.",
     );
-    assert.equal(
-      roomMessages.roomClosed,
-      "종료된 방은 더 이상 변경할 수 없습니다.",
-    );
+    assert.equal(roomMessages.roomClosed, "종료되어 변경할 수 없습니다.");
   });
 });

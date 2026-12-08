@@ -16,7 +16,7 @@ import { roomShareUrlAtOrigin } from "./share-url.ts";
 
 const shareTargets = [
   { label: "편집", value: "edit" },
-  { label: "읽기 전용", value: "view" },
+  { label: "보기 전용", value: "view" },
 ] as const;
 
 export function RoomShare({ shareUrls }: { shareUrls: RoomShareUrls }) {
@@ -84,7 +84,7 @@ export function RoomShare({ shareUrls }: { shareUrls: RoomShareUrls }) {
               }
               onSelect={(event) => event.preventDefault()}
             >
-              읽기 전용
+              보기 전용
             </DropdownMenuCheckboxItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem

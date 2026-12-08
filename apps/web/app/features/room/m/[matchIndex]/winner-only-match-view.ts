@@ -10,6 +10,7 @@ type WinnerSide = "A" | "B";
 type WinnerOnlyMatchViewInput = {
   activeSetIndex: number;
   bestOfSets: number;
+  connectionMessage?: string;
   leftName: string;
   matchStatus: MatchStatus;
   pending?: boolean;
@@ -67,6 +68,7 @@ export function winnerOnlyActiveSetIndex({
 export function winnerOnlyMatchView({
   activeSetIndex,
   bestOfSets,
+  connectionMessage = "",
   leftName,
   matchStatus,
   pending = false,
@@ -104,12 +106,14 @@ export function winnerOnlyMatchView({
     activeSetIndex: safeActiveSetIndex,
     guidance: winnerOnlyGuidance({
       activeSetIndex: safeActiveSetIndex,
+      connectionMessage,
       locked,
       matchComplete,
       pending,
       saveError,
       winnerName,
     }),
+    hasSaveError: Boolean(saveError),
     interactionDisabled,
     left: playerView({
       activeSetIndex: safeActiveSetIndex,
@@ -228,6 +232,7 @@ function setRailItems({
 
 function winnerOnlyGuidance({
   activeSetIndex,
+  connectionMessage,
   locked,
   matchComplete,
   pending,
@@ -235,6 +240,7 @@ function winnerOnlyGuidance({
   winnerName,
 }: {
   activeSetIndex: number;
+  connectionMessage: string;
   locked: boolean;
   matchComplete: boolean;
   pending: boolean;
@@ -243,6 +249,10 @@ function winnerOnlyGuidance({
 }) {
   if (saveError) {
     return saveError;
+  }
+
+  if (connectionMessage && !locked) {
+    return connectionMessage;
   }
 
   if (pending) {

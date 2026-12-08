@@ -17,9 +17,9 @@ const buttonVariants = cva(
         destructive: "text-destructive hover:bg-destructive/10",
       },
       size: {
-        default: "h-10 px-4",
-        sm: "h-8 gap-1 px-3 text-[13px] [&_svg:not([class*='size-'])]:size-4",
-        icon: "size-8",
+        default: "h-10 px-4 pointer-coarse:h-12",
+        sm: "h-8 gap-1 px-3 text-[13px] pointer-coarse:h-12 [&_svg:not([class*='size-'])]:size-4",
+        icon: "size-8 pointer-coarse:size-12",
       },
     },
     defaultVariants: {

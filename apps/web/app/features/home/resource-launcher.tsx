@@ -88,7 +88,7 @@ function ResourceForm({
           {state.message}
         </p>
         <Button disabled={pending} type="submit">
-          {pending ? "생성 중" : submitLabel}
+          {pending ? "만드는 중" : submitLabel}
         </Button>
       </div>
     </form>

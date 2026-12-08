@@ -44,7 +44,7 @@ function SegmentedControlItem({
 }
 
 const statusSortOptions = [
-  { label: "선수순", value: "index" },
+  { label: "참가자순", value: "index" },
   { label: "순위순", value: "rank" },
 ] as const satisfies ReadonlyArray<{ label: string; value: AggregateSortMode }>;
 
@@ -143,7 +143,7 @@ export function RoomTabSwitcher({
   onTabChange?: (tab: RoomTab) => void;
 }) {
   return (
-    <SegmentedControl label="경기방 보기">
+    <SegmentedControl label="화면 보기">
       {useLinks
         ? roomTabs.map((tab) => (
             <SegmentedLink

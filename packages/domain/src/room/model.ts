@@ -6,7 +6,7 @@ export function defaultRoomName(date: Date) {
   const hours = String(date.getHours()).padStart(2, "0");
   const minutes = String(date.getMinutes()).padStart(2, "0");
 
-  return `시합: ${month}/${day} ${hours}:${minutes}`;
+  return `${month}/${day} ${hours}:${minutes}`;
 }
 
 export function roomNameOrDefault(name: string, date = new Date()) {

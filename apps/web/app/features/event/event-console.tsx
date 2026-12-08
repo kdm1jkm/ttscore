@@ -139,7 +139,7 @@ export function EventConsole({
                         </span>
                       </div>
                       <p className="m-0 text-sm font-semibold text-muted-foreground">
-                        {structureLabel(competition.structureKind)} · 경기방{" "}
+                        {structureLabel(competition.structureKind)} · 대진{" "}
                         {competition.roomCounts.total}개 ·{" "}
                         {attentionLabel(competition.attention)}
                       </p>
@@ -183,7 +183,7 @@ export function EventConsole({
                 />
               </Label>
               <Button disabled={competitionPending} type="submit">
-                {competitionPending ? "생성 중" : "대회 만들기"}
+                {competitionPending ? "만드는 중" : "대회 만들기"}
               </Button>
               <p
                 aria-live="polite"

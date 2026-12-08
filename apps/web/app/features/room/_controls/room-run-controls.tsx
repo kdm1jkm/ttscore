@@ -48,7 +48,7 @@ export function RunControls({
           type="submit"
         >
           <CalendarPlus />
-          경기 시작
+          시작
         </Button>
       </form>
     );
@@ -64,7 +64,7 @@ export function RunControls({
           variant="destructive"
         >
           <Flag />
-          경기 종료
+          종료
         </Button>
         {confirmCompleteOpen ? (
           <CompleteRoomDialog
@@ -94,7 +94,7 @@ function runControlState({
   return {
     canGenerateSchedule: showStartAction && hasEnoughMembers,
     startActionTitle: hasEnoughMembers
-      ? "경기 시작"
+      ? "시작"
       : `참가자 ${minimumScheduleMemberCount}명 이상 필요`,
     showCompleteAction: !isCompleted && hasMatches,
     showStartAction,

@@ -22,7 +22,7 @@ export type RouteMeta = {
 const siteName = "TTScore";
 const codePattern = /^[A-Za-z0-9_-]{22}$/;
 const defaultDescription =
-  "탁구 경기방을 만들고 참가자들이 결과를 입력하면 현황표와 순위를 실시간으로 공유합니다.";
+  "링크를 공유하고 각자 결과를 입력하면 현황표와 순위가 실시간으로 모입니다.";
 
 const roomViewCodes = alias(roomAccessCodes, "room_view_codes");
 const eventViewCodes = alias(eventAccessCodes, "event_view_codes");
@@ -43,14 +43,16 @@ function notFoundMeta(pathname: string): RouteMeta {
 
 function resourceMeta(input: {
   name: string;
-  kind: string;
+  kind?: string;
   mode: "edit" | "view";
   canonicalPath: string;
   description: string;
 }): RouteMeta {
   return {
     status: 200,
-    title: `${input.name} · ${input.kind} · ${siteName}`,
+    title: input.kind
+      ? `${input.name} · ${input.kind} · ${siteName}`
+      : `${input.name} · ${siteName}`,
     description: input.description,
     canonicalPath: input.canonicalPath,
     noindex: input.mode === "edit",
@@ -62,7 +64,7 @@ export function resolveRouteMeta(ex: Executor, pathname: string): RouteMeta {
   if (pathname === "/" || pathname === "") {
     return {
       status: 200,
-      title: `${siteName} · 탁구 경기 현황판`,
+      title: `${siteName} · 탁구 현황판`,
       description: defaultDescription,
       canonicalPath: "/",
       noindex: false,
@@ -71,8 +73,8 @@ export function resolveRouteMeta(ex: Executor, pathname: string): RouteMeta {
   if (pathname === "/create" || pathname === "/create/") {
     return {
       status: 200,
-      title: `경기방 만들기 · ${siteName}`,
-      description: "참가자와 경기 방식을 정해 새 탁구 경기방을 만듭니다.",
+      title: `만들기 · ${siteName}`,
+      description: "참가자와 규칙을 정해 새 시합을 만듭니다.",
       canonicalPath: "/create",
       noindex: false,
     };
@@ -101,10 +103,9 @@ export function resolveRouteMeta(ex: Executor, pathname: string): RouteMeta {
     const suffix = rest.length > 0 ? `/${rest.join("/")}` : "";
     return resourceMeta({
       name: row.name,
-      kind: "경기방",
       mode: row.mode,
       canonicalPath: `/r/${row.viewCode}${suffix}`,
-      description: `${row.name} 경기 현황표와 순위를 실시간으로 확인하세요.`,
+      description: `${row.name} 현황표와 순위를 실시간으로 확인하세요.`,
     });
   }
   if (rest.length > 0) return notFoundMeta(pathname);
@@ -162,7 +163,7 @@ export function resolveRouteMeta(ex: Executor, pathname: string): RouteMeta {
       kind: "대회",
       mode: row.mode,
       canonicalPath: `/c/${row.viewCode}`,
-      description: `${row.name} 대회 대진과 경기방 진행 상황을 확인하세요.`,
+      description: `${row.name} 대회 대진과 진행 상황을 확인하세요.`,
     });
   }
   return notFoundMeta(pathname);

@@ -42,7 +42,7 @@ export function ChoiceGroup<Value extends string>({
                 {option.label}
               </span>
               {option.description ? (
-                <span className="font-mono text-[11px] font-medium leading-tight text-current/80">
+                <span className="font-mono text-[11px] font-medium leading-tight">
                   {option.description}
                 </span>
               ) : null}

@@ -300,7 +300,7 @@ export class RoomActor {
         return;
       case "cmd":
         if (conn.access !== "edit") {
-          this.nack(conn, message.cmdId, "read_only", "읽기 전용 링크입니다.");
+          this.nack(conn, message.cmdId, "read_only", "보기 전용 링크입니다.");
           return;
         }
         this.enqueue({
@@ -372,15 +372,15 @@ export class RoomActor {
     matchId: string,
   ): RoomDocumentMatch | undefined {
     if (conn.access !== "edit") {
-      this.nack(conn, ref, "read_only", "읽기 전용 링크입니다.");
+      this.nack(conn, ref, "read_only", "보기 전용 링크입니다.");
       return undefined;
     }
     if (this.doc.room.phase === "completed") {
-      this.nack(conn, ref, "room_closed", "종료된 경기방입니다.");
+      this.nack(conn, ref, "room_closed", "종료되었습니다.");
       return undefined;
     }
     if (this.doc.room.scoreMode !== "detailed") {
-      this.nack(conn, ref, "validation", "세부 점수 입력 방식이 아닙니다.");
+      this.nack(conn, ref, "validation", "세부 점수 방식이 아닙니다.");
       return undefined;
     }
     const match = this.doc.matches.find(

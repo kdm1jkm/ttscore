@@ -1,0 +1,56 @@
+name: Release PR
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: release-pr
+  cancel-in-progress: false
+
+jobs:
+  release-pr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Create or update dev -> main release PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git fetch origin main dev --tags
+
+          commit_count=$(git rev-list --count origin/main..origin/dev)
+          if [ "$commit_count" -eq 0 ]; then
+            echo "No unreleased commits between main and dev."
+            echo "No unreleased commits between \`main\` and \`dev\`." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          prefix=$(TZ=Asia/Seoul date +%y.%m)
+          last=$(git tag -l "${prefix}.*" | sed -E "s/^${prefix}\.//" | grep -E '^[0-9]+$' | sort -n | tail -n 1 || true)
+          next=$((10#${last:-0} + 1))
+          next_tag=$(printf "%s.%02d" "$prefix" "$next")
+
+          title="release: ${next_tag}"
+          changes=$(git log origin/main..origin/dev --first-parent --pretty=format:'- %s (%h)')
+          body=$(printf "## Changes (dev -> main)\n\n%s\n" "$changes")
+
+          existing_pr=$(gh pr list --base main --head dev --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing_pr" ]; then
+            gh pr edit "$existing_pr" --title "$title" --body "$body"
+            pr_url=$(gh pr view "$existing_pr" --json url --jq '.url')
+            echo "Updated PR #${existing_pr}: ${pr_url}"
+          else
+            pr_url=$(gh pr create --base main --head dev --title "$title" --body "$body")
+            echo "Created PR: ${pr_url}"
+          fi
+
+          echo "Release PR: ${pr_url}" >> "$GITHUB_STEP_SUMMARY"

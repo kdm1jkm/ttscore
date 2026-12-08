@@ -13,8 +13,8 @@ import {
 describe("domain / room / room model", () => {
   test("default room name uses the local date and time", () => {
     const date = new Date(2026, 6, 6, 12, 34);
-    assert.equal(defaultRoomName(date), "시합: 07/06 12:34");
-    assert.equal(roomNameOrDefault("  ", date), "시합: 07/06 12:34");
+    assert.equal(defaultRoomName(date), "07/06 12:34");
+    assert.equal(roomNameOrDefault("  ", date), "07/06 12:34");
     assert.equal(roomNameOrDefault("  클럽전  ", date), "클럽전");
   });
 

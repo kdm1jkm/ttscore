@@ -229,7 +229,7 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
                   반복 구조 템플릿
                   <select
                     aria-label="반복 구조 템플릿"
-                    className="h-10 border-0 border-b border-input bg-background px-0 text-sm font-semibold outline-none focus-visible:border-ring"
+                    className="h-10 border-0 border-b border-input bg-background px-0 pointer-coarse:h-12 text-sm font-semibold outline-none focus-visible:border-ring"
                     disabled={locked}
                     onChange={(event) =>
                       chooseTemplate(
@@ -391,9 +391,9 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
             (model.status === "compiled" || applied) &&
             model.nodes.length === 0 ? (
               <section className="grid gap-3">
-                <h2 className="m-0 text-xl font-semibold">경기방 생성</h2>
+                <h2 className="m-0 text-xl font-semibold">대진 생성</h2>
                 <p className="m-0 text-sm font-semibold leading-6 text-muted-foreground">
-                  적용된 DSL과 참가자 목록으로 준비된 node의 경기방을 만듭니다.
+                  적용된 DSL과 참가자 목록으로 준비된 node의 대진을 만듭니다.
                   생성 뒤에는 구조와 소유 관계가 잠깁니다.
                 </p>
                 <form action={startAction}>
@@ -404,7 +404,7 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
                     value={revision}
                   />
                   <Button disabled={startPending} type="submit">
-                    {startPending ? "경기방 생성 중" : "경기방 생성"}
+                    {startPending ? "대진 생성 중" : "대진 생성"}
                   </Button>
                 </form>
                 <p
@@ -428,7 +428,7 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
 function CompetitionTree({ model }: { model: CompetitionPageModel }) {
   return (
     <section className="grid gap-4">
-      <h2 className="m-0 text-xl font-semibold">대회 안의 경기방</h2>
+      <h2 className="m-0 text-xl font-semibold">대회 대진</h2>
       {model.nodes.length > 0 ? (
         <ol className="m-0 grid list-none border-t border-border p-0">
           {model.nodes
@@ -465,7 +465,7 @@ function CompetitionTree({ model }: { model: CompetitionPageModel }) {
                       <Link
                         to={`/r/${model.access === "edit" ? (node.roomEditCode ?? node.roomCode) : node.roomCode}`}
                       >
-                        경기방 보기
+                        대진 보기
                       </Link>
                     </Button>
                   ) : null}
@@ -475,7 +475,7 @@ function CompetitionTree({ model }: { model: CompetitionPageModel }) {
         </ol>
       ) : (
         <p className="m-0 text-sm font-semibold text-muted-foreground">
-          DSL을 적용하고 경기방을 생성하면 실행 tree가 이곳에 나타납니다.
+          DSL을 적용하고 대진을 생성하면 실행 tree가 이곳에 나타납니다.
         </p>
       )}
     </section>
@@ -509,7 +509,7 @@ function nodeStatusLabel(
 ) {
   return {
     pending: "대기",
-    room_created: "경기방 생성",
+    room_created: "대진 생성",
     completed: "결과 취합",
   }[status];
 }

@@ -123,11 +123,11 @@ export function RoomControlPanel({
   return (
     <Panel id="settings">
       <PanelBody className="grid gap-6">
-        <SectionHeading title="경기 준비" />
+        <SectionHeading title="준비" />
         <div className="mx-auto grid w-full max-w-[72rem] gap-6 min-[960px]:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] min-[960px]:items-start">
           <section className="grid min-w-0 gap-4 border-t border-border pt-4">
             <h3 className="m-0 text-base font-semibold text-foreground">
-              경기 설정
+              기본 설정
             </h3>
             <RoomMatchFormatControl
               canChangeMatchSetup={canChangeMatchSetup}
@@ -218,7 +218,7 @@ function RoomShuffleControl({
         onValueChange={(value) => onChange(value === "enabled")}
         options={[
           {
-            description: "경기 시작 때 무작위 배치",
+            description: "시작 때 무작위 배치",
             label: "켜기",
             value: "enabled",
           },
@@ -232,7 +232,7 @@ function RoomShuffleControl({
       />
       <span className="text-[13px] font-medium text-muted-foreground">
         {canChangeMatchSetup
-          ? "선택은 경기 시작에만 적용되며, 새로고침하면 끄기로 초기화됩니다."
+          ? "선택은 시작할 때만 적용되며, 새로고침하면 끄기로 초기화됩니다."
           : "대진 생성 후에는 참가자 셔플을 변경할 수 없습니다."}
       </span>
     </div>
@@ -253,17 +253,17 @@ function RoomDetailedScoreControl({
       <ChoiceGroup
         className="grid-cols-2"
         disabled={!canChangeMatchSetup}
-        label="경기 결과 기록"
+        label="점수 기록"
         onValueChange={(value) => onChange(value === "detailed")}
         options={[
           {
             description: "11:7처럼 세트별 점수까지 기록",
-            label: "세트별 점수",
+            label: "세부 점수",
             value: "detailed",
           },
           {
-            description: "각 세트에서 이긴 선수만 선택",
-            label: "세트 승자만",
+            description: "각 세트에서 이긴 참가자만 선택",
+            label: "승자만",
             value: "winner_only",
           },
         ]}
@@ -271,7 +271,7 @@ function RoomDetailedScoreControl({
       />
       {!canChangeMatchSetup ? (
         <span className="text-[13px] font-medium text-muted-foreground">
-          대진 생성 후에는 결과 기록 방식을 변경할 수 없습니다.
+          대진 생성 후에는 점수 기록 방식을 변경할 수 없습니다.
         </span>
       ) : null}
     </div>
