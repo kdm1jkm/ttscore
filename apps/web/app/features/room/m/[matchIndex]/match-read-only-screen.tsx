@@ -46,7 +46,7 @@ export function MatchReadOnlyScreen({
 }) {
   return (
     <main className="fixed inset-0 min-w-0 overflow-hidden bg-background p-2 text-foreground [padding-bottom:max(.5rem,env(safe-area-inset-bottom))] [padding-left:max(.5rem,env(safe-area-inset-left))] [padding-right:max(.5rem,env(safe-area-inset-right))] [padding-top:max(.5rem,env(safe-area-inset-top))] sm:p-3">
-      <div className="grid h-full min-h-0 min-w-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)] [@media(max-height:520px)]:gap-1.5">
+      <div className="grid h-full min-h-0 min-w-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)] [@media(max-height:520px)]:gap-2">
         <MatchScoreboardToolbar
           fullscreenAvailable={fullscreenAvailable}
           isFullscreen={isFullscreen}
@@ -101,8 +101,8 @@ function ReadOnlyMatchResult({
       aria-label={`${leftName} ${mainScore.left}, ${rightName} ${mainScore.right}`}
       className="grid h-full min-h-0 min-w-0 place-items-center [container-type:size]"
     >
-      <div className="grid aspect-[3/2] w-[min(100%,150cqh,72rem)] min-w-0 grid-rows-[minmax(0,1fr)_auto] overflow-hidden border border-line-strong">
-        <div className="grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)] gap-2 p-2 sm:gap-3 sm:p-3 [@media(max-height:520px)]:gap-1.5 [@media(max-height:520px)]:p-1.5">
+      <div className="grid aspect-[3/2] w-[min(100%,150cqh,72rem)] min-w-0 grid-rows-[minmax(0,1fr)_auto] overflow-hidden rounded-xl border border-border shadow-xs">
+        <div className="grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)] gap-2 p-2 sm:gap-3 sm:p-3 [@media(max-height:520px)]:gap-2 [@media(max-height:520px)]:p-2">
           <MatchScoreGrid
             leftHeader={
               <ScoreboardPlayerHeader
@@ -139,7 +139,7 @@ function ReadOnlyMatchResult({
           />
         </div>
 
-        <div className="grid min-w-0 gap-2 border-t border-border p-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-3 sm:p-3 [@media(max-height:520px)]:gap-2 [@media(max-height:520px)]:py-1.5">
+        <div className="grid min-w-0 gap-2 border-t border-border p-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-3 sm:p-3 [@media(max-height:520px)]:gap-2 [@media(max-height:520px)]:py-2">
           <ScoreboardMatchMeta
             activeSetIndex={activeSetIndex}
             scoringRule={scoringRule}

@@ -17,7 +17,7 @@ export function WinnerOnlyMatchLayout({
 }) {
   return (
     <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground [padding-bottom:max(.5rem,env(safe-area-inset-bottom))] [padding-left:max(.5rem,env(safe-area-inset-left))] [padding-right:max(.5rem,env(safe-area-inset-right))] [padding-top:max(.5rem,env(safe-area-inset-top))] sm:p-3">
-      <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_auto_auto_minmax(0,1fr)] [@media(max-height:520px)]:gap-1.5">
+      <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_auto_auto_minmax(0,1fr)] [@media(max-height:520px)]:gap-2">
         <MatchInputToolbar onBack={onBack} />
         <MatchSetStrip
           activeSetIndex={view.activeSetIndex}
@@ -31,7 +31,7 @@ export function WinnerOnlyMatchLayout({
 
         <p
           aria-live="polite"
-          className="m-0 min-h-5 overflow-hidden text-ellipsis whitespace-nowrap px-1 text-center text-[13px] font-semibold text-foreground [@media(max-height:520px)]:min-h-4 [@media(max-height:520px)]:text-xs"
+          className="m-0 min-h-5 overflow-hidden text-ellipsis whitespace-nowrap px-1 text-center text-[13px] font-medium text-foreground [@media(max-height:520px)]:min-h-4 [@media(max-height:520px)]:text-xs"
         >
           {view.guidance}
         </p>
@@ -101,7 +101,7 @@ function WinnerOnlyInputSide({
         aria-label={player.accessibilityLabel}
         aria-pressed={player.selected}
         className={`grid aspect-[4/3] min-h-0 w-full cursor-pointer place-items-center border-b-2 border-transparent text-center text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-wait ${
-          player.selected ? "border-primary" : ""
+          player.selected ? "border-foreground" : ""
         }`}
         disabled={disabled}
         onClick={() => onChooseWinner(player.winnerSide)}
@@ -151,7 +151,7 @@ function WinnerOnlyResultSide({
 }) {
   return (
     <div
-      className={`grid min-w-0 place-items-center gap-3 px-3 py-5 text-center ${
+      className={`grid min-w-0 place-items-center gap-3 px-3 py-6 text-center ${
         winner ? "text-foreground" : "text-muted-foreground"
       }`}
     >

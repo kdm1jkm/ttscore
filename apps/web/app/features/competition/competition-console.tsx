@@ -170,7 +170,7 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
       observedResources={realtimeTargets}
       resource={{ kind: "competition", code: model.realtimeKey }}
     >
-      <main className="mx-auto grid w-[min(1180px,calc(100%_-_32px))] gap-7 py-10 max-[620px]:w-[min(calc(100%_-_20px),1180px)] max-[620px]:py-5">
+      <main className="mx-auto grid w-[min(1180px,calc(100%_-_32px))] gap-8 py-10 max-[620px]:w-[min(calc(100%_-_32px),1180px)] max-[620px]:py-6">
         <header className="grid gap-4">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="grid gap-2">
@@ -189,7 +189,7 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
           {model.code !== model.viewCode ? (
             <p className="m-0 text-sm font-semibold text-muted-foreground">
               <Link
-                className="font-bold text-foreground underline underline-offset-4"
+                className="font-semibold text-foreground underline underline-offset-4"
                 to={`/c/${model.viewCode}`}
               >
                 공개 현황 링크 보기
@@ -200,7 +200,7 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
             <p className="m-0 text-sm font-semibold text-muted-foreground">
               행사 소속 ·{" "}
               <Link
-                className="font-bold text-foreground underline underline-offset-4"
+                className="font-semibold text-foreground underline underline-offset-4"
                 to={`/e/${model.parentEvent.viewCode}`}
               >
                 {model.parentEvent.name} 현황 보기
@@ -218,14 +218,14 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
             <section className="grid gap-4">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <h2 className="m-0 text-xl font-bold">DSL 초안</h2>
+                  <h2 className="m-0 text-xl font-semibold">DSL 초안</h2>
                 </div>
-                <span className="font-mono text-xs font-semibold text-muted-foreground">
+                <span className="font-mono text-xs font-medium text-muted-foreground">
                   64 KiB max
                 </span>
               </div>
               <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-                <Label className="gap-1.5 text-xs font-semibold">
+                <Label className="gap-2 text-xs font-medium">
                   반복 구조 템플릿
                   <select
                     aria-label="반복 구조 템플릿"
@@ -312,8 +312,8 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
 
             {model.access === "edit" && !locked ? (
               <section className="grid gap-3">
-                <h2 className="m-0 text-xl font-bold">참가자 등록</h2>
-                <Label className="gap-1.5 text-xs font-semibold">
+                <h2 className="m-0 text-xl font-semibold">참가자 등록</h2>
+                <Label className="gap-2 text-xs font-medium">
                   한 줄에 한 명 · 2-40자
                   <textarea
                     aria-label="대회 참가자 이름 목록"
@@ -353,12 +353,14 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
 
           <aside className="grid content-start gap-4">
             <section className="grid gap-3">
-              <h2 className="m-0 text-xl font-bold">내 LLM으로 구조 만들기</h2>
+              <h2 className="m-0 text-xl font-semibold">
+                내 LLM으로 구조 만들기
+              </h2>
               <p className="m-0 text-sm font-semibold leading-6 text-muted-foreground">
                 외부 LLM에 붙여 넣을 프롬프트만 생성합니다. TTScore는 LLM
                 endpoint나 API key를 사용하지 않습니다.
               </p>
-              <Label className="gap-1.5 text-xs font-semibold">
+              <Label className="gap-2 text-xs font-medium">
                 원하는 구조 설명
                 <textarea
                   aria-label="원하는 구조 설명"
@@ -373,7 +375,7 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
                 {copied ? "프롬프트를 복사했습니다" : "프롬프트 복사"}
               </Button>
               <details>
-                <summary className="cursor-pointer text-xs font-semibold text-foreground">
+                <summary className="cursor-pointer text-xs font-medium text-foreground">
                   프롬프트 미리 보기
                 </summary>
                 <textarea
@@ -389,7 +391,7 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
             (model.status === "compiled" || applied) &&
             model.nodes.length === 0 ? (
               <section className="grid gap-3">
-                <h2 className="m-0 text-xl font-bold">경기방 생성</h2>
+                <h2 className="m-0 text-xl font-semibold">경기방 생성</h2>
                 <p className="m-0 text-sm font-semibold leading-6 text-muted-foreground">
                   적용된 DSL과 참가자 목록으로 준비된 node의 경기방을 만듭니다.
                   생성 뒤에는 구조와 소유 관계가 잠깁니다.
@@ -426,7 +428,7 @@ export function CompetitionConsole({ model }: { model: CompetitionPageModel }) {
 function CompetitionTree({ model }: { model: CompetitionPageModel }) {
   return (
     <section className="grid gap-4">
-      <h2 className="m-0 text-xl font-bold">대회 안의 경기방</h2>
+      <h2 className="m-0 text-xl font-semibold">대회 안의 경기방</h2>
       {model.nodes.length > 0 ? (
         <ol className="m-0 grid list-none border-t border-border p-0">
           {model.nodes
@@ -442,10 +444,10 @@ function CompetitionTree({ model }: { model: CompetitionPageModel }) {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3">
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="min-w-0">
-                      <strong className="block truncate font-mono text-sm font-bold">
+                      <strong className="block truncate font-mono text-sm font-semibold">
                         {node.nodeKey}
                       </strong>
-                      <span className="text-xs font-semibold text-muted-foreground">
+                      <span className="text-xs font-medium text-muted-foreground">
                         {node.kind === "round_robin"
                           ? "round-robin"
                           : "knockout"}{" "}
@@ -483,7 +485,7 @@ function CompetitionTree({ model }: { model: CompetitionPageModel }) {
 function IssueList({ issues }: { issues?: CompetitionFormState["issues"] }) {
   if (!issues?.length) return null;
   return (
-    <ul className="m-0 grid gap-1 pl-4 text-xs font-semibold text-destructive">
+    <ul className="m-0 grid gap-1 pl-4 text-xs font-medium text-destructive">
       {issues.map((issue, index) => (
         <li key={`${issue.code}-${index}`}>
           {issue.path.join(".") || "root"}: {issue.message}

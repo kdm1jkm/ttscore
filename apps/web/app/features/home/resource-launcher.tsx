@@ -24,7 +24,7 @@ export function ResourceLauncher() {
 
   return (
     <details className="group">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-md px-1 text-sm font-semibold text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-md px-1 text-sm font-semibold text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
         <span className="flex min-w-0 items-center gap-2">
           <ChevronRight
             aria-hidden="true"
@@ -32,7 +32,7 @@ export function ResourceLauncher() {
           />
           <span>행사·대회 만들기</span>
         </span>
-        <span className="shrink-0 font-mono text-[11px] font-semibold">
+        <span className="shrink-0 font-mono text-[11px] font-medium">
           개발 중
         </span>
       </summary>
@@ -71,7 +71,7 @@ function ResourceForm({
 }) {
   return (
     <form action={action} className="grid gap-3">
-      <Label className="gap-1.5 text-sm font-semibold">
+      <Label className="gap-2 text-sm font-semibold">
         {label} 이름
         <Input
           name="name"
@@ -83,7 +83,7 @@ function ResourceForm({
       <div className="flex items-center justify-between gap-3">
         <p
           aria-live="polite"
-          className="m-0 min-h-5 text-xs font-semibold text-destructive"
+          className="m-0 min-h-5 text-xs font-medium text-destructive"
         >
           {state.message}
         </p>

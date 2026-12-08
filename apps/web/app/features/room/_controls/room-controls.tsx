@@ -122,7 +122,7 @@ export function RoomControlPanel({
 
   return (
     <Panel id="settings">
-      <PanelBody className="grid gap-5">
+      <PanelBody className="grid gap-6">
         <SectionHeading title="경기 준비" />
         <div className="mx-auto grid w-full max-w-[72rem] gap-6 min-[960px]:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] min-[960px]:items-start">
           <section className="grid min-w-0 gap-4 border-t border-border pt-4">
@@ -210,7 +210,7 @@ function RoomShuffleControl({
   onChange: (enabled: boolean) => void;
 }) {
   return (
-    <div className="grid w-full min-w-0 gap-1.5">
+    <div className="grid w-full min-w-0 gap-2">
       <ChoiceGroup
         className="grid-cols-2"
         disabled={!canChangeMatchSetup}
@@ -230,7 +230,7 @@ function RoomShuffleControl({
         ]}
         value={enabled ? "enabled" : "disabled"}
       />
-      <span className="text-[13px] font-semibold text-muted-foreground">
+      <span className="text-[13px] font-medium text-muted-foreground">
         {canChangeMatchSetup
           ? "선택은 경기 시작에만 적용되며, 새로고침하면 끄기로 초기화됩니다."
           : "대진 생성 후에는 참가자 셔플을 변경할 수 없습니다."}
@@ -249,7 +249,7 @@ function RoomDetailedScoreControl({
   onChange: (enabled: boolean) => void;
 }) {
   return (
-    <div className="grid w-full min-w-0 gap-1.5">
+    <div className="grid w-full min-w-0 gap-2">
       <ChoiceGroup
         className="grid-cols-2"
         disabled={!canChangeMatchSetup}
@@ -270,7 +270,7 @@ function RoomDetailedScoreControl({
         value={enabled ? "detailed" : "winner_only"}
       />
       {!canChangeMatchSetup ? (
-        <span className="text-[13px] font-semibold text-muted-foreground">
+        <span className="text-[13px] font-medium text-muted-foreground">
           대진 생성 후에는 결과 기록 방식을 변경할 수 없습니다.
         </span>
       ) : null}
@@ -339,7 +339,7 @@ function RoomHandicapControl({
         ) : null}
       </div>
       {!canChangeMatchSetup ? (
-        <span className="text-[13px] font-semibold text-muted-foreground">
+        <span className="text-[13px] font-medium text-muted-foreground">
           대진 생성 후에는 핸디 설정을 바꿀 수 없습니다.
         </span>
       ) : null}

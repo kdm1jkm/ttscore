@@ -50,7 +50,7 @@ export function MatchSetEditModal({
       <section className="relative z-10 grid w-full max-w-[20rem] gap-2 rounded-lg border border-line-strong bg-card p-3 pt-10 text-foreground">
         <button
           aria-label="닫기"
-          className="right-1 top-1 absolute grid size-7 place-items-center text-lg font-bold leading-none text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="right-1 top-1 absolute grid size-8 place-items-center text-lg font-semibold leading-none text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={onClose}
           type="button"
         >
@@ -76,7 +76,7 @@ export function MatchSetEditModal({
 
         {saveError || saving ? (
           <p
-            className={`m-0 text-center text-xs font-semibold ${
+            className={`m-0 text-center text-xs font-medium ${
               saveError ? "text-destructive" : "text-muted-foreground"
             }`}
           >
@@ -122,7 +122,7 @@ function ScoreEditButton({
   return (
     <button
       className={`grid min-w-0 gap-1 border-b-2 p-2 text-center transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring ${
-        active ? "border-primary" : "border-transparent"
+        active ? "border-foreground" : "border-transparent"
       }`}
       onClick={onClick}
       type="button"

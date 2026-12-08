@@ -1,8 +1,9 @@
 import type { ScoringRule } from "@ttscore/domain/match/types";
 import type { DraftSetScore } from "@ttscore/domain/room/scoring";
 import type { ScoreMode } from "@ttscore/domain/room/types";
-import { Link } from "react-router";
-import { Button } from "@/components/ui/button";
+import { ChevronRight } from "lucide-react";
+import type { MouseEvent } from "react";
+import { Link, useNavigate } from "react-router";
 import type { MemberIndexById } from "../_matrix/room-aggregate-ranking";
 import { RoomMemberLabel } from "../_room/room-member-label";
 import { roomMatchHref } from "../_room/room-tabs";
@@ -37,83 +38,137 @@ export function MatchRow({
   scoreMode: ScoreMode;
   showMatchDetail: boolean;
 }) {
+  const navigate = useNavigate();
   const display = matchDisplay(match, matchDrafts, scoringRule);
   const tone = matchTone(display.status);
+  const winner = display.isDone ? display.setDisplay.winner : null;
+  const sets = scoreMode === "detailed" ? display.setDisplay.sets : [];
+  const href = roomMatchHref({ matchIndex, roomCode });
+  const linkState = { backgroundTab: "matches" };
+  const label = (
+    <span className="flex min-w-0 items-baseline gap-2 whitespace-nowrap">
+      <span className="shrink-0 font-mono text-[13px] text-muted-foreground">
+        M{matchIndex}
+      </span>
+      <MatchMemberPair
+        match={match}
+        memberIndexById={memberIndexById}
+        winner={winner}
+      />
+    </span>
+  );
+
+  // 행 전체를 누르면 경기 화면으로 간다. 키보드와 보조기기는 이름 칸의 링크를 쓴다.
+  const openMatch = showMatchDetail
+    ? (event: MouseEvent<HTMLTableRowElement>) => {
+        const target = event.target as HTMLElement;
+        // 포털로 띄운 세트 수정 창의 클릭도 React 트리를 따라 올라오므로 행 안의 클릭만 받는다.
+        if (
+          !event.currentTarget.contains(target) ||
+          target.closest("a, button")
+        ) {
+          return;
+        }
+        navigate(href, { preventScrollReset: true, state: linkState });
+      }
+    : undefined;
 
   return (
-    <tr className={`group ${tone.rowClass}`}>
+    <tr
+      className={`group ${showMatchDetail ? "cursor-pointer" : ""}`}
+      onClick={openMatch}
+    >
       <td
-        className={`sticky left-0 z-[60] min-w-[176px] overflow-hidden border-r border-border px-1.5 py-2 transition max-[620px]:min-w-[156px] ${tone.stickyCellClass}`}
+        className={`sticky left-0 z-[60] min-w-[176px] overflow-hidden border-r border-border px-2 py-1 max-[620px]:min-w-[160px] ${rowSurface(showMatchDetail)} ${tone.stickyCellClass}`}
       >
-        <span className="relative z-10 flex min-w-0 items-baseline gap-2 whitespace-nowrap font-semibold text-foreground">
-          <span className="shrink-0 font-mono text-[13px] text-muted-foreground">
-            M{matchIndex}
-          </span>
-          <MatchMemberPair match={match} memberIndexById={memberIndexById} />
-        </span>
+        {showMatchDetail ? (
+          <Link
+            className="flex min-h-10 items-center rounded-md px-1 outline-offset-0"
+            preventScrollReset
+            state={linkState}
+            to={href}
+          >
+            {label}
+          </Link>
+        ) : (
+          <span className="flex min-h-10 items-center px-1">{label}</span>
+        )}
       </td>
-      <td className="relative z-0 whitespace-nowrap px-1.5 py-2 align-middle">
-        <div className="flex min-w-max items-center justify-start gap-1.5">
+      <td
+        className={`whitespace-nowrap px-2 py-1 align-middle ${rowSurface(showMatchDetail)}`}
+      >
+        <div className="flex min-w-max items-center gap-2">
           <strong
-            className={`inline-flex min-w-10 justify-center px-1 py-0.5 font-mono text-[13px] font-semibold ${tone.scoreClass}`}
+            className={`inline-flex min-w-12 justify-center font-mono text-base max-[620px]:min-w-10 font-semibold ${tone.scoreClass}`}
           >
             {display.setDisplay.setScore}
           </strong>
-          {scoreMode === "detailed" ? (
-            <MatchSetMiniCards
-              canEdit={canEdit}
-              onEdit={(setIndex) => onEditSet(match, setIndex)}
-              sets={display.setDisplay.sets}
-            />
+          {sets.length > 0 ? (
+            <>
+              <span aria-hidden className="h-4 w-px bg-border" />
+              <MatchSetMiniCards
+                canEdit={canEdit}
+                onEdit={(setIndex) => onEditSet(match, setIndex)}
+                sets={sets}
+              />
+            </>
           ) : null}
         </div>
       </td>
       {showMatchDetail ? (
-        <td className="sticky right-0 z-[60] border-l border-border bg-background px-1.5 py-2 text-center align-middle">
-          <Button
-            asChild
-            className="min-h-11 min-w-11 shrink-0 px-3 text-[12px]"
-            size="sm"
-            variant={display.isDone ? "outline" : "default"}
-          >
-            <Link
-              preventScrollReset
-              state={{ backgroundTab: "matches" }}
-              to={roomMatchHref({ matchIndex, roomCode })}
-            >
-              {canEdit ? "결과 입력" : "결과 보기"}
-            </Link>
-          </Button>
+        <td
+          aria-hidden
+          className={`w-10 px-2 py-1 text-right align-middle text-muted-foreground group-hover:text-foreground ${rowSurface(showMatchDetail)}`}
+        >
+          <ChevronRight className="inline size-4" />
         </td>
       ) : null}
     </tr>
   );
 }
 
+function rowSurface(interactive: boolean) {
+  return interactive
+    ? "bg-background transition-colors group-hover:bg-muted"
+    : "bg-background";
+}
+
 function MatchMemberPair({
   match,
   memberIndexById,
+  winner,
 }: {
   match: MatchTableMatch;
   memberIndexById: MemberIndexById;
+  winner: "A" | "B" | null;
 }) {
   return (
-    <span className="flex min-w-0 items-baseline gap-1.5 truncate">
+    <span className="flex min-w-0 items-baseline gap-2 truncate">
       <RoomMemberLabel
         className="inline-flex min-w-0 max-w-[8rem] items-baseline gap-1 whitespace-nowrap align-bottom"
         index={memberIndexById.get(match.player_a_member_id)}
         name={match.player_a_name}
-        nameClassName="truncate"
+        nameClassName={`truncate ${playerNameClass(winner, "A")}`}
       />
-      <span className="text-muted-foreground">vs</span>
+      <span className="text-[13px] text-muted-foreground">vs</span>
       <RoomMemberLabel
         className="inline-flex min-w-0 max-w-[8rem] items-baseline gap-1 whitespace-nowrap align-bottom"
         index={memberIndexById.get(match.player_b_member_id)}
         name={match.player_b_name}
-        nameClassName="truncate"
+        nameClassName={`truncate ${playerNameClass(winner, "B")}`}
       />
     </span>
   );
+}
+
+// 끝난 경기는 이긴 사람만 진하게 두고 진 사람은 흐리게 한다.
+function playerNameClass(winner: "A" | "B" | null, side: "A" | "B") {
+  if (!winner) {
+    return "font-medium text-foreground";
+  }
+  return winner === side
+    ? "font-semibold text-foreground"
+    : "font-medium text-muted-foreground";
 }
 
 function MatchSetMiniCards({
@@ -126,7 +181,7 @@ function MatchSetMiniCards({
   sets: MatchSetCard[];
 }) {
   return (
-    <div className="flex min-w-max flex-nowrap gap-1">
+    <div className="flex min-w-max flex-nowrap">
       {sets.map((set) => (
         <MatchSetMiniCard
           canEdit={canEdit}
@@ -154,12 +209,10 @@ function MatchSetMiniCard({
     separator: "-",
   });
   const label = set.winner ? `${set.winner} 승` : display.label;
-  const className = `inline-flex min-h-9 min-w-9 items-center justify-center rounded-md px-1 font-mono text-[11px] font-semibold ${
+  const className = `inline-flex min-h-10 min-w-10 items-center justify-center rounded-md px-1 font-mono text-[12px] ${
     set.invalid
-      ? "border-2 border-destructive text-destructive"
-      : display.hasScore
-        ? "text-foreground"
-        : "text-muted-foreground"
+      ? "border-2 border-destructive font-medium text-destructive"
+      : "text-muted-foreground"
   }`;
   const invalidNote = set.invalid ? (
     <span className="sr-only"> 잘못된 점수</span>
@@ -169,7 +222,7 @@ function MatchSetMiniCard({
     return (
       <button
         aria-label={`S${set.index + 1} 세트 점수 수정${set.invalid ? ", 잘못된 점수" : ""}`}
-        className={`${className} transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
+        className={`${className} transition-colors hover:bg-background hover:text-foreground hover:shadow-xs focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring`}
         onClick={() => onEdit(set.index)}
         type="button"
       >
@@ -191,24 +244,20 @@ type MatchSetCard = DraftSetScore & { index: number; invalid?: boolean };
 function matchTone(status: ReturnType<typeof matchDisplay>["status"]) {
   if (status === "in_progress") {
     return {
-      rowClass: "bg-background text-foreground",
       scoreClass: "text-foreground",
-      stickyCellClass:
-        "bg-background shadow-[inset_3px_0_0_var(--line-strong)]",
+      stickyCellClass: "shadow-[inset_3px_0_0_var(--line-strong)]",
     };
   }
 
   if (isFinalMatch(status)) {
     return {
-      rowClass: "bg-muted text-foreground",
       scoreClass: "text-foreground",
-      stickyCellClass: "bg-muted shadow-[inset_3px_0_0_var(--primary)]",
+      stickyCellClass: "shadow-[inset_3px_0_0_var(--foreground)]",
     };
   }
 
   return {
-    rowClass: "bg-background text-foreground",
     scoreClass: "text-muted-foreground",
-    stickyCellClass: "bg-background",
+    stickyCellClass: "",
   };
 }

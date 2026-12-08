@@ -48,14 +48,14 @@ export function AddMemberForm({
   return (
     <form
       action={action}
-      className={`grid w-full max-w-[42rem] gap-2 pt-2.5 ${
+      className={`grid w-full max-w-[42rem] gap-2 pt-3 ${
         handicapEnabled
           ? "grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_4.5rem_auto] max-[620px]:grid-cols-1"
           : "grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_auto] max-[620px]:grid-cols-1"
       }`}
     >
       <input type="hidden" name="roomCode" value={roomCode} />
-      <Label className="text-[13px] font-semibold">
+      <Label className="text-[13px] font-medium">
         참가자 추가
         <Input
           autoComplete="off"
@@ -76,7 +76,7 @@ export function AddMemberForm({
           required
         />
       </Label>
-      <Label className="text-[13px] font-semibold">
+      <Label className="text-[13px] font-medium">
         소속
         <Input
           autoComplete="organization"
@@ -107,9 +107,10 @@ export function AddMemberForm({
         <input type="hidden" name="skillLevel" value={10} />
       )}
       <Button
-        className="h-10 self-end px-3 font-semibold"
+        className="h-10 self-end"
         disabled={pending}
         type="submit"
+        variant="outline"
       >
         추가
       </Button>

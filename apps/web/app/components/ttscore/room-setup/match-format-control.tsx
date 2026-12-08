@@ -12,7 +12,7 @@ export function RoomMatchFormatControl({
   onChange: (matchFormat: MatchFormat) => void;
 }) {
   return (
-    <div className="mx-auto grid w-full max-w-[30rem] gap-1.5">
+    <div className="mx-auto grid w-full max-w-[30rem] gap-2">
       {!canChangeMatchSetup ? (
         <p className="m-0 text-sm font-semibold text-muted-foreground">
           대진 생성 후에는 경기 방식을 변경할 수 없습니다.

@@ -60,7 +60,7 @@ export function EventConsole({
       observedResources={realtimeTargets}
       resource={{ kind: "event", code: realtimeKey }}
     >
-      <main className="mx-auto grid w-[min(1120px,calc(100%_-_32px))] gap-7 py-10 max-[620px]:w-[min(calc(100%_-_20px),1120px)] max-[620px]:py-5">
+      <main className="mx-auto grid w-[min(1120px,calc(100%_-_32px))] gap-8 py-10 max-[620px]:w-[min(calc(100%_-_32px),1120px)] max-[620px]:py-6">
         <header className="grid gap-4">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="grid gap-2">
@@ -78,7 +78,7 @@ export function EventConsole({
           {code !== viewCode ? (
             <p className="m-0 text-sm font-semibold text-muted-foreground">
               <Link
-                className="font-bold text-foreground underline underline-offset-4"
+                className="font-semibold text-foreground underline underline-offset-4"
                 to={`/e/${viewCode}`}
               >
                 공개 현황 링크 보기
@@ -92,7 +92,7 @@ export function EventConsole({
             >
               <input name="code" type="hidden" value={code} />
               <input name="expectedRevision" type="hidden" value={revision} />
-              <Label className="gap-1 text-xs font-semibold">
+              <Label className="gap-1 text-xs font-medium">
                 행사 이름
                 <Input
                   defaultValue={snapshot.event.name}
@@ -105,7 +105,7 @@ export function EventConsole({
               </Button>
               <p
                 aria-live="polite"
-                className="m-0 text-xs font-semibold text-foreground sm:col-span-2"
+                className="m-0 text-xs font-medium text-foreground sm:col-span-2"
               >
                 {nameState.message}
               </p>
@@ -117,7 +117,7 @@ export function EventConsole({
         </header>
 
         <section className="grid gap-4">
-          <h2 className="m-0 text-xl font-bold">행사 안의 대회</h2>
+          <h2 className="m-0 text-xl font-semibold">행사 안의 대회</h2>
 
           {snapshot.competitions.length > 0 ? (
             <ol className="m-0 grid list-none border-t border-border p-0">
@@ -131,7 +131,7 @@ export function EventConsole({
                   >
                     <div className="grid gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="m-0 text-lg font-bold">
+                        <h3 className="m-0 text-lg font-semibold">
                           {competition.competitionNameSnapshot}
                         </h3>
                         <span className="text-xs font-medium text-muted-foreground">
@@ -162,7 +162,7 @@ export function EventConsole({
         {access === "edit" ? (
           <section className="grid gap-3">
             <div>
-              <h2 className="m-0 text-xl font-bold">행사에 대회 추가</h2>
+              <h2 className="m-0 text-xl font-semibold">행사에 대회 추가</h2>
               <p className="m-0 mt-1 text-sm font-semibold text-muted-foreground">
                 이 행사에서 생성한 대회만 행사에 연결됩니다. 생성 후 연결을 뗄
                 수 없습니다.
@@ -173,7 +173,7 @@ export function EventConsole({
               className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
             >
               <input name="code" type="hidden" value={code} />
-              <Label className="gap-1 text-xs font-semibold">
+              <Label className="gap-1 text-xs font-medium">
                 대회 이름
                 <Input
                   name="name"
@@ -187,7 +187,7 @@ export function EventConsole({
               </Button>
               <p
                 aria-live="polite"
-                className="m-0 text-xs font-semibold text-destructive sm:col-span-2"
+                className="m-0 text-xs font-medium text-destructive sm:col-span-2"
               >
                 {competitionState.message}
               </p>

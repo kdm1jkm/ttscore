@@ -11,7 +11,7 @@ export function StaleRevisionRecovery({ className }: { className?: string }) {
         className,
       )}
     >
-      <p className="m-0 font-bold text-foreground">
+      <p className="m-0 font-semibold text-foreground">
         최신 상태 확인이 필요합니다.
       </p>
       <p className="m-0">

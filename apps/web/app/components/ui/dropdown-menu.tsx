@@ -30,7 +30,7 @@ function DropdownMenuContent({
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
         className={cn(
-          "z-50 min-w-52 overflow-hidden rounded-lg border border-line-strong bg-card p-1 text-foreground outline-none",
+          "z-50 min-w-52 overflow-hidden rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-xs outline-none",
           className,
         )}
         collisionPadding={8}
@@ -49,7 +49,7 @@ function DropdownMenuItem({
   return (
     <DropdownMenuPrimitive.Item
       className={cn(
-        "relative flex cursor-default select-none items-center gap-2 rounded-md px-2.5 py-2 text-sm font-semibold outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-muted data-[highlighted]:text-foreground [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+        "relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-2 text-[13px] font-medium outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-accent data-[highlighted]:text-foreground [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
         className,
       )}
       data-slot="dropdown-menu-item"
@@ -66,7 +66,7 @@ function DropdownMenuCheckboxItem({
   return (
     <DropdownMenuPrimitive.CheckboxItem
       className={cn(
-        "relative flex cursor-default select-none items-center gap-2 rounded-md py-2 pl-8 pr-2.5 text-sm font-semibold outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-muted data-[highlighted]:text-foreground",
+        "relative flex cursor-default select-none items-center gap-2 rounded-sm py-2 pl-8 pr-2 text-[13px] font-medium outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-accent data-[highlighted]:text-foreground",
         className,
       )}
       data-slot="dropdown-menu-checkbox-item"
@@ -74,10 +74,10 @@ function DropdownMenuCheckboxItem({
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute left-2 flex size-4 items-center justify-center rounded-[3px] border border-border bg-background"
+        className="pointer-events-none absolute left-2 flex size-4 items-center justify-center rounded-sm border border-input bg-background shadow-xs"
       >
         <DropdownMenuPrimitive.ItemIndicator>
-          <Check className="size-3.5" />
+          <Check className="size-3" />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}
@@ -107,7 +107,7 @@ function DropdownMenuRadioItem({
   return (
     <DropdownMenuPrimitive.RadioItem
       className={cn(
-        "relative flex cursor-default select-none items-center gap-2 rounded-md py-2 pl-8 pr-2.5 text-sm font-semibold outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-muted data-[highlighted]:text-foreground",
+        "relative flex cursor-default select-none items-center gap-2 rounded-sm py-2 pl-8 pr-2 text-[13px] font-medium outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-accent data-[highlighted]:text-foreground",
         className,
       )}
       data-slot="dropdown-menu-radio-item"
@@ -116,10 +116,10 @@ function DropdownMenuRadioItem({
       {indicator ? (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute left-2 flex size-4 items-center justify-center rounded-full border border-border bg-background"
+          className="pointer-events-none absolute left-2 flex size-4 items-center justify-center rounded-full border border-input bg-background shadow-xs"
         >
           <DropdownMenuPrimitive.ItemIndicator>
-            <Check className="size-3.5" />
+            <Check className="size-3" />
           </DropdownMenuPrimitive.ItemIndicator>
         </span>
       ) : null}

@@ -35,7 +35,7 @@ export function AggregateRankCell({
     <td
       className={
         className ??
-        "px-1 py-1.5 text-center font-mono font-semibold text-foreground min-[621px]:px-1.5 min-[621px]:py-2"
+        "px-1 py-2 text-center font-mono font-semibold text-foreground min-[621px]:px-2 min-[621px]:py-2"
       }
     >
       {standing ? standing.rank : "-"}
@@ -49,11 +49,11 @@ function signedNumber(value: number) {
 
 function AggregateValue({ detail, value }: { detail: string; value: number }) {
   return (
-    <span className="inline-grid justify-items-center gap-0.5 whitespace-nowrap font-mono leading-none">
+    <span className="inline-grid justify-items-center gap-1 whitespace-nowrap font-mono leading-none">
       <strong className="text-sm font-semibold text-foreground min-[621px]:text-base">
         {signedNumber(value)}
       </strong>
-      <span className="text-[11px] font-semibold text-muted-foreground/70 min-[621px]:text-xs">
+      <span className="text-[11px] font-medium text-muted-foreground/70 min-[621px]:text-xs">
         {detail}
       </span>
     </span>
@@ -80,8 +80,7 @@ export function AggregateWinLossCell({
   return (
     <td
       className={
-        className ??
-        "px-1 py-1.5 text-center min-[621px]:px-1.5 min-[621px]:py-2"
+        className ?? "px-1 py-2 text-center min-[621px]:px-2 min-[621px]:py-2"
       }
     >
       <WinLossValue losses={losses} wins={wins} />
@@ -99,8 +98,7 @@ export function AggregateDiffCell({
   return (
     <td
       className={
-        className ??
-        "px-1 py-1.5 text-center min-[621px]:px-1.5 min-[621px]:py-2"
+        className ?? "px-1 py-2 text-center min-[621px]:px-2 min-[621px]:py-2"
       }
     >
       <AggregateValue

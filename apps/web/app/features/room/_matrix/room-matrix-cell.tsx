@@ -6,7 +6,7 @@ import { matrixCellDisplay } from "./room-matrix-cell-display";
 import { matrixCellTone } from "./room-matrix-cell-tone";
 
 const matrixCellSizeClass =
-  "h-[96px] px-2 py-1.5 max-[620px]:h-[56px] max-[620px]:px-1 max-[620px]:py-0.5";
+  "h-[96px] px-2 py-2 max-[620px]:h-[56px] max-[620px]:px-1 max-[620px]:py-1";
 
 type MatrixMember = {
   id: string;
@@ -84,7 +84,7 @@ export function RoundRobinCell({
 function DiagonalMatrixCell() {
   return (
     <td
-      className={`${matrixCellSizeClass} bg-muted text-center font-mono text-base font-bold text-muted-foreground/45 max-[620px]:text-[11px]`}
+      className={`${matrixCellSizeClass} bg-muted text-center font-mono text-base font-medium text-muted-foreground/45 max-[620px]:text-[11px]`}
     >
       X
     </td>
@@ -97,7 +97,7 @@ function MatrixSetDetails({ text }: { text?: string }) {
   }
 
   return (
-    <span className="absolute bottom-0 left-0 text-[11px] font-semibold leading-4 text-score-strong">
+    <span className="absolute bottom-0 left-0 text-[11px] font-medium leading-4 text-score-strong">
       {text}
     </span>
   );
@@ -114,7 +114,7 @@ function EmptyMatrixCell() {
           aria-hidden="true"
           className={matrixCellTone("not-played").markerClass}
         />
-        <span className="font-mono text-base font-bold text-muted-foreground/45 max-[620px]:text-[11px]">
+        <span className="font-mono text-base font-medium text-muted-foreground/45 max-[620px]:text-[11px]">
           -
         </span>
       </div>

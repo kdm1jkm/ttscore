@@ -52,11 +52,11 @@ export function NumberKeypadField({
   }
 
   return (
-    <div className="grid w-full gap-1.5">
+    <div className="grid w-full gap-2">
       <span
         className={
           showLabel
-            ? "text-[13px] font-semibold text-muted-foreground select-none"
+            ? "text-[13px] font-medium text-muted-foreground select-none"
             : "sr-only"
         }
       >
@@ -68,12 +68,12 @@ export function NumberKeypadField({
       <button
         aria-label={`${label} ${normalizedValue}`}
         className={cn(
-          "grid w-full place-items-center rounded-none border-0 border-b border-input bg-transparent px-3 py-1 font-mono text-[15px] font-bold text-foreground transition-colors outline-none hover:border-foreground focus-visible:border-ring focus-visible:shadow-[inset_0_-1px_0_var(--ring)] disabled:pointer-events-none disabled:opacity-50",
+          "grid w-full place-items-center rounded-none border-0 border-b border-input bg-transparent px-3 py-1 font-mono text-[15px] font-semibold text-foreground transition-colors outline-none hover:border-foreground focus-visible:border-ring focus-visible:shadow-[inset_0_-1px_0_var(--ring)] disabled:pointer-events-none disabled:opacity-50",
           dense
-            ? "h-7 min-w-14 px-2 text-[13px]"
+            ? "h-8 min-w-14 px-2 text-[13px]"
             : compact
               ? "h-10 min-w-16"
-              : "h-[3.25rem] min-w-24",
+              : "h-12 min-w-24",
         )}
         disabled={disabled}
         onClick={openKeypad}

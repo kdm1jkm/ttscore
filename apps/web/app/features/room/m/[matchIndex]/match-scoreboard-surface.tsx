@@ -8,7 +8,7 @@ export type ScoreboardSetCard = {
 };
 
 export const scoreboardPointCardClassName =
-  "grid min-h-0 min-w-0 place-items-center overflow-hidden px-1 text-foreground";
+  "grid min-h-0 min-w-0 place-items-center overflow-hidden rounded-lg px-1 text-foreground";
 
 export function MatchScoreGrid({
   leftHeader,
@@ -49,13 +49,13 @@ export function ScoreboardPlayerHeader({
   name: string;
 }) {
   return (
-    <div className="flex min-w-0 items-center justify-center gap-1.5 px-1 text-center sm:gap-2">
+    <div className="flex min-w-0 items-center justify-center gap-2 px-1 text-center sm:gap-2">
       {isServing ? (
-        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] font-semibold leading-none text-foreground sm:text-xs">
+        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] font-medium leading-none text-foreground sm:text-xs">
           현재 서브
         </span>
       ) : null}
-      <strong className="min-w-0 truncate text-sm font-bold text-foreground sm:text-xl [@media(max-height:520px)]:text-xs">
+      <strong className="min-w-0 truncate text-sm font-medium text-foreground sm:text-xl [@media(max-height:520px)]:text-xs">
         {name}
       </strong>
     </div>
@@ -99,7 +99,7 @@ export function ScoreboardSetScoreCard({
 }) {
   return (
     <div
-      className={`grid min-h-0 min-w-0 place-items-center overflow-hidden border border-border px-0.5 text-foreground ${
+      className={`grid min-h-0 min-w-0 place-items-center overflow-hidden rounded-lg border border-border px-1 text-foreground ${
         variant === "editable" ? "h-14 phone-landscape:h-2/3" : "h-2/3"
       }`}
     >
@@ -128,7 +128,7 @@ export function ScoreboardMatchMeta({
   scoringRule?: ScoringRule;
 }) {
   return (
-    <div className="flex items-center justify-center gap-1.5 whitespace-nowrap px-2 py-1.5 text-xs font-semibold text-muted-foreground sm:text-sm [@media(max-height:520px)]:py-1">
+    <div className="flex items-center justify-center gap-2 whitespace-nowrap px-2 py-2 text-xs font-medium text-muted-foreground sm:text-sm [@media(max-height:520px)]:py-1">
       <strong className="text-foreground">{activeSetIndex + 1}세트</strong>
       {scoringRule ? (
         <>
@@ -152,13 +152,13 @@ export function ScoreboardSetSummary({
   return (
     <ol
       aria-label="세트별 점수"
-      className="flex min-w-0 list-none justify-center gap-1.5 overflow-x-auto p-0 sm:justify-end"
+      className="flex min-w-0 list-none justify-center gap-2 overflow-x-auto p-0 sm:justify-end"
     >
       {setCards.map((set) => (
         <li
-          className={`flex min-h-9 min-w-12 items-center justify-center gap-1 border-b-2 px-2 py-1 font-mono text-xs font-semibold ${
+          className={`flex min-h-10 min-w-12 items-center justify-center gap-1 border-b-2 px-2 py-1 font-mono text-xs font-medium ${
             set.index === activeSetIndex
-              ? "border-primary text-foreground"
+              ? "border-foreground text-foreground"
               : "border-transparent text-muted-foreground"
           }`}
           key={set.index}

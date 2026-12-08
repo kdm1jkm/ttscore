@@ -32,7 +32,7 @@ function SegmentedControlItem({
       className={cn(
         "h-8 rounded-none border-0 border-b-2 px-0 text-sm hover:bg-transparent",
         active
-          ? "border-primary text-foreground"
+          ? "border-foreground text-foreground"
           : "border-transparent text-muted-foreground hover:text-foreground",
         className,
       )}
