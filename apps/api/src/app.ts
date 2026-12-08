@@ -21,6 +21,7 @@ import {
   internalRoomCommandBodySchema,
 } from "@ttscore/protocol/http/internal";
 import { createRoomBodySchema } from "@ttscore/protocol/http/rooms";
+import type { VersionResponse } from "@ttscore/protocol/http/version";
 import { sql } from "drizzle-orm";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -39,6 +40,7 @@ import { type Notifier, noopNotifier } from "./notify.ts";
 import { securityHeaders } from "./og/csp.ts";
 import { createShellRenderer } from "./og/shell.ts";
 import { requestOrigin } from "./origin.ts";
+import type { ReleaseTagResolver } from "./release-tag.ts";
 import { createServices, type Services } from "./services.ts";
 import { readStaticFile } from "./static.ts";
 
@@ -58,6 +60,8 @@ export type AppDeps = {
   now?: () => number;
   onAutoAdvanceError?: (error: unknown) => void;
   eventsAndCompetitionsEnabled?: boolean;
+  /** 배포된 커밋의 릴리스 태그 조회. 없으면 항상 null을 응답한다. */
+  releaseTag?: ReleaseTagResolver;
 };
 
 type AppContext = {
@@ -68,6 +72,7 @@ type AppContext = {
   trustProxy: boolean;
   backup?: AppDeps["backup"];
   eventsAndCompetitionsEnabled: boolean;
+  releaseTag: ReleaseTagResolver;
 };
 
 const maximumBodyBytes = 1024 * 1024;
@@ -115,6 +120,7 @@ function createContext(deps: AppDeps): AppContext {
     backup: deps.backup,
     eventsAndCompetitionsEnabled:
       deps.eventsAndCompetitionsEnabled ?? defaultEventsAndCompetitionsEnabled,
+    releaseTag: deps.releaseTag ?? (async () => null),
   };
 }
 
@@ -143,6 +149,10 @@ export function createPublicRoutes(ctx: AppContext) {
           503,
         );
       }
+    })
+    .get("/api/version", async (c) => {
+      const body: VersionResponse = { tag: await ctx.releaseTag() };
+      return c.json(body, 200);
     })
     .post(
       "/api/rooms",
