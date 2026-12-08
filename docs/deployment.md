@@ -2,18 +2,18 @@
 
 ## Docker Compose와 Coolify
 
-1. 저장소 루트에서 `.env.example`을 `.env`로 복사한다. `PUBLIC_ORIGIN`에 사용자가 접속할 정확한 주소를 넣는다. `INTERNAL_TOKEN`과 `ADMIN_TOKEN`은 각각 `openssl rand -hex 32`로 생성해 비밀 환경 변수로 보관한다.
+1. 저장소 루트에서 `.env.example`을 `.env`로 복사한다. `INTERNAL_TOKEN`과 `ADMIN_TOKEN`은 각각 `openssl rand -hex 32`로 생성해 비밀 환경 변수로 보관한다.
 2. 스택은 proxy 서비스의 컨테이너 포트 80에서 HTTP만 제공하고 호스트에 포트를 게시하지 않는다. TLS 종료와 외부 노출은 앞단 리버스 프록시가 맡으며, 앞단 프록시는 같은 Docker 네트워크에서 `proxy:80`으로 요청을 전달한다. 앞단 프록시 없이 로컬에서 확인할 때는 별도 override 파일로 포트를 게시한다.
 3. Coolify 설정은 아래 [Coolify](#coolify) 절을 따른다.
 4. `docker compose ps`에서 api와 realtime이 healthy인지 확인한다. 공개 주소의 `/health`는 API까지, 경기방에 두 브라우저로 접속해 점수 변경을 확인하면 WebSocket까지 검증할 수 있다. 공개 `/internal` 요청의 기대 응답은 404다.
 
-내부 Caddy는 `/internal*`을 차단하고 `/rt*`를 realtime:8081로, 나머지 경로를 api:8080으로 전달한다. Caddyfile은 `Dockerfile.proxy`로 proxy 이미지에 내장하므로, 저장소의 `Caddyfile`을 고치면 다음 빌드에 반영된다. 서비스 간 호출에는 내부 DNS와 공유 토큰을 사용한다.
+내부 Caddy는 `/internal*`을 차단하고 `/rt*`를 realtime:8081로, 나머지 경로를 api:8080으로 전달한다. 사설 대역에서 온 요청의 `X-Forwarded-For`·`X-Forwarded-Proto`·`X-Forwarded-Host`는 앞단 프록시가 보낸 값을 그대로 넘기므로, 앱은 실제 접속자 IP로 요청 수를 제한하고 접속 주소로 공유 링크를 만든다. Caddyfile은 `Dockerfile.proxy`로 proxy 이미지에 내장하므로, 저장소의 `Caddyfile`을 고치면 다음 빌드에 반영된다. 서비스 간 호출에는 내부 DNS와 공유 토큰을 사용한다.
 
 ## Coolify
 
 - Build Pack은 Docker Compose, Compose 파일은 `/docker-compose.yml`로 지정한다.
 - 도메인은 **proxy 서비스**에 연결한다. Coolify 프록시가 TLS를 종료하고 Docker 네트워크에서 proxy의 컨테이너 포트 80으로 전달한다.
-- 환경 변수는 `PUBLIC_ORIGIN`, `INTERNAL_TOKEN`, `ADMIN_TOKEN`, `BACKUP_INTERVAL_MS`, `BACKUP_KEEP`을 등록한다. `PUBLIC_ORIGIN`은 Coolify에 연결한 도메인과 같아야 한다.
+- 환경 변수는 `INTERNAL_TOKEN`, `ADMIN_TOKEN`, `BACKUP_INTERVAL_MS`, `BACKUP_KEEP`을 등록한다.
 - 빌드 비밀(`use_build_secrets`)과 Dockerfile ARG 주입(`inject_build_args_to_dockerfile`)은 끈다. 켜 두면 Coolify가 Dockerfile을 고쳐 쓰면서 서비스별 빌드 단계가 섞이고 `/app/node_modules` not found 오류로 빌드가 실패한다.
 - Caddyfile을 Coolify 파일 저장소에 넣지 않는다. 이미지에 내장된 파일을 덮어써 저장소 변경이 반영되지 않는다.
 - 앱은 둘이다. `ttscore`는 `main`을 `https://ttscore.kro.kr`로, `ttscore-dev`는 `dev`를 `https://dev.ttscore.c.kdm1jkm.com`으로 배포한다.
