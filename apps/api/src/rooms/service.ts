@@ -131,7 +131,6 @@ export function createRoomService(deps: RoomServiceDeps) {
           matchFormat: input.matchFormat,
           pointRule: { targetPoints: rule.targetPoints, winBy: rule.winBy },
           handicap: normalizeHandicapSettings(input.handicap),
-          archived: false,
           phase: matches.length > 0 ? "league" : "setup",
           scoreMode: input.detailedScoreEnabled ? "detailed" : "winner_only",
         },

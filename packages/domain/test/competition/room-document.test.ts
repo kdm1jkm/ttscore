@@ -33,7 +33,6 @@ test("대회 경기방 문서는 setup 단계의 기본 설정으로 만든다",
     matchFormat: "FT2",
     pointRule: { targetPoints: 11, winBy: 2 },
     handicap: { enabled: false },
-    archived: false,
     phase: "setup",
     scoreMode: "detailed",
   });

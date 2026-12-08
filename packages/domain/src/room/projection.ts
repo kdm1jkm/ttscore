@@ -122,7 +122,6 @@ export function projectRoomState(input: ProjectRoomStateInput): RoomState {
     room: {
       id: input.roomId,
       name: document.room.name,
-      archived: document.room.archived,
       matchFormat: document.room.matchFormat,
       phase: document.room.phase,
       scoringRule: rule,

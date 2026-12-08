@@ -47,7 +47,6 @@ export function setupRoom(
       matchFormat: "FT2",
       pointRule: { targetPoints: 11, winBy: 2 },
       handicap: { enabled: false },
-      archived: false,
       phase: "setup",
       scoreMode: "detailed",
       ...room,
