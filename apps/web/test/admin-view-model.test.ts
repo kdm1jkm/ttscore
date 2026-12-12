@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  adminResourceLink,
+  adminResourcePath,
   formatKstDateTime,
   formatSecretKey,
   lockMessage,
@@ -13,14 +13,10 @@ import {
 } from "../app/features/admin/admin-view-model.ts";
 
 describe("admin view model", () => {
-  test("builds share links per resource kind", () => {
+  test("builds entry paths per resource kind", () => {
     assert.equal(
-      adminResourceLink(
-        "room",
-        "ABCDEFGHIJKLMNOPQRSTUV",
-        "https://ttscore.app",
-      ),
-      "https://ttscore.app/r/ABCDEFGHIJKLMNOPQRSTUV",
+      adminResourcePath("room", "ABCDEFGHIJKLMNOPQRSTUV"),
+      "/r/ABCDEFGHIJKLMNOPQRSTUV",
     );
   });
 

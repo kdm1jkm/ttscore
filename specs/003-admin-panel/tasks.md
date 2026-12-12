@@ -323,8 +323,8 @@ T014 apps/web/app/lib/admin-api-client.ts
 
 ## Phase 11: 경기방 목록을 디자인 원칙에 맞추기
 
-**Goal**: 행마다 테두리 단추 세 개와 빨간 삭제 단추가 반복되던 목록을 다른 화면의 평면 목록과 같게 줄인다(FR-015, FR-026).
+**Goal**: 행마다 테두리 단추 세 개가 반복되던 목록을 다른 화면의 평면 목록과 같게 줄인다. 방 이름이 곧 방으로 들어가는 링크라서 링크 복사 단추는 두지 않는다(FR-015, FR-026).
 
-- [X] T075 [US2] Replace the per-row copy and delete buttons in `apps/web/app/features/admin/admin-resource-list.tsx` with one ghost menu button (copy edit link, copy view link, delete); report copies through the existing notice line
+- [X] T075 [US2] In `apps/web/app/features/admin/admin-resource-list.tsx`, make the room name a link to its edit path (`adminResourcePath`) and keep only an icon delete button per row; drop the copy buttons
 - [X] T076 [US2] Drop the rounded box around the list and use the top and bottom rules other screens use for lists
 - [X] T077 Run `pnpm verify` and check the list at phone widths in a browser

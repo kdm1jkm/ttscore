@@ -2,7 +2,7 @@ import type {
   AdminResourceItem,
   AdminResourceKind,
 } from "@ttscore/protocol/http/admin";
-import { ChevronDown, Copy, Ellipsis, Trash2 } from "lucide-react";
+import { ChevronDown, Trash2 } from "lucide-react";
 import {
   type FormEvent,
   useCallback,
@@ -10,18 +10,11 @@ import {
   useRef,
   useState,
 } from "react";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { isUnauthorized, listAdminResources } from "@/lib/admin-api-client";
-import { copyText } from "@/lib/copy-text";
 import {
   AdminDeleteDialog,
   type AdminDeleteOutcome,
@@ -29,7 +22,7 @@ import {
 import {
   type AdminSearchForm,
   adminKindLabels,
-  adminResourceLink,
+  adminResourcePath,
   emptyAdminSearch,
   formatKstDateTime,
   searchError,
@@ -244,7 +237,6 @@ export function AdminResourceList({
             <ResourceRow
               item={item}
               key={item.id}
-              onCopied={setNotice}
               onDelete={() => setDeleting(item)}
             />
           ))}
@@ -278,63 +270,42 @@ function searchToQueryKey(form: AdminSearchForm) {
 
 function ResourceRow({
   item,
-  onCopied,
   onDelete,
 }: {
   item: AdminResourceItem;
-  onCopied: (message: string) => void;
   onDelete: () => void;
 }) {
-  const { editCode, viewCode } = item;
-
-  async function copy(code: string, label: string) {
-    await copyText(adminResourceLink(item.kind, code, window.location.origin));
-    onCopied(`${label}를 복사했습니다: ${item.name}`);
-  }
-
+  const code = item.editCode ?? item.viewCode;
   return (
     <li className="flex items-center justify-between gap-4 border-b border-border py-2">
       <div className="grid min-w-0 gap-1">
-        <p className="m-0 truncate text-sm font-medium text-foreground">
-          {item.name}
-        </p>
+        {code ? (
+          <Link
+            className="block truncate text-sm font-medium text-foreground underline-offset-4 hover:underline"
+            to={adminResourcePath(item.kind, code)}
+          >
+            {item.name}
+          </Link>
+        ) : (
+          <p className="m-0 truncate text-sm font-medium text-foreground">
+            {item.name}
+          </p>
+        )}
         <p className="m-0 text-[13px] leading-5 text-muted-foreground tabular-nums">
           {formatKstDateTime(item.createdAt)} ·{" "}
           {item.used ? "결과 있음" : "결과 없음"}
         </p>
       </div>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            aria-label={`${item.name} 관리`}
-            className="size-10"
-            size="icon"
-            type="button"
-            variant="ghost"
-          >
-            <Ellipsis />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {editCode ? (
-            <DropdownMenuItem onSelect={() => void copy(editCode, "편집 링크")}>
-              <Copy />
-              편집 링크 복사
-            </DropdownMenuItem>
-          ) : null}
-          {viewCode ? (
-            <DropdownMenuItem onSelect={() => void copy(viewCode, "보기 링크")}>
-              <Copy />
-              보기 링크 복사
-            </DropdownMenuItem>
-          ) : null}
-          {editCode || viewCode ? <DropdownMenuSeparator /> : null}
-          <DropdownMenuItem onSelect={onDelete}>
-            <Trash2 />
-            삭제
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <Button
+        aria-label={`${item.name} 삭제`}
+        className="size-10"
+        onClick={onDelete}
+        size="icon"
+        type="button"
+        variant="destructive"
+      >
+        <Trash2 />
+      </Button>
     </li>
   );
 }

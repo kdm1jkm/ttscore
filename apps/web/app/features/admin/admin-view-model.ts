@@ -12,12 +12,8 @@ export const adminKindLabels: Record<
   room: { title: "경기방", nounObject: "방을", pathPrefix: "/r/" },
 };
 
-export function adminResourceLink(
-  kind: AdminResourceKind,
-  code: string,
-  origin: string,
-) {
-  return `${origin}${adminKindLabels[kind].pathPrefix}${code}`;
+export function adminResourcePath(kind: AdminResourceKind, code: string) {
+  return `${adminKindLabels[kind].pathPrefix}${code}`;
 }
 
 const kstOffsetMs = 9 * 60 * 60 * 1000;
