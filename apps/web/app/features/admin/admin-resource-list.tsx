@@ -2,7 +2,7 @@ import type {
   AdminResourceItem,
   AdminResourceKind,
 } from "@ttscore/protocol/http/admin";
-import { Check, Copy, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Copy, Trash2 } from "lucide-react";
 import {
   type FormEvent,
   useCallback,
@@ -54,6 +54,7 @@ export function AdminResourceList({
   const [loadingMore, setLoadingMore] = useState(false);
   const [deleting, setDeleting] = useState<AdminResourceItem | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
   const request = useRef<AbortController | null>(null);
   const labels = adminKindLabels[kind];
   const formError = searchError(form);
@@ -96,10 +97,16 @@ export function AdminResourceList({
     setApplied({ ...form });
   }
 
-  function reset() {
-    setForm(emptyAdminSearch);
-    setNotice(null);
-    setApplied(emptyAdminSearch);
+  /** 검색을 닫으면 조건을 비우고 최근 목록으로 돌아간다. */
+  function toggleSearch() {
+    if (searchOpen) {
+      setForm(emptyAdminSearch);
+      if (searchToQueryKey(applied) !== searchToQueryKey(emptyAdminSearch)) {
+        setNotice(null);
+        setApplied(emptyAdminSearch);
+      }
+    }
+    setSearchOpen(!searchOpen);
   }
 
   async function loadMore() {
@@ -129,57 +136,77 @@ export function AdminResourceList({
 
   return (
     <section aria-labelledby="admin-list-title" className="grid gap-4">
-      <h2
-        className="m-0 text-base font-semibold text-foreground"
-        id="admin-list-title"
-      >
-        {labels.title}
-      </h2>
-      <form
-        className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:items-end"
-        onSubmit={search}
-      >
-        <Label>
-          이름
-          <Input
-            maxLength={80}
-            onChange={(event) => setForm({ ...form, q: event.target.value })}
-            type="search"
-            value={form.q}
+      <div className="flex items-center justify-between gap-4">
+        <h2
+          className="m-0 text-base font-semibold text-foreground"
+          id="admin-list-title"
+        >
+          {labels.title}
+        </h2>
+        <Button
+          aria-controls="admin-list-search"
+          aria-expanded={searchOpen}
+          onClick={toggleSearch}
+          size="sm"
+          type="button"
+          variant="ghost"
+        >
+          검색
+          <ChevronDown
+            className={
+              searchOpen
+                ? "rotate-180 transition-transform"
+                : "transition-transform"
+            }
           />
-        </Label>
-        <div className="grid grid-cols-2 gap-2 sm:contents">
+        </Button>
+      </div>
+      {searchOpen ? (
+        <form
+          className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:items-end"
+          id="admin-list-search"
+          onSubmit={search}
+        >
           <Label>
-            시작일
+            이름
             <Input
-              max={form.to || undefined}
-              onChange={(event) =>
-                setForm({ ...form, from: event.target.value })
-              }
-              type="date"
-              value={form.from}
+              autoFocus
+              maxLength={80}
+              onChange={(event) => setForm({ ...form, q: event.target.value })}
+              type="search"
+              value={form.q}
             />
           </Label>
-          <Label>
-            종료일
-            <Input
-              min={form.from || undefined}
-              onChange={(event) => setForm({ ...form, to: event.target.value })}
-              type="date"
-              value={form.to}
-            />
-          </Label>
-        </div>
-        <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:contents">
+            <Label>
+              시작일
+              <Input
+                max={form.to || undefined}
+                onChange={(event) =>
+                  setForm({ ...form, from: event.target.value })
+                }
+                type="date"
+                value={form.from}
+              />
+            </Label>
+            <Label>
+              종료일
+              <Input
+                min={form.from || undefined}
+                onChange={(event) =>
+                  setForm({ ...form, to: event.target.value })
+                }
+                type="date"
+                value={form.to}
+              />
+            </Label>
+          </div>
           <Button disabled={Boolean(formError)} type="submit" variant="outline">
             검색
           </Button>
-          <Button onClick={reset} type="button" variant="ghost">
-            초기화
-          </Button>
-        </div>
-      </form>
-      {formError ? (
+        </form>
+      ) : null}
+      {searchOpen && formError ? (
         <p className="m-0 text-[13px] leading-5 text-destructive" role="alert">
           {formError}
         </p>
@@ -235,6 +262,10 @@ export function AdminResourceList({
       ) : null}
     </section>
   );
+}
+
+function searchToQueryKey(form: AdminSearchForm) {
+  return JSON.stringify(searchToQuery(form));
 }
 
 function ResourceRow({

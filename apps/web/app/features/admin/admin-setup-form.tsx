@@ -1,5 +1,4 @@
 import type { AdminEnrollment as AdminEnrollmentData } from "@ttscore/protocol/http/admin";
-import { adminPasswordMinLength } from "@ttscore/protocol/http/admin";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -155,7 +154,7 @@ function SetupCredentialsStep({
       <PasswordField
         autoComplete="new-password"
         autoFocus
-        label={`새 비밀번호 (${adminPasswordMinLength}자 이상)`}
+        label="새 비밀번호"
         name="new-password"
         onChange={setPassword}
         value={password}

@@ -54,7 +54,7 @@ export function AdminPage() {
   if (page !== "ready") {
     return (
       <Shell className="grid min-h-dvh place-items-center py-10 max-[620px]:min-h-0 max-[620px]:place-items-stretch max-[620px]:py-6">
-        <div className="grid w-full max-w-sm gap-4">
+        <div className="grid w-full max-w-sm gap-4 max-[620px]:max-w-none">
           {page === "setup" ? (
             <AdminSetupForm
               onAlreadyConfigured={() => setPage("login")}

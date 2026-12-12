@@ -1,7 +1,7 @@
 import {
   type AdminResourceKind,
+  type AdminUsageSeries,
   adminPasswordMaxLength,
-  adminPasswordMinLength,
 } from "@ttscore/protocol/http/admin";
 
 /** 관리 대상 종류별 문구와 공유 링크. 대회·행사가 추가되면 여기에 한 줄씩 더한다. */
@@ -28,9 +28,30 @@ export function formatKstDateTime(time: number) {
   return `${iso.slice(0, 10)} ${iso.slice(11, 16)}`;
 }
 
-/** 구간 시작 날짜(YYYY-MM-DD)를 `MM.DD`로 줄여 보인다. */
-export function formatBucketStart(date: string) {
-  return `${date.slice(5, 7)}.${date.slice(8, 10)}`;
+export type AdminUsageSummaryRow = {
+  label: string;
+  created: number;
+  used: number;
+};
+
+/** 일·주 구간을 오늘, 최근 7일, 최근 8주 세 줄로 줄인다. */
+export function summarizeUsage(
+  series: AdminUsageSeries,
+): AdminUsageSummaryRow[] {
+  const total = (buckets: AdminUsageSeries["daily"]) =>
+    buckets.reduce(
+      (sum, bucket) => ({
+        created: sum.created + bucket.created,
+        used: sum.used + bucket.used,
+      }),
+      { created: 0, used: 0 },
+    );
+  const today = series.daily.at(-1) ?? { created: 0, used: 0 };
+  return [
+    { label: "오늘", created: today.created, used: today.used },
+    { label: "최근 7일", ...total(series.daily) },
+    { label: "최근 8주", ...total(series.weekly) },
+  ];
 }
 
 export type AdminSearchForm = { q: string; from: string; to: string };
@@ -76,11 +97,12 @@ export function normalizeTotpCode(value: string) {
   return value.replace(/\D/g, "").slice(0, 6);
 }
 
-/** 새 비밀번호와 확인 입력의 문제. 없으면 null. 문자 조합 규칙은 두지 않는다. */
+/**
+ * 새 비밀번호와 확인 입력의 문제. 없으면 null. 인증 앱 코드와 함께 쓰므로
+ * 길이·조합 규칙은 두지 않고, 두 입력이 같은지만 본다.
+ */
 export function newPasswordProblem(password: string, confirm: string) {
-  if (password.length < adminPasswordMinLength) {
-    return `비밀번호는 ${adminPasswordMinLength}자 이상이어야 합니다.`;
-  }
+  if (!password) return "비밀번호를 입력해 주세요.";
   if (password.length > adminPasswordMaxLength) {
     return `비밀번호는 ${adminPasswordMaxLength}자 이하여야 합니다.`;
   }

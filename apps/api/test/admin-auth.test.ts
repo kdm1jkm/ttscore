@@ -171,12 +171,12 @@ describe("admin API / authentication", () => {
         body: { ticket: enrollment.ticket, ...body },
       }) as Promise<Response>;
 
-    const shortPassword = await complete({
-      password: "short",
+    const emptyPassword = await complete({
+      password: "",
       code: totpCode(secret, ctx.clock.now),
     });
-    assert.equal(shortPassword.status, 400);
-    assert.match((await errorOf(shortPassword)).message, /12자 이상/);
+    assert.equal(emptyPassword.status, 400);
+    assert.match((await errorOf(emptyPassword)).message, /입력해/);
 
     const wrongCode = await complete({
       password: adminPassword,
@@ -393,11 +393,11 @@ describe("admin API / authentication", () => {
       (await errorOf(wrong)).message,
       "현재 비밀번호가 맞지 않습니다.",
     );
-    const short = await ctx.admin("POST", "/api/admin/credentials/password", {
+    const empty = await ctx.admin("POST", "/api/admin/credentials/password", {
       cookie: first,
-      body: { currentPassword: adminPassword, newPassword: "short" },
+      body: { currentPassword: adminPassword, newPassword: "" },
     });
-    assert.equal(short.status, 400);
+    assert.equal(empty.status, 400);
 
     const changed = await ctx.admin("POST", "/api/admin/credentials/password", {
       cookie: first,

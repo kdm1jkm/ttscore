@@ -135,8 +135,8 @@ apps/web/
 │       │   ├── admin-setup-form.tsx      # [NEW] 토큰 → 비밀번호 두 번 + QR·직접 입력 키 + 확인 코드
 │       │   ├── admin-enrollment.tsx      # [NEW] QR 이미지와 직접 입력 키(첫 설정·재등록 공용)
 │       │   ├── admin-credentials.tsx     # [NEW] 비밀번호 변경, 인증 앱 재등록 대화상자
-│       │   ├── admin-usage.tsx           # [NEW] 일·주 표, 실시간 숫자
-│       │   ├── admin-resource-list.tsx   # [NEW] 검색 양식, 목록, 더 보기
+│       │   ├── admin-usage.tsx           # [NEW] 오늘·7일·8주 요약, 실시간 숫자
+│       │   ├── admin-resource-list.tsx   # [NEW] 접힌 검색 양식, 목록, 더 보기
 │       │   ├── admin-delete-dialog.tsx   # [NEW] 삭제 확인
 │       │   └── admin-view-model.ts       # [NEW] 종류별 문구·링크, 날짜 표시, 순수 함수
 │       └── room/sync/

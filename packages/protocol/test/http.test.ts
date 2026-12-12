@@ -457,25 +457,24 @@ describe("protocol / admin", () => {
     );
   });
 
-  test("credential bodies enforce password length and 6-digit codes", () => {
+  test("credential bodies need a non-empty password and 6-digit codes", () => {
     const ticket = "t".repeat(43);
     assert.equal(
       adminSetupCompleteBodySchema.safeParse({
         ticket,
-        password: "a".repeat(12),
+        password: "a",
         code: "012345",
       }).success,
       true,
     );
     for (const body of [
-      { ticket, password: "a".repeat(11), code: "012345" },
+      { ticket, password: "", code: "012345" },
       { ticket, password: "a".repeat(257), code: "012345" },
       { ticket, password: "a".repeat(12), code: "12345" },
       { ticket, password: "a".repeat(12), code: "12345a" },
     ]) {
       assert.equal(adminSetupCompleteBodySchema.safeParse(body).success, false);
     }
-    // 로그인은 길이 규칙을 드러내지 않는다.
     assert.equal(
       adminLoginBodySchema.safeParse({ password: "short", code: "1" }).success,
       true,
@@ -487,7 +486,7 @@ describe("protocol / admin", () => {
     assert.equal(
       adminPasswordChangeBodySchema.safeParse({
         currentPassword: "x",
-        newPassword: "short",
+        newPassword: "",
       }).success,
       false,
     );

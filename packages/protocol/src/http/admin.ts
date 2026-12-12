@@ -18,16 +18,15 @@ export const adminDateSchema = z
     );
   }, "존재하지 않는 날짜입니다.");
 
-export const adminPasswordMinLength = 12;
 export const adminPasswordMaxLength = 256;
 
-/** 새로 정하는 비밀번호. 길이만 요구하고 문자 조합 규칙은 두지 않는다. */
+/**
+ * 새로 정하는 비밀번호. 인증 앱 코드와 함께 쓰므로 길이·조합 규칙을 두지 않는다.
+ * 최대 길이는 해시 계산 부담을 막기 위한 한도다.
+ */
 export const adminNewPasswordSchema = z
   .string()
-  .min(
-    adminPasswordMinLength,
-    `비밀번호는 ${adminPasswordMinLength}자 이상이어야 합니다.`,
-  )
+  .min(1, "비밀번호를 입력해 주세요.")
   .max(
     adminPasswordMaxLength,
     `비밀번호는 ${adminPasswordMaxLength}자 이하여야 합니다.`,
@@ -217,5 +216,6 @@ export type AdminResourceItem = z.infer<typeof adminResourceItemSchema>;
 export type AdminListResponse = z.infer<typeof adminListResponseSchema>;
 export type AdminDeleteResponse = z.infer<typeof adminDeleteResponseSchema>;
 export type AdminUsageBucket = z.infer<typeof adminUsageBucketSchema>;
+export type AdminUsageSeries = z.infer<typeof adminUsageSeriesSchema>;
 export type AdminRealtimeSnapshot = z.infer<typeof adminRealtimeSnapshotSchema>;
 export type AdminStatsResponse = z.infer<typeof adminStatsResponseSchema>;

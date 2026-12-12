@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
   adminResourceLink,
-  formatBucketStart,
   formatKstDateTime,
   formatSecretKey,
   lockMessage,
@@ -10,6 +9,7 @@ import {
   normalizeTotpCode,
   searchError,
   searchToQuery,
+  summarizeUsage,
 } from "../app/features/admin/admin-view-model.ts";
 
 describe("admin view model", () => {
@@ -33,7 +33,6 @@ describe("admin view model", () => {
       formatKstDateTime(Date.parse("2026-12-11T14:59:00Z")),
       "2026-12-11 23:59",
     );
-    assert.equal(formatBucketStart("2026-12-07"), "12.07");
   });
 
   test("turns the search form into a list query without empty values", () => {
@@ -66,12 +65,28 @@ describe("admin view model", () => {
     assert.equal(normalizeTotpCode("12-34-5678"), "123456");
   });
 
-  test("checks only the length and the confirmation of a new password", () => {
-    assert.match(newPasswordProblem("short", "short") ?? "", /12자 이상/);
-    assert.match(
-      newPasswordProblem("long enough pw", "long enough pv") ?? "",
-      /다릅니다/,
+  test("summarizes usage into today, 7 days, and 8 weeks", () => {
+    const bucket = (start: string, created: number, used: number) => ({
+      start,
+      created,
+      used,
+    });
+    const daily = [1, 2, 3, 4, 5, 6, 7].map((day) =>
+      bucket(`2026-12-0${day}`, day, day > 5 ? 1 : 0),
     );
-    assert.equal(newPasswordProblem("aaaaaaaaaaaa", "aaaaaaaaaaaa"), null);
+    const weekly = Array.from({ length: 8 }, (_, index) =>
+      bucket(`2026-10-${10 + index}`, 10, 2),
+    );
+    assert.deepEqual(summarizeUsage({ daily, weekly }), [
+      { label: "오늘", created: 7, used: 1 },
+      { label: "최근 7일", created: 28, used: 2 },
+      { label: "최근 8주", created: 80, used: 16 },
+    ]);
+  });
+
+  test("checks only that a new password is present and confirmed", () => {
+    assert.equal(newPasswordProblem("a", "a"), null);
+    assert.match(newPasswordProblem("", "") ?? "", /입력해/);
+    assert.match(newPasswordProblem("abc", "abd") ?? "", /다릅니다/);
   });
 });

@@ -10,7 +10,7 @@
 - 요청 본문은 기존과 같이 1 MiB로 제한한다.
 - 새 오류 코드 `unauthorized`(401), `forbidden`(403)을 `errorCodes`에 더한다.
 - "인증 잠금"은 출처 잠금 중일 때 `429 rate_limited` + `Retry-After`(초)다. "검증 혼잡"은 비밀번호 검증 대기열이 찼을 때 `429 rate_limited`다(`Retry-After: 1`).
-- 비밀번호는 12–256자, 인증 코드는 숫자 6자리다.
+- 새 비밀번호는 1–256자(길이·조합 규칙 없음), 인증 코드는 숫자 6자리다.
 
 ## `GET /api/admin/session` — 상태 확인
 
@@ -65,7 +65,7 @@
 
 ## `POST /api/admin/credentials/password` — 비밀번호 변경
 
-세션 필요. 요청 `{ "currentPassword": string(1–256), "newPassword": string(12–256) }`.
+세션 필요. 요청 `{ "currentPassword": string(1–256), "newPassword": string(1–256) }`.
 
 | 결과 | 응답 |
 | --- | --- |

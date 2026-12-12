@@ -310,3 +310,13 @@ T014 apps/web/app/lib/admin-api-client.ts
 - [X] T067 [US1] Add `qrcode` to `apps/web`; build `admin-setup-form.tsx`, `admin-enrollment.tsx`, the password + code `admin-login-form.tsx`, and `admin-credentials.tsx`; branch `admin-page.tsx` on `setup`, `login`, `disabled`, and `authenticated`
 - [X] T068 [P] [US1] Update `docs/deployment.md` and `docs/architecture.md`: the token only opens first setup and encrypts the TOTP secret, and changing it resets admin credentials, so it must not change by accident
 - [X] T069 [US1] Run `pnpm verify` and fix failures
+
+## Phase 10: 화면 다듬기와 비밀번호 규칙 제거
+
+**Goal**: 운영자 피드백을 반영한다. 비밀번호는 유지하되 길이 규칙을 없애고, 휴대폰 정렬, 사용 현황 요약, 접힌 검색을 맞춘다(FR-001a, FR-014, FR-022, FR-026).
+
+- [X] T070 [US1] Drop the 12-character minimum from `adminNewPasswordSchema` in `packages/protocol/src/http/admin.ts` and from the setup and password-change forms; keep the confirmation match and the 256-character cap
+- [X] T071 [US1] Let the anonymous admin screens in `apps/web/app/features/admin/admin-page.tsx` use the full width below 620px like the home page, so the token form is not off-center on wide phones
+- [X] T072 [US4] Summarize usage in `apps/web/app/features/admin/admin-usage.tsx` as three rows (today, last 7 days, last 8 weeks) via `summarizeUsage` in `admin-view-model.ts`
+- [X] T073 [US2] Collapse the search form in `apps/web/app/features/admin/admin-resource-list.tsx` behind a toggle; closing it clears the filter and returns to the recent list
+- [X] T074 Run `pnpm verify` and check the admin screens at phone widths in a browser
