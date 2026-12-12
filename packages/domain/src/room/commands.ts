@@ -35,6 +35,8 @@ import { roomMessages } from "./messages.ts";
 import {
   affiliationInput,
   displayNameInput,
+  maximumRoundRobinMembers,
+  roundRobinMemberLimitMessage,
   scheduleMemberCountMessage,
 } from "./rules.ts";
 import { generateRoundRobin } from "./schedule/round-robin.ts";
@@ -230,6 +232,9 @@ function planRoomCommand(
       return generateSchedule(document, command, context);
     case "room.complete":
       assertRoomOpen(document);
+      if (document.matches.length === 0) {
+        throw new DomainError("validation", roomMessages.scheduleRequired);
+      }
       return plan({ kind: "room.completed", phase: "completed" });
     case "set.commit":
       return commitSets(document, command, context);
@@ -250,10 +255,16 @@ function addMember(
   assertParticipantSetupEditable(document);
   const input = displayNameInput(String(command.displayName ?? ""));
   if (!input.ok) throw new DomainError("validation", input.message);
-  if (document.members.length >= maximumRoomMembers) {
+  const isRoundRobin = document.scheduleKind === "round_robin";
+  const memberLimit = isRoundRobin
+    ? maximumRoundRobinMembers
+    : maximumRoomMembers;
+  if (document.members.length >= memberLimit) {
     throw new DomainError(
       "member_limit_reached",
-      roomMessages.memberLimitReached,
+      isRoundRobin
+        ? roundRobinMemberLimitMessage()
+        : roomMessages.memberLimitReached,
     );
   }
   const affiliation = affiliationInput(command.affiliation).affiliation;
@@ -320,6 +331,9 @@ function generateSchedule(
     });
   }
 
+  if (document.members.length > maximumRoundRobinMembers) {
+    throw new DomainError("validation", roundRobinMemberLimitMessage());
+  }
   const matches = generateRoundRobin(memberIds, command.scheduleVariant).map(
     (match): RoomDocumentMatch => ({
       id: context.createId(),

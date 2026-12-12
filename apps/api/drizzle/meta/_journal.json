@@ -15,6 +15,13 @@
       "when": 1796700451564,
       "tag": "0001_remove_room_archived",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796950000000,
+      "tag": "0002_drop_bracket_slot_match_fk",
+      "breakpoints": true
     }
   ]
 }

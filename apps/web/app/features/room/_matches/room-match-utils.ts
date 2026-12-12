@@ -1,12 +1,7 @@
 import { idIndexById, type WithId } from "@ttscore/domain/lib/id-index";
 import { isFinalMatchStatus, type SetScore } from "@ttscore/domain/match/types";
-import type { RoomDocumentMatch } from "@ttscore/domain/room/document";
 import type { DraftSetScore } from "@ttscore/domain/room/scoring";
-import type {
-  MatchPlayers,
-  MatchSnapshot,
-  MemberSnapshot,
-} from "@ttscore/domain/room/types";
+import type { MatchPlayers, MatchSnapshot } from "@ttscore/domain/room/types";
 
 export type MatchDraft = {
   roomCode: string;
@@ -17,11 +12,6 @@ export type MatchDraft = {
 };
 
 export type MatchDrafts = Record<string, MatchDraft>;
-
-export type MatchDraftClearPayload = {
-  matchId?: string;
-  roomCode?: string;
-};
 
 type MatchWithDraft = WithId & {
   draft: MatchDraft | null;
@@ -47,17 +37,6 @@ export type MatchTableMatch = MatchWithSets & {
   sequence_index: number;
 };
 
-export function matchOrderIndex(
-  snapshot: { matches: WithId[] },
-  match: WithId,
-) {
-  const index = snapshot.matches.findIndex(
-    (candidate) => candidate.id === match.id,
-  );
-
-  return index >= 0 ? index + 1 : 1;
-}
-
 export function matchOrderIndexById(matches: WithId[]) {
   return idIndexById(matches);
 }
@@ -76,101 +55,6 @@ export function matchDraftsFromSnapshot(
   }
 
   return drafts;
-}
-
-export function roomDocumentMatchToSnapshot(
-  match: RoomDocumentMatch,
-  members: MemberSnapshot[],
-  roomCode: string,
-): MatchSnapshot | null {
-  const membersById = new Map(members.map((member) => [member.id, member]));
-  const playerA = membersById.get(match.playerA.memberId);
-  const playerB = membersById.get(match.playerB.memberId);
-
-  if (
-    !playerA ||
-    !playerB ||
-    playerA.displayName !== match.playerA.displayName ||
-    playerB.displayName !== match.playerB.displayName
-  ) {
-    return null;
-  }
-
-  const sets = "sets" in match ? match.sets : [];
-  const draft = "draft" in match ? match.draft : null;
-
-  return {
-    id: match.id,
-    round_index: match.roundIndex,
-    sequence_index: match.sequenceIndex,
-    player_a_member_id: match.playerA.memberId,
-    player_b_member_id: match.playerB.memberId,
-    player_a_name: match.playerA.displayName,
-    player_b_name: match.playerB.displayName,
-    status: match.status,
-    sets: structuredClone(sets),
-    draft: draft
-      ? {
-          activeSetIndex: draft.activeSetIndex,
-          matchId: match.id,
-          roomCode,
-          sets: structuredClone(draft.sets),
-          updatedAt: Date.parse(draft.updatedAt),
-        }
-      : null,
-  };
-}
-
-export function withMatchDraft(drafts: MatchDrafts, draft: MatchDraft) {
-  return {
-    ...drafts,
-    [draft.matchId]: draft,
-  };
-}
-
-export function withoutMatchDraft(drafts: MatchDrafts, matchId: string) {
-  const next = { ...drafts };
-  delete next[matchId];
-  return next;
-}
-
-export function isRoomMatchDraft(draft: MatchDraft, roomCode: string) {
-  return draft.roomCode === roomCode;
-}
-
-export function isRoomMatchDraftClear(
-  payload: MatchDraftClearPayload,
-  roomCode: string,
-): payload is MatchDraftClearPayload & { matchId: string } {
-  return payload.roomCode === roomCode && Boolean(payload.matchId);
-}
-
-export function isMatchDraftFor(
-  draft: MatchDraft,
-  {
-    matchId,
-    roomCode,
-  }: {
-    matchId: string;
-    roomCode: string;
-  },
-) {
-  return draft.matchId === matchId && isRoomMatchDraft(draft, roomCode);
-}
-
-export function isMatchDraftClearFor(
-  payload: MatchDraftClearPayload,
-  {
-    matchId,
-    roomCode,
-  }: {
-    matchId: string;
-    roomCode: string;
-  },
-): payload is MatchDraftClearPayload & { matchId: string } {
-  return (
-    payload.matchId === matchId && isRoomMatchDraftClear(payload, roomCode)
-  );
 }
 
 export function sourceSetsForMatch(
