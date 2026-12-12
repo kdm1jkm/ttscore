@@ -19,6 +19,8 @@ export const errorCodes = [
   "competition_not_ready",
   "competition_advance_conflict",
   "conflict",
+  "unauthorized",
+  "forbidden",
   "internal",
 ] as const;
 

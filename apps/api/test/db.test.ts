@@ -33,6 +33,8 @@ describe("database", () => {
       .pluck()
       .all();
     assert.deepEqual(tables, [
+      "admin_audit_log",
+      "admin_credentials",
       "competition_access_codes",
       "competition_entries",
       "competition_node_participants",

@@ -14,6 +14,7 @@ import {
 import { roomChangeSchema } from "../ws/changes.ts";
 import { roomCommandSchema } from "../ws/client.ts";
 import { liveCellSchema, liveMatchSchema } from "../ws/room-state.ts";
+import { adminRealtimeSnapshotSchema } from "./admin.ts";
 
 export const accessResolveBodySchema = z
   .object({ code: accessCodeSchema })
@@ -103,6 +104,14 @@ export const internalBackupResponseSchema = z
     bytes: z.number().int().nonnegative(),
     durationMs: z.number().nonnegative(),
   })
+  .strict();
+
+/** 관리 패널용 실시간 현황. 접속이 하나 이상인 방 수와 방 접속 수 합계. */
+export const internalStatsResponseSchema = adminRealtimeSnapshotSchema;
+
+/** 방 삭제 후 그 방의 실시간 접속을 닫은 결과. */
+export const internalEvictResponseSchema = z
+  .object({ evicted: z.number().int().nonnegative() })
   .strict();
 
 export type InternalRoomStateResponse = z.infer<
