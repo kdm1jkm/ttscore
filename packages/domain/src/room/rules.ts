@@ -1,4 +1,5 @@
 export const minimumScheduleMemberCount = 2;
+export const maximumRoundRobinMembers = 64;
 export const maximumAffiliationLength = 40;
 
 export function hasEnoughMembersForSchedule(memberCount: number) {
@@ -38,6 +39,10 @@ export function affiliationInput(affiliation: string | undefined) {
 
 export function scheduleMemberCountMessage() {
   return `참가자가 ${minimumScheduleMemberCount}명 이상 필요합니다.`;
+}
+
+export function roundRobinMemberLimitMessage() {
+  return `풀리그 참가자는 ${maximumRoundRobinMembers}명까지 추가할 수 있습니다.`;
 }
 
 function isAllowedShortTextChar(char: string) {

@@ -9,8 +9,6 @@ import {
   matchOrderIndexById,
   sourceDraftForMatch,
   sourceSetsForMatch,
-  withMatchDraft,
-  withoutMatchDraft,
 } from "../app/features/room/_matches/room-match-utils.ts";
 
 type Match = {
@@ -199,21 +197,6 @@ describe("domain / match / room match display", () => {
       sourceSetsForMatch(currentMatch, {}, { preferEmptyDraft: false }),
       draft.sets,
     );
-  });
-
-  test("match draft map helpers add and remove drafts immutably", () => {
-    const draft = {
-      activeSetIndex: 0,
-      matchId: "match",
-      roomCode: "room",
-      sets: [{ playerAScore: 1, playerBScore: 0 }],
-    };
-    const current = {};
-    const added = withMatchDraft(current, draft);
-
-    assert.deepEqual(current, {});
-    assert.deepEqual(added, { match: draft });
-    assert.deepEqual(withoutMatchDraft(added, "match"), {});
   });
 
   test("match set display uses completed sets plus the current progress set", () => {

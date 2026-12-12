@@ -1,6 +1,9 @@
 import { randomInt as cryptoRandomInt } from "node:crypto";
 import { DomainError, isDomainError } from "@ttscore/domain/errors";
-import { createBrowserUuidV7String } from "@ttscore/domain/lib/uuid-v7";
+import {
+  createBrowserUuidV7String,
+  isUuidV7String,
+} from "@ttscore/domain/lib/uuid-v7";
 import type { ServeSide } from "@ttscore/domain/match/serve";
 import {
   applyRoomChanges,
@@ -99,6 +102,36 @@ const drainCheckMs = 250;
 const recentServerOpCapacity = 256;
 
 /**
+ * L1에 저장된 이전 epoch보다 사전순으로 항상 큰 epoch를 만든다.
+ * 같은 ms 재시작이나 시계 역행에서도 write-behind가 침묵 거절되지 않도록 보장한다.
+ */
+export function nextMonotonicEpoch(
+  previous: string | null,
+  nowMs: number,
+): string {
+  const candidate = createBrowserUuidV7String(new Date(nowMs));
+  if (previous === null || candidate > previous) return candidate;
+  if (isUuidV7String(previous)) {
+    const prevMs = Number.parseInt(
+      previous.slice(0, 8) + previous.slice(9, 13),
+      16,
+    );
+    const bumped = createBrowserUuidV7String(
+      new Date(Math.max(nowMs, prevMs + 1)),
+    );
+    if (bumped > previous) return bumped;
+  }
+  if (previous.length < 64) return `${previous}~`;
+  for (let index = previous.length - 1; index >= 0; index -= 1) {
+    const code = previous.charCodeAt(index);
+    if (code < 0x7e) {
+      return `${previous.slice(0, index)}${String.fromCharCode(code + 1)}`;
+    }
+  }
+  return candidate;
+}
+
+/**
  * 경기방 하나의 단일 스레드 actor.
  * - live lane(Path A): 세트 안 점수 진행을 await 없이 즉시 적용·전파하고 L1에 write-behind한다.
  * - durable lane(Path B): 영속 명령을 FIFO로 하나씩 L1에 보내고 결과 변경을 전파한다.
@@ -106,7 +139,8 @@ const recentServerOpCapacity = 256;
  */
 export class RoomActor {
   readonly roomId: string;
-  readonly epoch = createBrowserUuidV7String();
+  private _epoch: string;
+  private liveEpoch: string;
   private readonly deps: RoomActorDeps;
   private readonly randomInt: (max: number) => number;
   private readonly now: () => number;
@@ -153,11 +187,17 @@ export class RoomActor {
     this.roomId = deps.roomId;
     this.randomInt = deps.randomInt ?? ((max) => cryptoRandomInt(max));
     this.now = deps.now ?? Date.now;
+    this._epoch = createBrowserUuidV7String(new Date(this.now()));
+    this.liveEpoch = this._epoch;
     this.ring = new DeltaRing(deps.ring);
     this.hydrated = this.hydrate();
   }
 
   // ───────────────────────── 조회 ─────────────────────────
+
+  get epoch() {
+    return this._epoch;
+  }
 
   get connectionCount() {
     return this.members.size;
@@ -221,13 +261,23 @@ export class RoomActor {
     this.revision = state.revision;
     this.competition = state.competition;
     if (initial) {
+      this._epoch = nextMonotonicEpoch(state.liveEpoch, this.now());
+      this.liveEpoch = this._epoch;
       this.live = new Map(
         state.live.map((match) => [match.matchId, structuredClone(match)]),
       );
       this.liveVersion = 0;
     } else {
-      if (state.liveEpoch === this.epoch) {
+      if (state.liveEpoch === this.liveEpoch) {
         this.liveVersion = Math.max(this.liveVersion, state.liveVersion);
+      } else if (state.liveEpoch !== null && state.liveEpoch > this.liveEpoch) {
+        this.deps.log.warn("re-hydrate 중 live epoch 역전 감지", {
+          roomId: this.roomId,
+          actorEpoch: this.liveEpoch,
+          serverEpoch: state.liveEpoch,
+        });
+        this.liveEpoch = nextMonotonicEpoch(state.liveEpoch, this.now());
+        this.liveVersion = 0;
       }
       this.reconcileLive();
     }
@@ -1254,7 +1304,7 @@ export class RoomActor {
   private liveSnapshot(onlyDirty: boolean): InternalLiveFlushBody {
     const ids = onlyDirty ? [...this.dirty] : [...this.live.keys()];
     return {
-      epoch: this.epoch,
+      epoch: this.liveEpoch,
       liveVersion: this.liveVersion,
       matches: ids.flatMap((matchId) => {
         const live = this.live.get(matchId);
@@ -1285,16 +1335,7 @@ export class RoomActor {
     const ids = [...this.dirty];
     this.dirty.clear();
     if (body.matches.length === 0) return Promise.resolve();
-    const task = (async () => {
-      const result = await this.deps.api.flushLive(this.roomId, body);
-      if (result.ok) return;
-      if (result.kind === "rejected") {
-        this.deps.log.warn("live write-behind 거절", {
-          roomId: this.roomId,
-          message: result.message,
-        });
-        return;
-      }
+    const scheduleRetry = () => {
       for (const matchId of ids) {
         if (this.live.has(matchId)) this.dirty.add(matchId);
       }
@@ -1305,6 +1346,45 @@ export class RoomActor {
         );
         this.flushTimer.unref();
       }
+    };
+    const task = (async () => {
+      const result = await this.deps.api.flushLive(this.roomId, body);
+      if (result.ok) {
+        if (result.value.applied) return;
+        if (
+          this.doc.room.phase === "completed" ||
+          this.doc.room.scoreMode !== "detailed"
+        ) {
+          return;
+        }
+        const serverEpoch = result.value.liveEpoch;
+        if (serverEpoch !== null && serverEpoch > this.liveEpoch) {
+          this.deps.log.warn("live write-behind epoch 역전 감지", {
+            roomId: this.roomId,
+            actorEpoch: this.liveEpoch,
+            serverEpoch,
+          });
+          this.liveEpoch = nextMonotonicEpoch(serverEpoch, this.now());
+          this.liveVersion = Math.max(1, this.liveVersion);
+          scheduleRetry();
+          return;
+        }
+        if (
+          serverEpoch === this.liveEpoch &&
+          result.value.liveVersion > this.liveVersion
+        ) {
+          this.liveVersion = result.value.liveVersion;
+        }
+        return;
+      }
+      if (result.kind === "rejected") {
+        this.deps.log.warn("live write-behind 거절", {
+          roomId: this.roomId,
+          message: result.message,
+        });
+        return;
+      }
+      scheduleRetry();
     })();
     this.flushing = task.finally(() => {
       this.flushing = undefined;

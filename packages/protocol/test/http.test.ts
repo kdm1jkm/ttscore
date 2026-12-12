@@ -120,6 +120,30 @@ describe("protocol / http / rooms", () => {
       false,
     );
   });
+
+  test("setup drafts validate 64-member scheduleVariant bounds without generating schedules", () => {
+    const members64 = Array.from({ length: 64 }, (_, index) => ({
+      displayName: `선수 ${index + 1}`,
+      skillLevel: 10,
+    }));
+    // 64명 → rotatingCount=63, phi(63)/2 = 18개 변형 (0..17)
+    assert.equal(
+      createRoomDraftSchema.safeParse({
+        ...draft,
+        members: members64,
+        scheduleVariant: 17,
+      }).success,
+      true,
+    );
+    assert.equal(
+      createRoomDraftSchema.safeParse({
+        ...draft,
+        members: members64,
+        scheduleVariant: 18,
+      }).success,
+      false,
+    );
+  });
 });
 
 describe("protocol / http / events and competitions", () => {

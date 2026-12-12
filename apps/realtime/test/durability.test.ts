@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
+import { createBrowserUuidV7String } from "@ttscore/domain/lib/uuid-v7";
 import { roomServerMessageSchema } from "@ttscore/protocol/ws/server";
+import { nextMonotonicEpoch } from "../src/room/actor.ts";
 import {
   type ApiHandle,
   eventually,
@@ -211,5 +213,111 @@ describe("Path B set.commit, restart durability and write-behind", () => {
     await realtime.shutdown();
     const state = (await api.bootstrap(room.viewCode)).state;
     assert.equal(state.live[matchId]?.cells[0]?.bRaw, 7);
+  });
+
+  test("nextMonotonicEpoch always advances past same-ms, clock-rollback, and custom epochs", () => {
+    const futureMs = Date.now() + 60_000;
+    const futureUuid = createBrowserUuidV7String(new Date(futureMs));
+    const rolledBack = nextMonotonicEpoch(futureUuid, futureMs - 30_000);
+    assert.ok(rolledBack > futureUuid, "must advance past future UUIDv7");
+
+    const sameMs = nextMonotonicEpoch(futureUuid, futureMs);
+    assert.ok(sameMs > futureUuid, "must advance past same-ms UUIDv7");
+
+    const custom = nextMonotonicEpoch("epoch-z", Date.now());
+    assert.ok(custom > "epoch-z", "must advance past arbitrary non-UUIDv7");
+    assert.ok(custom.length <= 64);
+  });
+
+  test("live write-behind recovers when L1 holds a future liveEpoch before startup or mid-flight", async () => {
+    const room = await api.createRoom();
+    const matchId = (await api.bootstrap(room.editCode)).state.matches[0].id;
+    // 기동 전 L1에 미래 시각의 liveEpoch가 기록돼 있는 시계 역행 상황을 재현한다.
+    const futureEpoch = createBrowserUuidV7String(
+      new Date(Date.now() + 300_000),
+    );
+    const seeded = await fetch(
+      `${api.url}/internal/rooms/${room.roomId}/live`,
+      {
+        method: "PUT",
+        headers: {
+          authorization: "Bearer test-internal-token",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          epoch: futureEpoch,
+          liveVersion: 1,
+          matches: [
+            {
+              matchId,
+              activeSetIndex: 0,
+              cells: [{ setIndex: 0, aRaw: 1, bRaw: 0 }],
+              recentOpIds: [],
+            },
+          ],
+        }),
+      },
+    );
+    assert.equal(seeded.status, 200);
+
+    const realtime = await startRealtime(api, {
+      liveFlushDebounceMs: 30,
+      liveFlushMaxWaitMs: 80,
+      liveFlushSafetyMs: 40,
+    });
+    try {
+      const { client, welcome } = await join(
+        realtime,
+        room.roomId,
+        room.editCode,
+      );
+      await client.waitFor((frame) => frame.t === "key");
+      assert.ok(
+        welcome.epoch > futureEpoch,
+        "actor epoch must surpass hydrated future liveEpoch",
+      );
+
+      // 기동 중 외부에서 더 큰 liveEpoch가 기록되어 applied:false가 발생해도 복구해야 한다.
+      const midFlightFuture = createBrowserUuidV7String(
+        new Date(Date.now() + 600_000),
+      );
+      const injected = await fetch(
+        `${api.url}/internal/rooms/${room.roomId}/live`,
+        {
+          method: "PUT",
+          headers: {
+            authorization: "Bearer test-internal-token",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({
+            epoch: midFlightFuture,
+            liveVersion: 1,
+            matches: [
+              {
+                matchId,
+                activeSetIndex: 0,
+                cells: [{ setIndex: 0, aRaw: 1, bRaw: 0 }],
+                recentOpIds: [],
+              },
+            ],
+          }),
+        },
+      );
+      assert.equal(injected.status, 200);
+
+      const opId = uuid();
+      client.send({
+        t: "point",
+        opId,
+        matchId,
+        changes: [{ setIndex: 0, player: "A", delta: 4 }],
+      });
+      await eventually(async () => {
+        const state = (await api.bootstrap(room.viewCode)).state;
+        return state.live[matchId]?.cells[0]?.aRaw === 5 ? true : undefined;
+      });
+    } finally {
+      await realtime.shutdown();
+    }
   });
 });

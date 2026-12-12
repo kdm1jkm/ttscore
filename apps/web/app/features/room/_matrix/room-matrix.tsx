@@ -2,7 +2,7 @@ import type { MemberSnapshot } from "@ttscore/domain/room/types";
 import {
   type MatchDrafts,
   type MatchWithSets,
-  matchOrderIndex,
+  matchOrderIndexById,
 } from "../_matches/room-match-utils";
 import { RoomMemberLabel } from "../_room/room-member-label";
 import type { AggregateSortMode } from "../_room/sort-modes.ts";
@@ -64,6 +64,7 @@ export function RoundRobinMatrix({
     snapshot,
     sortMode,
   });
+  const matchIndexById = matchOrderIndexById(snapshot.matches);
 
   return (
     <div className="w-0 min-w-full max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] min-[960px]:mx-auto min-[960px]:w-fit min-[960px]:min-w-0">
@@ -90,6 +91,7 @@ export function RoundRobinMatrix({
               key={rowMember.id}
               memberIndexById={memberIndexById}
               matchDrafts={matchDrafts}
+              matchIndexById={matchIndexById}
               pointTotals={pointTotals}
               findMatch={findMatch}
               rowMember={rowMember}
@@ -182,6 +184,7 @@ function RoundRobinMatrixRow({
   canEdit,
   memberIndexById,
   matchDrafts,
+  matchIndexById,
   pointTotals,
   findMatch,
   rowMember,
@@ -195,6 +198,7 @@ function RoundRobinMatrixRow({
   canEdit: boolean;
   memberIndexById: MemberIndexById;
   matchDrafts: MatchDrafts;
+  matchIndexById: Map<string, number>;
   pointTotals: AggregateTotals;
   findMatch: (
     rowMemberId: string,
@@ -227,7 +231,7 @@ function RoundRobinMatrixRow({
             key={`${rowMember.id}-${columnMember.id}`}
             match={match}
             matchDrafts={matchDrafts}
-            matchIndex={match ? matchOrderIndex(snapshot, match) : 0}
+            matchIndex={match ? (matchIndexById.get(match.id) ?? 1) : 0}
             rowMember={rowMember}
             roomCode={snapshot.room.code}
             scoringRule={snapshot.room.scoringRule}

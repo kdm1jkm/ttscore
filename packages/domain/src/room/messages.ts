@@ -1,5 +1,6 @@
 export const roomMessages = {
   duplicateSchedule: "이미 대진이 생성되었습니다.",
+  scheduleRequired: "대진을 생성한 뒤 종료할 수 있습니다.",
   matchNotFound: "경기를 찾을 수 없습니다.",
   memberNotFound: "참가자를 찾을 수 없습니다.",
   missingProgressScore: "진행 점수를 찾을 수 없습니다.",
