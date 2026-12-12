@@ -1,5 +1,6 @@
 import type { MatchFormat } from "@ttscore/domain/match/format";
 import { defaultMatchFormat } from "@ttscore/domain/match/format";
+import { maximumRoundRobinMembers } from "@ttscore/domain/room/rules";
 import { generateRoundRobinVariants } from "@ttscore/domain/room/schedule/round-robin";
 import type { HandicapSettings } from "@ttscore/domain/room/types";
 
@@ -31,8 +32,12 @@ export function createRoomDraft(name = ""): CreateRoomDraft {
   };
 }
 
-/** 참가자 수로 정해지는 경기 순서 후보. 서버 검증과 같은 기준으로 만든다. */
+/** 참가자 수로 정해지는 경기 순서 후보. 화면에 보이는 후보는 서버가 받는 번호의 부분집합이다. */
 export function createRoomScheduleOptions(memberCount: number) {
+  if (memberCount > maximumRoundRobinMembers) {
+    return [];
+  }
+
   return generateRoundRobinVariants(
     Array.from({ length: memberCount }, (_, index) => String(index)),
   );
