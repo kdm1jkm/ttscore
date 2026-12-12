@@ -22,6 +22,13 @@
       "when": 1796950000000,
       "tag": "0002_drop_bracket_slot_match_fk",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797056996029,
+      "tag": "0003_admin_panel",
+      "breakpoints": true
     }
   ]
 }

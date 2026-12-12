@@ -23,7 +23,8 @@ if (process.argv[2] === "--web") {
       port: webPort,
       strictPort: true,
       proxy: {
-        "/api": apiUrl,
+        // 운영 프록시(Caddy)처럼 Host를 유지해야 관리 API의 Origin 검사와 공유 링크가 맞는다.
+        "/api": { target: apiUrl, changeOrigin: false },
         "/health": apiUrl,
         "/rt": { target: realtimeUrl, ws: true },
       },

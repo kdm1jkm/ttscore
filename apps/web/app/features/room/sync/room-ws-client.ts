@@ -9,7 +9,10 @@ import {
   roomClientMessageSchema,
 } from "@ttscore/protocol/ws/client";
 import { roomServerMessageSchema } from "@ttscore/protocol/ws/server";
-import { openRealtimeSocket } from "../../../lib/realtime-socket.ts";
+import {
+  openRealtimeSocket,
+  roomDeletedCloseCode,
+} from "../../../lib/realtime-socket.ts";
 import type { RoomSyncStore } from "./room-sync-store.ts";
 
 type PresenceInput = Omit<Extract<RoomClientMessage, { t: "presence" }>, "t">;
@@ -64,8 +67,9 @@ export function createRoomWsClient(store: RoomSyncStore) {
           ...(epoch ? { resume: { epoch, seq } } : {}),
         });
       },
-      closed(stop) {
+      closed(stop, code) {
         ready = false;
+        if (code === roomDeletedCloseCode) store.setState({ removed: true });
         store
           .getState()
           .setConnection(

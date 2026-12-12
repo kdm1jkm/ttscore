@@ -2,6 +2,19 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { apiErrorSchema, errorCodeSchema } from "../src/errors.ts";
 import {
+  adminEnrollmentSchema,
+  adminListQuerySchema,
+  adminListResponseSchema,
+  adminLoginBodySchema,
+  adminPasswordChangeBodySchema,
+  adminResourceKindSchema,
+  adminSessionStateSchema,
+  adminSetupCompleteBodySchema,
+  adminStatsResponseSchema,
+  adminTotpReenrollBodySchema,
+  adminUsageBucketSchema,
+} from "../src/http/admin.ts";
+import {
   competitionDslBodySchema,
   competitionMutationResponseSchema,
   competitionNodeSummarySchema,
@@ -14,12 +27,14 @@ import {
 } from "../src/http/events.ts";
 import {
   accessResolveResponseSchema,
+  internalEvictResponseSchema,
   internalInvalidateTargetSchema,
   internalLiveFlushBodySchema,
   internalNotifyBodySchema,
   internalRoomCommandBodySchema,
   internalRoomCommandResponseSchema,
   internalRoomStateResponseSchema,
+  internalStatsResponseSchema,
 } from "../src/http/internal.ts";
 import {
   createRoomBodySchema,
@@ -338,6 +353,182 @@ describe("protocol / http / internal", () => {
         liveEpoch: null,
         liveVersion: 0,
       }).success,
+      false,
+    );
+  });
+});
+
+describe("protocol / admin", () => {
+  test("only registered resource kinds are accepted", () => {
+    assert.equal(adminResourceKindSchema.safeParse("room").success, true);
+    assert.equal(
+      adminResourceKindSchema.safeParse("competition").success,
+      false,
+    );
+  });
+
+  test("list query trims names, defaults limit and validates dates", () => {
+    assert.deepEqual(adminListQuerySchema.parse({ q: "  리그 " }), {
+      q: "리그",
+      limit: 20,
+    });
+    assert.equal(adminListQuerySchema.parse({ limit: "50" }).limit, 50);
+    for (const query of [
+      { limit: "0" },
+      { limit: "51" },
+      { from: "2026-02-30" },
+      { from: "2026-1-01" },
+      { from: "2026-12-10", to: "2026-12-09" },
+      { q: "가".repeat(81) },
+      { extra: "1" },
+    ]) {
+      assert.equal(adminListQuerySchema.safeParse(query).success, false);
+    }
+    assert.equal(
+      adminListQuerySchema.safeParse({ from: "2026-12-09", to: "2026-12-09" })
+        .success,
+      true,
+    );
+  });
+
+  test("list items carry kind, codes and used flag", () => {
+    const item = {
+      kind: "room",
+      id: uuid(1),
+      name: "수요 리그",
+      createdAt: 1,
+      editCode: accessCode,
+      viewCode: null,
+      used: false,
+    };
+    assert.deepEqual(
+      adminListResponseSchema.parse({ items: [item], nextCursor: null }),
+      { items: [item], nextCursor: null },
+    );
+  });
+
+  test("usage buckets cannot report more used than created", () => {
+    assert.equal(
+      adminUsageBucketSchema.safeParse({
+        start: "2026-12-07",
+        created: 1,
+        used: 2,
+      }).success,
+      false,
+    );
+    const bucket = { start: "2026-12-07", created: 2, used: 1 };
+    const stats = {
+      timeZone: "Asia/Seoul",
+      kinds: {
+        room: {
+          daily: Array.from({ length: 7 }, () => bucket),
+          weekly: Array.from({ length: 8 }, () => bucket),
+        },
+      },
+      realtime: null,
+    };
+    assert.deepEqual(adminStatsResponseSchema.parse(stats), stats);
+    assert.equal(
+      adminStatsResponseSchema.safeParse({
+        ...stats,
+        kinds: { room: { ...stats.kinds.room, daily: [bucket] } },
+      }).success,
+      false,
+    );
+  });
+
+  test("session state covers setup, login, disabled, and authenticated", () => {
+    for (const state of [
+      { state: "setup" },
+      { state: "login" },
+      { state: "disabled" },
+      { state: "authenticated", expiresAt: 1 },
+    ]) {
+      assert.deepEqual(adminSessionStateSchema.parse(state), state);
+    }
+    assert.equal(
+      adminSessionStateSchema.safeParse({ state: "authenticated" }).success,
+      false,
+    );
+    assert.equal(
+      adminSessionStateSchema.safeParse({ state: "login", expiresAt: 1 })
+        .success,
+      false,
+    );
+  });
+
+  test("credential bodies enforce password length and 6-digit codes", () => {
+    const ticket = "t".repeat(43);
+    assert.equal(
+      adminSetupCompleteBodySchema.safeParse({
+        ticket,
+        password: "a".repeat(12),
+        code: "012345",
+      }).success,
+      true,
+    );
+    for (const body of [
+      { ticket, password: "a".repeat(11), code: "012345" },
+      { ticket, password: "a".repeat(257), code: "012345" },
+      { ticket, password: "a".repeat(12), code: "12345" },
+      { ticket, password: "a".repeat(12), code: "12345a" },
+    ]) {
+      assert.equal(adminSetupCompleteBodySchema.safeParse(body).success, false);
+    }
+    // 로그인은 길이 규칙을 드러내지 않는다.
+    assert.equal(
+      adminLoginBodySchema.safeParse({ password: "short", code: "1" }).success,
+      true,
+    );
+    assert.equal(
+      adminLoginBodySchema.safeParse({ token: "old-style" }).success,
+      false,
+    );
+    assert.equal(
+      adminPasswordChangeBodySchema.safeParse({
+        currentPassword: "x",
+        newPassword: "short",
+      }).success,
+      false,
+    );
+    assert.equal(
+      adminTotpReenrollBodySchema.safeParse({
+        ticket,
+        currentCode: "000000",
+        newCode: "999999",
+      }).success,
+      true,
+    );
+  });
+
+  test("enrollment carries a base32 secret and an otpauth URI", () => {
+    const enrollment = {
+      ticket: "abc",
+      secret: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+      otpauthUri: "otpauth://totp/TTScore:localhost?secret=JBSWY3DPEHPK3PXP",
+    };
+    assert.deepEqual(adminEnrollmentSchema.parse(enrollment), enrollment);
+    assert.equal(
+      adminEnrollmentSchema.safeParse({ ...enrollment, secret: "abc1" })
+        .success,
+      false,
+    );
+    assert.equal(
+      adminEnrollmentSchema.safeParse({
+        ...enrollment,
+        otpauthUri: "https://example.com",
+      }).success,
+      false,
+    );
+  });
+
+  test("internal realtime admin responses", () => {
+    assert.deepEqual(
+      internalStatsResponseSchema.parse({ openRooms: 1, connections: 3 }),
+      { openRooms: 1, connections: 3 },
+    );
+    assert.equal(
+      internalEvictResponseSchema.safeParse({ evicted: -1 }).success,
       false,
     );
   });
