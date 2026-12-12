@@ -320,3 +320,11 @@ T014 apps/web/app/lib/admin-api-client.ts
 - [X] T072 [US4] Summarize usage in `apps/web/app/features/admin/admin-usage.tsx` as three rows (today, last 7 days, last 8 weeks) via `summarizeUsage` in `admin-view-model.ts`
 - [X] T073 [US2] Collapse the search form in `apps/web/app/features/admin/admin-resource-list.tsx` behind a toggle; closing it clears the filter and returns to the recent list
 - [X] T074 Run `pnpm verify` and check the admin screens at phone widths in a browser
+
+## Phase 11: 경기방 목록을 디자인 원칙에 맞추기
+
+**Goal**: 행마다 테두리 단추 세 개와 빨간 삭제 단추가 반복되던 목록을 다른 화면의 평면 목록과 같게 줄인다(FR-015, FR-026).
+
+- [X] T075 [US2] Replace the per-row copy and delete buttons in `apps/web/app/features/admin/admin-resource-list.tsx` with one ghost menu button (copy edit link, copy view link, delete); report copies through the existing notice line
+- [X] T076 [US2] Drop the rounded box around the list and use the top and bottom rules other screens use for lists
+- [X] T077 Run `pnpm verify` and check the list at phone widths in a browser

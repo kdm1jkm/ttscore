@@ -2,7 +2,7 @@ import type {
   AdminResourceItem,
   AdminResourceKind,
 } from "@ttscore/protocol/http/admin";
-import { Check, ChevronDown, Copy, Trash2 } from "lucide-react";
+import { ChevronDown, Copy, Ellipsis, Trash2 } from "lucide-react";
 import {
   type FormEvent,
   useCallback,
@@ -11,6 +11,13 @@ import {
   useState,
 } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { isUnauthorized, listAdminResources } from "@/lib/admin-api-client";
@@ -232,11 +239,12 @@ export function AdminResourceList({
           결과가 없습니다.
         </p>
       ) : (
-        <ul className="m-0 grid list-none divide-y divide-border rounded-md border border-border p-0">
+        <ul className="m-0 grid list-none border-t border-border p-0">
           {list.items.map((item) => (
             <ResourceRow
               item={item}
               key={item.id}
+              onCopied={setNotice}
               onDelete={() => setDeleting(item)}
             />
           ))}
@@ -270,13 +278,22 @@ function searchToQueryKey(form: AdminSearchForm) {
 
 function ResourceRow({
   item,
+  onCopied,
   onDelete,
 }: {
   item: AdminResourceItem;
+  onCopied: (message: string) => void;
   onDelete: () => void;
 }) {
+  const { editCode, viewCode } = item;
+
+  async function copy(code: string, label: string) {
+    await copyText(adminResourceLink(item.kind, code, window.location.origin));
+    onCopied(`${label}를 복사했습니다: ${item.name}`);
+  }
+
   return (
-    <li className="grid gap-2 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+    <li className="flex items-center justify-between gap-4 border-b border-border py-2">
       <div className="grid min-w-0 gap-1">
         <p className="m-0 truncate text-sm font-medium text-foreground">
           {item.name}
@@ -286,58 +303,38 @@ function ResourceRow({
           {item.used ? "결과 있음" : "결과 없음"}
         </p>
       </div>
-      <div className="flex flex-wrap gap-2">
-        {item.editCode ? (
-          <CopyLinkButton code={item.editCode} item={item} label="편집 링크" />
-        ) : null}
-        {item.viewCode ? (
-          <CopyLinkButton code={item.viewCode} item={item} label="보기 링크" />
-        ) : null}
-        <Button
-          onClick={onDelete}
-          size="sm"
-          type="button"
-          variant="destructive"
-        >
-          <Trash2 />
-          삭제
-        </Button>
-      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            aria-label={`${item.name} 관리`}
+            className="size-10"
+            size="icon"
+            type="button"
+            variant="ghost"
+          >
+            <Ellipsis />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {editCode ? (
+            <DropdownMenuItem onSelect={() => void copy(editCode, "편집 링크")}>
+              <Copy />
+              편집 링크 복사
+            </DropdownMenuItem>
+          ) : null}
+          {viewCode ? (
+            <DropdownMenuItem onSelect={() => void copy(viewCode, "보기 링크")}>
+              <Copy />
+              보기 링크 복사
+            </DropdownMenuItem>
+          ) : null}
+          {editCode || viewCode ? <DropdownMenuSeparator /> : null}
+          <DropdownMenuItem onSelect={onDelete}>
+            <Trash2 />
+            삭제
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </li>
-  );
-}
-
-function CopyLinkButton({
-  item,
-  code,
-  label,
-}: {
-  item: AdminResourceItem;
-  code: string;
-  label: string;
-}) {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<number>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-
-  async function copy() {
-    await copyText(adminResourceLink(item.kind, code, window.location.origin));
-    window.clearTimeout(timer.current);
-    setCopied(true);
-    timer.current = window.setTimeout(() => setCopied(false), 1600);
-  }
-
-  return (
-    <Button
-      aria-label={`${item.name} ${label} 복사`}
-      onClick={copy}
-      size="sm"
-      title={code}
-      type="button"
-      variant="outline"
-    >
-      {copied ? <Check /> : <Copy />}
-      <span aria-live="polite">{copied ? "복사됨" : label}</span>
-    </Button>
   );
 }
