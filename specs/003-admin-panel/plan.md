@@ -2,7 +2,7 @@
 
 **Branch**: `feat/add-admin-panel` | **Date**: 2026-12-12 | **Spec**: [spec.md](spec.md)
 
-**Input**: Feature specification from `/specs/002-admin-panel/spec.md`
+**Input**: Feature specification from `/specs/003-admin-panel/spec.md`
 
 ## Summary
 
@@ -63,7 +63,7 @@
 ### Documentation (this feature)
 
 ```text
-specs/002-admin-panel/
+specs/003-admin-panel/
 ├── plan.md
 ├── research.md
 ├── data-model.md

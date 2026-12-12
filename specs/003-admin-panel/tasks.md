@@ -1,6 +1,6 @@
 # Tasks: 운영자 관리 패널
 
-**Input**: Design documents from `/specs/002-admin-panel/`
+**Input**: Design documents from `/specs/003-admin-panel/`
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/admin-http.md, contracts/realtime-internal.md, quickstart.md
 
 **Tests**: 보안 기능이고 plan·quickstart에 테스트 파일을 명시했으므로 스토리별 테스트 작업을 포함한다.
@@ -229,7 +229,7 @@
 - [X] T051 [P] Add the admin API path and the realtime internal `stats`/`evict` endpoints to `docs/architecture.md`
 - [X] T052 Confirm `tests/architecture/architecture-boundaries.test.ts` still passes with the new files; `apps/web` must import only protocol schemas, not `apps/api`
 - [X] T053 Run `pnpm verify` from the repository root and fix lint, type, test, and build failures
-- [X] T054 Run the manual scenarios in `specs/002-admin-panel/quickstart.md` against `pnpm dev` with an `ADMIN_TOKEN`, including the 360px width check, then stop all dev servers
+- [X] T054 Run the manual scenarios in `specs/003-admin-panel/quickstart.md` against `pnpm dev` with an `ADMIN_TOKEN`, including the 360px width check, then stop all dev servers
 
 ---
 
@@ -284,7 +284,7 @@ T014 apps/web/app/lib/admin-api-client.ts
 ## Phase 8: Convergence
 
 - [X] T055 Verify the `/admin` screens in a browser (login, usage tables, search, link copy, delete dialog, logout) and confirm no horizontal scroll at 360px width per FR-026
-- [X] T056 Record in `specs/002-admin-panel/research.md` and `specs/002-admin-panel/quickstart.md` why the dev proxy for `/api` in `scripts/dev.mjs` and `apps/web/vite.config.ts` keeps the Host header (`changeOrigin: false`), so the admin Origin check matches the browser origin as Caddy does in production per plan: R4 Origin check (unrequested)
+- [X] T056 Record in `specs/003-admin-panel/research.md` and `specs/003-admin-panel/quickstart.md` why the dev proxy for `/api` in `scripts/dev.mjs` and `apps/web/vite.config.ts` keeps the Host header (`changeOrigin: false`), so the admin Origin check matches the browser origin as Caddy does in production per plan: R4 Origin check (unrequested)
 
 ## Phase 9: 비밀번호 + TOTP 인증으로 전환
 
