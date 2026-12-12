@@ -43,6 +43,9 @@ export function isValidSetScore(set: SetScore, scoringRule: ScoringRule) {
 
   const winnerScore = Math.max(set.playerAScore, set.playerBScore);
   const loserScore = Math.min(set.playerAScore, set.playerBScore);
+  if (loserScore < 0) {
+    return false;
+  }
 
   return (
     isNormalSetWin({ loserScore, scoringRule, winnerScore }) ||
@@ -64,10 +67,14 @@ export function isUnreachableSetScore(
   }
   const winnerScore = Math.max(set.playerAScore, set.playerBScore);
   const loserScore = Math.min(set.playerAScore, set.playerBScore);
+  if (loserScore < 0) {
+    return true;
+  }
 
   return (
     winnerScore >= scoringRule.targetPoints &&
-    winnerScore - loserScore >= scoringRule.winBy &&
+    (scoringRule.winBy === 1 ||
+      winnerScore - loserScore >= scoringRule.winBy) &&
     !isValidSetScore(
       { playerAScore: set.playerAScore, playerBScore: set.playerBScore },
       scoringRule,
@@ -100,6 +107,7 @@ function isDeuceSetWin({
   winnerScore: number;
 }) {
   return (
+    scoringRule.winBy > 1 &&
     winnerScore === loserScore + scoringRule.winBy &&
     loserScore >= scoringRule.targetPoints - scoringRule.winBy + 1
   );

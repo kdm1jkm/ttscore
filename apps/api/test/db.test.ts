@@ -195,4 +195,66 @@ describe("database", () => {
       );
     }
   });
+
+  test("room_bracket_slots does not enforce a foreign key to matches", () => {
+    const ddl = sqlite
+      .prepare(
+        "SELECT sql FROM sqlite_master WHERE name = 'room_bracket_slots'",
+      )
+      .pluck()
+      .get() as string;
+    assert.doesNotMatch(ddl, /REFERENCES\s+[`"']?matches[`"']?/i);
+  });
+
+  test("migrates an existing pre-0002 database by dropping the stale bracket slot FK", () => {
+    const upgradeDir = createTempDir("ttscore-upgrade-");
+    const dbPath = path.join(upgradeDir, "legacy.sqlite");
+    try {
+      const raw = createDatabase(dbPath, { migrate: false });
+      const drizzleDir = path.resolve(import.meta.dirname, "../drizzle");
+      const journal = JSON.parse(
+        fs.readFileSync(path.join(drizzleDir, "meta/_journal.json"), "utf8"),
+      ) as { entries: Array<{ tag: string; when: number }> };
+      raw.sqlite.exec(
+        "CREATE TABLE `__drizzle_migrations` (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at numeric)",
+      );
+      for (const entry of journal.entries.slice(0, 2)) {
+        const sql = fs.readFileSync(
+          path.join(drizzleDir, `${entry.tag}.sql`),
+          "utf8",
+        );
+        for (const stmt of sql.split("--> statement-breakpoint")) {
+          if (stmt.trim()) raw.sqlite.exec(stmt);
+        }
+        raw.sqlite
+          .prepare(
+            "INSERT INTO `__drizzle_migrations` (hash, created_at) VALUES (?, ?)",
+          )
+          .run(entry.tag, entry.when);
+      }
+      const beforeDdl = raw.sqlite
+        .prepare(
+          "SELECT sql FROM sqlite_master WHERE name = 'room_bracket_slots'",
+        )
+        .pluck()
+        .get() as string;
+      assert.match(beforeDdl, /REFERENCES\s+[`"']?matches[`"']?/i);
+      raw.close();
+
+      const upgraded = createDatabase(dbPath);
+      try {
+        const afterDdl = upgraded.sqlite
+          .prepare(
+            "SELECT sql FROM sqlite_master WHERE name = 'room_bracket_slots'",
+          )
+          .pluck()
+          .get() as string;
+        assert.doesNotMatch(afterDdl, /REFERENCES\s+[`"']?matches[`"']?/i);
+      } finally {
+        upgraded.close();
+      }
+    } finally {
+      fs.rmSync(upgradeDir, { recursive: true, force: true });
+    }
+  });
 });

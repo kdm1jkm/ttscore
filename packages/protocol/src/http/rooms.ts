@@ -5,9 +5,10 @@ import {
 } from "@ttscore/domain/room/document";
 import {
   displayNameInput,
+  maximumRoundRobinMembers,
   scheduleMemberCountMessage,
 } from "@ttscore/domain/room/rules";
-import { generateRoundRobinVariants } from "@ttscore/domain/room/schedule/round-robin";
+import { roundRobinVariantCount } from "@ttscore/domain/room/schedule/round-robin";
 import { z } from "zod";
 import {
   accessCodeSchema,
@@ -30,7 +31,7 @@ export const createRoomDraftSchema = z
     matchFormat: matchFormatSchema,
     detailedScoreEnabled: z.boolean(),
     handicap: roomDocumentHandicapSchema,
-    members: z.array(draftMemberSchema).max(64),
+    members: z.array(draftMemberSchema).max(maximumRoundRobinMembers),
     scheduleVariant: z.number().int().min(0).max(64),
     shuffleEnabled: z.boolean(),
   })
@@ -54,10 +55,8 @@ export const createRoomDraftSchema = z
       });
       return;
     }
-    const variants = generateRoundRobinVariants(
-      draft.members.map((_, index) => String(index)),
-    );
-    if (!variants.some(({ index }) => index === draft.scheduleVariant)) {
+    const variantCount = roundRobinVariantCount(draft.members.length);
+    if (draft.scheduleVariant < 0 || draft.scheduleVariant >= variantCount) {
       context.addIssue({
         code: "custom",
         message: "대진 설정을 확인해 주세요.",

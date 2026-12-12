@@ -23,6 +23,7 @@ import {
   generatedMatchOrderText,
   generateRoundRobin,
   generateRoundRobinVariants,
+  roundRobinVariantCount,
 } from "../../src/room/schedule/round-robin.ts";
 
 describe("domain / tournament / tournament", () => {
@@ -222,6 +223,35 @@ describe("domain / tournament / tournament", () => {
     ]);
 
     assert.equal(variants.length, 3);
+  });
+
+  test("roundRobinVariantCount matches generateRoundRobinVariants length and scales to 64 members", () => {
+    for (let count = 0; count <= 20; count += 1) {
+      const members = Array.from({ length: count }, (_, index) => `p${index}`);
+      assert.equal(
+        roundRobinVariantCount(count),
+        generateRoundRobinVariants(members).length,
+        `memberCount=${count}`,
+      );
+    }
+
+    const members64 = Array.from({ length: 64 }, (_, index) => `p${index}`);
+    const matches = generateRoundRobin(members64, 0);
+    assert.equal(matches.length, (64 * 63) / 2);
+    const pairs = new Set(
+      matches.map((match) =>
+        [match.playerAId, match.playerBId].sort().join(":"),
+      ),
+    );
+    assert.equal(pairs.size, (64 * 63) / 2);
+    for (let i = 1; i < matches.length; i += 1) {
+      const prev = matches[i - 1];
+      const curr = matches[i];
+      assert.notEqual(curr.playerAId, prev.playerAId);
+      assert.notEqual(curr.playerAId, prev.playerBId);
+      assert.notEqual(curr.playerBId, prev.playerAId);
+      assert.notEqual(curr.playerBId, prev.playerBId);
+    }
   });
 
   test("FT2 validation accepts complete best-of-three results", () => {

@@ -1,6 +1,10 @@
 import type { MatchFormat } from "@ttscore/domain/match/format";
 import { clampSkillLevel } from "@ttscore/domain/room/handicap";
-import { displayNameInput } from "@ttscore/domain/room/rules";
+import {
+  displayNameInput,
+  maximumRoundRobinMembers,
+  roundRobinMemberLimitMessage,
+} from "@ttscore/domain/room/rules";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { type FormEvent, useActionState, useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -264,13 +268,16 @@ function CreateParticipantsControl({
 
   function addMember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (members.length >= maximumRoundRobinMembers) {
+      setMessage(roundRobinMemberLimitMessage());
+      return;
+    }
     const input = displayNameInput(displayName);
 
     if (!input.ok) {
       setMessage(input.message);
       return;
     }
-
     onChange([
       ...members,
       {
