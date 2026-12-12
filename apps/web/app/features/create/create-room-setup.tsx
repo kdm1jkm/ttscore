@@ -2,7 +2,7 @@ import type { MatchFormat } from "@ttscore/domain/match/format";
 import { clampSkillLevel } from "@ttscore/domain/room/handicap";
 import { displayNameInput } from "@ttscore/domain/room/rules";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
-import { type FormEvent, useActionState, useState } from "react";
+import { type FormEvent, useActionState, useMemo, useState } from "react";
 import { Link } from "react-router";
 import {
   Notice,
@@ -22,12 +22,13 @@ import {
 import { RoomMatchFormatControl } from "../../components/ttscore/room-setup/match-format-control.tsx";
 import { NumberKeypadField } from "../../components/ttscore/room-setup/number-keypad-field.tsx";
 import { RoundRobinSchedulePicker } from "../../components/ttscore/room-setup/schedule-picker.tsx";
-import { useRoomScheduleVariant } from "../../components/ttscore/room-setup/use-schedule-variant.ts";
 
 import {
   type CreateRoomDraft,
   type CreateRoomMember,
   createRoomDraft,
+  createRoomScheduleOptions,
+  withDraftMembers,
 } from "./create-room-draft";
 
 const initialState = { message: "" };
@@ -37,8 +38,11 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
   const [draft, setDraft] = useState<CreateRoomDraft>(() =>
     createRoomDraft(initialName),
   );
-  const { scheduleOptions, scheduleVariant, setScheduleVariant } =
-    useRoomScheduleVariant(draft.members.length);
+  const memberCount = draft.members.length;
+  const scheduleOptions = useMemo(
+    () => createRoomScheduleOptions(memberCount),
+    [memberCount],
+  );
   const [state, action, pending] = useActionState(
     createRoomWithSetupAction,
     initialState,
@@ -77,7 +81,6 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
   }
 
   function updateScheduleVariant(variant: number) {
-    setScheduleVariant(variant);
     setDraft((current) => ({
       ...current,
       scheduleVariant: variant,
@@ -159,7 +162,7 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
             handicapEnabled={handicapEnabled}
             members={draft.members}
             onChange={(members) =>
-              setDraft((current) => ({ ...current, members }))
+              setDraft((current) => withDraftMembers(current, members))
             }
           />
         </div>
@@ -167,18 +170,18 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
           <h2 className="m-0 text-base font-semibold text-foreground">
             대진 설정
           </h2>
-          <div className="grid min-w-0 items-start gap-8 min-[960px]:grid-cols-2">
+          <div
+            className={`grid min-w-0 items-start gap-8 ${
+              scheduleOptions.length > 1 ? "min-[960px]:grid-cols-2" : ""
+            }`}
+          >
             {scheduleOptions.length > 1 ? (
               <RoundRobinSchedulePicker
                 onSelect={updateScheduleVariant}
                 options={scheduleOptions}
-                selected={scheduleVariant}
+                selected={draft.scheduleVariant}
               />
-            ) : (
-              <p className="m-0 text-sm font-semibold text-muted-foreground">
-                참가자를 5명 이상 추가하면 여러 경기 순서를 비교할 수 있습니다.
-              </p>
-            )}
+            ) : null}
             <ChoiceGroup
               className="grid-cols-2"
               label="참가자 셔플"
