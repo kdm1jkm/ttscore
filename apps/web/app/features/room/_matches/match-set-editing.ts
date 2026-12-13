@@ -1,9 +1,12 @@
 import { clampScoreValue } from "@ttscore/domain/match/score-value";
-import { paddedSetSlots } from "@ttscore/domain/match/set-window";
 import {
-  type DetailedSetResult,
-  isDetailedSetResult,
-  type ScoringRule,
+  detailedResult,
+  detailedSnapshot,
+} from "@ttscore/domain/match/set-window";
+import { scoreAt } from "@ttscore/domain/match/snapshot";
+import type {
+  DetailedSetResult,
+  ScoringRule,
 } from "@ttscore/domain/match/types";
 import type { PointChange as ScoreChange } from "@ttscore/domain/room/live-score";
 import {
@@ -26,11 +29,9 @@ export function editableSetsForMatch(
   matchDrafts: MatchDrafts,
   scoringRule: ScoringRule,
 ) {
-  return paddedSetSlots(
-    sourceSetsForMatch(match, matchDrafts, { preferEmptyDraft: false }),
-    scoringRule,
-  ).map((set) =>
-    isDetailedSetResult(set) ? set : { playerAScore: 0, playerBScore: 0 },
+  const raw = detailedSnapshot(sourceSetsForMatch(match, matchDrafts));
+  return Array.from({ length: scoringRule.bestOfSets }, (_, index) =>
+    detailedResult(scoreAt(raw, index)),
   );
 }
 

@@ -156,6 +156,7 @@ describe("server choice, set correction and winner-only rooms", () => {
     };
     const before = await storedMatch();
     const beforeServer = before.sets[1].initialServer;
+    assert.notEqual(before.sets[0].initialServer, beforeServer);
     assert.ok(beforeServer === "A" || beforeServer === "B");
     const swapId = uuid();
     const swap = await request(
@@ -168,6 +169,7 @@ describe("server choice, set correction and winner-only rooms", () => {
     const flipped = beforeServer === "A" ? "B" : "A";
     assert.equal(swapped.status, "completed");
     assert.equal(swapped.sets[1].initialServer, flipped);
+    assert.equal(swapped.sets[0].initialServer, beforeServer);
     assert.deepEqual(
       swapped.sets.map((set) => [set.playerAScore, set.playerBScore]),
       before.sets.map((set) => [set.playerAScore, set.playerBScore]),
@@ -211,6 +213,121 @@ describe("server choice, set correction and winner-only rooms", () => {
     assert.equal(done.d.changes[0].match.sets[1].playerAScore, 11);
   });
 
+  test("reverting to zero is scheduled on the wire and in the next keyframe", async () => {
+    const room = await api.createRoom();
+    const matchId = (await api.bootstrap(room.editCode)).state.matches[0].id;
+    const client = await join(room.roomId, room.editCode);
+    await sendPoint(client, matchId, 0, "A", 3);
+    const { since } = await sendPoint(client, matchId, 0, "A", -3);
+    const delta = await client.waitFor((f) => f.t === "d" && f.d.k === "live", {
+      since,
+    });
+    assert.equal(delta.d.status, "scheduled");
+    const observer = await join(room.roomId, room.viewCode);
+    const key = observer.messages.find((f) => f.t === "key");
+    roomServerMessageSchema.parse(key);
+    assert.equal(key?.state.matches[0].status, "scheduled");
+  });
+
+  test("a swap from an uncommitted set flips the whole match exactly once", async () => {
+    const room = await api.createRoom();
+    const matchId = (await api.bootstrap(room.editCode)).state.matches[0].id;
+    const client = await join(room.roomId, room.editCode);
+    await winSet(client, matchId, 0);
+    await sendPoint(client, matchId, 2, "B", 3);
+    const first = async () =>
+      (await api.bootstrap(room.editCode)).state.matches[0].draft?.sets[0]
+        .initialServer;
+    const before = await first();
+    const swap = async (opId: string) =>
+      request(
+        client,
+        { t: "server", opId, matchId, setIndex: 2, action: "swap" },
+        opId,
+      );
+    const id = uuid();
+    await swap(id);
+    await swap(id);
+    assert.notEqual(await first(), before);
+    await swap(uuid());
+    assert.equal(await first(), before);
+    const joined = await join(room.roomId, room.editCode);
+    const state = joined.messages.find((f) => f.t === "key")?.state;
+    assert.equal(state.matches[0].draft.sets[2].playerBScore, 3);
+    assert.equal(state.matches[0].draft.sets[2].initialServer, before);
+  });
+
+  test("a repeated winning point does not become a score correction", async () => {
+    const room = await api.createRoom();
+    const matchId = (await api.bootstrap(room.editCode)).state.matches[0].id;
+    const client = await join(room.roomId, room.editCode);
+    const opId = uuid();
+    const frame = {
+      t: "point",
+      opId,
+      matchId,
+      changes: [{ setIndex: 0, player: "A", delta: 11 }],
+    };
+    const { since } = await request(client, frame, opId);
+    await client.waitFor((f) => f.t === "d" && f.d.k === "durable", { since });
+    const again = await request(client, frame, opId);
+    assert.equal(again.reply.t, "ack");
+    assert.equal(
+      (await api.bootstrap(room.editCode)).state.matches[0].draft?.sets[0]
+        .playerAScore,
+      11,
+    );
+  });
+
+  test("closing a room preserves a future score without counting it", async () => {
+    const room = await api.createRoom();
+    const matchId = (await api.bootstrap(room.editCode)).state.matches[0].id;
+    const client = await join(room.roomId, room.editCode);
+    await sendPoint(client, matchId, 2, "B", 5);
+    const cmdId = uuid();
+    const result = await request(
+      client,
+      { t: "cmd", cmdId, cmd: { type: "room.complete" } },
+      cmdId,
+    );
+    assert.equal(result.reply.t, "ack");
+    const state = (await api.bootstrap(room.viewCode)).state;
+    assert.equal(state.matches[0].status, "scheduled");
+    assert.equal(state.matches[0].draft?.sets[2].playerBScore, 5);
+    assert.equal(state.standings[0].played, 0);
+  });
+
+  test("later live points survive a finished match and become visible after correction", async () => {
+    const room = await api.createRoom();
+    const matchId = (await api.bootstrap(room.editCode)).state.matches[0].id;
+    const client = await join(room.roomId, room.editCode);
+    await sendPoint(client, matchId, 2, "B", 5);
+    await winSet(client, matchId, 0);
+    await winSet(client, matchId, 1);
+    const stored = (await api.bootstrap(room.editCode)).state.matches[0];
+    assert.equal(stored.status, "completed");
+    assert.equal(stored.sets.length, 2);
+    assert.equal(stored.remainingSets?.[0].playerBScore, 5);
+    const other = await join(room.roomId, room.editCode);
+    const opId = uuid();
+    const result = await request(
+      other,
+      {
+        t: "point",
+        opId,
+        matchId,
+        changes: [
+          { setIndex: 1, player: "A", delta: -11 },
+          { setIndex: 1, player: "B", delta: 11 },
+        ],
+      },
+      opId,
+    );
+    assert.equal(result.reply.t, "ack");
+    const reopened = (await api.bootstrap(room.editCode)).state.matches[0];
+    assert.equal(reopened.draft?.sets[2].playerBScore, 5);
+  });
+
   test("winner-only rooms use match.winner commands", async () => {
     const room = await api.createRoom({
       kind: "setup",
@@ -234,7 +351,7 @@ describe("server choice, set correction and winner-only rooms", () => {
     assert.equal(rejected.reply.t, "nack");
     assert.equal(rejected.reply.code, "validation");
 
-    for (const setIndex of [0, 1]) {
+    for (const setIndex of [2, 0, 1]) {
       const cmdId = uuid();
       const result = await request(
         client,
@@ -255,6 +372,7 @@ describe("server choice, set correction and winner-only rooms", () => {
     const stored = (await api.bootstrap(room.editCode)).state.matches[0];
     assert.equal(stored.status, "completed");
     assert.deepEqual(stored.sets, [{ winner: "B" }, { winner: "B" }]);
+    assert.deepEqual(stored.remainingSets, [{ winner: "B" }]);
 
     // 같은 cmdId 재전송은 L1이 재생해도 상태를 다시 바꾸지 않는다.
     const noopId = uuid();

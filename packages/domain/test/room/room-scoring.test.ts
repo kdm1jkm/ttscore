@@ -73,10 +73,10 @@ describe("domain / room / room scoring", () => {
     );
   });
 
-  test("a partial draft score does not complete a set", () => {
+  test("an omitted opponent score is zero and 11:0 completes a set", () => {
     assert.equal(
       activeDraftSetIndex([{ playerAScore: 11 }], scoringRuleForFormat("FT2")),
-      0,
+      1,
     );
   });
 });

@@ -77,6 +77,48 @@ describe("domain / match / match set editing", () => {
     );
   });
 
+  test("the editor retains raw scores after gaps without generating edits", () => {
+    const match = {
+      draft: null,
+      id: "m",
+      sequence_index: 1,
+      player_a_member_id: "a",
+      player_b_member_id: "b",
+      player_a_name: "A",
+      player_b_name: "B",
+      status: "in_progress" as const,
+      sets: [],
+    };
+    const originalSets = [
+      { playerAScore: 11, playerBScore: 0 },
+      { playerAScore: 0, playerBScore: 0 },
+      { playerAScore: 8, playerBScore: 5 },
+    ];
+    const sets = editableSetsForMatch(
+      match,
+      {
+        m: {
+          roomCode: "r",
+          matchId: "m",
+          activeSetIndex: 0,
+          sets: originalSets,
+        },
+      },
+      scoringRuleForFormat("FT2"),
+    );
+    assert.deepEqual(sets, originalSets);
+    assert.equal(
+      matchDraftSaveInput({
+        match,
+        sets,
+        originalSets,
+        roomCode: "r",
+        id: "op",
+      }),
+      null,
+    );
+  });
+
   test("set editing fixes a changed-cell batch against captured scores", () => {
     const matchId = "0190f000-0000-7000-8000-000000000003";
     const originalSets = Object.freeze([

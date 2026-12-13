@@ -48,12 +48,14 @@ export function MatchRouteClient({
 
   return snapshot.room.scoreMode === "detailed" ? (
     <MatchInputClient
+      key={match.id}
       backgroundTab={backgroundTab}
       match={match}
       room={snapshot.room}
     />
   ) : (
     <WinnerOnlyMatchInput
+      key={match.id}
       access={snapshot.room.access}
       bestOfSets={snapshot.room.scoringRule.bestOfSets}
       initialRoomCompleted={snapshot.room.phase === "completed"}

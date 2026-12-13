@@ -5,6 +5,7 @@ import {
   isUuidV7String,
 } from "@ttscore/domain/lib/uuid-v7";
 import type { ServeSide } from "@ttscore/domain/match/serve";
+import { initialServerAt } from "@ttscore/domain/match/snapshot";
 import {
   applyRoomChanges,
   type RoomChange,
@@ -19,13 +20,16 @@ import {
   committedSetsOf,
   completedPrefixAfter,
   type LiveMatch,
-  liveInitialServer,
   liveMatchFromDocument,
+  liveMatchStatus,
+  liveServeOffset,
   matchStartingScore,
   type PointChange,
+  pointOpDigest,
   reconcileLiveMatch,
   setLiveInitialServer,
 } from "@ttscore/domain/room/live-score";
+import { roomMessages } from "@ttscore/domain/room/messages";
 import { projectRoomState } from "@ttscore/domain/room/projection";
 import type { ErrorCode } from "@ttscore/protocol/errors";
 import type {
@@ -35,10 +39,7 @@ import type {
   InternalRoomStateResponse,
   internalInvalidateTargetSchema,
 } from "@ttscore/protocol/http/internal";
-import type {
-  RoomClientMessage,
-  RoomCommandInput,
-} from "@ttscore/protocol/ws/client";
+import type { RoomClientMessage } from "@ttscore/protocol/ws/client";
 import type { Presence } from "@ttscore/protocol/ws/room-state";
 import type { RoomDelta, RoomServerMessage } from "@ttscore/protocol/ws/server";
 import type { z } from "zod";
@@ -60,7 +61,7 @@ type DurableJob =
       conn?: Connection;
       ref: string;
       commandId: string;
-      command: RoomCommandInput;
+      command: DurableCommand;
     }
   | { kind: "commit"; matchId: string; commandId: string }
   | { kind: "rehydrate" };
@@ -180,6 +181,7 @@ export class RoomActor {
   private firstDirtyAt: number | undefined;
   private flushTimer: NodeJS.Timeout | undefined;
   private flushing: Promise<void> | undefined;
+  private flushingIds: string[] = [];
   private idleTimer: NodeJS.Timeout | undefined;
 
   constructor(deps: RoomActorDeps) {
@@ -471,6 +473,20 @@ export class RoomActor {
       );
       return;
     }
+    // 확정 경계를 넘긴 직후 같은 득점이 재전송되어 정정 명령으로 바뀌지 않게 한다.
+    const previous = this.live.get(match.id);
+    if (previous?.appliedOpIds.includes(message.opId)) {
+      const digest = previous.appliedOpDigests[message.opId];
+      if (digest !== undefined && digest !== pointOpDigest(message)) {
+        this.nack(
+          conn,
+          message.opId,
+          "conflict",
+          roomMessages.conflictingOperation,
+        );
+      } else this.ack(conn, { ref: message.opId, seq: this.seq });
+      return;
+    }
     if (
       this.isFinal(match) ||
       message.changes.some(
@@ -493,8 +509,7 @@ export class RoomActor {
       return;
     }
 
-    const base =
-      this.live.get(match.id) ?? liveMatchFromDocument(this.doc, match, rule);
+    const base = previous ?? liveMatchFromDocument(this.doc, match, rule);
     if (!base) {
       this.nack(
         conn,
@@ -502,14 +517,6 @@ export class RoomActor {
         "validation",
         "점수를 입력할 수 없는 경기입니다.",
       );
-      return;
-    }
-    if (
-      base.appliedOpIds.includes(message.opId) &&
-      base.appliedOpDigests[message.opId] === undefined
-    ) {
-      // 이전 epoch에서 적용된 op(digest 없이 hydrate됨)의 재전송.
-      this.ack(conn, { ref: message.opId, seq: this.seq });
       return;
     }
     let applied: ReturnType<typeof applyPointOp>;
@@ -530,20 +537,16 @@ export class RoomActor {
     const touched = [
       ...new Set(message.changes.map((change) => change.setIndex)),
     ].sort((left, right) => left - right);
-    // 점수를 입력한 세트는 상대 점수도 0으로 시작한 것으로 본다(11:0도 완료 세트가 된다).
-    let next: LiveMatch = {
-      ...applied.match,
-      cells: applied.match.cells.map((cell) =>
-        touched.includes(cell.setIndex)
-          ? { ...cell, aRaw: cell.aRaw ?? 0, bRaw: cell.bRaw ?? 0 }
-          : cell,
-      ),
-    };
-    for (const setIndex of touched) {
-      if (!liveInitialServer(next, setIndex)) {
-        next = setLiveInitialServer(next, setIndex, this.randomServe());
-      }
-    }
+    let next = applied.match;
+    const offset = liveServeOffset(committedSetsOf(match, rule), next);
+    const first = touched[0];
+    next = setLiveInitialServer(
+      next,
+      first,
+      offset === undefined
+        ? this.randomServe()
+        : initialServerAt(offset, first),
+    );
     next = this.applyCompletion(match, next);
     this.live.set(match.id, next);
     this.markDirty(match.id);
@@ -568,44 +571,18 @@ export class RoomActor {
       );
       return;
     }
-    if (
-      this.isFinal(match) ||
-      message.setIndex < this.optimisticCommittedSetCount(match)
-    ) {
+    if (this.isFinal(match) || this.optimisticCommittedSetCount(match) > 0) {
       if (message.action === "ensure") {
         this.ack(conn, { ref: message.opId, noop: true });
         return;
       }
-      // 서브는 점수·승패에 영향을 주지 않으므로 확정 세트도 durable 정정으로 바꾼다.
-      const committedSet = committedSetsOf(match, rule)[message.setIndex];
-      const committedServer =
-        committedSet && "initialServer" in committedSet
-          ? committedSet.initialServer
-          : undefined;
-      const live = this.live.get(match.id);
-      const current =
-        committedServer ??
-        (live ? liveInitialServer(live, message.setIndex) : undefined);
-      const serve: ServeSide = current
-        ? current === "A"
-          ? "B"
-          : "A"
-        : this.randomServe();
-      this.rememberServerOp(message.opId);
+      // 직렬화된 명령으로 뒤집는다. 앞선 정정이 진행 중이어도 두 번 뒤집으면 복귀한다.
       this.enqueue({
         kind: "command",
         conn,
         ref: message.opId,
         commandId: message.opId,
-        command: {
-          type: "match.sets.correct",
-          matchId: message.matchId,
-          opId: message.opId,
-          changes: [],
-          initialServers: [
-            { setIndex: message.setIndex, initialServer: serve },
-          ],
-        },
+        command: { type: "match.serve.swap", matchId: match.id },
       });
       return;
     }
@@ -620,16 +597,14 @@ export class RoomActor {
       );
       return;
     }
-    const current = liveInitialServer(base, message.setIndex);
-    if (message.action === "ensure" && current) {
+    const offset = liveServeOffset([], base);
+    if (message.action === "ensure" && offset !== undefined) {
       this.ack(conn, { ref: message.opId, noop: true });
       return;
     }
-    const serve: ServeSide =
-      message.action === "swap" && current
-        ? current === "A"
-          ? "B"
-          : "A"
+    const serve =
+      message.action === "swap"
+        ? initialServerAt(!(offset ?? false), message.setIndex)
         : this.randomServe();
     let next: LiveMatch;
     try {
@@ -642,7 +617,12 @@ export class RoomActor {
     this.live.set(match.id, next);
     this.markDirty(match.id);
     this.onChange(
-      this.liveDelta(next, [message.setIndex], message.opId, conn.clientId),
+      this.liveDelta(
+        next,
+        next.cells.map((cell) => cell.setIndex),
+        message.opId,
+        conn.clientId,
+      ),
     );
     this.ack(conn, { ref: message.opId, seq: this.seq });
   }
@@ -706,7 +686,7 @@ export class RoomActor {
           ...(cell?.initialServer ? { s: cell.initialServer } : {}),
         };
       }),
-      status: "in_progress",
+      status: liveMatchStatus(live, effectiveScoringRule(this.doc)),
       ...(opId ? { opId } : {}),
       ...(by ? { by } : {}),
     };
@@ -974,9 +954,9 @@ export class RoomActor {
       return {
         commandId: job.commandId,
         expectedRevision: this.revision,
-        command: job.command as DurableCommand,
+        command: job.command,
         ...(job.command.type === "room.complete"
-          ? { liveSnapshot: this.liveSnapshot(false) }
+          ? { liveSnapshot: this.liveSnapshot() }
           : {}),
       };
     }
@@ -1006,10 +986,15 @@ export class RoomActor {
     return {
       commandId: job.commandId,
       expectedRevision: this.revision,
+      // 버전은 경기방 단위다. 이전 flush가 진행 중이어도 그 입력까지 함께 보존한다.
+      liveSnapshot: this.liveSnapshot(job.matchId),
       command: {
         type: "set.commit",
         matchId: job.matchId,
         sets: prefix.completedSets,
+        ...(prefix.remainingSets.length
+          ? { remainingSets: prefix.remainingSets }
+          : {}),
         activeSetIndex: Math.min(prefix.activeSetIndex, 6),
       },
     };
@@ -1106,6 +1091,12 @@ export class RoomActor {
   ) {
     const ref = job.kind === "command" ? job.ref : job.commandId;
     const conn = job.kind === "command" ? job.conn : undefined;
+    if (response.replayed && response.revision <= this.revision) {
+      if (job.kind === "command")
+        this.ack(conn, { ref, revision: this.revision, noop: true });
+      else this.finishCommit(job.matchId, false);
+      return;
+    }
     if (response.changes.length > 0) {
       let applied = true;
       try {
@@ -1301,12 +1292,13 @@ export class RoomActor {
     this.flushTimer = undefined;
   }
 
-  private liveSnapshot(onlyDirty: boolean): InternalLiveFlushBody {
-    const ids = onlyDirty ? [...this.dirty] : [...this.live.keys()];
+  private liveSnapshot(committingId?: string): InternalLiveFlushBody {
+    const ids = new Set([...this.dirty, ...this.flushingIds]);
+    if (committingId) ids.add(committingId);
     return {
       epoch: this.liveEpoch,
       liveVersion: this.liveVersion,
-      matches: ids.flatMap((matchId) => {
+      matches: [...ids].flatMap((matchId) => {
         const live = this.live.get(matchId);
         if (!live) return [];
         return [
@@ -1331,10 +1323,11 @@ export class RoomActor {
     if (this.dirty.size === 0) return Promise.resolve();
     this.clearFlushTimer();
     this.firstDirtyAt = undefined;
-    const body = this.liveSnapshot(true);
+    const body = this.liveSnapshot();
     const ids = [...this.dirty];
     this.dirty.clear();
     if (body.matches.length === 0) return Promise.resolve();
+    this.flushingIds = ids;
     const scheduleRetry = () => {
       for (const matchId of ids) {
         if (this.live.has(matchId)) this.dirty.add(matchId);
@@ -1388,6 +1381,7 @@ export class RoomActor {
     })();
     this.flushing = task.finally(() => {
       this.flushing = undefined;
+      this.flushingIds = [];
     });
     return this.flushing;
   }

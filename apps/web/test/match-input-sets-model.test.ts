@@ -150,10 +150,17 @@ describe("domain / match / match input sets model", () => {
   test("next match input set rejects incomplete and invalid scores", () => {
     const scoringRule = scoringRuleForFormat("FT2");
 
+    assert.equal(
+      nextMatchInputSetIndex({
+        activeSetIndex: 0,
+        scoringRule,
+        sets: [{ playerAScore: 11 }, { playerAScore: 0, playerBScore: 0 }],
+      }),
+      1,
+    );
     for (const set of [
       { playerAScore: 10, playerBScore: 9 },
       { playerAScore: 17, playerBScore: 13 },
-      { playerAScore: 11 },
       {},
     ]) {
       assert.equal(

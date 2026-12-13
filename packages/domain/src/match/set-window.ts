@@ -1,85 +1,120 @@
-import { winsRequiredForRule } from "./rules.ts";
+import { isValidSetScore } from "./scoring.ts";
+import { isServeSide } from "./serve.ts";
 import {
-  isValidSetScore,
-  winnerSideFromSets,
-  winningSetSide,
-} from "./scoring.ts";
+  type DetailedSnapshot,
+  projectMatch,
+  type Score,
+  serveOffsetFor,
+  type WinnerOnlySnapshot,
+} from "./snapshot.ts";
 import type { ScoringRule, SetScore } from "./types.ts";
 
-type SetScoreInput = {
-  playerAScore?: unknown;
-  playerBScore?: unknown;
-  winner?: unknown;
-};
+type SetScoreInput =
+  | {
+      playerAScore?: unknown;
+      playerBScore?: unknown;
+      initialServer?: unknown;
+      winner?: unknown;
+    }
+  | null
+  | undefined;
 
 export function completedSetPrefix(sets: SetScore[], scoringRule: ScoringRule) {
   const firstIncompleteIndex = sets.findIndex(
     (set) => !isValidSetScore(set, scoringRule),
   );
-
   return firstIncompleteIndex === -1
     ? sets
     : sets.slice(0, firstIncompleteIndex);
 }
 
+/** 기존 방 문서와 실시간 점수의 경계. 명시된 최초 서브 중 가장 이른 값을 사용한다. */
+export function recordedServeOffset(sets: readonly SetScoreInput[]) {
+  for (const [index, set] of sets.entries()) {
+    if (isServeSide(set?.initialServer))
+      return serveOffsetFor(set.initialServer, index);
+  }
+  return undefined;
+}
+
+export function detailedSnapshot(
+  sets: readonly SetScoreInput[],
+): DetailedSnapshot {
+  return {
+    serveOffset: recordedServeOffset(sets) ?? false,
+    sets: Array.from(
+      sets,
+      (set) =>
+        [
+          normalizeScore(set?.playerAScore),
+          normalizeScore(set?.playerBScore),
+        ] as const,
+    ),
+  };
+}
+
+export function winnerSnapshot(
+  sets: readonly SetScoreInput[],
+): WinnerOnlySnapshot {
+  return {
+    sets: Array.from(sets, (set) =>
+      isServeSide(set?.winner) ? set.winner === "B" : null,
+    ),
+  };
+}
+
+export function detailedResult([playerAScore, playerBScore]: Score) {
+  return { playerAScore, playerBScore };
+}
+
 export function validSetWindow(
-  sets: Array<SetScoreInput | null | undefined>,
+  sets: readonly SetScoreInput[],
   scoringRule: ScoringRule,
 ) {
-  const normalizedSets = normalizeSets(sets).slice(0, scoringRule.bestOfSets);
-  const completedSets = completedMatchPrefix(
-    completedSetPrefix(normalizedSets, scoringRule),
-    scoringRule,
-  );
-  const progressSetIndex = completedSets.length;
-  const matchComplete = Boolean(winnerSideFromSets(completedSets, scoringRule));
-  const progressSet = matchComplete
-    ? undefined
-    : normalizedSets[progressSetIndex];
-  const hasProgress =
-    completedSets.length > 0 ||
-    Boolean(
-      progressSet &&
-        ("winner" in progressSet ||
-          ("playerAScore" in progressSet &&
-            (progressSet.playerAScore !== 0 ||
-              progressSet.playerBScore !== 0))),
-    );
-  const validSets =
-    hasProgress && progressSet
-      ? [...completedSets, progressSet]
-      : completedSets;
-
+  const raw = sets.some((set) => isServeSide(set?.winner))
+    ? winnerSnapshot(sets)
+    : detailedSnapshot(sets);
+  const {
+    compacted,
+    completedCount,
+    currentSetIndex,
+    status,
+    playerASets,
+    playerBSets,
+    winner,
+  } = projectMatch(raw, scoringRule);
+  const validSets: SetScore[] =
+    "serveOffset" in compacted
+      ? compacted.sets.map(detailedResult)
+      : compacted.sets.map((side) => ({ winner: side ? "B" : "A" }));
   return {
-    completedSets,
-    hasProgress,
-    matchComplete,
-    progressSet,
-    progressSetIndex,
+    status,
+    currentSetIndex,
+    completedSets: validSets.slice(0, completedCount),
+    hasProgress: validSets.length > 0,
+    matchComplete: winner !== null,
+    progressSet: validSets[completedCount],
+    progressSetIndex: completedCount,
     validSets,
+    playerASets,
+    playerBSets,
+    winner,
   };
 }
 
 export function validSetSlots(
-  sets: Array<SetScoreInput | null | undefined>,
+  sets: readonly SetScoreInput[],
   scoringRule: ScoringRule,
 ) {
   return validSetWindow(sets, scoringRule).validSets;
 }
 
 export function paddedSetSlots(
-  sets: Array<SetScoreInput | null | undefined>,
+  sets: readonly SetScoreInput[],
   scoringRule: ScoringRule,
 ) {
-  const slots = validSetSlots(sets, scoringRule).slice(
-    0,
-    scoringRule.bestOfSets,
-  );
-
-  while (slots.length < scoringRule.bestOfSets) {
-    slots.push(emptySetScore());
-  }
-
+  const slots = validSetSlots(sets, scoringRule);
+  while (slots.length < scoringRule.bestOfSets) slots.push(emptySetScore());
   return slots;
 }
 
@@ -87,45 +122,8 @@ export function emptySetScore(): SetScore {
   return { playerAScore: 0, playerBScore: 0 };
 }
 
-function normalizeSets(sets: Array<SetScoreInput | null | undefined>) {
-  return sets.map(
-    (set): SetScore =>
-      set?.winner === "A" || set?.winner === "B"
-        ? { winner: set.winner }
-        : {
-            playerAScore: normalizeScore(set?.playerAScore),
-            playerBScore: normalizeScore(set?.playerBScore),
-          },
-  );
-}
-
-function completedMatchPrefix(sets: SetScore[], scoringRule: ScoringRule) {
-  const target = winsRequiredForRule(scoringRule);
-  let playerASets = 0;
-  let playerBSets = 0;
-
-  for (let index = 0; index < sets.length; index += 1) {
-    const winner = winningSetSide(sets[index]);
-
-    if (winner === "A") {
-      playerASets += 1;
-    } else if (winner === "B") {
-      playerBSets += 1;
-    } else {
-      return sets.slice(0, index);
-    }
-
-    if (playerASets >= target || playerBSets >= target) {
-      return sets.slice(0, index + 1);
-    }
-  }
-
-  return sets;
-}
-
 function normalizeScore(score: unknown) {
   const numberValue = Number(score ?? 0);
-
   return Number.isFinite(numberValue)
     ? Math.max(0, Math.trunc(numberValue))
     : 0;

@@ -47,6 +47,8 @@ export type MatchSnapshot = MatchPlayers & {
   player_a_name: string;
   player_b_name: string;
   sets: SetScore[];
+  /** 승리 뒤에 입력된 세트. 집계에는 사용하지 않는다. */
+  remainingSets?: DraftSetScore[];
   draft: MatchDraftSnapshot | null;
 };
 

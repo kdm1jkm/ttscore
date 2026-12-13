@@ -1,29 +1,10 @@
 import type { ScoringRule } from "@ttscore/domain/match/types";
-import type { DraftSetScore } from "@ttscore/domain/room/scoring";
-import { useCallback, useState } from "react";
-import type { MatchDraft } from "../../_matches/room-match-utils";
+import { useState } from "react";
 import {
   clampActiveSetIndex,
   initialMatchInputState,
   type MatchSetsSource,
 } from "./match-input-sets-model";
-
-type SetDraft = DraftSetScore & { key: string };
-
-let setDraftCounter = 0;
-
-function createSetDraft(set: DraftSetScore): SetDraft {
-  setDraftCounter += 1;
-  return { ...set, key: `set-${setDraftCounter}` };
-}
-
-function createEmptySetDraft(): SetDraft {
-  return { key: "pending-set" };
-}
-
-function createSetDrafts(sets: DraftSetScore[]) {
-  return sets.map(createSetDraft);
-}
 
 export function useMatchInputSets({
   isFinal,
@@ -34,38 +15,22 @@ export function useMatchInputSets({
   match: MatchSetsSource;
   scoringRule: ScoringRule;
 }) {
-  const initialState = initialMatchInputState(match, isFinal, scoringRule);
-  const [sets, setSets] = useState<SetDraft[]>(() =>
-    createSetDrafts(initialState.sets),
+  const { sets, activeSetIndex: current } = initialMatchInputState(
+    match,
+    isFinal,
+    scoringRule,
   );
-  const [activeSetIndex, setActiveSetIndex] = useState(
-    () => initialState.activeSetIndex,
-  );
-  const currentSet = sets[activeSetIndex] ?? createEmptySetDraft();
-
+  // 서버의 진행 위치와 기록자가 선택한 편집 위치는 다르다. 점수 echo로 편집 대상을 바꾸지 않는다.
+  const [selection, setSelection] = useState<number | null>(null);
+  const activeSetIndex = selection ?? current;
   function goToSet(index: number) {
-    setActiveSetIndex(clampActiveSetIndex(index, scoringRule));
+    const selected = clampActiveSetIndex(index, scoringRule);
+    setSelection(selected === current ? null : selected);
   }
-
-  const replaceWithRemote = useCallback(
-    (draft: MatchDraft) => {
-      setSets(createSetDrafts(draft.sets));
-      setActiveSetIndex(clampActiveSetIndex(draft.activeSetIndex, scoringRule));
-    },
-    [scoringRule],
-  );
-
-  const clearRemoteDraft = useCallback(() => {
-    setSets([createEmptySetDraft()]);
-    setActiveSetIndex(0);
-  }, []);
-
   return {
     activeSetIndex,
-    clearRemoteDraft,
-    currentSet,
+    currentSet: sets[activeSetIndex] ?? {},
     goToSet,
-    replaceWithRemote,
     sets,
   };
 }

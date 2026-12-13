@@ -435,7 +435,7 @@ describe("domain / room / commands / detailed scores", () => {
     const swapped = matchOf(run(final, serverOnly(final, 1)).doc);
     assert.equal(swapped.status, "completed");
     assert.deepEqual("sets" in swapped ? swapped.sets : null, [
-      set(11, 5),
+      { ...set(11, 5), initialServer: "A" },
       { ...set(11, 3), initialServer: "B" },
     ]);
 

@@ -114,6 +114,22 @@ describe("winnerOnlyMatchView 연결 안내", () => {
     );
   });
 
+  test("빈칸 뒤의 승자는 입력 위치를 유지하되 승수와 읽기 화면에서는 제외한다", () => {
+    const input = {
+      ...base,
+      sets: [{ winner: "A" as const }, {}, { winner: "A" as const }],
+    };
+    assert.equal(winnerOnlyMatchView(base).setRail[2].selectable, true);
+    const edit = winnerOnlyMatchView(input);
+    assert.equal(edit.overallLabel, "1:0");
+    assert.equal(edit.setRail[2].winnerSide, "A");
+    assert.equal(edit.matchComplete, false);
+    assert.equal(
+      winnerOnlyMatchView({ ...input, readOnly: true }).setRail[2]?.winnerSide,
+      undefined,
+    );
+  });
+
   test("초기 연결 상태에서는 기본 안내를 유지한다", () => {
     assert.equal(
       winnerOnlyMatchView({
