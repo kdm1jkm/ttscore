@@ -7,8 +7,7 @@ import {
 } from "@ttscore/domain/room/rules";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { type FormEvent, useActionState, useMemo, useState } from "react";
-import { Link } from "react-router";
-import { Notice, Panel, PanelBody } from "@/components/ttscore/app-chrome";
+import { Panel, PanelBody } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { Input } from "@/components/ui/input";
@@ -108,7 +107,7 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
                     name: event.target.value,
                   }))
                 }
-                placeholder="비워두면 날짜와 시간으로 만들어요"
+                placeholder="예: 07/06 12:34"
                 value={draft.name}
               />
             </Label>
@@ -192,9 +191,6 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
           </div>
         </section>
         <div className="grid min-w-0 gap-4 border-t border-line-strong pt-4">
-          <Notice className="text-[13px] font-normal text-muted-foreground">
-            시작하면 공유 링크가 만들어집니다.
-          </Notice>
           {state.message && !pending ? (
             <p
               className="m-0 text-sm font-semibold text-destructive"
@@ -203,32 +199,25 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
               {state.message}
             </p>
           ) : null}
-          <div className="grid grid-cols-2 gap-2 min-[620px]:flex min-[620px]:items-center min-[620px]:justify-between">
+          <form
+            action={action}
+            className="min-w-0 min-[620px]:justify-self-end"
+          >
+            <input name="draft" type="hidden" value={JSON.stringify(draft)} />
             <Button
-              asChild
+              aria-busy={pending}
               className="h-12 w-full min-[620px]:w-auto"
-              type="button"
-              variant="outline"
+              disabled={pending || draft.members.length < 2}
+              title={
+                draft.members.length < 2
+                  ? "참가자를 2명 이상 추가해 주세요."
+                  : undefined
+              }
+              type="submit"
             >
-              <Link to="/">메인으로</Link>
+              {pending ? "만드는 중" : "시작"}
             </Button>
-            <form action={action} className="min-w-0">
-              <input name="draft" type="hidden" value={JSON.stringify(draft)} />
-              <Button
-                aria-busy={pending}
-                className="h-12 w-full min-[620px]:w-auto"
-                disabled={pending || draft.members.length < 2}
-                title={
-                  draft.members.length < 2
-                    ? "참가자를 2명 이상 추가해 주세요."
-                    : undefined
-                }
-                type="submit"
-              >
-                {pending ? "만드는 중" : "시작"}
-              </Button>
-            </form>
-          </div>
+          </form>
         </div>
       </PanelBody>
     </Panel>
@@ -300,16 +289,14 @@ function CreateParticipantsControl({
         className="grid min-w-0 w-full grid-cols-[minmax(0,1fr)_auto] items-end gap-2"
         onSubmit={addMember}
       >
-        <Label className="min-w-0 text-[13px] font-medium text-foreground">
-          참가자 추가
-          <Input
-            autoComplete="off"
-            onChange={(event) => setDisplayName(event.target.value)}
-            placeholder="이름 입력 후 Enter"
-            required
-            value={displayName}
-          />
-        </Label>
+        <Input
+          aria-label="참가자 추가"
+          autoComplete="off"
+          onChange={(event) => setDisplayName(event.target.value)}
+          placeholder="예: 김동민"
+          required
+          value={displayName}
+        />
         <Button
           className="h-10 self-end pointer-coarse:h-12"
           type="submit"
@@ -400,11 +387,7 @@ function CreateParticipantsControl({
             </li>
           ))}
         </ul>
-      ) : (
-        <p className="m-0 py-2 text-[13px] text-muted-foreground">
-          참가자를 추가하면 이곳에 표시됩니다.
-        </p>
-      )}
+      ) : null}
     </section>
   );
 }
