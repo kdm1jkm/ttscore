@@ -9,10 +9,9 @@ import {
   Shrink,
   X,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { setScoreDisplay } from "../../_matches/set-score-label";
-import type { DisplaySide } from "./match-display-side";
-import { MatchScoreStepPad } from "./match-score-controls";
 
 export function MatchSetStrip({
   activeSetIndex,
@@ -146,25 +145,21 @@ export function MatchScoreboardToolbar({
 }
 
 export function MatchInputActions({
-  leftName,
+  children,
   nextSetIndex,
   onSelectSet,
   onServerSwap,
   onShowScoreboard,
-  onStep,
   onSwap,
-  rightName,
   serverSwapDisabled = false,
   status,
 }: {
-  leftName: string;
+  children: ReactNode;
   nextSetIndex: number | null;
   onSelectSet: (index: number) => void;
   onServerSwap?: () => void;
   onShowScoreboard: () => void;
-  onStep: (side: DisplaySide, delta: -1 | 1) => void;
   onSwap: () => void;
-  rightName: string;
   serverSwapDisabled?: boolean;
   status: { error: boolean; message: string };
 }) {
@@ -238,11 +233,9 @@ export function MatchInputActions({
           <span>다음 세트</span>
         </Button>
       </div>
-      <MatchScoreStepPad
-        leftName={leftName}
-        onStep={onStep}
-        rightName={rightName}
-      />
+      <div className="grid grid-cols-2 gap-2 phone-landscape:h-full">
+        {children}
+      </div>
     </section>
   );
 }
