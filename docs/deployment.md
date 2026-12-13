@@ -19,7 +19,8 @@
 - Caddyfile을 Coolify 파일 저장소에 넣지 않는다. 이미지에 내장된 파일을 덮어써 저장소 변경이 반영되지 않는다.
 - 앱은 둘이다. `ttscore`는 `main`을 `https://ttscore.kro.kr`로, `ttscore-dev`는 `dev`를 `https://dev.ttscore.c.kdm1jkm.com`으로 배포한다.
 - PR 미리보기는 대상 브랜치의 앱이 만든다. `dev` 대상 PR은 `https://pr-<PR번호>.ttscore.c.kdm1jkm.com`, `main` 대상 릴리스 PR은 `https://<PR번호>.ttscore-prev.c.kdm1jkm.com`으로 열린다. Allow Public PR Deployments는 꺼 두어 저장소 협업자의 PR만 미리보기로 배포한다.
-- 화면 하단 버전 표시를 위해 두 앱 모두 Include Source Commit in Build를 켜고 `APP_CHANNEL`을 등록한다. 일반 변수는 `ttscore`에 `main`, `ttscore-dev`에 `dev`, 미리보기 변수는 두 앱 모두 `pr`이다. `main` 배포는 API가 GitHub에서 배포 커밋의 `YY.MM.NN` 태그를 찾아 표시하고, 태그가 생기기 전에는 커밋을 표시한다.
+- 화면 하단 버전 표시를 위해 두 앱 모두 Include Source Commit in Build를 켜고 `APP_CHANNEL`을 등록한다. 일반 변수는 `ttscore`에 `main`, `ttscore-dev`에 `dev`, 미리보기 변수는 두 앱 모두 `pr`이다. `main` 배포는 API가 GitHub에서 배포 커밋의 `YY.MM-NN` 태그를 찾아 표시하고, 태그가 생기기 전에는 커밋을 표시한다.
+- 자동 태그 생성 시 같은 달의 기존 `YY.MM.NN` 태그도 순번에 포함한다. 예를 들어 `26.12.06` 다음은 `26.12-07`이다. 이미 두 형식 중 하나로 태그가 붙은 커밋에는 새 태그를 만들지 않는다.
 
 ## 관리 패널
 
