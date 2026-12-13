@@ -48,6 +48,13 @@ test("운영 진입점은 내부 HTTP를 차단하고 실시간 연결을 분리
   ]);
 });
 
+test("proxy 헬스체크는 Caddy를 거쳐 API의 DB 상태를 확인한다", () => {
+  includes(proxy, [
+    "healthcheck:",
+    'test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]',
+  ]);
+});
+
 test("이미지와 환경 예시는 서비스별 실행 계약을 지킨다", () => {
   for (const [app, port] of [
     ["api", 8080],
