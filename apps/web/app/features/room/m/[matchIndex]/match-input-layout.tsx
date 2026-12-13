@@ -9,10 +9,9 @@ import {
   Shrink,
   X,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { setScoreDisplay } from "../../_matches/set-score-label";
-import type { DisplaySide } from "./match-display-side";
-import { MatchScoreStepPad } from "./match-score-controls";
 
 export function MatchSetStrip({
   activeSetIndex,
@@ -146,25 +145,21 @@ export function MatchScoreboardToolbar({
 }
 
 export function MatchInputActions({
-  leftName,
+  children,
   nextSetIndex,
   onSelectSet,
   onServerSwap,
   onShowScoreboard,
-  onStep,
   onSwap,
-  rightName,
   serverSwapDisabled = false,
   status,
 }: {
-  leftName: string;
+  children: ReactNode;
   nextSetIndex: number | null;
   onSelectSet: (index: number) => void;
   onServerSwap?: () => void;
   onShowScoreboard: () => void;
-  onStep: (side: DisplaySide, delta: -1 | 1) => void;
   onSwap: () => void;
-  rightName: string;
   serverSwapDisabled?: boolean;
   status: { error: boolean; message: string };
 }) {
@@ -174,8 +169,11 @@ export function MatchInputActions({
   return (
     <section
       aria-label="점수 입력 조작"
-      className="grid w-full gap-2 phone-landscape:h-full phone-landscape:grid-rows-[auto_auto_minmax(0,1fr)]"
+      className="grid w-full gap-2 phone-landscape:h-full phone-landscape:grid-rows-[minmax(0,1fr)_auto_auto]"
     >
+      <div className="grid grid-cols-2 gap-2 phone-landscape:h-full">
+        {children}
+      </div>
       <p
         aria-live="polite"
         className={`m-0 flex min-h-5 min-w-0 items-center gap-1 px-1 text-[13px] font-medium ${
@@ -238,11 +236,6 @@ export function MatchInputActions({
           <span>다음 세트</span>
         </Button>
       </div>
-      <MatchScoreStepPad
-        leftName={leftName}
-        onStep={onStep}
-        rightName={rightName}
-      />
     </section>
   );
 }

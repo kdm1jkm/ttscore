@@ -27,6 +27,7 @@ import {
   setWinsForDisplay,
 } from "./match-read-only-model";
 import { MatchReadOnlyScreen } from "./match-read-only-screen";
+import { ScoreCorrections } from "./match-score-controls";
 
 import { matchServeDisplay } from "./match-serve-display";
 import { useMatchInputSets } from "./use-match-input-sets";
@@ -265,7 +266,7 @@ export function MatchInputClient({
             leftName={display.leftName}
             leftScore={display.leftScore}
             leftSetScore={setScore.left}
-            onScoreChange={setDisplaySide}
+            onIncrement={(side) => stepDisplaySide(side, 1)}
             rightName={display.rightName}
             rightScore={display.rightScore}
             rightSetScore={setScore.right}
@@ -276,17 +277,27 @@ export function MatchInputClient({
         {/* 가로 휴대폰에서는 오른쪽 열 전체를 조작 영역으로 쓴다. */}
         <div className="min-w-0 phone-landscape:col-start-2 phone-landscape:row-span-2 phone-landscape:row-start-1 phone-landscape:min-h-0">
           <MatchInputActions
-            leftName={display.leftName}
             nextSetIndex={nextSetIndex}
             onSelectSet={goToSet}
             onServerSwap={serveDisplay ? swapServer : undefined}
             onShowScoreboard={() => setViewMode("scoreboard")}
-            onStep={stepDisplaySide}
             onSwap={() => setSwapped((current) => !current)}
-            rightName={display.rightName}
             serverSwapDisabled={serverPending}
             status={status}
-          />
+          >
+            <ScoreCorrections
+              label={display.leftName}
+              onDecrement={() => stepDisplaySide("left", -1)}
+              onScoreChange={(score) => setDisplaySide("left", score)}
+              score={display.leftScore}
+            />
+            <ScoreCorrections
+              label={display.rightName}
+              onDecrement={() => stepDisplaySide("right", -1)}
+              onScoreChange={(score) => setDisplaySide("right", score)}
+              score={display.rightScore}
+            />
+          </MatchInputActions>
         </div>
       </section>
     </>

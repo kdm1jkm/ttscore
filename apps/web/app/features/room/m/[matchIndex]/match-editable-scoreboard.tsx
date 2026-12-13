@@ -11,7 +11,7 @@ export function MatchEditableScoreboard({
   leftName,
   leftScore,
   leftSetScore,
-  onScoreChange,
+  onIncrement,
   rightName,
   rightScore,
   rightSetScore,
@@ -22,7 +22,7 @@ export function MatchEditableScoreboard({
   leftName: string;
   leftScore: number | undefined;
   leftSetScore: number;
-  onScoreChange: (side: DisplaySide, score: number | undefined) => void;
+  onIncrement: (side: DisplaySide) => void;
   rightName: string;
   rightScore: number | undefined;
   rightSetScore: number;
@@ -44,7 +44,7 @@ export function MatchEditableScoreboard({
           <ScoreSide
             invalid={invalid}
             label={leftName}
-            onScoreChange={(score) => onScoreChange("left", score)}
+            onIncrement={() => onIncrement("left")}
             score={leftScore}
           />
         }
@@ -66,7 +66,7 @@ export function MatchEditableScoreboard({
           <ScoreSide
             invalid={invalid}
             label={rightName}
-            onScoreChange={(score) => onScoreChange("right", score)}
+            onIncrement={() => onIncrement("right")}
             score={rightScore}
           />
         }
