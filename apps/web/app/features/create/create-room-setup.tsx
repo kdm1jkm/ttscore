@@ -21,11 +21,11 @@ import {
   type HandicapMode,
   HandicapModePicker,
 } from "../../components/ttscore/handicap-formula-picker.tsx";
+import { createMatchFormatOptions } from "../../components/ttscore/match-format-options.ts";
 import { RoomMatchFormatControl } from "../../components/ttscore/room-setup/match-format-control.tsx";
 import { MaxHandicapPicker } from "../../components/ttscore/room-setup/max-handicap-picker.tsx";
 import { RoundRobinSchedulePicker } from "../../components/ttscore/room-setup/schedule-picker.tsx";
 import { SkillLevelButton } from "../../components/ttscore/room-setup/skill-level-picker.tsx";
-
 import {
   type CreateRoomDraft,
   type CreateRoomMember,
@@ -33,6 +33,7 @@ import {
   createRoomScheduleOptions,
   withDraftMembers,
 } from "./create-room-draft";
+import { CustomRulePicker } from "./custom-rule-picker";
 
 const initialState = { message: "" };
 
@@ -50,26 +51,17 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
     createRoomWithSetupAction,
     initialState,
   );
-  const [wins, setWins] = useState<string | null>(null);
-  const [firstPoints, setFirstPoints] = useState<string | null>(null);
-  const customFormat = `FT${wins}`;
-  const customFormula = `${firstPoints}+1`;
-  const invalidWins = wins !== null && !isMatchFormat(customFormat);
-  const invalidPoints =
-    firstPoints !== null && !isHandicapFormula(customFormula);
   const handicapEnabled = draft.handicap.enabled;
-
-  function changeWins(value: string) {
-    setWins(value);
-    const format = `FT${value}`;
-    if (isMatchFormat(format)) updateMatchFormat(format);
-  }
-
-  function changeFirstPoints(value: string) {
-    setFirstPoints(value);
-    const formula = `${value}+1`;
-    if (isHandicapFormula(formula)) updateHandicapMode(formula);
-  }
+  const formula = handicapEnabled ? draft.handicap.formula : "none";
+  const customWins = createMatchFormatOptions.some(
+    ({ value }) => value === draft.matchFormat,
+  )
+    ? null
+    : draft.matchFormat.slice(2);
+  const customPoints =
+    formula === "none" || formula === "1+1" || formula === "2+1"
+      ? null
+      : formula.slice(0, -2);
 
   function updateMatchFormat(matchFormat: MatchFormat) {
     setDraft((current) => ({ ...current, matchFormat }));
@@ -111,10 +103,10 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
 
   return (
     <Panel className="min-w-0">
-      <PanelBody className="grid min-w-0 gap-8 py-0">
-        <div className="grid min-w-0 items-start gap-8 min-[960px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <PanelBody className="grid min-w-0 gap-10 py-0 [&_legend]:text-sm [&_legend]:font-semibold [&_legend>span:first-child]:text-sm [&_legend>span:first-child]:font-semibold">
+        <div className="grid min-w-0 items-start gap-8 min-[960px]:gap-12 min-[960px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <div className="grid min-w-0 gap-6">
-            <Label className="text-foreground">
+            <Label className="text-sm font-semibold text-foreground">
               <span className="flex items-baseline gap-2">
                 이름
                 <span className="font-normal text-muted-foreground">선택</span>
@@ -134,24 +126,27 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
             <RoomMatchFormatControl
               canChangeMatchSetup
               matchFormat={draft.matchFormat}
-              custom={{
-                active: wins !== null,
-                select: () => changeWins(wins ?? "5"),
-              }}
-              onChange={(value) => {
-                setWins(null);
-                updateMatchFormat(value);
-              }}
+              onChange={updateMatchFormat}
+              custom={
+                <CustomRulePicker
+                  label="선승 수"
+                  selected={customWins}
+                  initial="4"
+                  description={(text) => `FT${text}`}
+                  parse={(text) => {
+                    const value = `FT${text}`;
+                    return isMatchFormat(value) ? value : null;
+                  }}
+                  format={(text) =>
+                    `${bestOfSetsForFormat(`FT${Number(text)}`)}판 ${text}선승`
+                  }
+                  preview={(value) =>
+                    `${bestOfSetsForFormat(value)}판 ${value.slice(2)}선승`
+                  }
+                  onChange={updateMatchFormat}
+                />
+              }
             />
-            {wins !== null && (
-              <RuleInput
-                label="선승 수"
-                value={wins}
-                onChange={changeWins}
-                invalid={invalidWins}
-                preview={`${bestOfSetsForFormat(draft.matchFormat)}판 ${wins}선승`}
-              />
-            )}
             <ChoiceGroup
               className="grid-cols-2"
               label="점수 기록"
@@ -170,25 +165,24 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
             <fieldset className="m-0 grid gap-4 border-0 p-0">
               <HandicapModePicker
                 name="createHandicapMode"
-                custom={{
-                  active: firstPoints !== null,
-                  select: () => changeFirstPoints(firstPoints ?? "3"),
-                }}
-                onChange={(mode) => {
-                  setFirstPoints(null);
-                  updateHandicapMode(mode);
-                }}
-                value={handicapEnabled ? draft.handicap.formula : "none"}
+                value={formula}
+                onChange={updateHandicapMode}
+                custom={
+                  <CustomRulePicker
+                    label="1부 차이 핸디"
+                    selected={customPoints}
+                    initial="3"
+                    description={(text) => `부수 차이 +${Number(text) - 1}점`}
+                    parse={(text) => {
+                      const value = `${text}+1`;
+                      return isHandicapFormula(value) ? value : null;
+                    }}
+                    format={(text) => `${text}+1`}
+                    preview={(value) => value}
+                    onChange={updateHandicapMode}
+                  />
+                }
               />
-              {firstPoints !== null && (
-                <RuleInput
-                  label="1부 차이 핸디"
-                  value={firstPoints}
-                  onChange={changeFirstPoints}
-                  invalid={invalidPoints}
-                  preview={customFormula}
-                />
-              )}
               {handicapEnabled ? (
                 <MaxHandicapPicker
                   onChange={updateMaxHandicap}
@@ -197,47 +191,47 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
               ) : null}
             </fieldset>
           </div>
-          <CreateParticipantsControl
-            handicapEnabled={handicapEnabled}
-            members={draft.members}
-            onChange={(members) =>
-              setDraft((current) => withDraftMembers(current, members))
-            }
-          />
-        </div>
-        <div className="grid min-w-0 items-start gap-8 min-[960px]:grid-cols-2">
-          {scheduleOptions.length > 1 ? (
-            <RoundRobinSchedulePicker
-              onSelect={updateScheduleVariant}
-              options={scheduleOptions}
-              selected={draft.scheduleVariant}
+          <div className="grid min-w-0 gap-6 max-[959px]:border-t max-[959px]:border-line-strong max-[959px]:pt-8">
+            <CreateParticipantsControl
+              handicapEnabled={handicapEnabled}
+              members={draft.members}
+              onChange={(members) =>
+                setDraft((current) => withDraftMembers(current, members))
+              }
             />
-          ) : null}
-          <ChoiceGroup
-            className="grid-cols-2"
-            label="참가자 셔플"
-            onValueChange={(value) =>
-              setDraft((current) => ({
-                ...current,
-                shuffleEnabled: value === "enabled",
-              }))
-            }
-            options={[
-              {
-                description: "시작 때 무작위 배치",
-                label: "켜기",
-                value: "enabled",
-              },
-              {
-                description: "현재 입력 순서로 배치",
-                label: "끄기",
-                value: "disabled",
-              },
-            ]}
-            value={draft.shuffleEnabled ? "enabled" : "disabled"}
-          />
+            <ChoiceGroup
+              className="grid-cols-2"
+              label="참가자 셔플"
+              onValueChange={(value) =>
+                setDraft((current) => ({
+                  ...current,
+                  shuffleEnabled: value === "enabled",
+                }))
+              }
+              options={[
+                {
+                  description: "시작 때 무작위 배치",
+                  label: "켜기",
+                  value: "enabled",
+                },
+                {
+                  description: "현재 입력 순서로 배치",
+                  label: "끄기",
+                  value: "disabled",
+                },
+              ]}
+              value={draft.shuffleEnabled ? "enabled" : "disabled"}
+            />
+            {scheduleOptions.length > 1 ? (
+              <RoundRobinSchedulePicker
+                onSelect={updateScheduleVariant}
+                options={scheduleOptions}
+                selected={draft.scheduleVariant}
+              />
+            ) : null}
+          </div>
         </div>
-        <div className="grid min-w-0 gap-4">
+        <div className="grid min-w-0 gap-4 min-[960px]:border-t min-[960px]:border-line-strong min-[960px]:pt-6">
           {state.message && !pending ? (
             <p
               className="m-0 text-sm font-semibold text-destructive"
@@ -253,13 +247,8 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
             <input name="draft" type="hidden" value={JSON.stringify(draft)} />
             <Button
               aria-busy={pending}
-              className="h-12 w-full min-[620px]:w-auto"
-              disabled={
-                pending ||
-                invalidWins ||
-                invalidPoints ||
-                draft.members.length < 2
-              }
+              className="h-12 w-full min-[620px]:w-32"
+              disabled={pending || draft.members.length < 2}
               title={
                 draft.members.length < 2
                   ? "참가자를 2명 이상 추가해 주세요."
@@ -328,9 +317,9 @@ function CreateParticipantsControl({
   }
 
   return (
-    <section className="grid min-w-0 gap-4">
+    <section className="grid min-w-0 gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-[13px] font-medium text-foreground">참가자</h2>
+        <h2 className="m-0 text-sm font-semibold text-foreground">참가자</h2>
         <span className="font-mono text-[13px] font-medium text-muted-foreground">
           {members.length}명
         </span>
@@ -446,38 +435,5 @@ function localMemberId() {
   return (
     globalThis.crypto?.randomUUID?.() ??
     `${String(Date.now())}-${String(Math.random())}`
-  );
-}
-
-function RuleInput({
-  label,
-  value,
-  onChange,
-  preview,
-  invalid,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  preview: string;
-  invalid: boolean;
-}) {
-  return (
-    <Label className="min-w-0 text-foreground">
-      {label}
-      <Input
-        inputMode="numeric"
-        autoComplete="off"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        aria-invalid={invalid}
-      />
-      <span
-        aria-live="polite"
-        className="break-all font-normal text-muted-foreground"
-      >
-        {invalid ? "1 이상의 정수를 정확히 입력해 주세요." : preview}
-      </span>
-    </Label>
   );
 }

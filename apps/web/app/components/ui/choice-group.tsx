@@ -10,6 +10,7 @@ export type ChoiceGroupOption<Value extends string> = {
 
 export function ChoiceGroup<Value extends string>({
   className,
+  children,
   disabled = false,
   label,
   name,
@@ -18,6 +19,7 @@ export function ChoiceGroup<Value extends string>({
   value,
 }: {
   className?: string;
+  children?: React.ReactNode;
   disabled?: boolean;
   label: string;
   name?: string;
@@ -102,6 +104,7 @@ export function ChoiceGroup<Value extends string>({
             </button>
           );
         })}
+        {children}
       </div>
     </fieldset>
   );

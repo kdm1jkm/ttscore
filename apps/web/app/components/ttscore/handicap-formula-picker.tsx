@@ -17,29 +17,27 @@ export function HandicapModePicker({
   value,
 }: {
   disabled?: boolean;
-  custom?: { active: boolean; select: () => void };
+  custom?: React.ReactNode;
   name: string;
   onChange?: (mode: HandicapMode) => void;
   value: HandicapMode;
 }) {
   const extra = !handicapModeOptions.some((option) => option.value === value);
   return (
-    <ChoiceGroup<HandicapMode | "custom">
+    <ChoiceGroup<HandicapMode>
       className={custom || extra ? "grid-cols-4 [&>*]:px-1" : "grid-cols-3"}
       disabled={disabled}
       label="핸디"
       name={name}
-      onValueChange={(mode) =>
-        mode === "custom" ? custom?.select() : onChange?.(mode)
-      }
+      onValueChange={(mode) => onChange?.(mode)}
       options={
-        custom
-          ? [...handicapModeOptions, { label: "기타", value: "custom" }]
-          : extra
-            ? [...handicapModeOptions, { label: value, value }]
-            : handicapModeOptions
+        extra && !custom
+          ? [...handicapModeOptions, { label: value, value }]
+          : handicapModeOptions
       }
-      value={custom?.active ? "custom" : value}
-    />
+      value={value}
+    >
+      {custom}
+    </ChoiceGroup>
   );
 }
