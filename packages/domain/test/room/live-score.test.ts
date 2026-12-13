@@ -194,8 +194,8 @@ describe("domain / room / live score", () => {
       matches: [
         {
           ...match,
-          playerA: { ...match.playerA, skillLevel: 10 },
-          playerB: { ...match.playerB, skillLevel: 8 },
+          playerA: { ...match.playerA, skillLevel: 8 },
+          playerB: { ...match.playerB, skillLevel: 6 },
         },
       ],
     };

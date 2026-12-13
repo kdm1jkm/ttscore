@@ -19,8 +19,8 @@ function match(input: Partial<MatchWithSets> = {}): MatchWithSets {
 describe("domain / room / room matrix view data", () => {
   test("matrix view data sorts members and keeps pair lookup together", () => {
     const members = [
-      { skillLevel: 10, displayName: "B", id: "b" },
-      { skillLevel: 10, displayName: "A", id: "a" },
+      { skillLevel: 8, displayName: "B", id: "b" },
+      { skillLevel: 8, displayName: "A", id: "a" },
     ];
     const firstMatch = match({
       id: "ab",

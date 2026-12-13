@@ -30,8 +30,8 @@ function bootstrap(): RoomBootstrapResponse {
         scoringRule: { targetPoints: 11, winBy: 2, bestOfSets: 3 },
       },
       members: [
-        { id: memberA, skillLevel: 10, displayName: "A" },
-        { id: memberB, skillLevel: 10, displayName: "B" },
+        { id: memberA, skillLevel: 8, displayName: "A" },
+        { id: memberB, skillLevel: 8, displayName: "B" },
       ],
       matches: [
         {
@@ -183,8 +183,8 @@ test("확정된 세트 뒤의 진행 점수는 영속 변경과 재접속 이후
     id: matchId,
     roundIndex: 1,
     sequenceIndex: 1,
-    playerA: { memberId: memberA, displayName: "A", skillLevel: 10 },
-    playerB: { memberId: memberB, displayName: "B", skillLevel: 10 },
+    playerA: { memberId: memberA, displayName: "A", skillLevel: 8 },
+    playerB: { memberId: memberB, displayName: "B", skillLevel: 8 },
     status: "in_progress" as const,
     draft: {
       updatedAt: "2026-01-01T00:00:00Z",

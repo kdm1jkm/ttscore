@@ -7,6 +7,7 @@ import {
   parseRoomDocument,
   type RoomDocument,
 } from "../../src/room/document.ts";
+import { defaultSkillLevel } from "../../src/room/handicap.ts";
 
 export function uuid(index: number) {
   return `0190f000-0000-7000-8000-${String(index).padStart(12, "0")}`;
@@ -54,7 +55,7 @@ export function setupRoom(
     members: Array.from({ length: memberCount }, (_, index) => ({
       id: uuid(index + 1),
       displayName: `선수${index + 1}`,
-      skillLevel: 10,
+      skillLevel: defaultSkillLevel,
     })),
     matches: [],
     scheduleKind,

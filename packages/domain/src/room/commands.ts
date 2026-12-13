@@ -23,7 +23,11 @@ import {
   assertEliminationCorrectable,
   playerSnapshot,
 } from "./elimination.ts";
-import { clampSkillLevel, normalizeHandicapSettings } from "./handicap.ts";
+import {
+  clampSkillLevel,
+  defaultSkillLevel,
+  normalizeHandicapSettings,
+} from "./handicap.ts";
 import {
   committedSetsOf,
   normalizePointOp,
@@ -271,7 +275,7 @@ function addMember(
   const member = {
     id: context.createId(),
     displayName: input.displayName,
-    skillLevel: clampSkillLevel(command.skillLevel ?? 10),
+    skillLevel: clampSkillLevel(command.skillLevel ?? defaultSkillLevel),
     ...(affiliation ? { affiliation } : {}),
   };
   return {

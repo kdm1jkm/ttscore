@@ -2,7 +2,7 @@ import type { MemberSnapshot } from "@ttscore/domain/room/types";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { NumberKeypadField } from "../../../components/ttscore/room-setup/number-keypad-field.tsx";
+import { SkillLevelButton } from "../../../components/ttscore/room-setup/skill-level-picker.tsx";
 import { useRoomFormActions } from "../sync/room-form-actions";
 
 import { AddMemberForm } from "./room-add-member-form";
@@ -38,9 +38,7 @@ export function RoomParticipantsControl({
           {members.length}명
         </span>
       </div>
-      {canManageParticipants ? (
-        <AddMemberForm handicapEnabled={handicapEnabled} roomCode={roomCode} />
-      ) : null}
+      {canManageParticipants ? <AddMemberForm roomCode={roomCode} /> : null}
       <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-xs">
         <table className="w-full min-w-[28rem] border-collapse text-sm">
           <thead className="text-[12px] font-medium text-muted-foreground">
@@ -151,18 +149,11 @@ function SkillLevelForm({
   }
 
   return (
-    <div className="w-14">
-      <NumberKeypadField
-        compact
-        dense
-        label="부수"
-        max={10}
-        min={1}
-        onChange={saveSkillLevel}
-        showLabel={false}
-        value={skillLevel}
-      />
-    </div>
+    <SkillLevelButton
+      memberName={member.displayName}
+      onChange={saveSkillLevel}
+      value={skillLevel}
+    />
   );
 }
 

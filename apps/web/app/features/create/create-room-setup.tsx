@@ -1,5 +1,5 @@
 import type { MatchFormat } from "@ttscore/domain/match/format";
-import { clampSkillLevel } from "@ttscore/domain/room/handicap";
+import { defaultSkillLevel } from "@ttscore/domain/room/handicap";
 import {
   displayNameInput,
   maximumRoundRobinMembers,
@@ -8,12 +8,7 @@ import {
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { type FormEvent, useActionState, useMemo, useState } from "react";
 import { Link } from "react-router";
-import {
-  Notice,
-  Panel,
-  PanelBody,
-  SectionHeading,
-} from "@/components/ttscore/app-chrome";
+import { Notice, Panel, PanelBody } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { Input } from "@/components/ui/input";
@@ -24,8 +19,9 @@ import {
   HandicapModePicker,
 } from "../../components/ttscore/handicap-formula-picker.tsx";
 import { RoomMatchFormatControl } from "../../components/ttscore/room-setup/match-format-control.tsx";
-import { NumberKeypadField } from "../../components/ttscore/room-setup/number-keypad-field.tsx";
+import { MaxHandicapPicker } from "../../components/ttscore/room-setup/max-handicap-picker.tsx";
 import { RoundRobinSchedulePicker } from "../../components/ttscore/room-setup/schedule-picker.tsx";
+import { SkillLevelButton } from "../../components/ttscore/room-setup/skill-level-picker.tsx";
 
 import {
   type CreateRoomDraft,
@@ -68,7 +64,7 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
               formula: mode,
               maxHandicap: current.handicap.enabled
                 ? current.handicap.maxHandicap
-                : 10,
+                : 6,
             },
     }));
   }
@@ -93,17 +89,16 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
 
   return (
     <Panel className="min-w-0">
-      <PanelBody className="grid min-w-0 gap-6 pt-6 max-[620px]:gap-6 max-[620px]:pt-4">
-        <SectionHeading title="준비" />
+      <PanelBody className="grid min-w-0 gap-8 py-0">
         <div className="grid min-w-0 items-start gap-8 min-[960px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <section className="grid min-w-0 gap-4 border-t border-line-strong pt-4">
+          <section className="grid min-w-0 gap-6 border-t border-line-strong pt-4">
             <h2 className="m-0 text-base font-semibold text-foreground">
               기본 설정
             </h2>
-            <Label>
+            <Label className="text-foreground">
               <span className="flex items-baseline gap-2">
                 이름
-                <span className="font-medium text-muted-foreground">선택</span>
+                <span className="font-normal text-muted-foreground">선택</span>
               </span>
               <Input
                 autoComplete="off"
@@ -137,29 +132,18 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
               ]}
               value={draft.detailedScoreEnabled ? "detailed" : "sets-only"}
             />
-            <fieldset className="m-0 grid gap-2 border-0 p-0">
-              <div
-                className={
-                  handicapEnabled
-                    ? "mx-auto grid w-full max-w-[42rem] grid-cols-[minmax(0,30rem)_8rem] items-start gap-2 max-[620px]:grid-cols-1"
-                    : "mx-auto grid w-full max-w-[30rem] grid-cols-1 items-start gap-2"
-                }
-              >
-                <HandicapModePicker
-                  name="createHandicapMode"
-                  onChange={updateHandicapMode}
-                  value={handicapEnabled ? draft.handicap.formula : "none"}
+            <fieldset className="m-0 grid gap-4 border-0 p-0">
+              <HandicapModePicker
+                name="createHandicapMode"
+                onChange={updateHandicapMode}
+                value={handicapEnabled ? draft.handicap.formula : "none"}
+              />
+              {handicapEnabled ? (
+                <MaxHandicapPicker
+                  onChange={updateMaxHandicap}
+                  value={draft.handicap.maxHandicap}
                 />
-                {handicapEnabled ? (
-                  <NumberKeypadField
-                    label="최대 핸디"
-                    max={10}
-                    min={0}
-                    onChange={updateMaxHandicap}
-                    value={draft.handicap.maxHandicap}
-                  />
-                ) : null}
-              </div>
+              ) : null}
             </fieldset>
           </section>
           <CreateParticipantsControl
@@ -174,11 +158,7 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
           <h2 className="m-0 text-base font-semibold text-foreground">
             대진 설정
           </h2>
-          <div
-            className={`grid min-w-0 items-start gap-8 ${
-              scheduleOptions.length > 1 ? "min-[960px]:grid-cols-2" : ""
-            }`}
-          >
+          <div className="grid min-w-0 items-start gap-8 min-[960px]:grid-cols-2">
             {scheduleOptions.length > 1 ? (
               <RoundRobinSchedulePicker
                 onSelect={updateScheduleVariant}
@@ -211,8 +191,10 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
             />
           </div>
         </section>
-        <div className="grid min-w-0 gap-2">
-          <Notice>시작하면 공유 링크가 만들어집니다.</Notice>
+        <div className="grid min-w-0 gap-4 border-t border-line-strong pt-4">
+          <Notice className="text-[13px] font-normal text-muted-foreground">
+            시작하면 공유 링크가 만들어집니다.
+          </Notice>
           {state.message && !pending ? (
             <p
               className="m-0 text-sm font-semibold text-destructive"
@@ -221,32 +203,32 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
               {state.message}
             </p>
           ) : null}
-        </div>
-        <div className="grid grid-cols-2 gap-2 border-t border-line-strong pt-4 min-[620px]:flex min-[620px]:items-center min-[620px]:justify-between">
-          <Button
-            asChild
-            className="h-12 w-full min-[620px]:w-auto"
-            type="button"
-            variant="outline"
-          >
-            <Link to="/">메인으로</Link>
-          </Button>
-          <form action={action} className="min-w-0">
-            <input name="draft" type="hidden" value={JSON.stringify(draft)} />
+          <div className="grid grid-cols-2 gap-2 min-[620px]:flex min-[620px]:items-center min-[620px]:justify-between">
             <Button
-              aria-busy={pending}
+              asChild
               className="h-12 w-full min-[620px]:w-auto"
-              disabled={pending || draft.members.length < 2}
-              title={
-                draft.members.length < 2
-                  ? "참가자를 2명 이상 추가해 주세요."
-                  : undefined
-              }
-              type="submit"
+              type="button"
+              variant="outline"
             >
-              {pending ? "만드는 중" : "시작"}
+              <Link to="/">메인으로</Link>
             </Button>
-          </form>
+            <form action={action} className="min-w-0">
+              <input name="draft" type="hidden" value={JSON.stringify(draft)} />
+              <Button
+                aria-busy={pending}
+                className="h-12 w-full min-[620px]:w-auto"
+                disabled={pending || draft.members.length < 2}
+                title={
+                  draft.members.length < 2
+                    ? "참가자를 2명 이상 추가해 주세요."
+                    : undefined
+                }
+                type="submit"
+              >
+                {pending ? "만드는 중" : "시작"}
+              </Button>
+            </form>
+          </div>
         </div>
       </PanelBody>
     </Panel>
@@ -263,7 +245,6 @@ function CreateParticipantsControl({
   onChange: (members: CreateRoomMember[]) => void;
 }) {
   const [displayName, setDisplayName] = useState("");
-  const [skillLevel, setSkillLevel] = useState(10);
   const [message, setMessage] = useState("");
 
   function addMember(event: FormEvent<HTMLFormElement>) {
@@ -283,7 +264,7 @@ function CreateParticipantsControl({
       {
         id: localMemberId(),
         displayName: input.displayName,
-        skillLevel: clampSkillLevel(skillLevel),
+        skillLevel: defaultSkillLevel,
       },
     ]);
     setDisplayName("");
@@ -316,14 +297,10 @@ function CreateParticipantsControl({
         </span>
       </div>
       <form
-        className={
-          handicapEnabled
-            ? "grid min-w-0 w-full items-end gap-2 min-[620px]:grid-cols-[minmax(0,1fr)_4.5rem_auto]"
-            : "grid min-w-0 w-full items-end gap-2 min-[620px]:grid-cols-[minmax(0,1fr)_auto]"
-        }
+        className="grid min-w-0 w-full grid-cols-[minmax(0,1fr)_auto] items-end gap-2"
         onSubmit={addMember}
       >
-        <Label className="min-w-0 text-[13px] font-medium">
+        <Label className="min-w-0 text-[13px] font-medium text-foreground">
           참가자 추가
           <Input
             autoComplete="off"
@@ -333,20 +310,8 @@ function CreateParticipantsControl({
             value={displayName}
           />
         </Label>
-        {handicapEnabled ? (
-          <div className="min-w-0 self-end">
-            <NumberKeypadField
-              compact
-              label="부수"
-              max={10}
-              min={1}
-              onChange={setSkillLevel}
-              value={skillLevel}
-            />
-          </div>
-        ) : null}
         <Button
-          className="h-10 w-full self-end min-[620px]:w-auto"
+          className="h-10 self-end pointer-coarse:h-12"
           type="submit"
           variant="outline"
         >
@@ -355,114 +320,88 @@ function CreateParticipantsControl({
         {message ? (
           <p
             aria-live="polite"
-            className={
-              handicapEnabled
-                ? "m-0 text-sm font-semibold text-destructive min-[620px]:col-span-3"
-                : "m-0 text-sm font-semibold text-destructive min-[620px]:col-span-2"
-            }
+            className="col-span-2 m-0 text-sm font-semibold text-destructive"
           >
             {message}
           </p>
         ) : null}
       </form>
       {members.length > 0 ? (
-        <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-xs">
-          <table className="w-full min-w-[28rem] border-collapse text-sm">
-            <thead className="text-[12px] font-medium text-muted-foreground">
-              <tr>
-                <th className="w-14 px-4 py-2 text-left font-mono">#</th>
-                <th className="px-4 py-2 text-left">이름</th>
-                {handicapEnabled ? (
-                  <th className="w-20 px-4 py-2 text-left">부수</th>
-                ) : null}
-                <th className="w-40 px-4 py-2 text-right">관리</th>
-              </tr>
-            </thead>
-            <tbody>
-              {members.map((member, index) => (
-                <tr className="h-12 border-t border-border" key={member.id}>
-                  <td className="px-4 py-2 align-middle font-mono text-[12px] font-medium text-foreground">
-                    {index + 1}
-                  </td>
-                  <td className="min-w-0 px-4 py-2 align-middle">
-                    <strong
-                      className="block truncate text-sm font-semibold text-foreground"
-                      title={member.displayName}
-                    >
-                      {member.displayName}
-                    </strong>
-                  </td>
-                  {handicapEnabled ? (
-                    <td className="px-4 py-2 align-middle">
-                      <NumberKeypadField
-                        compact
-                        dense
-                        label="부수"
-                        max={10}
-                        min={1}
-                        onChange={(skillLevel) =>
-                          onChange(
-                            members.map((candidate) =>
-                              candidate.id === member.id
-                                ? { ...candidate, skillLevel }
-                                : candidate,
-                            ),
-                          )
-                        }
-                        showLabel={false}
-                        value={member.skillLevel}
-                      />
-                    </td>
-                  ) : null}
-                  <td className="px-4 py-2 align-middle">
-                    <div className="flex justify-end gap-2">
-                      <Button
-                        aria-label={`${member.displayName} 위로 이동`}
-                        className="size-10"
-                        disabled={index === 0}
-                        onClick={() => moveMember(index, "up")}
-                        size="icon"
-                        type="button"
-                        variant="outline"
-                      >
-                        <ArrowUp />
-                      </Button>
-                      <Button
-                        aria-label={`${member.displayName} 아래로 이동`}
-                        className="size-10"
-                        disabled={index === members.length - 1}
-                        onClick={() => moveMember(index, "down")}
-                        size="icon"
-                        type="button"
-                        variant="outline"
-                      >
-                        <ArrowDown />
-                      </Button>
-                      <Button
-                        aria-label={`${member.displayName} 삭제`}
-                        className="size-10"
-                        onClick={() =>
-                          onChange(
-                            members.filter(
-                              (candidate) => candidate.id !== member.id,
-                            ),
-                          )
-                        }
-                        size="icon"
-                        type="button"
-                        variant="destructive"
-                      >
-                        <Trash2 />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="m-0 grid list-none border-t border-border p-0">
+          {members.map((member, index) => (
+            <li
+              className="flex min-w-0 items-center gap-2 border-b border-border py-2"
+              key={member.id}
+            >
+              <span className="w-6 shrink-0 text-center font-mono text-xs font-medium text-muted-foreground">
+                {index + 1}
+              </span>
+              <strong
+                className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground"
+                title={member.displayName}
+              >
+                {member.displayName}
+              </strong>
+              {handicapEnabled ? (
+                <div className="shrink-0">
+                  <SkillLevelButton
+                    memberName={member.displayName}
+                    onChange={(nextSkillLevel) =>
+                      onChange(
+                        members.map((candidate) =>
+                          candidate.id === member.id
+                            ? { ...candidate, skillLevel: nextSkillLevel }
+                            : candidate,
+                        ),
+                      )
+                    }
+                    value={member.skillLevel}
+                  />
+                </div>
+              ) : null}
+              <div className="flex shrink-0 items-center gap-1">
+                <Button
+                  aria-label={`${member.displayName} 위로 이동`}
+                  className="size-8 pointer-coarse:size-10"
+                  disabled={index === 0}
+                  onClick={() => moveMember(index, "up")}
+                  size="icon"
+                  type="button"
+                  variant="outline"
+                >
+                  <ArrowUp />
+                </Button>
+                <Button
+                  aria-label={`${member.displayName} 아래로 이동`}
+                  className="size-8 pointer-coarse:size-10"
+                  disabled={index === members.length - 1}
+                  onClick={() => moveMember(index, "down")}
+                  size="icon"
+                  type="button"
+                  variant="outline"
+                >
+                  <ArrowDown />
+                </Button>
+                <Button
+                  aria-label={`${member.displayName} 삭제`}
+                  className="size-8 pointer-coarse:size-10"
+                  onClick={() =>
+                    onChange(
+                      members.filter((candidate) => candidate.id !== member.id),
+                    )
+                  }
+                  size="icon"
+                  type="button"
+                  variant="destructive"
+                >
+                  <Trash2 />
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
       ) : (
-        <p className="m-0 text-sm font-semibold text-muted-foreground">
+        <p className="m-0 py-2 text-[13px] text-muted-foreground">
           참가자를 추가하면 이곳에 표시됩니다.
         </p>
       )}

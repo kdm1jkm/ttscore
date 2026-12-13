@@ -26,6 +26,7 @@ import {
   resourceNameInput,
   roomOwnershipSchema,
 } from "@ttscore/domain/resource/ownership";
+import { defaultSkillLevel } from "@ttscore/domain/room/handicap";
 import type {
   CompetitionPageModel,
   competitionMutationResponseSchema,
@@ -649,7 +650,7 @@ export function parseEntriesText(text: string): CompetitionEntry[] {
   const entries = names.map((displayName) => ({
     id: createUuidV7String(),
     displayName,
-    skillLevel: 10,
+    skillLevel: defaultSkillLevel,
   }));
   const parsed = competitionEntrySchema
     .array()

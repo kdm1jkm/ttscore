@@ -3,6 +3,7 @@ import {
   roomDocumentHandicapSchema,
   uuidV7Schema,
 } from "@ttscore/domain/room/document";
+import { skillLevelSchema } from "@ttscore/domain/room/handicap";
 import {
   displayNameInput,
   maximumRoundRobinMembers,
@@ -20,7 +21,7 @@ import { roomShareUrlsSchema, roomStateSchema } from "../ws/room-state.ts";
 const draftMemberSchema = z
   .object({
     displayName: z.string(),
-    skillLevel: z.number().int().min(1).max(10),
+    skillLevel: skillLevelSchema,
   })
   .strip();
 

@@ -4,6 +4,7 @@ import {
   type RoomOwnership,
   roomOwnershipSchema,
 } from "../resource/ownership.ts";
+import { skillLevelSchema } from "./handicap.ts";
 
 const invalidRoomMessage = "도메인 데이터를 읽을 수 없습니다.";
 const uuidV7Pattern =
@@ -87,7 +88,7 @@ export const roomDocumentMemberSchema = z
   .object({
     id: uuidV7Schema,
     displayName: z.string().min(1),
-    skillLevel: z.number().int().min(1).max(10),
+    skillLevel: skillLevelSchema,
     affiliation: z.string().min(1).max(40).optional(),
   })
   .strict();
@@ -111,7 +112,7 @@ export const playerSnapshotSchema = z
   .object({
     memberId: uuidV7Schema,
     displayName: z.string().min(1),
-    skillLevel: z.number().int().min(1).max(10),
+    skillLevel: skillLevelSchema,
   })
   .strict();
 const matchIdentity = {

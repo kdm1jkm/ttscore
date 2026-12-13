@@ -52,7 +52,20 @@ export function createDatabase(
   for (const pragma of pragmas) sqlite.pragma(pragma);
   const db = drizzle(sqlite, { schema });
   if (options.migrate !== false) {
-    migrate(db, { migrationsFolder });
+    try {
+      sqlite.pragma("foreign_keys = OFF");
+      migrate(db, { migrationsFolder });
+      const violations = sqlite.pragma("foreign_key_check") as unknown[];
+      if (violations.length > 0) {
+        throw new Error(
+          `마이그레이션 후 외래 키 제약 위반이 발견되었습니다: ${JSON.stringify(violations[0])}`,
+        );
+      }
+      sqlite.pragma("foreign_keys = ON");
+    } catch (error) {
+      if (sqlite.open) sqlite.close();
+      throw error;
+    }
   }
   return {
     db,
