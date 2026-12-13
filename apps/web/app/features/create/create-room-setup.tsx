@@ -57,11 +57,11 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
     ({ value }) => value === draft.matchFormat,
   )
     ? null
-    : draft.matchFormat.slice(2);
+    : Number(draft.matchFormat.slice(2));
   const customPoints =
     formula === "none" || formula === "1+1" || formula === "2+1"
       ? null
-      : formula.slice(0, -2);
+      : Number(formula.slice(0, -2));
 
   function updateMatchFormat(matchFormat: MatchFormat) {
     setDraft((current) => ({ ...current, matchFormat }));
@@ -131,19 +131,13 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
                 <CustomRulePicker
                   label="선승 수"
                   selected={customWins}
-                  initial="4"
-                  description={(text) => `FT${text}`}
-                  parse={(text) => {
-                    const value = `FT${text}`;
-                    return isMatchFormat(value) ? value : null;
-                  }}
-                  format={(text) =>
-                    `${bestOfSetsForFormat(`FT${Number(text)}`)}판 ${text}선승`
+                  minimum={4}
+                  description={(wins) => `FT${wins}`}
+                  format={(wins) =>
+                    `${bestOfSetsForFormat(`FT${wins}`)}판 ${wins}선승`
                   }
-                  preview={(value) =>
-                    `${bestOfSetsForFormat(value)}판 ${value.slice(2)}선승`
-                  }
-                  onChange={updateMatchFormat}
+                  canIncrease={isMatchFormat(`FT${(customWins ?? 4) + 1}`)}
+                  onChange={(wins) => updateMatchFormat(`FT${wins}`)}
                 />
               }
             />
@@ -171,15 +165,13 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
                   <CustomRulePicker
                     label="1부 차이 핸디"
                     selected={customPoints}
-                    initial="3"
-                    description={(text) => `부수 차이 +${Number(text) - 1}점`}
-                    parse={(text) => {
-                      const value = `${text}+1`;
-                      return isHandicapFormula(value) ? value : null;
-                    }}
-                    format={(text) => `${text}+1`}
-                    preview={(value) => value}
-                    onChange={updateHandicapMode}
+                    minimum={3}
+                    description={(points) => `부수 차이 +${points - 1}점`}
+                    format={(points) => `${points}+1`}
+                    canIncrease={isHandicapFormula(
+                      `${(customPoints ?? 3) + 1}+1`,
+                    )}
+                    onChange={(points) => updateHandicapMode(`${points}+1`)}
                   />
                 }
               />

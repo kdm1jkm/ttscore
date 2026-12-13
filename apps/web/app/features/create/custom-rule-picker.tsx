@@ -1,40 +1,30 @@
 import { ChevronDown, Minus, Plus } from "lucide-react";
 import { Popover } from "radix-ui";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-export function CustomRulePicker<T extends string>({
+export function CustomRulePicker({
   label,
   selected,
-  initial,
-  parse,
+  minimum,
   format,
   description,
-  preview,
   onChange,
+  canIncrease,
 }: {
   label: string;
-  selected: string | null;
-  initial: string;
-  parse: (text: string) => T | null;
-  format: (text: string) => string;
-  description: (text: string) => string;
-  preview: (value: T) => string;
-  onChange: (value: T) => void;
+  selected: number | null;
+  minimum: number;
+  format: (value: number) => string;
+  description: (value: number) => string;
+  onChange: (value: number) => void;
+  canIncrease: boolean;
 }) {
-  const displayed = selected ?? initial;
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState("");
-  const value = parse(text);
-  const next = String(Number(text) + 1);
+  const displayed = selected ?? minimum;
   return (
     <Popover.Root
-      open={open}
       onOpenChange={(shown) => {
-        if (shown) setText(displayed);
-        setOpen(shown);
+        if (shown && selected === null) onChange(minimum);
       }}
     >
       <Popover.Trigger
@@ -64,75 +54,36 @@ export function CustomRulePicker<T extends string>({
           align="end"
           sideOffset={8}
           collisionPadding={16}
-          className="z-50 w-64 max-w-[calc(100vw-32px)] rounded-lg border border-line-strong bg-background p-4 text-foreground shadow-xs"
+          className="z-50 flex w-56 max-w-[calc(100vw-32px)] items-center gap-2 rounded-lg border border-line-strong bg-background p-2 text-foreground shadow-xs"
         >
-          <form
-            className="grid gap-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (value) {
-                onChange(value);
-                setOpen(false);
-              }
-            }}
+          <Button
+            variant="outline"
+            type="button"
+            size="icon"
+            className="size-10"
+            aria-label={`${label} 줄이기`}
+            disabled={displayed <= minimum}
+            onClick={() => onChange(displayed - 1)}
           >
-            <div className="flex items-baseline justify-between gap-2 text-sm">
-              <span className="font-semibold">{label}</span>
-              <span
-                aria-live="polite"
-                className="break-all text-right text-xs text-muted-foreground"
-              >
-                {value && preview(value)}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                type="button"
-                className="size-10"
-                aria-label={`${label} 줄이기`}
-                disabled={!value || Number(text) <= 1}
-                onClick={() => setText(String(Number(text) - 1))}
-              >
-                <Minus />
-              </Button>
-              <Input
-                aria-label={label}
-                className="text-center font-semibold tabular-nums"
-                inputMode="numeric"
-                autoComplete="off"
-                value={text}
-                onFocus={(e) => e.currentTarget.select()}
-                onChange={(e) => setText(e.target.value)}
-                aria-invalid={!value}
-              />
-              <Button
-                variant="outline"
-                type="button"
-                className="size-10"
-                aria-label={`${label} 늘리기`}
-                disabled={!value || !parse(next)}
-                onClick={() => setText(next)}
-              >
-                <Plus />
-              </Button>
-            </div>
-            {!value && (
-              <span role="alert" className="text-xs text-destructive">
-                1 이상의 정수를 입력해 주세요.
-              </span>
-            )}
-            <div className="flex justify-end gap-2">
-              <Popover.Close asChild>
-                <Button variant="ghost" type="button">
-                  취소
-                </Button>
-              </Popover.Close>
-              <Button variant="outline" type="submit" disabled={!value}>
-                적용
-              </Button>
-            </div>
-          </form>
+            <Minus />
+          </Button>
+          <output
+            aria-live="polite"
+            className="min-w-0 flex-1 break-keep text-center text-sm font-semibold tabular-nums [overflow-wrap:anywhere]"
+          >
+            {format(displayed)}
+          </output>
+          <Button
+            variant="outline"
+            type="button"
+            size="icon"
+            className="size-10"
+            aria-label={`${label} 늘리기`}
+            disabled={!canIncrease}
+            onClick={() => onChange(displayed + 1)}
+          >
+            <Plus />
+          </Button>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
