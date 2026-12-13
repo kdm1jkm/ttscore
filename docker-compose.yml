@@ -10,6 +10,11 @@ services:
         condition: service_healthy
       realtime:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
   api:
     build:
