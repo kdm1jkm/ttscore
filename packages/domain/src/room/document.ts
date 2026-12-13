@@ -141,6 +141,7 @@ function matchSchema<Result extends z.ZodType, DraftSet extends z.ZodType>(
         ...matchIdentity,
         status: z.enum(["completed", "corrected"]),
         sets: z.array(resultSchema).min(1).max(7),
+        remainingSets: z.array(draftSetSchema).min(1).max(6).optional(),
       })
       .strict(),
   ]);
@@ -254,7 +255,7 @@ export function validateDocument(
         ? []
         : match.status === "in_progress"
           ? match.draft.sets
-          : match.sets;
+          : [...match.sets, ...(match.remainingSets ?? [])];
     if (sets.length > bestOfSets) {
       addIssue(context, ["matches", index]);
     }

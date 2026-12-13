@@ -2,8 +2,21 @@ import { DomainError } from "../errors.ts";
 import type { MatchFormat } from "../match/format.ts";
 import { validateResult } from "../match/result-validation.ts";
 import { scoringRuleForFormat } from "../match/rules.ts";
-import { clampScoreValue } from "../match/score-value.ts";
 import { isServeSide, type ServeSide } from "../match/serve.ts";
+import {
+  detailedResult,
+  detailedSnapshot,
+  recordedServeOffset,
+  winnerSnapshot,
+} from "../match/set-window.ts";
+import {
+  equals,
+  scoreAt,
+  serveOffsetFor,
+  setScore,
+  setWinner,
+  swapServe,
+} from "../match/snapshot.ts";
 import {
   type DetailedSetResult,
   nextFinalMatchStatus,
@@ -32,6 +45,7 @@ import {
   committedSetsOf,
   normalizePointOp,
   type PointChange,
+  withServeOffset,
 } from "./live-score.ts";
 import { matchDraftPersistenceDecision } from "./match-draft-decision.ts";
 import type { MemberMoveDirection } from "./member-order.ts";
@@ -51,6 +65,7 @@ import {
 import {
   clampDraftIndex,
   type DraftSetScore,
+  hasDraftInput,
   validDraftSetWindow,
 } from "./scoring.ts";
 import type { HandicapSettings, RoomPhase, ScoreMode } from "./types.ts";
@@ -81,11 +96,13 @@ export type RoomCommand =
   | { type: "room.score-mode"; scoreMode: ScoreMode }
   | { type: "schedule.generate"; scheduleVariant?: number; shuffle?: boolean }
   | { type: "room.complete" }
+  | { type: "match.serve.swap"; matchId: string }
   /** realtime actor 내부 명령. live 진행으로 완료된 세트 prefix 전체를 확정한다. */
   | {
       type: "set.commit";
       matchId: string;
       sets: DetailedSetResult[];
+      remainingSets?: DetailedSetResult[];
       activeSetIndex: number;
     }
   | {
@@ -242,6 +259,18 @@ function planRoomCommand(
       return plan({ kind: "room.completed", phase: "completed" });
     case "set.commit":
       return commitSets(document, command, context);
+    case "match.serve.swap": {
+      const match = requireOpenMatch(document, command.matchId);
+      assertScoreMode(document, "detailed");
+      const source = effectiveMatchSets(match);
+      if (!source.length)
+        throw new DomainError("validation", roomMessages.invalidScoreOperation);
+      const offset = swapServe(detailedSnapshot(source)).serveOffset;
+      return plan({
+        kind: "match.updated",
+        match: withMatchServe(match, offset, context),
+      });
+    }
     case "match.sets.correct":
       return correctMatchSets(document, command, context);
     case "match.winner":
@@ -368,7 +397,10 @@ function commitSets(
     return unchanged(); // 이미 확정된 경기. 같은 commit의 재전송이다.
   }
   const committed = committedSetsOf(match, rule);
-  const sets = command.sets.map(normalizeDetailedSet);
+  const incoming = command.sets.map(normalizeDetailedSet);
+  const offset =
+    recordedServeOffset(committed) ?? recordedServeOffset(incoming);
+  const sets = withServeOffset(incoming, offset);
   const window = validDraftSetWindow(sets, rule);
   if (
     sets.length === 0 ||
@@ -378,14 +410,22 @@ function commitSets(
     throw new DomainError("validation", roomMessages.invalidScoreOperation);
   }
   if (sets.length < committed.length) return unchanged();
-  if (!committed.every((set, index) => sameSetScore(set, sets[index]))) {
+  const prefix = detailedSnapshot(sets.slice(0, committed.length));
+  if (!equals(detailedSnapshot(withServeOffset(committed, offset)), prefix)) {
     throw new DomainError("conflict", roomMessages.invalidScoreOperation);
   }
   if (sets.length === committed.length) return unchanged();
 
   const finalSets = finalSetsOrNull(document, sets, rule);
+  const remaining = command.remainingSets?.map(normalizeDetailedSet) ?? [];
+  if (
+    remaining.length &&
+    (!finalSets || remaining.length + sets.length > rule.bestOfSets)
+  ) {
+    throw new DomainError("validation", roomMessages.invalidScoreOperation);
+  }
   if (finalSets) {
-    return finalizeMatch(document, match, finalSets, rule);
+    return finalizeMatch(document, match, finalSets, rule, remaining);
   }
   return plan({
     kind: "match.updated",
@@ -429,7 +469,11 @@ function correctMatchSets(
   const committed = committedSetsOf(match, rule) as DetailedSetResult[];
   if (
     committed.length === 0 ||
-    op.changes.some((change) => change.setIndex >= committed.length) ||
+    op.changes.some(
+      (change) =>
+        change.setIndex >=
+        ("sets" in match ? rule.bestOfSets : committed.length),
+    ) ||
     servers.some(
       (entry) =>
         !Number.isInteger(entry.setIndex) ||
@@ -442,43 +486,48 @@ function correctMatchSets(
     throw new DomainError("validation", roomMessages.invalidScoreOperation);
   }
 
-  const sets: DetailedSetResult[] = committed.map((set) => ({ ...set }));
-  for (const change of op.changes) {
-    const set = sets[change.setIndex];
-    if (change.player === "A") {
-      set.playerAScore = clampScoreValue(set.playerAScore + change.delta);
-    } else {
-      set.playerBScore = clampScoreValue(set.playerBScore + change.delta);
-    }
+  const source = effectiveMatchSets(match);
+  const original = detailedSnapshot(source);
+  let edited = original;
+  for (const { setIndex, player, delta } of op.changes) {
+    const [a, b] = scoreAt(edited, setIndex);
+    edited = setScore(
+      edited,
+      setIndex,
+      player === "A" ? [a + delta, b] : [a, b + delta],
+    );
   }
-  for (const entry of servers) {
-    sets[entry.setIndex].initialServer = entry.initialServer;
-  }
-  if (sets.every((set, index) => sameSetScore(set, committed[index]))) {
+  const offsets = servers.map((entry) =>
+    serveOffsetFor(entry.initialServer, entry.setIndex),
+  );
+  if (offsets.some((offset) => offset !== offsets[0]))
+    throw new DomainError("validation", roomMessages.invalidScoreOperation);
+  const offset = offsets[0] ?? recordedServeOffset(source);
+  if (equals(original, edited) && offset === recordedServeOffset(source))
     return unchanged();
-  }
   if (op.changes.length === 0) {
     // 서브는 점수·승패 계산에 영향을 주지 않으므로 경기 상태를 유지한 채 바꾼다.
     return plan({
       kind: "match.updated",
-      match: withCommittedSets(match, sets, context),
+      match: withMatchServe(match, offsets[0], context),
     });
   }
 
+  const sets = withServeOffset(edited.sets.map(detailedResult), offset);
   const window = validDraftSetWindow(sets, rule);
   const completedCount = window.completedSets.length;
   const finalSets = finalSetsOrNull(document, sets, rule);
   let replacement: RoomDocumentMatch;
-  if (finalSets && completedCount === sets.length) {
-    replacement = finalMatch(match, finalSets);
-  } else if (completedCount === sets.length) {
-    // 모든 세트가 유효하지만 승자가 사라졌다. 다음 세트를 이어서 진행한다.
-    replacement = inProgressMatch(match, sets, sets.length, context);
-  } else if (completedCount === sets.length - 1 && !window.matchComplete) {
-    // 마지막 확정 세트만 무효가 되었다. 그 세트를 live 진행으로 되돌린다.
-    replacement = inProgressMatch(match, sets, sets.length - 1, context);
-  } else {
+  if (
+    completedCount < committed.length - 1 ||
+    (window.matchComplete && completedCount < committed.length)
+  ) {
     throw new DomainError("invalid_correction", roomMessages.invalidCorrection);
+  }
+  if (finalSets) {
+    replacement = finalMatch(match, finalSets, sets.slice(completedCount));
+  } else {
+    replacement = inProgressMatch(match, sets, completedCount, context);
   }
 
   assertEliminationCorrectable(document, match, replacement, rule);
@@ -506,11 +555,15 @@ function selectSetWinner(
   }
   const rule = effectiveScoringRule(document);
   const setIndex = clampDraftIndex(command.setIndex, rule.bestOfSets);
-  const sets = (structuredClone(effectiveMatchSets(match)) as DraftSetScore[])
-    .slice(0, rule.bestOfSets)
-    .map((set) => (set.winner ? { winner: set.winner } : {}));
-  while (sets.length <= setIndex) sets.push({});
-  sets[setIndex] = { winner: command.winner };
+  const raw = setWinner(
+    winnerSnapshot(effectiveMatchSets(match)),
+    setIndex,
+    command.winner === "B",
+  );
+  const sets = raw.sets.map(
+    (value): DraftSetScore =>
+      value === null ? {} : { winner: value ? "B" : "A" },
+  );
   return persistWinnerDraft(document, match, {
     activeSetIndex: Math.min(setIndex + 1, rule.bestOfSets - 1),
     sets,
@@ -572,7 +625,11 @@ function persistWinnerDraft(
   });
   let replacement: RoomDocumentMatch;
   if (decision.kind === "final") {
-    replacement = finalMatch(match, decision.finalSets);
+    replacement = finalMatch(
+      match,
+      decision.finalSets,
+      input.sets.slice(decision.finalSets.length),
+    );
   } else if (decision.kind === "clear") {
     replacement = { ...matchIdentity(match), status: "scheduled" };
   } else {
@@ -590,8 +647,10 @@ function persistWinnerDraft(
     };
   }
   if (
-    JSON.stringify(stripUpdatedAt(replacement)) ===
-    JSON.stringify(stripUpdatedAt(match))
+    equals(
+      winnerSnapshot(effectiveMatchSets(match)),
+      winnerSnapshot(input.sets),
+    )
   ) {
     return unchanged();
   }
@@ -611,8 +670,9 @@ function finalizeMatch(
   match: RoomDocumentMatch,
   finalSets: SetScore[],
   rule: ScoringRule,
+  remaining: DetailedSetResult[],
 ): Plan {
-  const replacement = finalMatch(match, finalSets);
+  const replacement = finalMatch(match, finalSets, remaining);
   const advanced = advanceRoomElimination(document, replacement, rule);
   return plan(advanced ?? { kind: "match.updated", match: replacement });
 }
@@ -620,35 +680,42 @@ function finalizeMatch(
 function finalMatch(
   match: RoomDocumentMatch,
   sets: SetScore[],
+  remaining: DraftSetScore[],
 ): RoomDocumentMatch {
   // detailed/winner-only 세트 종류 일치는 적용 후 parseRoomDocument가 검증한다.
   return {
     ...matchIdentity(match),
     status: nextFinalMatchStatus(match.status),
     sets: structuredClone(sets),
+    ...(hasDraftInput(remaining)
+      ? { remainingSets: structuredClone(remaining) }
+      : {}),
   } as unknown as RoomDocumentMatch;
 }
 
-/** 확정 세트 값만 바꾸고 상태와 진행 중인 세트는 그대로 둔다. */
-function withCommittedSets(
+/** 기존 문서의 세트별 필드는 경기 기준에서 계산한 호환 표현이다. */
+function withMatchServe(
   match: RoomDocumentMatch,
-  sets: DetailedSetResult[],
+  offset: boolean,
   context: RoomCommandContext,
 ): RoomDocumentMatch {
-  if (match.status === "in_progress") {
-    const draftSets = (match.draft.sets as DraftSetScore[]).map((set, index) =>
-      index < sets.length ? { ...sets[index] } : { ...set },
-    );
+  const sets = withServeOffset(
+    effectiveMatchSets(match) as DraftSetScore[],
+    offset,
+  );
+  if (match.status === "in_progress")
     return {
       ...match,
-      draft: {
-        ...match.draft,
-        sets: draftSets,
-        updatedAt: context.now().toISOString(),
-      },
+      draft: { ...match.draft, sets, updatedAt: context.now().toISOString() },
     } as RoomDocumentMatch;
-  }
-  return { ...match, sets: structuredClone(sets) } as RoomDocumentMatch;
+  if (match.status === "scheduled") return match;
+  return {
+    ...match,
+    sets: sets.slice(0, match.sets.length),
+    ...(match.remainingSets
+      ? { remainingSets: sets.slice(match.sets.length) }
+      : {}),
+  } as RoomDocumentMatch;
 }
 
 function inProgressMatch(
@@ -693,7 +760,7 @@ export function effectiveScoringRule(document: Pick<RoomDocument, "room">) {
 export function effectiveMatchSets(match: RoomDocumentMatch) {
   if (match.status === "in_progress") return match.draft.sets;
   if (match.status === "completed" || match.status === "corrected") {
-    return match.sets;
+    return [...match.sets, ...(match.remainingSets ?? [])];
   }
   return [];
 }
@@ -706,11 +773,6 @@ function matchIdentity(match: RoomDocumentMatch) {
     playerA: { ...match.playerA },
     playerB: { ...match.playerB },
   };
-}
-
-function stripUpdatedAt(match: RoomDocumentMatch) {
-  if (match.status !== "in_progress") return match;
-  return { ...match, draft: { ...match.draft, updatedAt: "" } };
 }
 
 function normalizeDetailedSet(set: DetailedSetResult): DetailedSetResult {
@@ -731,20 +793,6 @@ function normalizeDetailedSet(set: DetailedSetResult): DetailedSetResult {
     playerAScore: set.playerAScore,
     playerBScore: set.playerBScore,
   };
-}
-
-function sameSetScore(left: SetScore, right: SetScore | undefined) {
-  if (!right) return false;
-  if ("winner" in left || "winner" in right) {
-    return (
-      "winner" in left && "winner" in right && left.winner === right.winner
-    );
-  }
-  return (
-    left.playerAScore === right.playerAScore &&
-    left.playerBScore === right.playerBScore &&
-    left.initialServer === right.initialServer
-  );
 }
 
 function requireMember(document: RoomDocument, memberId: string) {

@@ -1,3 +1,8 @@
+import {
+  detailedSnapshot,
+  recordedServeOffset,
+  validSetWindow,
+} from "@ttscore/domain/match/set-window";
 import type { RoomSnapshot } from "@ttscore/domain/room/types";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
@@ -52,14 +57,7 @@ export function MatchInputClient({
     matchId: match.id,
     roomCode,
   });
-  const {
-    activeSetIndex,
-    clearRemoteDraft,
-    currentSet,
-    goToSet,
-    replaceWithRemote,
-    sets,
-  } = useMatchInputSets({
+  const { activeSetIndex, currentSet, goToSet, sets } = useMatchInputSets({
     isFinal: initialIsFinal,
     match,
     scoringRule: room.scoringRule,
@@ -80,23 +78,21 @@ export function MatchInputClient({
     swapServer,
   } = useMatchScoreSync({
     activeSetIndex,
-    clearRemoteDraft,
     match,
-    replaceWithRemote,
     optimisticEnabled: room.access === "edit",
-    roomCode,
     roomCompleted: room.phase === "completed",
 
     swapped,
   });
 
+  const offset = recordedServeOffset(sets);
   useEffect(() => {
-    const initializationKey = `${match.id}:${activeSetIndex}`;
+    const initializationKey = match.id;
     if (
       room.access !== "edit" ||
       isRoomCompleted ||
       initialIsFinal ||
-      currentSet.initialServer ||
+      offset !== undefined ||
       serverPending ||
       serverInitializationRef.current === initializationKey
     ) {
@@ -106,8 +102,7 @@ export function MatchInputClient({
     serverInitializationRef.current = initializationKey;
     ensureServer();
   }, [
-    activeSetIndex,
-    currentSet.initialServer,
+    offset,
     ensureServer,
     initialIsFinal,
     isRoomCompleted,
@@ -158,23 +153,33 @@ export function MatchInputClient({
     setViewMode("input");
   }
 
+  const outputOnly =
+    isRoomCompleted || room.access === "view" || scoreboardActive;
+  const projection = validSetWindow(sets, room.scoringRule);
+  const shownSets = outputOnly ? projection.validSets : sets;
+  const shownIndex = outputOnly ? projection.currentSetIndex : activeSetIndex;
+  const shownSet = shownSets[shownIndex] ?? {};
   const display = matchInputDisplay({
-    currentSet,
+    currentSet: shownSet,
     match,
     scoringRule: room.scoringRule,
-    sets,
+    sets: shownSets,
     swapped,
   });
-  const scoreboardScore = scoreboardPointScore(sets[activeSetIndex], swapped);
+  const scoreboardScore = scoreboardPointScore(shownSet, swapped);
   const setScore = setWinsForDisplay(sets, room.scoringRule, swapped);
   const readOnlyScoreboardScore =
-    room.access === "view" && !isRoomCompleted && !initialIsFinal
+    room.access === "view" && !isRoomCompleted && !projection.matchComplete
       ? scoreboardScore
       : undefined;
   // 서브는 점수·승패와 무관하므로 확정된 세트와 끝난 경기에서도 표시하고 바꿀 수 있다.
   const serveDisplay = !isRoomCompleted
     ? matchServeDisplay({
-        currentSet,
+        snapshot: {
+          serveOffset: offset ?? false,
+          sets: detailedSnapshot(shownSets).sets,
+        },
+        setIndex: shownIndex,
         match,
         scoringRule: room.scoringRule,
         swapped,
@@ -197,7 +202,7 @@ export function MatchInputClient({
             (serverPending ? "서브 정보를 준비하고 있습니다." : ""),
         };
   const readOnlyScreenProps = {
-    activeSetIndex,
+    activeSetIndex: shownIndex,
     fullscreenAvailable,
     isFullscreen,
     leftName: display.leftName,
@@ -205,7 +210,7 @@ export function MatchInputClient({
     rightName: display.rightName,
     scoringRule: room.scoringRule,
     setCards: display.setCards,
-    sets,
+    sets: shownSets,
     servingSide: serveDisplay?.side,
     swapped,
   };

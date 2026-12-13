@@ -173,7 +173,9 @@ describe("domain / room / live score", () => {
       ]),
     ).match;
     const second = completedPrefixAfter(live, committed, rule);
-    assert.deepEqual(second.newlyCompleted, [set(11, 9)]);
+    assert.deepEqual(second.newlyCompleted, [
+      { ...set(11, 9), initialServer: "A" },
+    ]);
     assert.equal(second.matchComplete, true);
   });
 
@@ -189,6 +191,7 @@ describe("domain / room / live score", () => {
       room: { handicap: { enabled: true, formula: "1+1", maxHandicap: 5 } },
     });
     const match = document.matches[0];
+    assert.ok(match.status === "scheduled");
     const skewed = {
       ...document,
       matches: [
@@ -230,6 +233,15 @@ describe("domain / room / live score", () => {
     );
     assert.deepEqual(
       reconcileLiveMatch(ongoing, document, inProgress, rule)?.cells,
+      [{ setIndex: 1, aRaw: 4 }],
+    );
+    assert.deepEqual(
+      reconcileLiveMatch(
+        { ...ongoing, committedSetCount: 2 },
+        document,
+        inProgress,
+        rule,
+      )?.cells,
       [{ setIndex: 1, aRaw: 10, bRaw: 9 }],
     );
     assert.equal(

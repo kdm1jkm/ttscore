@@ -109,6 +109,61 @@ describe("Path B set.commit, restart durability and write-behind", () => {
     }
   });
 
+  test("a winning point and later slots are durable before debounce and safe to replay after restart", async () => {
+    const room = await api.createRoom();
+    const matchId = (await api.bootstrap(room.editCode)).state.matches[0].id;
+    const first = await startRealtime(api, {
+      liveFlushDebounceMs: 60_000,
+      liveFlushMaxWaitMs: 60_000,
+    });
+    const last = {
+      t: "point",
+      matchId,
+      opId: uuid(),
+      changes: [{ setIndex: 1, player: "A", delta: 11 }],
+    };
+    try {
+      const { client } = await join(first, room.roomId, room.editCode);
+      await client.waitFor((f) => f.t === "key");
+      const start = client.mark();
+      client.send({
+        t: "point",
+        opId: uuid(),
+        matchId,
+        changes: [
+          { setIndex: 2, player: "B", delta: 5 },
+          { setIndex: 0, player: "A", delta: 11 },
+        ],
+      });
+      await client.waitFor((f) => f.t === "d" && f.d.k === "durable", {
+        since: start,
+      });
+      const saved = (await api.bootstrap(room.editCode)).state.matches[0];
+      assert.equal(saved.draft?.sets[2]?.playerBScore, 5);
+      const end = client.mark();
+      client.send(last);
+      await client.waitFor((f) => f.t === "d" && f.d.k === "durable", {
+        since: end,
+      });
+    } finally {
+      await first.shutdown();
+    }
+    const second = await startRealtime(api);
+    try {
+      const { client } = await join(second, room.roomId, room.editCode);
+      const key = await client.waitFor((f) => f.t === "key");
+      assert.equal(key.state.matches[0].remainingSets[0].playerBScore, 5);
+      client.send(last);
+      const reply = await client.waitFor((f) => f.ref === last.opId);
+      assert.equal(reply.t, "ack");
+      const after = await api.bootstrap(room.editCode);
+      assert.equal(after.revision, key.revision);
+      assert.deepEqual(after.state.matches[0], key.state.matches[0]);
+    } finally {
+      await second.shutdown();
+    }
+  });
+
   test("in-progress points are flushed to L1 after the debounce window", async () => {
     const room = await api.createRoom();
     const matchId = (await api.bootstrap(room.editCode)).state.matches[0].id;

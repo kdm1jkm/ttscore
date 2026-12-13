@@ -1,5 +1,6 @@
 import type { ScoringRule } from "@ttscore/domain/match/types";
 import type { DraftSetScore } from "@ttscore/domain/room/scoring";
+import { hasDraftSetInput } from "@ttscore/domain/room/scoring";
 import { displayName, displayScore } from "./match-display-side.ts";
 
 export type MatchInputNames = {
@@ -19,10 +20,15 @@ function matchInputSetCards({
   return Array.from({ length: scoringRule.bestOfSets }, (_, index) => {
     const set = sets[index] ?? {};
 
+    const entered = hasDraftSetInput(set);
     return {
       index,
-      leftScore: displayScore(set, swapped, "left"),
-      rightScore: displayScore(set, swapped, "right"),
+      leftScore: entered
+        ? (displayScore(set, swapped, "left") ?? 0)
+        : undefined,
+      rightScore: entered
+        ? (displayScore(set, swapped, "right") ?? 0)
+        : undefined,
     };
   });
 }
@@ -59,8 +65,8 @@ function matchInputSides({
 }) {
   return {
     leftName: displayName(match, swapped, "left"),
-    leftScore: displayScore(currentSet, swapped, "left"),
+    leftScore: displayScore(currentSet, swapped, "left") ?? 0,
     rightName: displayName(match, swapped, "right"),
-    rightScore: displayScore(currentSet, swapped, "right"),
+    rightScore: displayScore(currentSet, swapped, "right") ?? 0,
   };
 }

@@ -1,4 +1,5 @@
 import type { MatchStatus, SetScore } from "@ttscore/domain/match/types";
+import type { DraftSetScore } from "@ttscore/domain/room/scoring";
 export type MatchDraftSaveResult = {
   revision: number;
   realtimeWarning?: "broadcast-delayed";
@@ -63,7 +64,7 @@ export function initialMatchRealtimeSnapshot(
     draft:
       match.draft ??
       (match.sets.length > 0
-        ? finalSetsDraft(match.id, roomCode, match.sets)
+        ? finalSetsDraft(match.id, roomCode, match.sets, match.remainingSets)
         : null),
     matchStatus: match.status,
     roomCompleted,
@@ -74,11 +75,12 @@ function finalSetsDraft(
   matchId: string,
   roomCode: string,
   sets: SetScore[],
+  remainingSets: DraftSetScore[] = [],
 ): MatchDraft {
   return {
     activeSetIndex: Math.max(sets.length - 1, 0),
     matchId,
     roomCode,
-    sets: structuredClone(sets),
+    sets: structuredClone([...sets, ...remainingSets]),
   };
 }

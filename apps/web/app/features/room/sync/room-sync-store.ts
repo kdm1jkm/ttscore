@@ -82,6 +82,7 @@ function publicDocument(state: RoomState): RoomDocument {
           ...identity,
           status: m.status,
           sets: m.sets,
+          ...(m.remainingSets ? { remainingSets: m.remainingSets } : {}),
         } as RoomDocument["matches"][number];
       const live = state.live[m.id];
       const sets = live

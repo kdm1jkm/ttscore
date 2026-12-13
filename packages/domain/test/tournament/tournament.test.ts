@@ -407,7 +407,7 @@ describe("domain / tournament / tournament", () => {
         ],
         ft2,
       ),
-      [{ playerAScore: 11, playerBScore: 7 }, zero],
+      [{ playerAScore: 11, playerBScore: 7 }],
     );
     assert.deepEqual(
       validSetSlots(

@@ -24,7 +24,7 @@ describe("domain / match / room match draft decision", () => {
         scoringRule,
         sets: [{ playerAScore: 0 }],
       }),
-      { kind: "draft" },
+      { kind: "clear" },
     );
     assert.deepEqual(
       matchDraftPersistenceDecision({

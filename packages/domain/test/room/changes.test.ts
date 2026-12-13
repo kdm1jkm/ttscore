@@ -58,6 +58,7 @@ describe("domain / room / changes", () => {
   test("schedule, match and completion changes move the room through phases", () => {
     const { document } = scheduledRoom();
     const match = document.matches[0];
+    assert.ok(match.status === "scheduled");
     const updated = applyRoomChange(document, {
       kind: "match.updated",
       match: {

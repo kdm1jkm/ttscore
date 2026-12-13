@@ -1,15 +1,16 @@
 import { validSetWindow } from "@ttscore/domain/match/set-window";
 import type { ScoringRule, SetScore } from "@ttscore/domain/match/types";
 import {
-  activeDraftSetIndex,
   clampDraftIndex,
   type DraftSetScore,
+  hasDraftSetInput,
 } from "@ttscore/domain/room/scoring";
 import type { MatchDraft } from "../../_matches/room-match-utils.ts";
 
 export type MatchSetsSource = {
   draft: MatchDraft | null;
   sets: SetScore[];
+  remainingSets?: DraftSetScore[];
 };
 
 export function initialMatchInputState(
@@ -20,7 +21,7 @@ export function initialMatchInputState(
   const sets = initialMatchSets(match, isFinal);
 
   return {
-    activeSetIndex: initialActiveSetIndex(sets, isFinal, scoringRule),
+    activeSetIndex: validSetWindow(sets, scoringRule).currentSetIndex,
     sets,
   };
 }
@@ -39,19 +40,7 @@ function initialMatchSetSource(
     return match.draft.sets;
   }
 
-  return match.sets;
-}
-
-function initialActiveSetIndex(
-  sets: DraftSetScore[],
-  isFinal: boolean,
-  scoringRule: ScoringRule,
-) {
-  if (isFinal) {
-    return clampActiveSetIndex(sets.length - 1, scoringRule);
-  }
-
-  return activeDraftSetIndex(sets, scoringRule);
+  return [...match.sets, ...(match.remainingSets ?? [])];
 }
 
 export function clampActiveSetIndex(value: unknown, scoringRule: ScoringRule) {
@@ -75,23 +64,10 @@ export function nextMatchInputSetIndex({
     nextSetIndex === 0 ||
     nextSetIndex >= scoringRule.bestOfSets ||
     activeSetIndex !== nextSetIndex - 1 ||
-    !hasCompleteDetailedScore(sets[nextSetIndex - 1]) ||
-    sets.slice(nextSetIndex).some(hasEnteredSetResult)
+    sets.slice(nextSetIndex).some(hasDraftSetInput)
   ) {
     return null;
   }
 
   return nextSetIndex;
-}
-
-function hasCompleteDetailedScore(set: DraftSetScore | undefined) {
-  return set?.playerAScore !== undefined && set.playerBScore !== undefined;
-}
-
-function hasEnteredSetResult(set: DraftSetScore) {
-  return (
-    set.playerAScore !== undefined ||
-    set.playerBScore !== undefined ||
-    set.winner !== undefined
-  );
 }

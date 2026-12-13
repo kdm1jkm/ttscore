@@ -17,11 +17,11 @@ export function nextFinalMatchStatus(
   return isFinalMatchStatus(status) ? "corrected" : "completed";
 }
 
-export type ScoringRule = {
+export type ScoringRule = Readonly<{
   targetPoints: number;
   winBy: number;
   bestOfSets: number;
-};
+}>;
 
 export type PointRule = Pick<ScoringRule, "targetPoints" | "winBy">;
 

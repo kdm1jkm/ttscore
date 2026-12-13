@@ -1,3 +1,10 @@
+import { scoringRuleForFormat } from "@ttscore/domain/match/rules";
+import {
+  recordedServeOffset,
+  validSetWindow,
+} from "@ttscore/domain/match/set-window";
+import { initialServerAt } from "@ttscore/domain/match/snapshot";
+import type { ScoringRule } from "@ttscore/domain/match/types";
 import type { RoomChange } from "@ttscore/domain/room/changes";
 import { effectiveScoringRule } from "@ttscore/domain/room/commands";
 import {
@@ -92,10 +99,15 @@ export function loadRoomDocument(ex: Executor, row: RoomRow): RoomDocument {
   const setsByMatch = new Map<string, Array<Record<string, unknown>>>();
   for (const set of setRows) {
     const list = setsByMatch.get(set.matchId) ?? [];
+    while (list.length < set.setIndex) list.push({});
     list.push(setFromRow(set));
     setsByMatch.set(set.matchId, list);
   }
 
+  const rule = scoringRuleForFormat(row.matchFormat, {
+    targetPoints: row.targetPoints,
+    winBy: row.winBy,
+  });
   const document: Record<string, unknown> = {
     room: {
       name: row.name,
@@ -118,7 +130,7 @@ export function loadRoomDocument(ex: Executor, row: RoomRow): RoomDocument {
       ...(member.affiliation ? { affiliation: member.affiliation } : {}),
     })),
     matches: matchRows.map((match) =>
-      matchFromRow(match, setsByMatch.get(match.id) ?? []),
+      matchFromRow(match, setsByMatch.get(match.id) ?? [], rule),
     ),
     scheduleKind: row.scheduleKind,
     ownership: ownershipFromRow(ex, row),
@@ -177,6 +189,7 @@ function setFromRow(set: typeof matchSets.$inferSelect) {
 function matchFromRow(
   row: typeof matches.$inferSelect,
   sets: Array<Record<string, unknown>>,
+  rule: ScoringRule,
 ) {
   const identity = {
     id: row.id,
@@ -205,7 +218,14 @@ function matchFromRow(
       },
     };
   }
-  return { ...identity, status: row.status, sets };
+  const window = validSetWindow(sets, rule);
+  const end = window.matchComplete ? window.completedSets.length : sets.length;
+  return {
+    ...identity,
+    status: row.status,
+    sets: sets.slice(0, end),
+    ...(end < sets.length ? { remainingSets: sets.slice(end) } : {}),
+  };
 }
 
 // ── write ───────────────────────────────────────────────────────────────
@@ -371,7 +391,8 @@ function matchSetRows(roomId: string, match: RoomDocumentMatch) {
       ? []
       : match.status === "in_progress"
         ? match.draft.sets
-        : match.sets;
+        : [...match.sets, ...(match.remainingSets ?? [])];
+  const offset = recordedServeOffset(sets);
   return sets.map((set, setIndex) => ({
     roomId,
     matchId: match.id,
@@ -379,7 +400,10 @@ function matchSetRows(roomId: string, match: RoomDocumentMatch) {
     playerAScore: numberOrNull(set.playerAScore),
     playerBScore: numberOrNull(set.playerBScore),
     winner: sideOrNull(set.winner),
-    initialServer: sideOrNull(set.initialServer),
+    initialServer:
+      setIndex === 0 && offset !== undefined
+        ? initialServerAt(offset, 0)
+        : null,
   }));
 }
 
@@ -591,7 +615,7 @@ export function applyLiveFlush(
 
 /**
  * 확정(set.commit)·최종 결과 뒤 live 행을 정리한다. 확정된 세트 cell은 지우고,
- * 최종 결과가 난 경기와 완료된 방의 live 행은 삭제한다.
+ * 최종 결과가 난 경기의 live 행은 삭제한다. 방 종료만으로 미완료 경기 원본을 지우지는 않는다.
  */
 export function pruneLiveAfterChanges(
   tx: Tx,
@@ -599,10 +623,6 @@ export function pruneLiveAfterChanges(
   document: RoomDocument,
   matchIds: Iterable<string>,
 ) {
-  if (document.room.phase === "completed") {
-    tx.delete(matchLive).where(eq(matchLive.roomId, roomId)).run();
-    return;
-  }
   const rule = effectiveScoringRule(document);
   const matchesById = new Map(
     document.matches.map((match) => [match.id, match]),
@@ -667,6 +687,39 @@ export function insertCommandResult(
       createdAt: now,
     })
     .run();
+}
+
+/** 경기 종료 후 live 행을 지워도 최근 입력의 재전송은 정정으로 실행되지 않아야 한다. */
+export function rememberFinalPointOps(
+  tx: Tx,
+  roomId: string,
+  matchId: string,
+  ids: readonly string[],
+  revision: number,
+  now: number,
+) {
+  if (!ids.length) return;
+  const resultJson = JSON.stringify({
+    revision,
+    changes: [],
+    invalidate: [],
+  } satisfies StoredCommandResult);
+  tx.insert(roomCommandLog)
+    .values(
+      ids.map((opId) => ({
+        roomId,
+        commandId: pointReplayKey(matchId, opId),
+        revision,
+        resultJson,
+        createdAt: now,
+      })),
+    )
+    .onConflictDoNothing()
+    .run();
+}
+
+export function pointReplayKey(matchId: string, opId: string) {
+  return `point:${matchId}:${opId}`;
 }
 
 export function updateCommandResult(

@@ -1,10 +1,9 @@
+import type { ServeSide } from "@ttscore/domain/match/serve";
 import {
-  currentServer,
-  isServeSide,
-  type ServeSide,
-} from "@ttscore/domain/match/serve";
+  type DetailedSnapshot,
+  serverAt,
+} from "@ttscore/domain/match/snapshot";
 import type { ScoringRule } from "@ttscore/domain/match/types";
-import type { DraftSetScore } from "@ttscore/domain/room/scoring";
 import type { DisplaySide } from "./match-display-side.ts";
 
 export type MatchServeDisplay = {
@@ -14,29 +13,22 @@ export type MatchServeDisplay = {
 };
 
 export function matchServeDisplay({
-  currentSet,
+  snapshot,
+  setIndex,
   match,
   scoringRule,
   swapped,
 }: {
-  currentSet: DraftSetScore;
+  snapshot: DetailedSnapshot;
+  setIndex: number;
   match: {
     player_a_name: string;
     player_b_name: string;
   };
   scoringRule: ScoringRule;
   swapped: boolean;
-}): MatchServeDisplay | null {
-  if (!isServeSide(currentSet.initialServer)) {
-    return null;
-  }
-
-  const player = currentServer({
-    initialServer: currentSet.initialServer,
-    playerAScore: currentSet.playerAScore ?? 0,
-    playerBScore: currentSet.playerBScore ?? 0,
-    targetPoints: scoringRule.targetPoints,
-  });
+}): MatchServeDisplay {
+  const player = serverAt(snapshot, scoringRule, setIndex);
   const side = displaySideForPlayer(player, swapped);
 
   return {

@@ -158,6 +158,7 @@ export const setCommitCommandSchema = z
     type: z.literal("set.commit"),
     matchId: uuidV7Schema,
     sets: z.array(detailedSetResultSchema).min(1).max(7),
+    remainingSets: z.array(detailedSetResultSchema).max(6).optional(),
     activeSetIndex: setIndexSchema,
   })
   .strict();
@@ -166,6 +167,9 @@ export const setCommitCommandSchema = z
 export const roomCommandSchema = z.discriminatedUnion("type", [
   ...roomCommandInputOptions,
   setCommitCommandSchema,
+  z
+    .object({ type: z.literal("match.serve.swap"), matchId: uuidV7Schema })
+    .strict(),
 ]);
 
 const presenceInputSchema = z

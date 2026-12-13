@@ -27,6 +27,7 @@ export type { MatchPlayers } from "@ttscore/domain/room/types";
 
 export type MatchWithSets = MatchWithStatus &
   MatchPlayers & {
+    remainingSets?: DraftSetScore[];
     draft: MatchDraft | null;
     sets: SetScore[];
   };
@@ -60,34 +61,10 @@ export function matchDraftsFromSnapshot(
 export function sourceSetsForMatch(
   match: MatchWithSets,
   matchDrafts: MatchDrafts,
-  { fallbackToMatchSets = true, preferEmptyDraft = true } = {},
 ) {
-  if (isFinalMatchStatus(match.status)) {
-    return match.sets;
-  }
-
-  const draftSets = sourceDraftForMatch(match, matchDrafts)?.sets;
-
-  if (shouldUseDraftSets(draftSets, preferEmptyDraft)) {
-    return draftSetScores(draftSets);
-  }
-
-  return fallbackToMatchSets ? match.sets : [];
-}
-
-function shouldUseDraftSets(
-  draftSets: DraftSetScore[] | undefined,
-  preferEmptyDraft: boolean,
-): draftSets is DraftSetScore[] {
-  return Boolean(draftSets && (preferEmptyDraft || draftSets.length > 0));
-}
-
-export function draftSetScores(sets: DraftSetScore[]): SetScore[] {
-  return sets.map((set) => ({
-    playerAScore: set.playerAScore ?? 0,
-    playerBScore: set.playerBScore ?? 0,
-    ...(set.winner ? { winner: set.winner } : {}),
-  }));
+  if (isFinalMatchStatus(match.status))
+    return [...match.sets, ...(match.remainingSets ?? [])];
+  return sourceDraftForMatch(match, matchDrafts)?.sets ?? match.sets;
 }
 
 export function sourceDraftForMatch(

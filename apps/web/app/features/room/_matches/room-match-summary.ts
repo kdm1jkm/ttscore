@@ -1,8 +1,4 @@
-import {
-  countSets,
-  isUnreachableSetScore,
-  winnerSideFromSets,
-} from "@ttscore/domain/match/scoring";
+import { isUnreachableSetScore } from "@ttscore/domain/match/scoring";
 import { validSetWindow } from "@ttscore/domain/match/set-window";
 import type {
   MatchStatus,
@@ -10,10 +6,8 @@ import type {
   SetScore,
 } from "@ttscore/domain/match/types";
 import {
-  isFinalMatch,
   type MatchDrafts,
   type MatchWithSets,
-  sourceDraftForMatch,
   sourceSetsForMatch,
 } from "./room-match-utils.ts";
 import { scorePairLabel } from "./set-score-label.ts";
@@ -23,11 +17,18 @@ export function matchDisplay(
   matchDrafts: MatchDrafts,
   scoringRule: ScoringRule,
 ) {
-  const status = matchDisplayStatus(match, matchDrafts, scoringRule);
-
+  const projection = validSetWindow(
+    sourceSetsForMatch(match, matchDrafts),
+    scoringRule,
+  );
+  const status = projectedStatus(match, projection);
   return {
-    isDone: isFinalMatch(status),
-    setDisplay: matchSetDisplay(match, matchDrafts, scoringRule),
+    isDone: projection.matchComplete,
+    setDisplay: {
+      setScore: matchSetScoreText(projection),
+      sets: matchSetCards(projection.validSets, scoringRule),
+      winner: projection.winner,
+    },
     status,
   };
 }
@@ -37,65 +38,19 @@ export function matchDisplayStatus(
   matchDrafts: MatchDrafts,
   scoringRule: ScoringRule,
 ): MatchStatus {
-  if (isFinalMatch(match.status)) {
-    return match.status;
-  }
-
-  const draft = sourceDraftForMatch(match, matchDrafts);
-
-  if (!draft) {
-    return "scheduled";
-  }
-
-  return matchSetWindowStatus(
-    validSetWindow(draft.sets, scoringRule),
-    scoringRule,
+  return projectedStatus(
+    match,
+    validSetWindow(sourceSetsForMatch(match, matchDrafts), scoringRule),
   );
 }
 
-function matchSetDisplay(
+function projectedStatus(
   match: MatchWithSets,
-  matchDrafts: MatchDrafts,
-  scoringRule: ScoringRule,
-) {
-  const sourceSets = sourceSetsForMatch(match, matchDrafts);
-  return matchSetWindowDisplay(
-    validSetWindow(sourceSets, scoringRule),
-    scoringRule,
-  );
-}
-
-function matchSetWindowDisplay(
-  setWindow: ReturnType<typeof validSetWindow>,
-  scoringRule: ScoringRule,
-) {
-  const completedSets = setWindow.completedSets;
-  const setCounts = countSets(completedSets);
-  const winner: "A" | "B" | null = winnerSideFromSets(
-    completedSets,
-    scoringRule,
-  );
-
-  return {
-    setScore: matchSetScoreText({
-      hasProgress: setWindow.hasProgress,
-      playerASets: setCounts.playerASets,
-      playerBSets: setCounts.playerBSets,
-    }),
-    sets: matchSetCards(setWindow.validSets, scoringRule),
-    winner,
-  };
-}
-
-function matchSetWindowStatus(
-  setWindow: ReturnType<typeof validSetWindow>,
-  scoringRule: ScoringRule,
+  projection: ReturnType<typeof validSetWindow>,
 ): MatchStatus {
-  if (winnerSideFromSets(setWindow.completedSets, scoringRule)) {
-    return "completed";
-  }
-
-  return setWindow.hasProgress ? "in_progress" : "scheduled";
+  return projection.matchComplete && match.status === "corrected"
+    ? "corrected"
+    : projection.status;
 }
 
 // 진행 중으로 되돌아간 세트는 규칙상 나올 수 없는 점수로 저장될 수 있어 따로 표시한다.

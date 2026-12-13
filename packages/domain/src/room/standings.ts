@@ -1,4 +1,4 @@
-import { countSets, winnerSideFromSets } from "../match/scoring.ts";
+import { countSets } from "../match/scoring.ts";
 import { validSetWindow } from "../match/set-window.ts";
 import {
   isFinalMatchStatus,
@@ -46,17 +46,14 @@ export function standingInputsFromEffectiveMatches(
     const sourceSets = isFinalMatchStatus(match.status)
       ? match.sets
       : (match.draft?.sets ?? []);
-    const sets = validSetWindow(sourceSets, scoringRule).completedSets;
+    const { completedSets: sets, winner } = validSetWindow(
+      sourceSets,
+      scoringRule,
+    );
     if (sets.length === 0) {
       return [];
     }
-    return [
-      standingInputFromMatch(
-        match,
-        sets,
-        winnerSideFromSets(sets, scoringRule),
-      ),
-    ];
+    return [standingInputFromMatch(match, sets, winner)];
   });
 }
 

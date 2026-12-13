@@ -1,11 +1,7 @@
-import type {
-  MatchStatus,
-  SetScore,
-  WinnerOnlySetResult,
-} from "@ttscore/domain/match/types";
+import type { SetScore } from "@ttscore/domain/match/types";
 import type { RoomAccessMode } from "@ttscore/domain/room/access";
 import type { DraftSetScore } from "@ttscore/domain/room/scoring";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useNavigate } from "react-router";
 import type { MatchTableMatch } from "../../_matches/room-match-utils";
 import { roomHref } from "../../_room/room-tabs";
@@ -14,10 +10,6 @@ import {
   useRoomConnection,
   useRoomSyncActions,
 } from "../../sync/room-sync-provider";
-import {
-  initialMatchRealtimeSnapshot,
-  type MatchRealtimeSnapshot,
-} from "./match-score-sync-model";
 import { WinnerOnlyMatchLayout } from "./winner-only-match-layout";
 import {
   winnerOnlyActiveSetIndex,
@@ -38,47 +30,16 @@ export function WinnerOnlyMatchInput({
   bestOfSets: number;
 }) {
   const navigate = useNavigate();
-  const initialSets = winnerOnlySets(
-    match.draft?.sets.length ? match.draft.sets : match.sets,
+  const sets = winnerOnlySets(
+    match.draft?.sets ?? [...match.sets, ...(match.remainingSets ?? [])],
   );
-  const [sets, setSets] = useState<WinnerOnlySetResult[]>(initialSets);
-  const [activeSetIndex, setActiveSetIndex] = useState(
-    winnerOnlyActiveSetIndex({
-      bestOfSets,
-      matchStatus: match.status,
-      sets: initialSets,
-    }),
-  );
-  const [matchStatus, setMatchStatus] = useState<MatchStatus>(match.status);
+  const [selection, setSelection] = useState<number | null>(null);
+  const activeSetIndex =
+    selection ?? winnerOnlyActiveSetIndex({ bestOfSets, sets });
   const [pending, startTransition] = useTransition();
   const [saveError, setSaveError] = useState("");
-  const [roomCompleted, setRoomCompleted] = useState(initialRoomCompleted);
   const { sendCommand } = useRoomSyncActions();
   const connection = useRoomConnection();
-
-  const applySurface = useCallback(
-    (nextSurface: MatchRealtimeSnapshot) => {
-      const nextSets = winnerOnlySets(nextSurface.draft?.sets ?? []);
-
-      setRoomCompleted(nextSurface.roomCompleted);
-      setMatchStatus(nextSurface.matchStatus);
-      setSets(nextSets);
-      setActiveSetIndex(
-        winnerOnlyActiveSetIndex({
-          bestOfSets,
-          matchStatus: nextSurface.matchStatus,
-          sets: nextSets,
-        }),
-      );
-    },
-    [bestOfSets],
-  );
-
-  useEffect(() => {
-    applySurface(
-      initialMatchRealtimeSnapshot(match, roomCode, initialRoomCompleted),
-    );
-  }, [applySurface, initialRoomCompleted, match, roomCode]);
 
   function goBack() {
     if (window.history.length > 1) {
@@ -98,6 +59,7 @@ export function WinnerOnlyMatchInput({
           setIndex: activeSetIndex,
           winner,
         });
+        setSelection(null);
       } catch (error) {
         setSaveError(
           error instanceof Error
@@ -113,11 +75,10 @@ export function WinnerOnlyMatchInput({
     bestOfSets,
     connectionMessage: roomConnectionMessage(connection),
     leftName: match.player_a_name,
-    matchStatus,
     pending,
     readOnly: access === "view",
     rightName: match.player_b_name,
-    roomCompleted,
+    roomCompleted: initialRoomCompleted,
     saveError,
     sets,
   });
@@ -126,16 +87,14 @@ export function WinnerOnlyMatchInput({
     <WinnerOnlyMatchLayout
       onBack={goBack}
       onChooseWinner={chooseWinner}
-      onSelectSet={setActiveSetIndex}
+      onSelectSet={setSelection}
       view={view}
     />
   );
 }
 
 function winnerOnlySets(sets: Array<DraftSetScore | SetScore>) {
-  return sets.flatMap((set) =>
-    "winner" in set && (set.winner === "A" || set.winner === "B")
-      ? [{ winner: set.winner }]
-      : [],
+  return sets.map((set) =>
+    "winner" in set && set.winner ? { winner: set.winner } : {},
   );
 }

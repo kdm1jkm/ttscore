@@ -5,7 +5,6 @@ import type { MatchStatus, SetScore } from "@ttscore/domain/match/types";
 import { displayMatches } from "../app/features/room/_matches/room-match-display.ts";
 import { matchDisplay } from "../app/features/room/_matches/room-match-summary.ts";
 import {
-  draftSetScores,
   matchOrderIndexById,
   sourceDraftForMatch,
   sourceSetsForMatch,
@@ -40,11 +39,32 @@ function match(input: Partial<Match> = {}): Match {
 }
 
 describe("domain / match / room match display", () => {
-  test("draft score compatibility view keeps explicit zero while filling legacy slots", () => {
-    assert.deepEqual(draftSetScores([{ playerAScore: 0 }, {}]), [
-      { playerAScore: 0, playerBScore: 0 },
-      { playerAScore: 0, playerBScore: 0 },
-    ]);
+  test("zero, missing and future scores do not add aggregate cards", () => {
+    const rule = scoringRuleForFormat("FT2");
+    const display = (sets: Match["sets"]) =>
+      matchDisplay(
+        match({
+          status: "in_progress",
+          draft: {
+            matchId: "match",
+            roomCode: "room",
+            activeSetIndex: 2,
+            sets,
+          },
+        }),
+        {},
+        rule,
+      );
+    const empty = { playerAScore: 0, playerBScore: 0 };
+    const future = { playerAScore: 8, playerBScore: 5 };
+    const first = { playerAScore: 11, playerBScore: 7 };
+    assert.deepEqual(display([]), display([empty, future]));
+    assert.deepEqual(display([first]), display([first, empty, future]));
+    assert.equal(
+      display([first, { playerAScore: 0, playerBScore: 11 }, future]).setDisplay
+        .sets.length,
+      3,
+    );
   });
 
   test("match display sorting keeps status order before match order", () => {
@@ -59,7 +79,12 @@ describe("domain / match / room match display", () => {
         },
       },
       matches: [
-        match({ id: "done", sequence_index: 1, status: "completed" }),
+        match({
+          id: "done",
+          sequence_index: 1,
+          status: "completed",
+          sets: [{ winner: "A" }, { winner: "A" }],
+        }),
         match({ id: "scheduled", sequence_index: 2, status: "scheduled" }),
         match({ id: "active", sequence_index: 3, status: "scheduled" }),
       ],
@@ -170,33 +195,18 @@ describe("domain / match / room match display", () => {
     );
   });
 
-  test("match source sets use empty drafts only when requested", () => {
-    const savedSets = [{ playerAScore: 11, playerBScore: 7 }];
-    const draft = {
-      activeSetIndex: 0,
-      matchId: "match",
-      roomCode: "room",
-      sets: [] as SetScore[],
-    };
-    const currentMatch = match({
-      draft,
-      id: "match",
-      sequence_index: 1,
-      sets: savedSets,
-      status: "scheduled",
-    });
-
-    assert.equal(sourceSetsForMatch(currentMatch, {}).length, 0);
-    assert.deepEqual(
-      sourceSetsForMatch(currentMatch, {}, { preferEmptyDraft: false }),
-      savedSets,
-    );
-
-    draft.sets = [{ playerAScore: 0, playerBScore: 0 }];
-    assert.deepEqual(
-      sourceSetsForMatch(currentMatch, {}, { preferEmptyDraft: false }),
-      draft.sets,
-    );
+  test("an empty draft and a zero draft both override stale scores", () => {
+    const saved = match({ sets: [{ playerAScore: 11, playerBScore: 7 }] });
+    for (const sets of [[], [{ playerAScore: 0, playerBScore: 0 }]]) {
+      const drafts = {
+        match: { activeSetIndex: 0, matchId: "match", roomCode: "room", sets },
+      };
+      assert.deepEqual(sourceSetsForMatch(saved, drafts), sets);
+      assert.equal(
+        matchDisplay(saved, drafts, scoringRuleForFormat("FT2")).status,
+        "scheduled",
+      );
+    }
   });
 
   test("match set display uses completed sets plus the current progress set", () => {
