@@ -1,9 +1,13 @@
+/** 방이 영구 삭제되어 서버가 닫은 연결. 다시 연결하지 않는다. */
+export const roomDeletedCloseCode = 4004;
+const terminalCloseCodes = [4000, 4001, 4003, roomDeletedCloseCode];
+
 export function openRealtimeSocket(
   path: string,
   handlers: {
     open: () => void;
     message: (data: unknown) => void;
-    closed: (terminal: boolean) => void;
+    closed: (terminal: boolean, code: number) => void;
   },
 ) {
   let ws: WebSocket | null = null,
@@ -41,8 +45,8 @@ export function openRealtimeSocket(
       clearInterval(ping);
       clearTimeout(timeout);
       if (stopped) return;
-      stopped = [4000, 4001, 4003].includes(e.code);
-      handlers.closed(stopped);
+      stopped = terminalCloseCodes.includes(e.code);
+      handlers.closed(stopped, e.code);
       if (!stopped)
         retry = window.setTimeout(
           connect,

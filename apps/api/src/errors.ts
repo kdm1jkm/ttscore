@@ -23,6 +23,8 @@ const statusByCode = {
   competition_not_ready: 409,
   competition_advance_conflict: 409,
   conflict: 409,
+  unauthorized: 401,
+  forbidden: 403,
   internal: 500,
 } as const satisfies Record<ErrorCode, ErrorStatus>;
 
@@ -34,6 +36,8 @@ const defaultMessages: Partial<Record<ErrorCode, string>> = {
     "다른 곳에서 먼저 변경되었습니다. 새로고침 후 다시 시도해 주세요.",
   rate_limited: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
   conflict: "동시에 처리된 변경과 충돌했습니다.",
+  unauthorized: "로그인이 필요합니다.",
+  forbidden: "허용되지 않은 요청입니다.",
   internal: "요청을 처리하지 못했습니다.",
 };
 

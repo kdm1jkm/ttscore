@@ -15,6 +15,7 @@ import { playerSnapshot } from "@ttscore/domain/room/elimination";
 import {
   clampSkillLevel,
   defaultHandicapSettings,
+  defaultSkillLevel,
   normalizeHandicapSettings,
 } from "@ttscore/domain/room/handicap";
 import { roomNameOrDefault } from "@ttscore/domain/room/model";
@@ -58,8 +59,10 @@ import {
   insertRoom,
   loadLiveMatches,
   loadRoom,
+  pointReplayKey,
   pruneCommandLog,
   pruneLiveAfterChanges,
+  rememberFinalPointOps,
   type StoredCommandResult,
   updateCommandResult,
   writeRoomChanges,
@@ -162,8 +165,8 @@ export function createRoomService(deps: RoomServiceDeps) {
           detailedScoreEnabled: true,
           handicap: { enabled: false },
           members: [
-            { displayName: "참가자 1", skillLevel: 10 },
-            { displayName: "참가자 2", skillLevel: 10 },
+            { displayName: "참가자 1", skillLevel: defaultSkillLevel },
+            { displayName: "참가자 2", skillLevel: defaultSkillLevel },
           ],
           scheduleVariant: 0,
           shuffleEnabled: false,
@@ -295,6 +298,18 @@ export function createRoomService(deps: RoomServiceDeps) {
           const replay = findCommandResult(tx, roomId, body.commandId);
           if (replay) return { replayed: true as const, result: replay };
 
+          const command = body.command as RoomCommand;
+          if (
+            command.type === "match.sets.correct" &&
+            command.opId === body.commandId
+          ) {
+            const applied = findCommandResult(
+              tx,
+              roomId,
+              pointReplayKey(command.matchId, command.opId),
+            );
+            if (applied) return { replayed: true as const, result: applied };
+          }
           const loaded = loadRoom(tx, roomId);
           if (!loaded) throw notFound("페이지를 찾을 수 없습니다.");
           const { row } = loaded;
@@ -304,7 +319,6 @@ export function createRoomService(deps: RoomServiceDeps) {
             });
           }
           const timestamp = now();
-          const command = body.command as RoomCommand;
           const executed = executeRoomCommand(loaded.document, command, {
             now: () => new Date(timestamp),
             createId: createUuidV7String,
@@ -343,7 +357,8 @@ export function createRoomService(deps: RoomServiceDeps) {
             applyLiveFlush(
               tx,
               { ...row, revision },
-              executed.doc,
+              // 방 종료와 함께 넘어온 마지막 원본은 종료 직전 규칙으로 같은 트랜잭션에 기록한다.
+              command.type === "room.complete" ? loaded.document : executed.doc,
               body.liveSnapshot,
               timestamp,
             );
@@ -354,8 +369,25 @@ export function createRoomService(deps: RoomServiceDeps) {
               ? [change.match.id]
               : [],
           );
-          if (command.type === "set.commit")
-            prunedMatchIds.push(command.matchId);
+          if (command.type === "set.commit" && body.liveSnapshot) {
+            const final = executed.doc.matches.find(
+              (match) => match.id === command.matchId,
+            );
+            if (final && "sets" in final) {
+              const live = body.liveSnapshot.matches.find(
+                (entry) => entry.matchId === command.matchId,
+              );
+              if (live)
+                rememberFinalPointOps(
+                  tx,
+                  roomId,
+                  command.matchId,
+                  live.recentOpIds,
+                  revision,
+                  timestamp,
+                );
+            }
+          }
           pruneLiveAfterChanges(tx, roomId, executed.doc, prunedMatchIds);
 
           const result: StoredCommandResult = {

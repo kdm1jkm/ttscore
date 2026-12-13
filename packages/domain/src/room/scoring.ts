@@ -4,7 +4,7 @@ import { isRecord } from "../lib/type-guards.ts";
 import { clampScoreValue } from "../match/score-value.ts";
 import { isServeSide, type ServeSide } from "../match/serve.ts";
 import { validSetWindow } from "../match/set-window.ts";
-import type { ScoringRule, SetScore } from "../match/types.ts";
+import type { ScoringRule } from "../match/types.ts";
 
 export type DraftSetScore = {
   initialServer?: ServeSide;
@@ -87,7 +87,7 @@ export function activeDraftSetIndex(
   scoringRule: ScoringRule,
 ) {
   return clampDraftIndex(
-    validDraftSetWindow(sets, scoringRule).progressSetIndex,
+    validDraftSetWindow(sets, scoringRule).currentSetIndex,
     scoringRule.bestOfSets,
   );
 }
@@ -96,29 +96,13 @@ export function validDraftSetWindow(
   sets: DraftSetScore[],
   scoringRule: ScoringRule,
 ) {
-  return validSetWindow(sets.map(draftSetForScoring), scoringRule);
-}
-
-function draftSetForScoring(set: DraftSetScore): SetScore | undefined {
-  if (set.winner) {
-    return { winner: set.winner };
-  }
-
-  if (set.playerAScore === undefined || set.playerBScore === undefined) {
-    return undefined;
-  }
-
-  return {
-    playerAScore: set.playerAScore,
-    playerBScore: set.playerBScore,
-  };
+  return validSetWindow(sets, scoringRule);
 }
 
 export function hasDraftSetInput(set: DraftSetScore) {
   return (
-    set.playerAScore !== undefined ||
-    set.playerBScore !== undefined ||
-    set.initialServer !== undefined ||
+    (set.playerAScore ?? 0) !== 0 ||
+    (set.playerBScore ?? 0) !== 0 ||
     set.winner !== undefined
   );
 }

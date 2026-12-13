@@ -1,8 +1,5 @@
 import type { WithId } from "@ttscore/domain/lib/id-index";
-import {
-  winnerSideFromSets,
-  winningSetSide,
-} from "@ttscore/domain/match/scoring";
+import { winningSetSide } from "@ttscore/domain/match/scoring";
 import { validSetWindow } from "@ttscore/domain/match/set-window";
 import { calculateStandings } from "@ttscore/domain/match/standings";
 import type { ScoringRule, SetScore } from "@ttscore/domain/match/types";
@@ -217,11 +214,10 @@ function effectiveMatchResult(
   matchDrafts: MatchDrafts,
   scoringRule: ScoringRule,
 ) {
-  const sets = validSetWindow(
-    sourceSetsForMatch(match, matchDrafts, { fallbackToMatchSets: false }),
+  const { completedSets: sets, winner: winnerSide } = validSetWindow(
+    sourceSetsForMatch(match, matchDrafts),
     scoringRule,
-  ).completedSets;
-  const winnerSide = winnerSideFromSets(sets, scoringRule);
+  );
   const winnerId = winnerMemberIdForSide(match, winnerSide);
 
   return { sets, winnerId };

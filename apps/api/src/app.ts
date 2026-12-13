@@ -26,6 +26,11 @@ import { sql } from "drizzle-orm";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { ZodType } from "zod";
+import {
+  type RealtimeAdminClient,
+  unavailableRealtimeAdmin,
+} from "./admin/realtime-client.ts";
+import { type AdminRoutesDeps, createAdminRoutes } from "./admin/routes.ts";
 import type { BackupScheduler } from "./backup/scheduler.ts";
 import type { ApiConfig } from "./config.ts";
 import type { Db } from "./db/client.ts";
@@ -62,6 +67,20 @@ export type AppDeps = {
   eventsAndCompetitionsEnabled?: boolean;
   /** 배포된 커밋의 릴리스 태그 조회. 없으면 항상 null을 응답한다. */
   releaseTag?: ReleaseTagResolver;
+  /** 관리 패널이 실시간 서버에 접속 종료·현황을 묻는 클라이언트. 없으면 항상 실패로 본다. */
+  realtimeAdmin?: RealtimeAdminClient;
+  /** 관리 패널 세션·잠금·등록·해시 비용·기록 구현 교체(테스트용). */
+  admin?: Partial<
+    Pick<
+      AdminRoutesDeps,
+      | "sessions"
+      | "throttle"
+      | "enrollments"
+      | "hashLimiter"
+      | "scryptCost"
+      | "log"
+    >
+  >;
 };
 
 type AppContext = {
@@ -431,7 +450,20 @@ export function createApp(deps: AppDeps) {
     .use("/api/*", bodyLimit({ maxSize: maximumBodyBytes }))
     .use("/internal/*", bodyLimit({ maxSize: maximumBodyBytes }))
     .route("/", createPublicRoutes(ctx))
-    .route("/", createInternalRoutes(ctx));
+    .route("/", createInternalRoutes(ctx))
+    .route(
+      "/",
+      createAdminRoutes({
+        db: ctx.db,
+        adminToken: ctx.config.adminToken,
+        nodeEnv,
+        trustProxy: ctx.trustProxy,
+        now: deps.now ?? Date.now,
+        clientKey: (requestHeaders) => ctx.limiter.clientKey(requestHeaders),
+        realtime: deps.realtimeAdmin ?? unavailableRealtimeAdmin,
+        ...deps.admin,
+      }),
+    );
 
   app.onError((error, c) => errorResponse(c, error));
 

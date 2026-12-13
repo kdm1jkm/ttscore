@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { SetScore } from "../match/types.ts";
 import type {
   HandicapFormula,
@@ -16,8 +17,18 @@ export type MatchHandicap = {
 
 const defaultHandicapFormula = "1+1" satisfies HandicapFormula;
 const defaultMaxHandicap = 5;
-const minSkillLevel = 1;
-const maxSkillLevel = 10;
+export const minSkillLevel = -3;
+export const maxSkillLevel = 8;
+export const defaultSkillLevel = maxSkillLevel;
+export const skillLevels: readonly number[] = Array.from(
+  { length: maxSkillLevel - minSkillLevel + 1 },
+  (_, index) => minSkillLevel + index,
+);
+export const skillLevelSchema = z
+  .number()
+  .int()
+  .min(minSkillLevel)
+  .max(maxSkillLevel);
 const minMaxHandicap = 0;
 const maxMaxHandicap = 10;
 
@@ -49,7 +60,7 @@ export function clampSkillLevel(value: unknown) {
   const numeric = Number(value);
 
   if (!Number.isFinite(numeric)) {
-    return maxSkillLevel;
+    return defaultSkillLevel;
   }
 
   return Math.min(maxSkillLevel, Math.max(minSkillLevel, Math.trunc(numeric)));
@@ -69,13 +80,13 @@ function clampMaxHandicap(value: unknown) {
 }
 
 export function memberSkillLevel(member: { skillLevel?: number | null }) {
-  return clampSkillLevel(member.skillLevel ?? maxSkillLevel);
+  return clampSkillLevel(member.skillLevel ?? defaultSkillLevel);
 }
 
 export function memberSkillLevelFromRow(member: {
   skill_level?: number | null;
 }) {
-  return clampSkillLevel(member.skill_level ?? maxSkillLevel);
+  return clampSkillLevel(member.skill_level ?? defaultSkillLevel);
 }
 
 export function memberSkillLevelsById(members: MemberSnapshot[]) {
@@ -117,8 +128,8 @@ export function matchHandicapFromSkillLevels({
     return emptyMatchHandicap();
   }
 
-  const playerASkill = playerASkillLevel ?? maxSkillLevel;
-  const playerBSkill = playerBSkillLevel ?? maxSkillLevel;
+  const playerASkill = playerASkillLevel ?? defaultSkillLevel;
+  const playerBSkill = playerBSkillLevel ?? defaultSkillLevel;
   const diff = Math.abs(playerASkill - playerBSkill);
 
   if (diff === 0) {

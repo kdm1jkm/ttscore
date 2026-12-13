@@ -1,6 +1,8 @@
 import { DomainError } from "../errors.ts";
 import { clampScoreValue } from "../match/score-value.ts";
 import { isServeSide, type ServeSide } from "../match/serve.ts";
+import { recordedServeOffset } from "../match/set-window.ts";
+import { initialServerAt, serveOffsetFor } from "../match/snapshot.ts";
 import type {
   DetailedSetResult,
   ScoringRule,
@@ -215,8 +217,37 @@ export function applyPointOp(
   };
 }
 
-export function liveInitialServer(match: LiveMatch, setIndex: number) {
-  return match.cells.find((cell) => cell.setIndex === setIndex)?.initialServer;
+export function liveMatchStatus(live: LiveMatchState, rule: ScoringRule) {
+  return live.committedSetCount > 0 ||
+    validDraftSetWindow(projectLiveSets([], live), rule).hasProgress
+    ? "in_progress"
+    : "scheduled";
+}
+
+/** 확정 세트가 있으면 문서가 우선이다. 이전 세트별 서브 기록은 가장 이른 값만 사용한다. */
+export function liveServeOffset(
+  committed: readonly SetScore[],
+  live?: LiveMatchState,
+) {
+  const offset = recordedServeOffset(committed);
+  if (offset !== undefined) return offset;
+  const first = live?.cells
+    .filter((cell) => cell.initialServer)
+    .sort((a, b) => a.setIndex - b.setIndex)[0];
+  return first?.initialServer
+    ? serveOffsetFor(first.initialServer, first.setIndex)
+    : undefined;
+}
+
+export function withServeOffset<T extends DraftSetScore>(
+  sets: readonly T[],
+  offset = recordedServeOffset(sets),
+): T[] {
+  return sets.map((set, index) =>
+    offset === undefined
+      ? { ...set }
+      : { ...set, initialServer: initialServerAt(offset, index) },
+  );
 }
 
 export function setLiveInitialServer(
@@ -233,12 +264,11 @@ export function setLiveInitialServer(
     throw invalidOperation();
   }
   const cells = match.cells.map(copyCell);
-  const cell = cells.find((candidate) => candidate.setIndex === setIndex);
-  if (cell) {
-    cell.initialServer = initialServer;
-  } else {
-    cells.push({ setIndex, initialServer });
-  }
+  if (!cells.some((cell) => cell.setIndex === setIndex))
+    cells.push({ setIndex });
+  const offset = serveOffsetFor(initialServer, setIndex);
+  for (const cell of cells)
+    cell.initialServer = initialServerAt(offset, cell.setIndex);
   return { ...match, cells: sortCells(cells) };
 }
 
@@ -280,7 +310,7 @@ export function projectLiveSets(
     if (bRaw !== undefined) set.playerBScore = clampScoreValue(bRaw);
     sets.push(set);
   }
-  return sets;
+  return withServeOffset(sets, liveServeOffset(committed, live));
 }
 
 /**
@@ -300,6 +330,9 @@ export function completedPrefixAfter(
   );
   return {
     completedSets,
+    remainingSets: window.matchComplete
+      ? sets.slice(completedSets.length).map(toDetailedSet)
+      : [],
     newlyCompleted: completedSets.slice(
       Math.max(committed.length, live.committedSetCount),
     ),
@@ -333,12 +366,14 @@ export function committedSetsOf(
   rule: ScoringRule,
 ): SetScore[] {
   if (match.status === "completed" || match.status === "corrected") {
-    return match.sets.map((set) => ({ ...set }));
+    return withServeOffset<SetScore>(match.sets);
   }
   if (match.status === "in_progress") {
     const sets = match.draft.sets as DraftSetScore[];
     const count = validDraftSetWindow(sets, rule).completedSets.length;
-    return sets.slice(0, count).map((set) => toSetScore(set));
+    return withServeOffset(sets)
+      .slice(0, count)
+      .map((set) => toSetScore(set));
   }
   return [];
 }
@@ -409,17 +444,23 @@ export function reconcileLiveMatch(
   const hasDocumentTail =
     match.status === "in_progress" &&
     match.draft.sets.length > seeded.committedSetCount;
-  const cells = hasDocumentTail
-    ? seeded.cells
-    : live.cells
-        .filter((cell) => cell.setIndex >= seeded.committedSetCount)
-        .map(copyCell);
+  const byIndex = new Map(
+    live.cells
+      .filter((cell) => cell.setIndex >= seeded.committedSetCount)
+      .map((cell) => [cell.setIndex, copyCell(cell)]),
+  );
+  if (hasDocumentTail) {
+    for (const cell of seeded.cells) {
+      // 정정으로 새로 열린 슬롯만 문서에서 복원한다. 이미 입력 중인 live를 과거 기준값으로 덮지 않는다.
+      if (!byIndex.has(cell.setIndex) || cell.setIndex < live.committedSetCount)
+        byIndex.set(cell.setIndex, cell);
+    }
+  }
+  const cells = [...byIndex.values()];
   return {
     ...live,
     committedSetCount: seeded.committedSetCount,
-    activeSetIndex: hasDocumentTail
-      ? seeded.activeSetIndex
-      : Math.max(live.activeSetIndex, seeded.committedSetCount),
+    activeSetIndex: Math.max(live.activeSetIndex, seeded.activeSetIndex),
     cells: sortCells(cells),
   };
 }

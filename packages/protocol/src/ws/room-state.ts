@@ -68,6 +68,16 @@ const draftSetSchema = z
   })
   .strict();
 
+const matchDraftSchema = z
+  .object({
+    roomCode: z.string().min(1),
+    matchId: uuidV7Schema,
+    activeSetIndex: setIndexSchema,
+    sets: z.array(draftSetSchema).max(7),
+    updatedAt: z.number().int().nonnegative(),
+  })
+  .strict();
+
 const matchIdentity = {
   id: uuidV7Schema,
   round_index: z.number().int().positive(),
@@ -85,7 +95,7 @@ export const matchSnapshotSchema = z.discriminatedUnion("status", [
       ...matchIdentity,
       status: z.literal("scheduled"),
       sets: z.array(z.never()).max(0),
-      draft: z.null(),
+      draft: matchDraftSchema.nullable(),
     })
     .strict(),
   z
@@ -93,15 +103,7 @@ export const matchSnapshotSchema = z.discriminatedUnion("status", [
       ...matchIdentity,
       status: z.literal("in_progress"),
       sets: z.array(z.never()).max(0),
-      draft: z
-        .object({
-          roomCode: z.string().min(1),
-          matchId: uuidV7Schema,
-          activeSetIndex: setIndexSchema,
-          sets: z.array(draftSetSchema).max(7),
-          updatedAt: z.number().int().nonnegative(),
-        })
-        .strict(),
+      draft: matchDraftSchema,
     })
     .strict(),
   z
@@ -109,6 +111,7 @@ export const matchSnapshotSchema = z.discriminatedUnion("status", [
       ...matchIdentity,
       status: z.enum(["completed", "corrected"]),
       sets: z.array(setScoreSchema).min(1).max(7),
+      remainingSets: z.array(draftSetSchema).min(1).max(6).optional(),
       draft: z.null(),
     })
     .strict(),

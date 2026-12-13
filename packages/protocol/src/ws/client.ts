@@ -8,6 +8,7 @@ import {
   uuidV7Schema,
   winnerOnlyDraftSetSchema,
 } from "@ttscore/domain/room/document";
+import { skillLevelSchema } from "@ttscore/domain/room/handicap";
 import { z } from "zod";
 import { accessCodeSchema } from "../primitives.ts";
 import { presenceViewSchema } from "./room-state.ts";
@@ -67,7 +68,7 @@ const roomCommandInputOptions = [
     .object({
       type: z.literal("member.add"),
       displayName: z.string().min(1).max(80),
-      skillLevel: z.number().int().min(1).max(10).optional(),
+      skillLevel: skillLevelSchema.optional(),
       affiliation: z.string().max(40).optional(),
     })
     .strict(),
@@ -86,7 +87,7 @@ const roomCommandInputOptions = [
     .object({
       type: z.literal("member.skill"),
       memberId: uuidV7Schema,
-      skillLevel: z.number().int().min(1).max(10),
+      skillLevel: skillLevelSchema,
     })
     .strict(),
   z
@@ -157,6 +158,7 @@ export const setCommitCommandSchema = z
     type: z.literal("set.commit"),
     matchId: uuidV7Schema,
     sets: z.array(detailedSetResultSchema).min(1).max(7),
+    remainingSets: z.array(detailedSetResultSchema).max(6).optional(),
     activeSetIndex: setIndexSchema,
   })
   .strict();
@@ -165,6 +167,9 @@ export const setCommitCommandSchema = z
 export const roomCommandSchema = z.discriminatedUnion("type", [
   ...roomCommandInputOptions,
   setCommitCommandSchema,
+  z
+    .object({ type: z.literal("match.serve.swap"), matchId: uuidV7Schema })
+    .strict(),
 ]);
 
 const presenceInputSchema = z

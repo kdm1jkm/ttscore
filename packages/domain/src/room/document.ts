@@ -4,6 +4,7 @@ import {
   type RoomOwnership,
   roomOwnershipSchema,
 } from "../resource/ownership.ts";
+import { skillLevelSchema } from "./handicap.ts";
 
 const invalidRoomMessage = "도메인 데이터를 읽을 수 없습니다.";
 const uuidV7Pattern =
@@ -87,7 +88,7 @@ export const roomDocumentMemberSchema = z
   .object({
     id: uuidV7Schema,
     displayName: z.string().min(1),
-    skillLevel: z.number().int().min(1).max(10),
+    skillLevel: skillLevelSchema,
     affiliation: z.string().min(1).max(40).optional(),
   })
   .strict();
@@ -111,7 +112,7 @@ export const playerSnapshotSchema = z
   .object({
     memberId: uuidV7Schema,
     displayName: z.string().min(1),
-    skillLevel: z.number().int().min(1).max(10),
+    skillLevel: skillLevelSchema,
   })
   .strict();
 const matchIdentity = {
@@ -140,6 +141,7 @@ function matchSchema<Result extends z.ZodType, DraftSet extends z.ZodType>(
         ...matchIdentity,
         status: z.enum(["completed", "corrected"]),
         sets: z.array(resultSchema).min(1).max(7),
+        remainingSets: z.array(draftSetSchema).min(1).max(6).optional(),
       })
       .strict(),
   ]);
@@ -253,7 +255,7 @@ export function validateDocument(
         ? []
         : match.status === "in_progress"
           ? match.draft.sets
-          : match.sets;
+          : [...match.sets, ...(match.remainingSets ?? [])];
     if (sets.length > bestOfSets) {
       addIssue(context, ["matches", index]);
     }

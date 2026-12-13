@@ -38,7 +38,7 @@ export function MatchReadOnlyScreen({
   onToggleFullscreen?: () => void;
   rightName: string;
   scoreboardScore?: ReadOnlyScore;
-  scoringRule?: ScoringRule;
+  scoringRule: ScoringRule;
   sets: DraftSetScore[];
   setCards: ScoreboardSetCard[];
   servingSide?: DisplaySide;
@@ -86,7 +86,7 @@ function ReadOnlyMatchResult({
   leftName: string;
   rightName: string;
   scoreboardScore?: ReadOnlyScore;
-  scoringRule?: ScoringRule;
+  scoringRule: ScoringRule;
   setCards: ScoreboardSetCard[];
   sets: DraftSetScore[];
   servingSide?: DisplaySide;

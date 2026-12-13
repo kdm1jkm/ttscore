@@ -77,6 +77,15 @@ export function resolveRouteMeta(
       noindex: false,
     };
   }
+  if (pathname === "/admin" || pathname === "/admin/") {
+    return {
+      status: 200,
+      title: `관리 · ${siteName}`,
+      description: defaultDescription,
+      canonicalPath: "/admin",
+      noindex: true,
+    };
+  }
   if (pathname === "/create" || pathname === "/create/") {
     return {
       status: 200,

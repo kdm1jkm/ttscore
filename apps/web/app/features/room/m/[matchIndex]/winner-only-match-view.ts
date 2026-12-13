@@ -1,10 +1,9 @@
-import { countSets } from "@ttscore/domain/match/scoring";
-import {
-  isFinalMatchStatus,
-  type MatchStatus,
-  type WinnerOnlySetResult,
-} from "@ttscore/domain/match/types";
+import { validSetWindow } from "@ttscore/domain/match/set-window";
 
+type WinnerSlot = { winner?: "A" | "B" };
+function winnerView(sets: WinnerSlot[], bestOfSets: number) {
+  return validSetWindow(sets, { bestOfSets, targetPoints: 1, winBy: 1 });
+}
 type WinnerSide = "A" | "B";
 
 type WinnerOnlyMatchViewInput = {
@@ -12,13 +11,12 @@ type WinnerOnlyMatchViewInput = {
   bestOfSets: number;
   connectionMessage?: string;
   leftName: string;
-  matchStatus: MatchStatus;
   pending?: boolean;
   readOnly: boolean;
   rightName: string;
   roomCompleted: boolean;
   saveError?: string;
-  sets: WinnerOnlySetResult[];
+  sets: WinnerSlot[];
 };
 
 export type WinnerOnlySetRailItem = {
@@ -45,24 +43,12 @@ export type WinnerOnlyMatchView = ReturnType<typeof winnerOnlyMatchView>;
 
 export function winnerOnlyActiveSetIndex({
   bestOfSets,
-  matchStatus,
   sets,
 }: {
   bestOfSets: number;
-  matchStatus: MatchStatus;
-  sets: WinnerOnlySetResult[];
+  sets: WinnerSlot[];
 }) {
-  const lastSetIndex = Math.max(0, bestOfSets - 1);
-  const { playerASets, playerBSets } = countSets(sets);
-  const winsRequired = Math.floor(Math.max(1, bestOfSets) / 2) + 1;
-  const matchComplete =
-    isFinalMatchStatus(matchStatus) ||
-    playerASets >= winsRequired ||
-    playerBSets >= winsRequired;
-
-  return matchComplete
-    ? Math.min(Math.max(sets.length - 1, 0), lastSetIndex)
-    : Math.min(sets.length, lastSetIndex);
+  return winnerView(sets, bestOfSets).currentSetIndex;
 }
 
 export function winnerOnlyMatchView({
@@ -70,7 +56,6 @@ export function winnerOnlyMatchView({
   bestOfSets,
   connectionMessage = "",
   leftName,
-  matchStatus,
   pending = false,
   readOnly,
   rightName,
@@ -79,21 +64,21 @@ export function winnerOnlyMatchView({
   sets,
 }: WinnerOnlyMatchViewInput) {
   const safeBestOfSets = Math.max(1, bestOfSets);
+  const projection = winnerView(sets, safeBestOfSets);
+  const locked = readOnly || roomCompleted;
+  const slots: WinnerSlot[] = locked
+    ? projection.completedSets.map((set) => ("winner" in set ? set : {}))
+    : sets;
   const safeActiveSetIndex = Math.min(
-    Math.max(0, activeSetIndex),
+    Math.max(0, locked ? projection.currentSetIndex : activeSetIndex),
     safeBestOfSets - 1,
   );
-  const { playerASets: leftSets, playerBSets: rightSets } = countSets(sets);
-  const winsRequired = Math.floor(safeBestOfSets / 2) + 1;
-  const derivedWinnerSide =
-    leftSets >= winsRequired
-      ? "A"
-      : rightSets >= winsRequired
-        ? "B"
-        : undefined;
-  const matchComplete =
-    isFinalMatchStatus(matchStatus) || derivedWinnerSide !== undefined;
-  const locked = readOnly || roomCompleted;
+  const {
+    playerASets: leftSets,
+    playerBSets: rightSets,
+    matchComplete,
+  } = projection;
+  const derivedWinnerSide = projection.winner ?? undefined;
   const interactionDisabled = locked || pending;
   const winnerName =
     derivedWinnerSide === "A"
@@ -118,7 +103,7 @@ export function winnerOnlyMatchView({
     left: playerView({
       activeSetIndex: safeActiveSetIndex,
       name: leftName,
-      selected: sets[safeActiveSetIndex]?.winner === "A",
+      selected: slots[safeActiveSetIndex]?.winner === "A",
       setsWon: leftSets,
       side: "left",
       winnerSide: "A",
@@ -129,7 +114,7 @@ export function winnerOnlyMatchView({
     right: playerView({
       activeSetIndex: safeActiveSetIndex,
       name: rightName,
-      selected: sets[safeActiveSetIndex]?.winner === "B",
+      selected: slots[safeActiveSetIndex]?.winner === "B",
       setsWon: rightSets,
       side: "right",
       winnerSide: "B",
@@ -138,10 +123,11 @@ export function winnerOnlyMatchView({
       activeSetIndex: safeActiveSetIndex,
       bestOfSets: safeBestOfSets,
       interactionDisabled,
+      locked,
       leftName,
       matchComplete,
       rightName,
-      sets,
+      sets: slots,
     }),
     winnerName,
     winnerSide: derivedWinnerSide,
@@ -177,6 +163,7 @@ function setRailItems({
   activeSetIndex,
   bestOfSets,
   interactionDisabled,
+  locked,
   leftName,
   matchComplete,
   rightName,
@@ -185,25 +172,17 @@ function setRailItems({
   activeSetIndex: number;
   bestOfSets: number;
   interactionDisabled: boolean;
+  locked: boolean;
   leftName: string;
   matchComplete: boolean;
   rightName: string;
-  sets: WinnerOnlySetResult[];
+  sets: WinnerSlot[];
 }) {
-  const lastWinnerIndex = sets.reduce(
-    (lastIndex, set, index) => (set.winner ? index : lastIndex),
-    -1,
-  );
-  const lastVisibleIndex = Math.min(
-    bestOfSets - 1,
-    Math.max(
-      activeSetIndex,
-      matchComplete ? lastWinnerIndex : lastWinnerIndex + 1,
-      0,
-    ),
-  );
-
-  return Array.from({ length: lastVisibleIndex + 1 }, (_, index) => {
+  // 편집에서는 중간 세트를 비워 둔 채 다음 세트를 선택할 수 있다.
+  const count = locked
+    ? Math.min(bestOfSets, Math.max(1, sets.length + Number(!matchComplete)))
+    : bestOfSets;
+  return Array.from({ length: count }, (_, index) => {
     const winnerSide = sets[index]?.winner;
     const winnerName =
       winnerSide === "A"

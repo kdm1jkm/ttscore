@@ -1,7 +1,5 @@
 import { randomBytes } from "node:crypto";
 
-const uuidV7StringPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const uuidBase64UrlPattern = /^[A-Za-z0-9_-]{22}$/;
 
 export function createUuidV7Bytes(date = new Date()) {
@@ -75,10 +73,6 @@ export function createUuidV7String() {
 /** 22자 base64url UUIDv7 접근 코드(edit/view)를 만든다. */
 export function createAccessCode() {
   return uuidBytesToBase64Url(createUuidV7Bytes());
-}
-
-export function isUuidV7String(value: string) {
-  return uuidV7StringPattern.test(value);
 }
 
 export function isUuidV7Bytes(bytes: Uint8Array) {

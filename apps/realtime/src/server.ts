@@ -7,7 +7,11 @@ import {
 } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { Duplex } from "node:stream";
-import { internalNotifyBodySchema } from "@ttscore/protocol/http/internal";
+import {
+  type internalEvictResponseSchema,
+  internalNotifyBodySchema,
+  type internalStatsResponseSchema,
+} from "@ttscore/protocol/http/internal";
 import { resourceIdSchema } from "@ttscore/protocol/primitives";
 import {
   channelClientMessageSchema,
@@ -15,6 +19,7 @@ import {
   roomClientMessageSchema,
 } from "@ttscore/protocol/ws/client";
 import { type RawData, type WebSocket, WebSocketServer } from "ws";
+import type { z } from "zod";
 import { type ApiClient, createApiClient } from "./api-client.ts";
 import { InvalidationRegistry } from "./channels/registry.ts";
 import { loadConfig, type RealtimeConfig } from "./config.ts";
@@ -132,6 +137,34 @@ export function createRealtimeServer(options: RealtimeServerOptions = {}) {
         actors: actors.size,
         sockets: connections.size,
       });
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/internal/stats") {
+      if (!authorized(req.headers.authorization, config.internalToken)) {
+        sendJson(res, 401, { error: "unauthorized" });
+        return;
+      }
+      const body: z.infer<typeof internalStatsResponseSchema> = actors.stats();
+      sendJson(res, 200, body);
+      return;
+    }
+    const evictMatch = /^\/internal\/rooms\/([^/]+)\/evict$/.exec(url.pathname);
+    if (req.method === "POST" && evictMatch) {
+      if (!authorized(req.headers.authorization, config.internalToken)) {
+        sendJson(res, 401, { error: "unauthorized" });
+        return;
+      }
+      const roomId = resourceIdSchema.safeParse(
+        safeDecode(evictMatch[1] ?? ""),
+      );
+      if (!roomId.success) {
+        sendJson(res, 400, { error: "invalid room id" });
+        return;
+      }
+      const body: z.infer<typeof internalEvictResponseSchema> = {
+        evicted: actors.evict(roomId.data),
+      };
+      sendJson(res, 200, body);
       return;
     }
     if (req.method === "POST" && url.pathname === "/internal/notify") {
@@ -513,6 +546,14 @@ function rejectUpgrade(socket: Duplex, status: number, text: string) {
   socket.end(
     `HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`,
   );
+}
+
+function safeDecode(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return "";
+  }
 }
 
 function rawToString(data: RawData) {

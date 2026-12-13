@@ -71,6 +71,34 @@ describe("domain / room / projection", () => {
     assert.deepEqual(state.matches[0].draft?.sets, [{ playerAScore: 2 }]);
   });
 
+  test("an empty first set is scheduled even when the raw draft includes serve or future points", () => {
+    const { document } = scheduledRoom();
+    const matchId = document.matches[0].id;
+    const state = projectRoomState({
+      roomId,
+      revision: 1,
+      document,
+      live: [
+        createLiveMatch({
+          matchId,
+          activeSetIndex: 2,
+          cells: [
+            { setIndex: 0, aRaw: 0, bRaw: 0, initialServer: "B" },
+            { setIndex: 2, aRaw: 8, bRaw: 5 },
+          ],
+        }),
+      ],
+    });
+    assert.equal(state.matches[0].status, "scheduled");
+    assert.equal(state.matches[0].draft?.activeSetIndex, 0);
+    assert.equal(state.matches[0].draft?.sets[2].playerAScore, 8);
+    assert.equal(state.matches[0].draft?.sets[0].initialServer, "B");
+    assert.deepEqual(
+      state.standings,
+      projectRoomState({ roomId, revision: 1, document }).standings,
+    );
+  });
+
   test("final matches and standings follow the document", () => {
     const { document } = scheduledRoom();
     const final = run(document, {

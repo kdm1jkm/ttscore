@@ -1,4 +1,8 @@
 import { serve } from "@hono/node-server";
+import {
+  createHttpRealtimeAdmin,
+  unavailableRealtimeAdmin,
+} from "./admin/realtime-client.ts";
 import { createApp } from "./app.ts";
 import { createBackupScheduler } from "./backup/scheduler.ts";
 import { loadConfig } from "./config.ts";
@@ -18,6 +22,18 @@ const notifier: Notifier & { drain?: () => Promise<void> } =
         internalToken: config.internalToken,
       })
     : noopNotifier;
+const realtimeAdmin =
+  config.realtimeInternalUrl && config.internalToken
+    ? createHttpRealtimeAdmin({
+        realtimeInternalUrl: config.realtimeInternalUrl,
+        internalToken: config.internalToken,
+      })
+    : unavailableRealtimeAdmin;
+if (!config.adminToken) {
+  console.warn(
+    "ADMIN_TOKEN이 없어 관리 패널의 첫 설정과 로그인을 모두 거절합니다.",
+  );
+}
 if (!config.internalToken) {
   console.warn("INTERNAL_TOKEN이 없어 /internal/* 요청을 모두 거절합니다.");
 }
@@ -36,6 +52,7 @@ const app = createApp({
   config,
   backup,
   releaseTag: createReleaseTagResolver({ sourceCommit: config.sourceCommit }),
+  realtimeAdmin,
 });
 
 // 7일이 지난 room 명령 로그를 매시간 정리한다.

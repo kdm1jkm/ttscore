@@ -21,32 +21,11 @@ export function scoreboardPointScore(
 
 export function setWinsForDisplay(
   sets: DraftSetScore[],
-  scoringRule: ScoringRule | undefined,
+  scoringRule: ScoringRule,
   swapped: boolean,
 ): ReadOnlyScore {
-  const displaySets = scoringRule
-    ? validSetWindow(sets, scoringRule).completedSets
-    : sets;
-  let left = 0;
-  let right = 0;
-
-  for (const set of displaySets) {
-    const winner = "winner" in set ? set.winner : winnerFromDetailedSet(set);
-    if (!winner) continue;
-
-    if ((winner === "A") !== swapped) left += 1;
-    else right += 1;
-  }
-
-  return { left, right };
-}
-
-function winnerFromDetailedSet(set: DraftSetScore) {
-  if (set.playerAScore === undefined || set.playerBScore === undefined) {
-    return undefined;
-  }
-
-  if (set.playerAScore > set.playerBScore) return "A";
-  if (set.playerBScore > set.playerAScore) return "B";
-  return undefined;
+  const { playerASets, playerBSets } = validSetWindow(sets, scoringRule);
+  return swapped
+    ? { left: playerBSets, right: playerASets }
+    : { left: playerASets, right: playerBSets };
 }

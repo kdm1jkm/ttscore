@@ -1,6 +1,9 @@
 import type { InternalNotifyBody } from "@ttscore/protocol/http/internal";
 import { RoomActor, type RoomActorDeps } from "./actor.ts";
 
+/** 방이 영구 삭제되어 접속을 닫는다. 클라이언트는 다시 연결하지 않는다. */
+export const roomDeletedCloseCode = 4004;
+
 export type RoomActorRegistryDeps = Omit<RoomActorDeps, "roomId" | "onUnload">;
 
 /** roomId별 actor 하나. 첫 room socket에서 만들고 idle이면 스스로 내린다. */
@@ -36,6 +39,33 @@ export class RoomActorRegistry {
 
   all() {
     return [...this.actors.values()];
+  }
+
+  /** 관리 패널용 현황: 접속이 하나 이상인 방 수와 방 접속 수 합계. */
+  stats() {
+    let openRooms = 0;
+    let connections = 0;
+    for (const actor of this.actors.values()) {
+      if (actor.connectionCount === 0) continue;
+      openRooms += 1;
+      connections += actor.connectionCount;
+    }
+    return { openRooms, connections };
+  }
+
+  /**
+   * 영구 삭제된 방의 actor를 내린다. 대기 중 작업을 버리고 접속을 4004로 닫는다.
+   * 닫은 접속 수를 돌려준다. actor가 없으면 0이다.
+   */
+  evict(roomId: string) {
+    const actor = this.actors.get(roomId);
+    if (!actor) return 0;
+    this.actors.delete(roomId);
+    const evicted = actor.connectionCount;
+    actor.abortPending();
+    actor.closeAll(roomDeletedCloseCode, "room deleted");
+    actor.dispose();
+    return evicted;
   }
 
   /**

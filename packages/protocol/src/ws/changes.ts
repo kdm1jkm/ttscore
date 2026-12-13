@@ -9,6 +9,7 @@ import {
   scoreModeSchema,
   uuidV7Schema,
 } from "@ttscore/domain/room/document";
+import { skillLevelSchema } from "@ttscore/domain/room/handicap";
 import { z } from "zod";
 
 /** domain `RoomChange`의 strict zod 버전. 11개 영속 변경 종류만 허용한다. */
@@ -32,7 +33,7 @@ export const roomChangeSchema = z.discriminatedUnion("kind", [
     .object({
       kind: z.literal("member.skill-updated"),
       memberId: uuidV7Schema,
-      skillLevel: z.number().int().min(1).max(10),
+      skillLevel: skillLevelSchema,
     })
     .strict(),
   z

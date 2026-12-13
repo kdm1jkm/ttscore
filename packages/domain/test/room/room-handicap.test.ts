@@ -45,11 +45,22 @@ describe("domain / room / room handicap", () => {
         match,
         settings: { enabled: true, formula: "2+1", maxHandicap: 3 },
         skillLevelsById: memberSkillLevelsById([
-          { id: "strong", displayName: "A", skillLevel: 1 },
-          { id: "weak", displayName: "B", skillLevel: 10 },
+          { id: "strong", displayName: "A", skillLevel: -3 },
+          { id: "weak", displayName: "B", skillLevel: 8 },
         ]),
       }),
       { playerAScore: 0, playerBScore: 3 },
+    );
+    assert.deepEqual(
+      matchStartingSetScore({
+        match,
+        settings: { enabled: true, formula: "1+1", maxHandicap: 6 },
+        skillLevelsById: memberSkillLevelsById([
+          { id: "strong", displayName: "A", skillLevel: -2 },
+          { id: "weak", displayName: "B", skillLevel: 2 },
+        ]),
+      }),
+      { playerAScore: 0, playerBScore: 4 },
     );
     assert.deepEqual(
       matchStartingSetScore({

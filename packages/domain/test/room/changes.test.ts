@@ -58,6 +58,7 @@ describe("domain / room / changes", () => {
   test("schedule, match and completion changes move the room through phases", () => {
     const { document } = scheduledRoom();
     const match = document.matches[0];
+    assert.ok(match.status === "scheduled");
     const updated = applyRoomChange(document, {
       kind: "match.updated",
       match: {
@@ -92,8 +93,8 @@ describe("domain / room / changes", () => {
           id: uuid(9),
           roundIndex: 1,
           sequenceIndex: 1,
-          playerA: { memberId: uuid(1), displayName: "선수1", skillLevel: 10 },
-          playerB: { memberId: uuid(2), displayName: "선수2", skillLevel: 10 },
+          playerA: { memberId: uuid(1), displayName: "선수1", skillLevel: 8 },
+          playerB: { memberId: uuid(2), displayName: "선수2", skillLevel: 8 },
           status: "scheduled" as const,
         },
       },

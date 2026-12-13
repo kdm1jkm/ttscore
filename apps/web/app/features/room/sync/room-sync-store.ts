@@ -34,6 +34,8 @@ type State = Metadata & {
   connection: Connection;
   presence: Presence[];
   notice: string | null;
+  /** 운영자가 방을 영구 삭제해 서버가 연결을 닫았다. */
+  removed: boolean;
   lastError: string | null;
   applyKeyframe: (frame: Frame<"key">) => void;
   applyDelta: (frame: Frame<"d">) => boolean;
@@ -80,6 +82,7 @@ function publicDocument(state: RoomState): RoomDocument {
           ...identity,
           status: m.status,
           sets: m.sets,
+          ...(m.remainingSets ? { remainingSets: m.remainingSets } : {}),
         } as RoomDocument["matches"][number];
       const live = state.live[m.id];
       const sets = live
@@ -164,6 +167,7 @@ export function createRoomSyncStore(boot: RoomBootstrapResponse) {
       connection: "connecting",
       presence: [],
       notice: null,
+      removed: false,
       lastError: null,
       applyKeyframe(f) {
         const s = get();

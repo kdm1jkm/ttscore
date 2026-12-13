@@ -1,0 +1,1753 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "8cc7acd5-b7b5-43a7-8a32-d53667f38f4f",
+  "prevId": "a4cf81fb-6caa-4fa6-bc5f-ff24dd55b1e1",
+  "tables": {
+    "admin_audit_log": {
+      "name": "admin_audit_log",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "occurred_at": {
+          "name": "occurred_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "resource_kind": {
+          "name": "resource_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "resource_id": {
+          "name": "resource_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "resource_name": {
+          "name": "resource_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "client_key": {
+          "name": "client_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "admin_audit_log_occurred": {
+          "name": "admin_audit_log_occurred",
+          "columns": ["occurred_at"],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "admin_audit_log_action": {
+          "name": "admin_audit_log_action",
+          "value": "\"admin_audit_log\".\"action\" IN ('resource.delete', 'admin.setup', 'admin.password-change', 'admin.totp-reenroll', 'admin.reset')"
+        },
+        "admin_audit_log_kind": {
+          "name": "admin_audit_log_kind",
+          "value": "\"admin_audit_log\".\"resource_kind\" IS NULL OR \"admin_audit_log\".\"resource_kind\" IN ('room')"
+        },
+        "admin_audit_log_resource": {
+          "name": "admin_audit_log_resource",
+          "value": "(\"admin_audit_log\".\"action\" = 'resource.delete' AND \"admin_audit_log\".\"resource_kind\" IS NOT NULL AND \"admin_audit_log\".\"resource_id\" IS NOT NULL AND \"admin_audit_log\".\"resource_name\" IS NOT NULL) OR (\"admin_audit_log\".\"action\" <> 'resource.delete' AND \"admin_audit_log\".\"resource_kind\" IS NULL AND \"admin_audit_log\".\"resource_id\" IS NULL AND \"admin_audit_log\".\"resource_name\" IS NULL)"
+        },
+        "admin_audit_log_name": {
+          "name": "admin_audit_log_name",
+          "value": "\"admin_audit_log\".\"resource_name\" IS NULL OR length(\"admin_audit_log\".\"resource_name\") BETWEEN 1 AND 120"
+        },
+        "admin_audit_log_client": {
+          "name": "admin_audit_log_client",
+          "value": "length(\"admin_audit_log\".\"client_key\") BETWEEN 1 AND 256"
+        }
+      }
+    },
+    "admin_credentials": {
+      "name": "admin_credentials",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "totp_secret": {
+          "name": "totp_secret",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "totp_last_step": {
+          "name": "totp_last_step",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "token_fingerprint": {
+          "name": "token_fingerprint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "admin_credentials_single": {
+          "name": "admin_credentials_single",
+          "value": "\"admin_credentials\".\"id\" = 1"
+        },
+        "admin_credentials_step": {
+          "name": "admin_credentials_step",
+          "value": "\"admin_credentials\".\"totp_last_step\" >= 0"
+        }
+      }
+    },
+    "competition_access_codes": {
+      "name": "competition_access_codes",
+      "columns": {
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "competition_id": {
+          "name": "competition_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "mode": {
+          "name": "mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "competition_access_codes_competition_mode": {
+          "name": "competition_access_codes_competition_mode",
+          "columns": ["competition_id", "mode"],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "competition_access_codes_competition_id_competitions_id_fk": {
+          "name": "competition_access_codes_competition_id_competitions_id_fk",
+          "tableFrom": "competition_access_codes",
+          "tableTo": "competitions",
+          "columnsFrom": ["competition_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "competition_access_codes_code_length": {
+          "name": "competition_access_codes_code_length",
+          "value": "length(\"competition_access_codes\".\"code\") = 22"
+        },
+        "competition_access_codes_mode": {
+          "name": "competition_access_codes_mode",
+          "value": "mode IN ('edit', 'view')"
+        }
+      }
+    },
+    "competition_entries": {
+      "name": "competition_entries",
+      "columns": {
+        "competition_id": {
+          "name": "competition_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "display_name": {
+          "name": "display_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "skill_level": {
+          "name": "skill_level",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "affiliation": {
+          "name": "affiliation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "competition_entries_position": {
+          "name": "competition_entries_position",
+          "columns": ["competition_id", "position"],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "competition_entries_competition_id_competitions_id_fk": {
+          "name": "competition_entries_competition_id_competitions_id_fk",
+          "tableFrom": "competition_entries",
+          "tableTo": "competitions",
+          "columnsFrom": ["competition_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "competition_entries_competition_id_id_pk": {
+          "columns": ["competition_id", "id"],
+          "name": "competition_entries_competition_id_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "competition_entries_name_length": {
+          "name": "competition_entries_name_length",
+          "value": "length(\"competition_entries\".\"display_name\") BETWEEN 2 AND 40"
+        },
+        "competition_entries_skill": {
+          "name": "competition_entries_skill",
+          "value": "\"competition_entries\".\"skill_level\" BETWEEN 1 AND 10"
+        },
+        "competition_entries_position": {
+          "name": "competition_entries_position",
+          "value": "\"competition_entries\".\"position\" BETWEEN 0 AND 511"
+        }
+      }
+    },
+    "competition_node_participants": {
+      "name": "competition_node_participants",
+      "columns": {
+        "competition_id": {
+          "name": "competition_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "node_key": {
+          "name": "node_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "entry_id": {
+          "name": "entry_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "competition_node_participants_entry": {
+          "name": "competition_node_participants_entry",
+          "columns": ["competition_id", "node_key", "entry_id"],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "competition_node_participants_competition_id_node_key_competition_nodes_competition_id_node_key_fk": {
+          "name": "competition_node_participants_competition_id_node_key_competition_nodes_competition_id_node_key_fk",
+          "tableFrom": "competition_node_participants",
+          "tableTo": "competition_nodes",
+          "columnsFrom": ["competition_id", "node_key"],
+          "columnsTo": ["competition_id", "node_key"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "competition_node_participants_competition_id_entry_id_competition_entries_competition_id_id_fk": {
+          "name": "competition_node_participants_competition_id_entry_id_competition_entries_competition_id_id_fk",
+          "tableFrom": "competition_node_participants",
+          "tableTo": "competition_entries",
+          "columnsFrom": ["competition_id", "entry_id"],
+          "columnsTo": ["competition_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "competition_node_participants_competition_id_node_key_position_pk": {
+          "columns": ["competition_id", "node_key", "position"],
+          "name": "competition_node_participants_competition_id_node_key_position_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "competition_node_results": {
+      "name": "competition_node_results",
+      "columns": {
+        "competition_id": {
+          "name": "competition_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "node_key": {
+          "name": "node_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "rank": {
+          "name": "rank",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "entry_id": {
+          "name": "entry_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "competition_node_results_competition_id_node_key_competition_nodes_competition_id_node_key_fk": {
+          "name": "competition_node_results_competition_id_node_key_competition_nodes_competition_id_node_key_fk",
+          "tableFrom": "competition_node_results",
+          "tableTo": "competition_nodes",
+          "columnsFrom": ["competition_id", "node_key"],
+          "columnsTo": ["competition_id", "node_key"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "competition_node_results_competition_id_entry_id_competition_entries_competition_id_id_fk": {
+          "name": "competition_node_results_competition_id_entry_id_competition_entries_competition_id_id_fk",
+          "tableFrom": "competition_node_results",
+          "tableTo": "competition_entries",
+          "columnsFrom": ["competition_id", "entry_id"],
+          "columnsTo": ["competition_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "competition_node_results_competition_id_node_key_rank_pk": {
+          "columns": ["competition_id", "node_key", "rank"],
+          "name": "competition_node_results_competition_id_node_key_rank_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "competition_node_results_rank": {
+          "name": "competition_node_results_rank",
+          "value": "\"competition_node_results\".\"rank\" >= 1"
+        }
+      }
+    },
+    "competition_nodes": {
+      "name": "competition_nodes",
+      "columns": {
+        "competition_id": {
+          "name": "competition_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "node_key": {
+          "name": "node_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "parent_key": {
+          "name": "parent_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "depth": {
+          "name": "depth",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "slots": {
+          "name": "slots",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "room_id": {
+          "name": "room_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "processed_room_revision": {
+          "name": "processed_room_revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "competition_nodes_position": {
+          "name": "competition_nodes_position",
+          "columns": ["competition_id", "position"],
+          "isUnique": true
+        },
+        "competition_nodes_room": {
+          "name": "competition_nodes_room",
+          "columns": ["room_id"],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "competition_nodes_competition_id_competitions_id_fk": {
+          "name": "competition_nodes_competition_id_competitions_id_fk",
+          "tableFrom": "competition_nodes",
+          "tableTo": "competitions",
+          "columnsFrom": ["competition_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "competition_nodes_competition_id_parent_key_competition_nodes_competition_id_node_key_fk": {
+          "name": "competition_nodes_competition_id_parent_key_competition_nodes_competition_id_node_key_fk",
+          "tableFrom": "competition_nodes",
+          "tableTo": "competition_nodes",
+          "columnsFrom": ["competition_id", "parent_key"],
+          "columnsTo": ["competition_id", "node_key"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "competition_nodes_competition_id_node_key_pk": {
+          "columns": ["competition_id", "node_key"],
+          "name": "competition_nodes_competition_id_node_key_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "competition_nodes_status": {
+          "name": "competition_nodes_status",
+          "value": "\"competition_nodes\".\"status\" IN ('pending', 'room_created', 'completed')"
+        },
+        "competition_nodes_kind": {
+          "name": "competition_nodes_kind",
+          "value": "\"competition_nodes\".\"kind\" IN ('round_robin', 'single_elimination')"
+        },
+        "competition_nodes_depth": {
+          "name": "competition_nodes_depth",
+          "value": "\"competition_nodes\".\"depth\" BETWEEN 1 AND 8"
+        },
+        "competition_nodes_slots": {
+          "name": "competition_nodes_slots",
+          "value": "\"competition_nodes\".\"slots\" BETWEEN 2 AND 512"
+        },
+        "competition_nodes_room_status": {
+          "name": "competition_nodes_room_status",
+          "value": "(\"competition_nodes\".\"status\" = 'pending') = (\"competition_nodes\".\"room_id\" IS NULL)"
+        },
+        "competition_nodes_processed": {
+          "name": "competition_nodes_processed",
+          "value": "(\"competition_nodes\".\"status\" = 'completed') = (\"competition_nodes\".\"processed_room_revision\" IS NOT NULL)"
+        }
+      }
+    },
+    "competitions": {
+      "name": "competitions",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_event_id": {
+          "name": "owner_event_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "event_order": {
+          "name": "event_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dsl_json": {
+          "name": "dsl_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "canonical_json": {
+          "name": "canonical_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ir_json": {
+          "name": "ir_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "dsl_hash": {
+          "name": "dsl_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "competitions_owner_event": {
+          "name": "competitions_owner_event",
+          "columns": ["owner_event_id", "event_order"],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "competitions_owner_event_id_events_id_fk": {
+          "name": "competitions_owner_event_id_events_id_fk",
+          "tableFrom": "competitions",
+          "tableTo": "events",
+          "columnsFrom": ["owner_event_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "competitions_name_length": {
+          "name": "competitions_name_length",
+          "value": "length(\"competitions\".\"name\") BETWEEN 1 AND 80"
+        },
+        "competitions_status": {
+          "name": "competitions_status",
+          "value": "\"competitions\".\"status\" IN ('draft', 'compiled', 'running', 'completed')"
+        },
+        "competitions_revision_positive": {
+          "name": "competitions_revision_positive",
+          "value": "\"competitions\".\"revision\" >= 1"
+        },
+        "competitions_event_order": {
+          "name": "competitions_event_order",
+          "value": "(\"competitions\".\"owner_event_id\" IS NULL AND \"competitions\".\"event_order\" IS NULL) OR (\"competitions\".\"owner_event_id\" IS NOT NULL AND \"competitions\".\"event_order\" >= 0)"
+        },
+        "competitions_compiled_fields": {
+          "name": "competitions_compiled_fields",
+          "value": "(\"competitions\".\"status\" = 'draft' AND \"competitions\".\"canonical_json\" IS NULL AND \"competitions\".\"ir_json\" IS NULL AND \"competitions\".\"dsl_hash\" IS NULL) OR (\"competitions\".\"status\" <> 'draft' AND \"competitions\".\"canonical_json\" IS NOT NULL AND \"competitions\".\"ir_json\" IS NOT NULL AND length(\"competitions\".\"dsl_hash\") = 64)"
+        }
+      }
+    },
+    "event_access_codes": {
+      "name": "event_access_codes",
+      "columns": {
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "event_id": {
+          "name": "event_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "mode": {
+          "name": "mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "event_access_codes_event_mode": {
+          "name": "event_access_codes_event_mode",
+          "columns": ["event_id", "mode"],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "event_access_codes_event_id_events_id_fk": {
+          "name": "event_access_codes_event_id_events_id_fk",
+          "tableFrom": "event_access_codes",
+          "tableTo": "events",
+          "columnsFrom": ["event_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "event_access_codes_code_length": {
+          "name": "event_access_codes_code_length",
+          "value": "length(\"event_access_codes\".\"code\") = 22"
+        },
+        "event_access_codes_mode": {
+          "name": "event_access_codes_mode",
+          "value": "mode IN ('edit', 'view')"
+        }
+      }
+    },
+    "events": {
+      "name": "events",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "events_name_length": {
+          "name": "events_name_length",
+          "value": "length(\"events\".\"name\") BETWEEN 1 AND 80"
+        },
+        "events_revision_positive": {
+          "name": "events_revision_positive",
+          "value": "\"events\".\"revision\" >= 1"
+        }
+      }
+    },
+    "match_live": {
+      "name": "match_live",
+      "columns": {
+        "room_id": {
+          "name": "room_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "match_id": {
+          "name": "match_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "active_set_index": {
+          "name": "active_set_index",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "recent_op_ids_json": {
+          "name": "recent_op_ids_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'[]'"
+        },
+        "epoch": {
+          "name": "epoch",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "live_version": {
+          "name": "live_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "match_live_room_id_match_id_matches_room_id_id_fk": {
+          "name": "match_live_room_id_match_id_matches_room_id_id_fk",
+          "tableFrom": "match_live",
+          "tableTo": "matches",
+          "columnsFrom": ["room_id", "match_id"],
+          "columnsTo": ["room_id", "id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "match_live_room_id_match_id_pk": {
+          "columns": ["room_id", "match_id"],
+          "name": "match_live_room_id_match_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "match_live_active_set": {
+          "name": "match_live_active_set",
+          "value": "\"match_live\".\"active_set_index\" BETWEEN 0 AND 6"
+        }
+      }
+    },
+    "match_live_cells": {
+      "name": "match_live_cells",
+      "columns": {
+        "room_id": {
+          "name": "room_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "match_id": {
+          "name": "match_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "set_index": {
+          "name": "set_index",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "a_raw": {
+          "name": "a_raw",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "b_raw": {
+          "name": "b_raw",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "initial_server": {
+          "name": "initial_server",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "match_live_cells_room_id_match_id_match_live_room_id_match_id_fk": {
+          "name": "match_live_cells_room_id_match_id_match_live_room_id_match_id_fk",
+          "tableFrom": "match_live_cells",
+          "tableTo": "match_live",
+          "columnsFrom": ["room_id", "match_id"],
+          "columnsTo": ["room_id", "match_id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "match_live_cells_room_id_match_id_set_index_pk": {
+          "columns": ["room_id", "match_id", "set_index"],
+          "name": "match_live_cells_room_id_match_id_set_index_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "match_live_cells_index": {
+          "name": "match_live_cells_index",
+          "value": "\"match_live_cells\".\"set_index\" BETWEEN 0 AND 6"
+        }
+      }
+    },
+    "match_sets": {
+      "name": "match_sets",
+      "columns": {
+        "room_id": {
+          "name": "room_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "match_id": {
+          "name": "match_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "set_index": {
+          "name": "set_index",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "player_a_score": {
+          "name": "player_a_score",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "player_b_score": {
+          "name": "player_b_score",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "winner": {
+          "name": "winner",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "initial_server": {
+          "name": "initial_server",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "match_sets_room_id_match_id_matches_room_id_id_fk": {
+          "name": "match_sets_room_id_match_id_matches_room_id_id_fk",
+          "tableFrom": "match_sets",
+          "tableTo": "matches",
+          "columnsFrom": ["room_id", "match_id"],
+          "columnsTo": ["room_id", "id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "match_sets_room_id_match_id_set_index_pk": {
+          "columns": ["room_id", "match_id", "set_index"],
+          "name": "match_sets_room_id_match_id_set_index_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "match_sets_index": {
+          "name": "match_sets_index",
+          "value": "\"match_sets\".\"set_index\" BETWEEN 0 AND 6"
+        },
+        "match_sets_scores": {
+          "name": "match_sets_scores",
+          "value": "(\"match_sets\".\"player_a_score\" IS NULL OR \"match_sets\".\"player_a_score\" BETWEEN 0 AND 99) AND (\"match_sets\".\"player_b_score\" IS NULL OR \"match_sets\".\"player_b_score\" BETWEEN 0 AND 99)"
+        },
+        "match_sets_winner": {
+          "name": "match_sets_winner",
+          "value": "\"match_sets\".\"winner\" IS NULL OR (\"match_sets\".\"winner\" IN ('A', 'B') AND \"match_sets\".\"player_a_score\" IS NULL AND \"match_sets\".\"player_b_score\" IS NULL)"
+        }
+      }
+    },
+    "matches": {
+      "name": "matches",
+      "columns": {
+        "room_id": {
+          "name": "room_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "round_index": {
+          "name": "round_index",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sequence_index": {
+          "name": "sequence_index",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "player_a_member_id": {
+          "name": "player_a_member_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "player_a_name": {
+          "name": "player_a_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "player_a_skill": {
+          "name": "player_a_skill",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "player_b_member_id": {
+          "name": "player_b_member_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "player_b_name": {
+          "name": "player_b_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "player_b_skill": {
+          "name": "player_b_skill",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "draft_active_set_index": {
+          "name": "draft_active_set_index",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "draft_updated_at": {
+          "name": "draft_updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "matches_sequence": {
+          "name": "matches_sequence",
+          "columns": ["room_id", "sequence_index"],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "matches_room_id_rooms_id_fk": {
+          "name": "matches_room_id_rooms_id_fk",
+          "tableFrom": "matches",
+          "tableTo": "rooms",
+          "columnsFrom": ["room_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "matches_room_id_player_a_member_id_room_members_room_id_id_fk": {
+          "name": "matches_room_id_player_a_member_id_room_members_room_id_id_fk",
+          "tableFrom": "matches",
+          "tableTo": "room_members",
+          "columnsFrom": ["room_id", "player_a_member_id"],
+          "columnsTo": ["room_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "matches_room_id_player_b_member_id_room_members_room_id_id_fk": {
+          "name": "matches_room_id_player_b_member_id_room_members_room_id_id_fk",
+          "tableFrom": "matches",
+          "tableTo": "room_members",
+          "columnsFrom": ["room_id", "player_b_member_id"],
+          "columnsTo": ["room_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "matches_room_id_id_pk": {
+          "columns": ["room_id", "id"],
+          "name": "matches_room_id_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "matches_status": {
+          "name": "matches_status",
+          "value": "\"matches\".\"status\" IN ('scheduled', 'in_progress', 'completed', 'corrected')"
+        },
+        "matches_draft": {
+          "name": "matches_draft",
+          "value": "(\"matches\".\"status\" = 'in_progress') = (\"matches\".\"draft_active_set_index\" IS NOT NULL AND \"matches\".\"draft_updated_at\" IS NOT NULL)"
+        },
+        "matches_players_distinct": {
+          "name": "matches_players_distinct",
+          "value": "\"matches\".\"player_a_member_id\" <> \"matches\".\"player_b_member_id\""
+        }
+      }
+    },
+    "room_access_codes": {
+      "name": "room_access_codes",
+      "columns": {
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "room_id": {
+          "name": "room_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "mode": {
+          "name": "mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "room_access_codes_room_mode": {
+          "name": "room_access_codes_room_mode",
+          "columns": ["room_id", "mode"],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "room_access_codes_room_id_rooms_id_fk": {
+          "name": "room_access_codes_room_id_rooms_id_fk",
+          "tableFrom": "room_access_codes",
+          "tableTo": "rooms",
+          "columnsFrom": ["room_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "room_access_codes_code_length": {
+          "name": "room_access_codes_code_length",
+          "value": "length(\"room_access_codes\".\"code\") = 22"
+        },
+        "room_access_codes_mode": {
+          "name": "room_access_codes_mode",
+          "value": "mode IN ('edit', 'view')"
+        }
+      }
+    },
+    "room_bracket_entries": {
+      "name": "room_bracket_entries",
+      "columns": {
+        "room_id": {
+          "name": "room_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "member_id": {
+          "name": "member_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "room_bracket_entries_room_id_rooms_id_fk": {
+          "name": "room_bracket_entries_room_id_rooms_id_fk",
+          "tableFrom": "room_bracket_entries",
+          "tableTo": "rooms",
+          "columnsFrom": ["room_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "room_bracket_entries_room_id_member_id_room_members_room_id_id_fk": {
+          "name": "room_bracket_entries_room_id_member_id_room_members_room_id_id_fk",
+          "tableFrom": "room_bracket_entries",
+          "tableTo": "room_members",
+          "columnsFrom": ["room_id", "member_id"],
+          "columnsTo": ["room_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "room_bracket_entries_room_id_position_pk": {
+          "columns": ["room_id", "position"],
+          "name": "room_bracket_entries_room_id_position_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "room_bracket_slots": {
+      "name": "room_bracket_slots",
+      "columns": {
+        "room_id": {
+          "name": "room_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "slot_key": {
+          "name": "slot_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "match_id": {
+          "name": "match_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "room_bracket_slots_key": {
+          "name": "room_bracket_slots_key",
+          "columns": ["room_id", "slot_key"],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "room_bracket_slots_room_id_rooms_id_fk": {
+          "name": "room_bracket_slots_room_id_rooms_id_fk",
+          "tableFrom": "room_bracket_slots",
+          "tableTo": "rooms",
+          "columnsFrom": ["room_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "room_bracket_slots_room_id_position_pk": {
+          "columns": ["room_id", "position"],
+          "name": "room_bracket_slots_room_id_position_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "room_command_log": {
+      "name": "room_command_log",
+      "columns": {
+        "room_id": {
+          "name": "room_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "command_id": {
+          "name": "command_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "result_json": {
+          "name": "result_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "room_command_log_created": {
+          "name": "room_command_log_created",
+          "columns": ["created_at"],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "room_command_log_room_id_rooms_id_fk": {
+          "name": "room_command_log_room_id_rooms_id_fk",
+          "tableFrom": "room_command_log",
+          "tableTo": "rooms",
+          "columnsFrom": ["room_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "room_command_log_room_id_command_id_pk": {
+          "columns": ["room_id", "command_id"],
+          "name": "room_command_log_room_id_command_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "room_members": {
+      "name": "room_members",
+      "columns": {
+        "room_id": {
+          "name": "room_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "display_name": {
+          "name": "display_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "skill_level": {
+          "name": "skill_level",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "affiliation": {
+          "name": "affiliation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "room_members_position": {
+          "name": "room_members_position",
+          "columns": ["room_id", "position"],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "room_members_room_id_rooms_id_fk": {
+          "name": "room_members_room_id_rooms_id_fk",
+          "tableFrom": "room_members",
+          "tableTo": "rooms",
+          "columnsFrom": ["room_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "room_members_room_id_id_pk": {
+          "columns": ["room_id", "id"],
+          "name": "room_members_room_id_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "room_members_name": {
+          "name": "room_members_name",
+          "value": "length(\"room_members\".\"display_name\") >= 1"
+        },
+        "room_members_skill": {
+          "name": "room_members_skill",
+          "value": "\"room_members\".\"skill_level\" BETWEEN 1 AND 10"
+        },
+        "room_members_affiliation": {
+          "name": "room_members_affiliation",
+          "value": "\"room_members\".\"affiliation\" IS NULL OR length(\"room_members\".\"affiliation\") BETWEEN 1 AND 40"
+        }
+      }
+    },
+    "rooms": {
+      "name": "rooms",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "match_format": {
+          "name": "match_format",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "target_points": {
+          "name": "target_points",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "win_by": {
+          "name": "win_by",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "handicap_enabled": {
+          "name": "handicap_enabled",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "handicap_formula": {
+          "name": "handicap_formula",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "max_handicap": {
+          "name": "max_handicap",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "phase": {
+          "name": "phase",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "score_mode": {
+          "name": "score_mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "schedule_kind": {
+          "name": "schedule_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "bracket_slot_count": {
+          "name": "bracket_slot_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "owner_competition_id": {
+          "name": "owner_competition_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "owner_node_key": {
+          "name": "owner_node_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "owner_competition_name_snapshot": {
+          "name": "owner_competition_name_snapshot",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "live_epoch": {
+          "name": "live_epoch",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "live_version": {
+          "name": "live_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "rooms_owner_competition": {
+          "name": "rooms_owner_competition",
+          "columns": ["owner_competition_id"],
+          "isUnique": false
+        },
+        "rooms_admin_created": {
+          "name": "rooms_admin_created",
+          "columns": ["created_at", "id"],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "rooms_owner_competition_id_competitions_id_fk": {
+          "name": "rooms_owner_competition_id_competitions_id_fk",
+          "tableFrom": "rooms",
+          "tableTo": "competitions",
+          "columnsFrom": ["owner_competition_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "rooms_name_length": {
+          "name": "rooms_name_length",
+          "value": "length(\"rooms\".\"name\") BETWEEN 1 AND 120"
+        },
+        "rooms_match_format": {
+          "name": "rooms_match_format",
+          "value": "\"rooms\".\"match_format\" IN ('FT1', 'FT2', 'FT3', 'FT4')"
+        },
+        "rooms_point_rule": {
+          "name": "rooms_point_rule",
+          "value": "\"rooms\".\"target_points\" BETWEEN 1 AND 99 AND \"rooms\".\"win_by\" BETWEEN 1 AND 99"
+        },
+        "rooms_handicap": {
+          "name": "rooms_handicap",
+          "value": "(\"rooms\".\"handicap_enabled\" = 0 AND \"rooms\".\"handicap_formula\" IS NULL AND \"rooms\".\"max_handicap\" IS NULL) OR (\"rooms\".\"handicap_enabled\" = 1 AND \"rooms\".\"handicap_formula\" IN ('1+1', '2+1') AND \"rooms\".\"max_handicap\" BETWEEN 0 AND 10)"
+        },
+        "rooms_phase": {
+          "name": "rooms_phase",
+          "value": "\"rooms\".\"phase\" IN ('setup', 'league', 'completed')"
+        },
+        "rooms_score_mode": {
+          "name": "rooms_score_mode",
+          "value": "\"rooms\".\"score_mode\" IN ('detailed', 'winner_only')"
+        },
+        "rooms_schedule_kind": {
+          "name": "rooms_schedule_kind",
+          "value": "\"rooms\".\"schedule_kind\" IN ('round_robin', 'single_elimination')"
+        },
+        "rooms_owner": {
+          "name": "rooms_owner",
+          "value": "(\"rooms\".\"owner_competition_id\" IS NULL AND \"rooms\".\"owner_node_key\" IS NULL AND \"rooms\".\"owner_competition_name_snapshot\" IS NULL) OR (\"rooms\".\"owner_competition_id\" IS NOT NULL AND \"rooms\".\"owner_node_key\" IS NOT NULL AND length(\"rooms\".\"owner_competition_name_snapshot\") BETWEEN 1 AND 80)"
+        },
+        "rooms_revision_positive": {
+          "name": "rooms_revision_positive",
+          "value": "\"rooms\".\"revision\" >= 1"
+        },
+        "rooms_live_version": {
+          "name": "rooms_live_version",
+          "value": "\"rooms\".\"live_version\" >= 0"
+        }
+      }
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}

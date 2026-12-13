@@ -9,6 +9,7 @@ import {
   type RoomCommandContext,
 } from "../../src/room/commands.ts";
 import type { RoomDocument } from "../../src/room/document.ts";
+import { defaultSkillLevel, minSkillLevel } from "../../src/room/handicap.ts";
 import { committedSetsOf } from "../../src/room/live-score.ts";
 import {
   createContext,
@@ -87,7 +88,7 @@ describe("domain / room / commands / participants", () => {
       {
         id: context.ids[0],
         displayName: "홍길동",
-        skillLevel: 10,
+        skillLevel: defaultSkillLevel,
         affiliation: "탁구부",
       },
     ]);
@@ -96,15 +97,27 @@ describe("domain / room / commands / participants", () => {
     ]);
   });
 
-  test("member.add rejects blank names and enforces the 512 member cap", () => {
+  test("member.add rejects blank names and enforces the 64 round-robin / 512 elimination caps", () => {
     rejects(
       setupRoom(),
       { type: "member.add", displayName: "  " },
       "validation",
     );
-    const full = setupRoom({ memberCount: 512 });
+    const fullRoundRobin = setupRoom({
+      memberCount: 64,
+      scheduleKind: "round_robin",
+    });
     rejects(
-      full,
+      fullRoundRobin,
+      { type: "member.add", displayName: "추가" },
+      "member_limit_reached",
+    );
+    const fullElimination = setupRoom({
+      memberCount: 512,
+      scheduleKind: "single_elimination",
+    });
+    rejects(
+      fullElimination,
       { type: "member.add", displayName: "추가" },
       "member_limit_reached",
     );
@@ -150,13 +163,13 @@ describe("domain / room / commands / participants", () => {
     const skill = run(document, {
       type: "member.skill",
       memberId: uuid(1),
-      skillLevel: 0,
+      skillLevel: -99,
     });
-    assert.equal(skill.doc.members[0].skillLevel, 1);
+    assert.equal(skill.doc.members[0].skillLevel, minSkillLevel);
     unchanged(document, {
       type: "member.skill",
       memberId: uuid(1),
-      skillLevel: 10,
+      skillLevel: defaultSkillLevel,
     });
     rejects(
       document,
@@ -244,6 +257,34 @@ describe("domain / room / commands / schedule", () => {
     rejects(
       setupRoom({ memberCount: 1 }),
       { type: "schedule.generate" },
+      "validation",
+    );
+  });
+
+  test("round robin enforces the 64-member write cap while preserving read compatibility and allowing larger elimination brackets", () => {
+    const legacyRoundRobin = setupRoom({
+      memberCount: 65,
+      scheduleKind: "round_robin",
+    });
+    assert.equal(legacyRoundRobin.members.length, 65);
+    rejects(
+      legacyRoundRobin,
+      { type: "member.add", displayName: "추가" },
+      "member_limit_reached",
+    );
+    rejects(legacyRoundRobin, { type: "schedule.generate" }, "validation");
+    const knockout = run(
+      setupRoom({ memberCount: 65, scheduleKind: "single_elimination" }),
+      { type: "schedule.generate" },
+    );
+    assert.equal(knockout.doc.bracket?.slotCount, 128);
+    assert.equal(knockout.doc.room.phase, "league");
+  });
+
+  test("room.complete rejects setup rooms with no matches as a validation error", () => {
+    rejects(
+      setupRoom({ memberCount: 2 }),
+      { type: "room.complete" },
       "validation",
     );
   });
@@ -394,7 +435,7 @@ describe("domain / room / commands / detailed scores", () => {
     const swapped = matchOf(run(final, serverOnly(final, 1)).doc);
     assert.equal(swapped.status, "completed");
     assert.deepEqual("sets" in swapped ? swapped.sets : null, [
-      set(11, 5),
+      { ...set(11, 5), initialServer: "A" },
       { ...set(11, 3), initialServer: "B" },
     ]);
 

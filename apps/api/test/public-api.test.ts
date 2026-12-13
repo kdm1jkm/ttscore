@@ -82,8 +82,8 @@ describe("public rooms API", () => {
         member.skillLevel,
       ]),
       [
-        ["참가자 1", 10],
-        ["참가자 2", 10],
+        ["참가자 1", 8],
+        ["참가자 2", 8],
       ],
     );
     assert.equal(bootstrap.state.room.phase, "league");

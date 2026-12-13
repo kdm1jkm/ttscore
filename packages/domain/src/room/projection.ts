@@ -1,4 +1,5 @@
 import { calculateStandings } from "../match/standings.ts";
+import type { SetScore } from "../match/types.ts";
 import type { RoomAccessMode } from "./access.ts";
 import { effectiveScoringRule } from "./commands.ts";
 import type { RoomDocument } from "./document.ts";
@@ -8,8 +9,9 @@ import {
   liveMatchState,
   matchStartingScore,
   projectLiveSets,
+  withServeOffset,
 } from "./live-score.ts";
-import { activeDraftSetIndex, type DraftSetScore } from "./scoring.ts";
+import { type DraftSetScore, validDraftSetWindow } from "./scoring.ts";
 import { standingInputsFromEffectiveMatches } from "./standings.ts";
 import type {
   MatchSnapshot,
@@ -32,7 +34,7 @@ export type ProjectRoomStateInput = {
 
 /**
  * 모든 연결에 공통인 공개 room 상태를 만든다. 접근 코드·공유 URL은 포함하지 않는다.
- * live 진행이 있는 경기는 확정 세트 뒤에 live 세트를 이어 붙인 in_progress 상태로 보인다.
+ * 편집용 draft는 원본이며, 진행 여부는 집계본을 기준으로 한다.
  */
 export function projectRoomState(input: ProjectRoomStateInput): RoomState {
   const { document } = input;
@@ -61,7 +63,10 @@ export function projectRoomState(input: ProjectRoomStateInput): RoomState {
       return {
         ...identity,
         status: match.status,
-        sets: structuredClone(match.sets),
+        sets: withServeOffset<SetScore>(match.sets),
+        ...(match.remainingSets
+          ? { remainingSets: structuredClone(match.remainingSets) }
+          : {}),
         draft: null,
       };
     }
@@ -69,47 +74,28 @@ export function projectRoomState(input: ProjectRoomStateInput): RoomState {
       document.room.scoreMode === "detailed"
         ? liveById.get(match.id)
         : undefined;
-    if (matchLive) {
-      live[match.id] = matchLive;
-      const sets = projectLiveSets(
-        committedSetsOf(match, rule),
-        matchLive,
-        matchStartingScore(document, match),
-      );
+    if (matchLive) live[match.id] = matchLive;
+    const draft = match.status === "in_progress" ? match.draft : undefined;
+    if (matchLive || draft) {
+      const sets = matchLive
+        ? projectLiveSets(
+            committedSetsOf(match, rule),
+            matchLive,
+            matchStartingScore(document, match),
+          )
+        : withServeOffset((draft?.sets ?? []) as DraftSetScore[]);
+      const projection = validDraftSetWindow(sets, rule);
+      // 확정 전에는 원본을 draft로 유지한다. 서브나 미래 세트만 있어도 진행으로 분류하지 않는다.
       return {
         ...identity,
-        status: "in_progress",
+        status: projection.hasProgress ? "in_progress" : "scheduled",
         sets: [],
         draft: {
           roomCode: input.roomId,
           matchId: match.id,
-          activeSetIndex: Math.min(
-            matchLive.activeSetIndex,
-            Math.max(sets.length - 1, 0),
-          ),
+          activeSetIndex: projection.currentSetIndex,
           sets,
-          updatedAt:
-            match.status === "in_progress"
-              ? Date.parse(match.draft.updatedAt)
-              : 0,
-        },
-      };
-    }
-    if (match.status === "in_progress") {
-      const sets = structuredClone(match.draft.sets) as DraftSetScore[];
-      return {
-        ...identity,
-        status: "in_progress",
-        sets: [],
-        draft: {
-          roomCode: input.roomId,
-          matchId: match.id,
-          activeSetIndex:
-            document.room.scoreMode === "detailed"
-              ? activeDraftSetIndex(sets, rule)
-              : match.draft.activeSetIndex,
-          sets,
-          updatedAt: Date.parse(match.draft.updatedAt),
+          updatedAt: draft ? Date.parse(draft.updatedAt) : 0,
         },
       };
     }

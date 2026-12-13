@@ -66,11 +66,15 @@ function generateRoundRobinRounds(
   return rounds;
 }
 
+export function roundRobinVariantCount(memberCount: number) {
+  return roundRobinStepSizes(effectivePlayerCountForCount(memberCount)).length;
+}
+
 export function generateRoundRobinVariants(
   memberIds: string[],
   limit?: number,
 ): RoundRobinVariant[] {
-  const stepCount = roundRobinStepSizes(effectivePlayerCount(memberIds)).length;
+  const stepCount = roundRobinVariantCount(memberIds.length);
   const variantCount =
     typeof limit === "number"
       ? Math.min(Math.max(limit, 0), stepCount)
@@ -100,12 +104,12 @@ export function generatedMatchOrderText(
     .join(separator);
 }
 
-function effectivePlayerCount(memberIds: string[]) {
-  if (memberIds.length < 2) {
-    return memberIds.length;
+function effectivePlayerCountForCount(memberCount: number) {
+  if (memberCount < 2) {
+    return memberCount;
   }
 
-  return memberIds.length % 2 === 0 ? memberIds.length : memberIds.length + 1;
+  return memberCount % 2 === 0 ? memberCount : memberCount + 1;
 }
 
 function roundRobinStepSizes(playerCount: number) {

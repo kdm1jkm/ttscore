@@ -1,3 +1,4 @@
+import { maxSkillLevel, minSkillLevel } from "@ttscore/domain/room/handicap";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -141,7 +142,7 @@ export const competitionEntries = sqliteTable(
     ),
     check(
       "competition_entries_skill",
-      sql`${table.skillLevel} BETWEEN 1 AND 10`,
+      sql`${table.skillLevel} BETWEEN ${sql.raw(String(minSkillLevel))} AND ${sql.raw(String(maxSkillLevel))}`,
     ),
     check(
       "competition_entries_position",
@@ -296,6 +297,7 @@ export const rooms = sqliteTable(
   },
   (table) => [
     index("rooms_owner_competition").on(table.ownerCompetitionId),
+    index("rooms_admin_created").on(table.createdAt, table.id),
     check("rooms_name_length", sql`length(${table.name}) BETWEEN 1 AND 120`),
     check(
       "rooms_match_format",
@@ -363,7 +365,10 @@ export const roomMembers = sqliteTable(
     primaryKey({ columns: [table.roomId, table.id] }),
     index("room_members_position").on(table.roomId, table.position),
     check("room_members_name", sql`length(${table.displayName}) >= 1`),
-    check("room_members_skill", sql`${table.skillLevel} BETWEEN 1 AND 10`),
+    check(
+      "room_members_skill",
+      sql`${table.skillLevel} BETWEEN ${sql.raw(String(minSkillLevel))} AND ${sql.raw(String(maxSkillLevel))}`,
+    ),
     check(
       "room_members_affiliation",
       sql`${table.affiliation} IS NULL OR length(${table.affiliation}) BETWEEN 1 AND 40`,
@@ -543,6 +548,70 @@ export const roomCommandLog = sqliteTable(
   ],
 );
 
+// ── admin ───────────────────────────────────────────────────────────────
+
+/** 관리 패널의 영구 삭제 기록. 지운 대상과 외래 키로 묶지 않아 대상이 사라져도 남는다. */
+/** 운영자 한 명의 관리 패널 자격 정보. 행은 최대 하나이고 첫 설정 전에는 없다. */
+export const adminCredentials = sqliteTable(
+  "admin_credentials",
+  {
+    id: integer("id").primaryKey(),
+    passwordHash: text("password_hash").notNull(),
+    totpSecret: text("totp_secret").notNull(),
+    totpLastStep: integer("totp_last_step").notNull(),
+    tokenFingerprint: text("token_fingerprint").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (table) => [
+    check("admin_credentials_single", sql`${table.id} = 1`),
+    check("admin_credentials_step", sql`${table.totpLastStep} >= 0`),
+  ],
+);
+
+export const adminAuditActions = [
+  "resource.delete",
+  "admin.setup",
+  "admin.password-change",
+  "admin.totp-reenroll",
+  "admin.reset",
+] as const;
+
+export const adminAuditLog = sqliteTable(
+  "admin_audit_log",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    occurredAt: integer("occurred_at").notNull(),
+    action: text("action", { enum: adminAuditActions }).notNull(),
+    resourceKind: text("resource_kind", { enum: ["room"] }),
+    resourceId: text("resource_id"),
+    resourceName: text("resource_name"),
+    clientKey: text("client_key").notNull(),
+  },
+  (table) => [
+    index("admin_audit_log_occurred").on(table.occurredAt),
+    check(
+      "admin_audit_log_action",
+      sql`${table.action} IN ('resource.delete', 'admin.setup', 'admin.password-change', 'admin.totp-reenroll', 'admin.reset')`,
+    ),
+    check(
+      "admin_audit_log_kind",
+      sql`${table.resourceKind} IS NULL OR ${table.resourceKind} IN ('room')`,
+    ),
+    check(
+      "admin_audit_log_resource",
+      sql`(${table.action} = 'resource.delete' AND ${table.resourceKind} IS NOT NULL AND ${table.resourceId} IS NOT NULL AND ${table.resourceName} IS NOT NULL) OR (${table.action} <> 'resource.delete' AND ${table.resourceKind} IS NULL AND ${table.resourceId} IS NULL AND ${table.resourceName} IS NULL)`,
+    ),
+    check(
+      "admin_audit_log_name",
+      sql`${table.resourceName} IS NULL OR length(${table.resourceName}) BETWEEN 1 AND 120`,
+    ),
+    check(
+      "admin_audit_log_client",
+      sql`length(${table.clientKey}) BETWEEN 1 AND 256`,
+    ),
+  ],
+);
+
 export const schema = {
   events,
   eventAccessCodes,
@@ -562,4 +631,6 @@ export const schema = {
   matchLive,
   matchLiveCells,
   roomCommandLog,
+  adminCredentials,
+  adminAuditLog,
 };

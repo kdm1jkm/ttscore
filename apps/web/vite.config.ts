@@ -36,7 +36,8 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./app", import.meta.url)) } },
   server: {
     proxy: {
-      "/api": "http://127.0.0.1:8080",
+      // 운영 프록시(Caddy)처럼 Host를 유지해야 관리 API의 Origin 검사와 공유 링크가 맞는다.
+      "/api": { target: "http://127.0.0.1:8080", changeOrigin: false },
       "/health": "http://127.0.0.1:8080",
       "/rt": { target: "ws://127.0.0.1:8081", ws: true },
     },

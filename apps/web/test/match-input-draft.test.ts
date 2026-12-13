@@ -40,7 +40,7 @@ describe("domain / match / match input draft", () => {
     );
   });
 
-  test("match input display keeps a blank score distinct from an entered zero", () => {
+  test("match input displays blank and entered zero identically", () => {
     assert.deepEqual(
       matchInputDisplay({
         currentSet: { playerAScore: 0 },
@@ -53,9 +53,9 @@ describe("domain / match / match input draft", () => {
         leftName: "A",
         leftScore: 0,
         rightName: "B",
-        rightScore: undefined,
+        rightScore: 0,
         setCards: [
-          { index: 0, leftScore: 0, rightScore: undefined },
+          { index: 0, leftScore: undefined, rightScore: undefined },
           { index: 1, leftScore: undefined, rightScore: undefined },
           { index: 2, leftScore: undefined, rightScore: undefined },
         ],

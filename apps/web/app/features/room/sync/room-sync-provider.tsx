@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { useStore } from "zustand";
+import { RouteErrorView } from "../../../components/ttscore/route-error-view";
 import { createRoomSyncStore } from "./room-sync-store";
 import { createRoomWsClient } from "./room-ws-client";
 
@@ -24,6 +25,8 @@ export function RoomSyncProvider({
 }) {
   const [value] = useState(() => room(bootstrap));
   useEffect(() => value.client.start(), [value]);
+  const removed = useStore(value.store, (s) => s.removed);
+  if (removed) return <RouteErrorView notFound />;
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 function useRoom() {

@@ -173,7 +173,9 @@ describe("domain / room / live score", () => {
       ]),
     ).match;
     const second = completedPrefixAfter(live, committed, rule);
-    assert.deepEqual(second.newlyCompleted, [set(11, 9)]);
+    assert.deepEqual(second.newlyCompleted, [
+      { ...set(11, 9), initialServer: "A" },
+    ]);
     assert.equal(second.matchComplete, true);
   });
 
@@ -189,13 +191,14 @@ describe("domain / room / live score", () => {
       room: { handicap: { enabled: true, formula: "1+1", maxHandicap: 5 } },
     });
     const match = document.matches[0];
+    assert.ok(match.status === "scheduled");
     const skewed = {
       ...document,
       matches: [
         {
           ...match,
-          playerA: { ...match.playerA, skillLevel: 10 },
-          playerB: { ...match.playerB, skillLevel: 8 },
+          playerA: { ...match.playerA, skillLevel: 8 },
+          playerB: { ...match.playerB, skillLevel: 6 },
         },
       ],
     };
@@ -230,6 +233,15 @@ describe("domain / room / live score", () => {
     );
     assert.deepEqual(
       reconcileLiveMatch(ongoing, document, inProgress, rule)?.cells,
+      [{ setIndex: 1, aRaw: 4 }],
+    );
+    assert.deepEqual(
+      reconcileLiveMatch(
+        { ...ongoing, committedSetCount: 2 },
+        document,
+        inProgress,
+        rule,
+      )?.cells,
       [{ setIndex: 1, aRaw: 10, bRaw: 9 }],
     );
     assert.equal(
@@ -241,5 +253,70 @@ describe("domain / room / live score", () => {
       ),
       undefined,
     );
+  });
+
+  test("applyPointOp converges across random permutations and interleaved duplicates", () => {
+    let seed = 0x51a7c0de;
+    const nextRandom = () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 0x100000000;
+    };
+    const randInt = (max: number) => Math.floor(nextRandom() * max);
+
+    for (let trial = 0; trial < 50; trial += 1) {
+      const opCount = 5 + randInt(11);
+      const batch: PointOp[] = [];
+      for (let index = 0; index < opCount; index += 1) {
+        const changeCount = 1 + randInt(3);
+        const usedSlots = new Set<string>();
+        const changes: PointOp["changes"] = [];
+        for (let c = 0; c < changeCount; c += 1) {
+          const setIndex = randInt(5);
+          const player = randInt(2) === 0 ? "A" : "B";
+          const slotKey = `${setIndex}:${player}`;
+          if (usedSlots.has(slotKey)) continue;
+          usedSlots.add(slotKey);
+          const magnitude = 1 + randInt(8);
+          const delta = randInt(3) === 0 ? -magnitude : magnitude;
+          changes.push({ setIndex, player, delta });
+        }
+        batch.push(op(trial * 100 + index, changes));
+      }
+
+      const base = createLiveMatch({ matchId });
+      const reference = applyAll(base, batch);
+      const referenceProjected = projectLiveSets([], reference);
+
+      for (let perm = 0; perm < 4; perm += 1) {
+        const shuffled = [...batch];
+        for (let i = shuffled.length - 1; i > 0; i -= 1) {
+          const j = randInt(i + 1);
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        // 이미 적용된 op를 중간에 중복 재전송해도 결과와 멱등성이 유지돼야 한다.
+        let current = base;
+        const applied: PointOp[] = [];
+        for (const next of shuffled) {
+          const outcome = applyPointOp(current, next);
+          assert.equal(outcome.duplicate, false);
+          current = outcome.match;
+          applied.push(next);
+          if (applied.length > 0 && randInt(2) === 0) {
+            const dup = applied[randInt(applied.length)];
+            const replayed = applyPointOp(current, dup);
+            assert.equal(replayed.duplicate, true);
+            assert.equal(replayed.match, current);
+          }
+        }
+        assert.deepEqual(current.cells, reference.cells, `trial ${trial}`);
+        assert.deepEqual(
+          projectLiveSets([], current),
+          referenceProjected,
+          `trial ${trial} projected`,
+        );
+      }
+    }
   });
 });
