@@ -6,14 +6,13 @@ const sha = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
 const repo = "https://github.com/kdm1jkm/ttscore";
 
 describe("ui / build info", () => {
-  test("main shows the release tag once it is known", () => {
-    assert.deepEqual(
-      describeBuild({ channel: "main", sha }, { tag: "26.12.04" }),
-      {
-        text: "26.12.04",
-        href: `${repo}/releases/tag/26.12.04`,
-      },
-    );
+  test("main preserves current and legacy release tags in the label and link", () => {
+    for (const tag of ["26.12-07", "26.12.06"]) {
+      assert.deepEqual(describeBuild({ channel: "main", sha }, { tag }), {
+        text: tag,
+        href: `${repo}/releases/tag/${tag}`,
+      });
+    }
   });
 
   test("main falls back to the commit before the tag exists", () => {
