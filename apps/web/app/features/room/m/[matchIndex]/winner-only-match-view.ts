@@ -1,4 +1,7 @@
-import { validSetWindow } from "@ttscore/domain/match/set-window";
+import {
+  validSetWindow,
+  visibleSetCount,
+} from "@ttscore/domain/match/set-window";
 
 type WinnerSlot = { winner?: "A" | "B" };
 function winnerView(sets: WinnerSlot[], bestOfSets: number) {
@@ -181,7 +184,7 @@ function setRailItems({
   // 편집에서는 중간 세트를 비워 둔 채 다음 세트를 선택할 수 있다.
   const count = locked
     ? Math.min(bestOfSets, Math.max(1, sets.length + Number(!matchComplete)))
-    : bestOfSets;
+    : visibleSetCount(bestOfSets, sets.length);
   return Array.from({ length: count }, (_, index) => {
     const winnerSide = sets[index]?.winner;
     const winnerName =

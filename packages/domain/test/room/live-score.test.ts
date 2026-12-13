@@ -115,7 +115,7 @@ describe("domain / room / live score", () => {
     const live = createLiveMatch({ matchId, committedSetCount: 1 });
     for (const invalid of [
       op(1, []),
-      op(2, [{ setIndex: 7, player: "A", delta: 1 }]),
+      op(2, [{ setIndex: Number.MAX_SAFE_INTEGER, player: "A", delta: 1 }]),
       op(3, [{ setIndex: 1, player: "A", delta: 0 }]),
       op(4, [
         { setIndex: 1, player: "A", delta: 1 },
