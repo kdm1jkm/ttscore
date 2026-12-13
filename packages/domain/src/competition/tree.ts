@@ -3,6 +3,7 @@ import {
   resourceAccessCodeSchema,
   resourceIdSchema,
 } from "../resource/ownership.ts";
+import { skillLevelSchema } from "../room/handicap.ts";
 import type {
   CompetitionDslIrV1,
   CompetitionDslRoomKind,
@@ -18,7 +19,7 @@ export const competitionEntrySchema = z
   .object({
     id: uuidV7Schema,
     displayName: z.string().trim().min(2).max(40),
-    skillLevel: z.number().int().min(1).max(10),
+    skillLevel: skillLevelSchema,
     affiliation: z.string().trim().min(1).max(40).optional(),
   })
   .strict();

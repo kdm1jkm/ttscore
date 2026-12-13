@@ -9,6 +9,7 @@ import {
   type RoomCommandContext,
 } from "../../src/room/commands.ts";
 import type { RoomDocument } from "../../src/room/document.ts";
+import { defaultSkillLevel, minSkillLevel } from "../../src/room/handicap.ts";
 import { committedSetsOf } from "../../src/room/live-score.ts";
 import {
   createContext,
@@ -87,7 +88,7 @@ describe("domain / room / commands / participants", () => {
       {
         id: context.ids[0],
         displayName: "홍길동",
-        skillLevel: 10,
+        skillLevel: defaultSkillLevel,
         affiliation: "탁구부",
       },
     ]);
@@ -162,13 +163,13 @@ describe("domain / room / commands / participants", () => {
     const skill = run(document, {
       type: "member.skill",
       memberId: uuid(1),
-      skillLevel: 0,
+      skillLevel: -99,
     });
-    assert.equal(skill.doc.members[0].skillLevel, 1);
+    assert.equal(skill.doc.members[0].skillLevel, minSkillLevel);
     unchanged(document, {
       type: "member.skill",
       memberId: uuid(1),
-      skillLevel: 10,
+      skillLevel: defaultSkillLevel,
     });
     rejects(
       document,

@@ -9,6 +9,7 @@ import {
   type RoomDocument,
   type RoomScheduleKind,
 } from "@ttscore/domain/room/document";
+import { skillLevels } from "@ttscore/domain/room/handicap";
 import { apiErrorSchema } from "@ttscore/protocol/errors";
 import {
   internalRoomCommandResponseSchema,
@@ -63,7 +64,7 @@ describe("API <-> Realtime room command equivalence, atomicity and revision mono
     const members = Array.from({ length: memberCount }, (_, index) => ({
       id: createUuidV7String(),
       displayName: `참가자 ${index + 1}`,
-      skillLevel: ((index * 3) % 10) + 1,
+      skillLevel: skillLevels[(index * 3) % skillLevels.length],
     }));
     const document = parseRoomDocument({
       room: {
@@ -114,7 +115,7 @@ describe("API <-> Realtime room command equivalence, atomicity and revision mono
         return {
           type: "member.add",
           displayName: roll < 3 ? "   " : `선수 ${rng.int(1000)}`,
-          skillLevel: 1 + rng.int(10),
+          skillLevel: rng.pick(skillLevels),
         };
       }
       if (roll < 30 && hasMembers) {
@@ -137,7 +138,7 @@ describe("API <-> Realtime room command equivalence, atomicity and revision mono
         return {
           type: "member.skill",
           memberId: rng.pick(doc.members).id,
-          skillLevel: 1 + rng.int(10),
+          skillLevel: rng.pick(skillLevels),
         };
       }
       if (roll < 64) {

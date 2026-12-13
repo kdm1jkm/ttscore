@@ -49,8 +49,8 @@ const draft = {
   detailedScoreEnabled: true,
   handicap: { enabled: false },
   members: [
-    { displayName: "가", skillLevel: 10 },
-    { displayName: "나", skillLevel: 5 },
+    { displayName: "가", skillLevel: 8 },
+    { displayName: "나", skillLevel: -2 },
   ],
   scheduleVariant: 0,
   shuffleEnabled: false,
@@ -139,7 +139,7 @@ describe("protocol / http / rooms", () => {
   test("setup drafts validate 64-member scheduleVariant bounds without generating schedules", () => {
     const members64 = Array.from({ length: 64 }, (_, index) => ({
       displayName: `선수 ${index + 1}`,
-      skillLevel: 10,
+      skillLevel: 8,
     }));
     // 64명 → rotatingCount=63, phi(63)/2 = 18개 변형 (0..17)
     assert.equal(

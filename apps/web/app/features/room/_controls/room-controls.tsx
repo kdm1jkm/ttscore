@@ -13,7 +13,7 @@ import {
   HandicapModePicker,
 } from "../../../components/ttscore/handicap-formula-picker.tsx";
 import { RoomMatchFormatControl } from "../../../components/ttscore/room-setup/match-format-control.tsx";
-import { NumberKeypadField } from "../../../components/ttscore/room-setup/number-keypad-field.tsx";
+import { MaxHandicapPicker } from "../../../components/ttscore/room-setup/max-handicap-picker.tsx";
 import { RoundRobinSchedulePicker } from "../../../components/ttscore/room-setup/schedule-picker.tsx";
 import { useRoomScheduleVariant } from "../../../components/ttscore/room-setup/use-schedule-variant.ts";
 import { useRoomFormActions } from "../sync/room-form-actions";
@@ -48,7 +48,7 @@ export function RoomControlPanel({
     room.handicap.enabled ? room.handicap.formula : "1+1",
   );
   const [maxHandicap, setMaxHandicap] = useState(
-    room.handicap.enabled ? room.handicap.maxHandicap : 10,
+    room.handicap.enabled ? room.handicap.maxHandicap : 6,
   );
   const [shuffleEnabled, setShuffleEnabled] = useState(false);
   const { scheduleOptions, scheduleVariant, setScheduleVariant } =
@@ -124,8 +124,8 @@ export function RoomControlPanel({
     <Panel id="settings">
       <PanelBody className="grid gap-6">
         <SectionHeading title="준비" />
-        <div className="mx-auto grid w-full max-w-[72rem] gap-6 min-[960px]:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] min-[960px]:items-start">
-          <section className="grid min-w-0 gap-4 border-t border-border pt-4">
+        <div className="mx-auto grid w-full max-w-[72rem] gap-8 min-[960px]:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] min-[960px]:items-start">
+          <section className="grid min-w-0 gap-6 border-t border-line-strong pt-4">
             <h3 className="m-0 text-base font-semibold text-foreground">
               기본 설정
             </h3>
@@ -147,7 +147,7 @@ export function RoomControlPanel({
               onChange={saveHandicapSettings}
             />
           </section>
-          <section className="grid min-w-0 gap-3 border-t border-border pt-4">
+          <section className="grid min-w-0 gap-4 border-t border-line-strong pt-4">
             <h3 className="m-0 text-base font-semibold text-foreground">
               참가자 관리
             </h3>
@@ -160,17 +160,11 @@ export function RoomControlPanel({
             />
           </section>
         </div>
-        <section className="mx-auto grid w-full max-w-[72rem] gap-4 border-t border-border pt-4">
+        <section className="mx-auto grid w-full max-w-[72rem] gap-4 border-t border-line-strong pt-4">
           <h3 className="m-0 text-base font-semibold text-foreground">
             대진 설정
           </h3>
-          <div
-            className={`grid items-start gap-4 ${
-              canChangeMatchSetup && scheduleOptions.length > 1
-                ? "min-[960px]:grid-cols-2"
-                : ""
-            }`}
-          >
+          <div className="grid items-start gap-8 min-[960px]:grid-cols-2">
             {canChangeMatchSetup && scheduleOptions.length > 1 ? (
               <RoundRobinSchedulePicker
                 onSelect={setScheduleVariant}
@@ -185,7 +179,7 @@ export function RoomControlPanel({
             />
           </div>
         </section>
-        <div className="mx-auto flex w-full max-w-[72rem] justify-end border-t border-border pt-4">
+        <div className="mx-auto flex w-full max-w-[72rem] justify-end border-t border-line-strong pt-4">
           <RunControls
             hasMatches={hasMatches}
             isCompleted={room.phase === "completed"}
@@ -308,36 +302,24 @@ function RoomHandicapControl({
 
   return (
     <fieldset
-      className="m-0 grid gap-2 border-0 p-0 disabled:opacity-70"
+      className="m-0 grid gap-4 border-0 p-0 disabled:opacity-70"
       disabled={!canChangeMatchSetup}
     >
-      <div
-        className={`mx-auto grid w-full items-start gap-2 max-[620px]:grid-cols-1 ${
-          enabled
-            ? "max-w-[42rem] grid-cols-[minmax(0,30rem)_8rem]"
-            : "max-w-[30rem] grid-cols-1"
-        }`}
-      >
-        <HandicapModePicker
+      <HandicapModePicker
+        disabled={!canChangeMatchSetup}
+        name="handicapModeControl"
+        onChange={changeHandicapMode}
+        value={mode}
+      />
+      {enabled ? (
+        <MaxHandicapPicker
           disabled={!canChangeMatchSetup}
-          name="handicapModeControl"
-          onChange={changeHandicapMode}
-          value={mode}
+          onChange={(nextMaxHandicap) =>
+            onChange({ maxHandicap: nextMaxHandicap })
+          }
+          value={maxHandicap}
         />
-        {enabled ? (
-          <div className="min-w-0">
-            <NumberKeypadField
-              label="최대 핸디"
-              max={10}
-              min={0}
-              onChange={(nextMaxHandicap) =>
-                onChange({ maxHandicap: nextMaxHandicap })
-              }
-              value={maxHandicap}
-            />
-          </div>
-        ) : null}
-      </div>
+      ) : null}
       {!canChangeMatchSetup ? (
         <span className="text-[13px] font-medium text-muted-foreground">
           대진 생성 후에는 핸디 설정을 바꿀 수 없습니다.

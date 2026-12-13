@@ -30,7 +30,7 @@ function membersOf(count: number) {
   return Array.from({ length: count }, (_, index) => ({
     id: `m${index}`,
     displayName: `참가자${index + 1}`,
-    skillLevel: 10,
+    skillLevel: 8,
   }));
 }
 

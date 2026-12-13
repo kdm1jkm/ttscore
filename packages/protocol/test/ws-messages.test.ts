@@ -157,7 +157,7 @@ describe("protocol / ws / client messages", () => {
       { type: "member.remove", memberId: uuid(1) },
       { type: "member.move", memberId: uuid(1), direction: "down" },
       { type: "members.shuffle" },
-      { type: "member.skill", memberId: uuid(1), skillLevel: 10 },
+      { type: "member.skill", memberId: uuid(1), skillLevel: -3 },
       { type: "room.match-format", matchFormat: "FT3" },
       { type: "room.handicap", handicap: { enabled: false } },
       { type: "room.score-mode", scoreMode: "winner_only" },

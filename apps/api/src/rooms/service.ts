@@ -15,6 +15,7 @@ import { playerSnapshot } from "@ttscore/domain/room/elimination";
 import {
   clampSkillLevel,
   defaultHandicapSettings,
+  defaultSkillLevel,
   normalizeHandicapSettings,
 } from "@ttscore/domain/room/handicap";
 import { roomNameOrDefault } from "@ttscore/domain/room/model";
@@ -162,8 +163,8 @@ export function createRoomService(deps: RoomServiceDeps) {
           detailedScoreEnabled: true,
           handicap: { enabled: false },
           members: [
-            { displayName: "참가자 1", skillLevel: 10 },
-            { displayName: "참가자 2", skillLevel: 10 },
+            { displayName: "참가자 1", skillLevel: defaultSkillLevel },
+            { displayName: "참가자 2", skillLevel: defaultSkillLevel },
           ],
           scheduleVariant: 0,
           shuffleEnabled: false,

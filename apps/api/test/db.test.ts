@@ -157,8 +157,8 @@ describe("database", () => {
       "INSERT INTO competition_nodes (competition_id, node_key, parent_key, position, depth, kind, slots, status, room_id) VALUES (?, ?, NULL, ?, 1, 'round_robin', 2, 'room_created', ?)",
     );
     const members = [
-      { id: createUuidV7String(), displayName: "선수A", skillLevel: 10 },
-      { id: createUuidV7String(), displayName: "선수B", skillLevel: 10 },
+      { id: createUuidV7String(), displayName: "선수A", skillLevel: 8 },
+      { id: createUuidV7String(), displayName: "선수B", skillLevel: -3 },
     ];
     const ownership = {
       ownershipMode: "competition_owned" as const,
@@ -252,6 +252,93 @@ describe("database", () => {
           .pluck()
           .get() as string;
         assert.doesNotMatch(afterDdl, /REFERENCES\s+[`"']?matches[`"']?/i);
+      } finally {
+        upgraded.close();
+      }
+    } finally {
+      fs.rmSync(upgradeDir, { recursive: true, force: true });
+    }
+  });
+
+  test("migrates pre-0004 skill levels (9-10 -> 8) and allows -3..8", () => {
+    const upgradeDir = createTempDir("ttscore-skill-upgrade-");
+    const dbPath = path.join(upgradeDir, "legacy-skill.sqlite");
+    try {
+      const raw = createDatabase(dbPath, { migrate: false });
+      try {
+        const drizzleDir = path.resolve(import.meta.dirname, "../drizzle");
+        const journal = JSON.parse(
+          fs.readFileSync(path.join(drizzleDir, "meta/_journal.json"), "utf8"),
+        ) as { entries: Array<{ tag: string; when: number }> };
+        raw.sqlite.exec(
+          "CREATE TABLE `__drizzle_migrations` (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at numeric)",
+        );
+        for (const entry of journal.entries.slice(0, 4)) {
+          const sql = fs.readFileSync(
+            path.join(drizzleDir, `${entry.tag}.sql`),
+            "utf8",
+          );
+          for (const stmt of sql.split("--> statement-breakpoint")) {
+            if (stmt.trim()) raw.sqlite.exec(stmt);
+          }
+          raw.sqlite
+            .prepare(
+              "INSERT INTO `__drizzle_migrations` (hash, created_at) VALUES (?, ?)",
+            )
+            .run(entry.tag, entry.when);
+        }
+        const roomId = createUuidV7String();
+        const memberA = createUuidV7String();
+        const memberB = createUuidV7String();
+        const matchId = createUuidV7String();
+        raw.sqlite
+          .prepare(
+            "INSERT INTO rooms (id, name, match_format, target_points, win_by, handicap_enabled, phase, score_mode, schedule_kind, revision, live_version, created_at, updated_at) VALUES (?, '기존방', 'FT2', 11, 2, 0, 'league', 'detailed', 'round_robin', 1, 0, 0, 0)",
+          )
+          .run(roomId);
+        raw.sqlite
+          .prepare(
+            "INSERT INTO room_members (room_id, id, position, display_name, skill_level) VALUES (?, ?, 0, '기존A', 10), (?, ?, 1, '기존B', 9)",
+          )
+          .run(roomId, memberA, roomId, memberB);
+        raw.sqlite
+          .prepare(
+            "INSERT INTO matches (room_id, id, round_index, sequence_index, status, player_a_member_id, player_a_name, player_a_skill, player_b_member_id, player_b_name, player_b_skill) VALUES (?, ?, 1, 1, 'scheduled', ?, '기존A', 10, ?, '기존B', 9)",
+          )
+          .run(roomId, matchId, memberA, memberB);
+      } finally {
+        raw.close();
+      }
+
+      const upgraded = createDatabase(dbPath);
+      try {
+        const skills = upgraded.sqlite
+          .prepare("SELECT skill_level FROM room_members ORDER BY position")
+          .pluck()
+          .all();
+        assert.deepEqual(skills, [8, 8]);
+        const matchSkills = upgraded.sqlite
+          .prepare("SELECT player_a_skill, player_b_skill FROM matches")
+          .get();
+        assert.deepEqual(matchSkills, { player_a_skill: 8, player_b_skill: 8 });
+        const roomId = upgraded.sqlite
+          .prepare("SELECT id FROM rooms")
+          .pluck()
+          .get() as string;
+        upgraded.sqlite
+          .prepare(
+            "INSERT INTO room_members (room_id, id, position, display_name, skill_level) VALUES (?, ?, 2, '선출', -3)",
+          )
+          .run(roomId, createUuidV7String());
+        assert.throws(
+          () =>
+            upgraded.sqlite
+              .prepare(
+                "INSERT INTO room_members (room_id, id, position, display_name, skill_level) VALUES (?, ?, 3, '초과', 9)",
+              )
+              .run(roomId, createUuidV7String()),
+          /CHECK constraint failed/,
+        );
       } finally {
         upgraded.close();
       }

@@ -1,3 +1,4 @@
+import { maxSkillLevel, minSkillLevel } from "@ttscore/domain/room/handicap";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -141,7 +142,7 @@ export const competitionEntries = sqliteTable(
     ),
     check(
       "competition_entries_skill",
-      sql`${table.skillLevel} BETWEEN 1 AND 10`,
+      sql`${table.skillLevel} BETWEEN ${sql.raw(String(minSkillLevel))} AND ${sql.raw(String(maxSkillLevel))}`,
     ),
     check(
       "competition_entries_position",
@@ -364,7 +365,10 @@ export const roomMembers = sqliteTable(
     primaryKey({ columns: [table.roomId, table.id] }),
     index("room_members_position").on(table.roomId, table.position),
     check("room_members_name", sql`length(${table.displayName}) >= 1`),
-    check("room_members_skill", sql`${table.skillLevel} BETWEEN 1 AND 10`),
+    check(
+      "room_members_skill",
+      sql`${table.skillLevel} BETWEEN ${sql.raw(String(minSkillLevel))} AND ${sql.raw(String(maxSkillLevel))}`,
+    ),
     check(
       "room_members_affiliation",
       sql`${table.affiliation} IS NULL OR length(${table.affiliation}) BETWEEN 1 AND 40`,
