@@ -169,8 +169,11 @@ export function MatchInputActions({
   return (
     <section
       aria-label="점수 입력 조작"
-      className="grid w-full gap-2 phone-landscape:h-full phone-landscape:grid-rows-[auto_auto_minmax(0,1fr)]"
+      className="grid w-full gap-2 phone-landscape:h-full phone-landscape:grid-rows-[minmax(0,1fr)_auto_auto]"
     >
+      <div className="grid grid-cols-2 gap-2 phone-landscape:h-full">
+        {children}
+      </div>
       <p
         aria-live="polite"
         className={`m-0 flex min-h-5 min-w-0 items-center gap-1 px-1 text-[13px] font-medium ${
@@ -232,9 +235,6 @@ export function MatchInputActions({
           <ChevronsRight />
           <span>다음 세트</span>
         </Button>
-      </div>
-      <div className="grid grid-cols-2 gap-2 phone-landscape:h-full">
-        {children}
       </div>
     </section>
   );
