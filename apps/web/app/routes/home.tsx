@@ -1,5 +1,6 @@
+import { Link } from "react-router";
 import { Shell } from "@/components/ttscore/app-chrome";
-import { NewRoomForm } from "../features/home/new-room-form";
+import { Button } from "@/components/ui/button";
 import { ResourceLauncher } from "../features/home/resource-launcher";
 
 export const meta = () => [{ title: "TTScore" }];
@@ -10,9 +11,11 @@ export default function Home() {
         <h1 className="m-0 font-heading text-4xl font-bold leading-none text-foreground">
           TTScore
         </h1>
-        <div id="create-room">
-          <NewRoomForm />
-        </div>
+        <Button asChild className="h-12 w-full">
+          <Link id="create-room" to="/create">
+            만들기
+          </Link>
+        </Button>
         <ResourceLauncher />
       </section>
     </Shell>

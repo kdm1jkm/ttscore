@@ -69,7 +69,6 @@ export const createRoomDraftSchema = z
 export const createRoomBodySchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("blank"), name: z.string().max(200) }).strict(),
   z.object({ kind: z.literal("setup"), draft: createRoomDraftSchema }).strict(),
-  z.object({ kind: z.literal("one-on-one") }).strict(),
 ]);
 
 export const createRoomResponseSchema = z

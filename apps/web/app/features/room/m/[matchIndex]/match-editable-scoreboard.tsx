@@ -29,7 +29,7 @@ export function MatchEditableScoreboard({
   servingSide?: DisplaySide;
 }) {
   return (
-    <section aria-label="상세 점수 입력" className="editable-board min-w-0">
+    <section aria-label="상세 점수 입력" className="min-w-0">
       <MatchScoreGrid
         leftHeader={
           <ScoreboardPlayerHeader

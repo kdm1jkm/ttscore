@@ -95,7 +95,7 @@ describe("protocol / http / rooms", () => {
     );
     assert.equal(
       createRoomBodySchema.safeParse({ kind: "one-on-one" }).success,
-      true,
+      false,
     );
     assert.equal(
       createRoomBodySchema.safeParse({ kind: "setup", draft }).success,
