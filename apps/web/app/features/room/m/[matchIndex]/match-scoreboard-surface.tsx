@@ -26,12 +26,12 @@ export function MatchScoreGrid({
   rightSet: ReactNode;
 }) {
   return (
-    <div className="grid h-full min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)] gap-2 sm:gap-3">
-      <div className="grid min-w-0 grid-cols-2 gap-2 border-b border-border pb-2 sm:pb-3">
+    <div className="grid h-full min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)] gap-2 not-in-[.score-input-panel]:sm:gap-3">
+      <div className="grid min-w-0 grid-cols-2 gap-2 border-b border-border pb-2 not-in-[.score-input-panel]:sm:pb-3">
         {leftHeader}
         {rightHeader}
       </div>
-      <div className="grid min-h-0 items-start gap-1 [grid-template-columns:minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,0.6fr)_minmax(0,1fr)] sm:gap-2">
+      <div className="score-row grid min-h-0 items-start gap-1 [grid-template-columns:minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,0.6fr)_minmax(0,1fr)] not-in-[.score-input-panel]:sm:gap-2">
         {leftPoint}
         {leftSet}
         {rightSet}
@@ -49,8 +49,8 @@ export function ScoreboardPlayerHeader({
   name: string;
 }) {
   return (
-    <div className="flex min-w-0 flex-col px-1 text-center">
-      <strong className="truncate text-sm font-medium text-foreground sm:text-xl [@media(max-height:520px)]:text-xs">
+    <div className="player-label flex min-w-0 flex-col px-1 text-center">
+      <strong className="truncate text-sm font-medium text-foreground not-in-[.score-input-panel]:sm:text-xl not-in-[.score-input-panel]:[@media(max-height:520px)]:text-xs">
         {name}
       </strong>
       <span
@@ -101,7 +101,7 @@ export function ScoreboardSetScoreCard({
   return (
     <div
       className={`grid min-h-0 min-w-0 place-items-center overflow-hidden rounded-lg border border-border px-1 text-foreground ${
-        variant === "editable" ? "h-14 phone-landscape:h-2/3" : "h-2/3"
+        variant === "editable" ? "set-value h-14" : "h-2/3"
       }`}
     >
       <span className="sr-only">
@@ -110,9 +110,7 @@ export function ScoreboardSetScoreCard({
       <span
         aria-hidden="true"
         className={`font-mono font-bold leading-none ${
-          variant === "editable"
-            ? "text-3xl phone-landscape:text-[clamp(32px,12vmin,90px)]"
-            : "text-[clamp(32px,12vmin,90px)]"
+          variant === "editable" ? "text-3xl" : "text-[clamp(32px,12vmin,90px)]"
         }`}
       >
         {score}

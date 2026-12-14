@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { type RoomTab, roomHref } from "../../_room/room-tabs";
+import { isSingleMatchRoom } from "../../_room/single-match";
 import {
   useRoomSyncActions,
   useRoomSyncState,
@@ -49,6 +50,7 @@ export function MatchRouteClient({
   return snapshot.room.scoreMode === "detailed" ? (
     <MatchInputClient
       key={match.id}
+      singleMatch={isSingleMatchRoom(snapshot)}
       backgroundTab={backgroundTab}
       match={match}
       room={snapshot.room}

@@ -12,6 +12,7 @@ export function ChoiceGroup<Value extends string>({
   className,
   children,
   disabled = false,
+  inline = false,
   label,
   name,
   onValueChange,
@@ -21,6 +22,7 @@ export function ChoiceGroup<Value extends string>({
   className?: string;
   children?: React.ReactNode;
   disabled?: boolean;
+  inline?: boolean;
   label: string;
   name?: string;
   onValueChange: (value: Value) => void;
@@ -29,15 +31,33 @@ export function ChoiceGroup<Value extends string>({
 }) {
   return (
     <fieldset
-      className="m-0 grid w-full min-w-0 border-0 p-0"
+      className={cn(
+        "m-0 grid w-full min-w-0 border-0 p-0",
+        inline && "grid-cols-[auto_minmax(0,1fr)] items-center gap-4",
+      )}
       disabled={disabled}
     >
-      <legend className="mb-2 p-0 text-[13px] font-medium text-foreground">
+      <legend
+        className={
+          inline
+            ? "sr-only"
+            : "mb-2 p-0 text-[13px] font-medium text-foreground"
+        }
+      >
         {label}
       </legend>
+      {inline ? (
+        <span
+          aria-hidden="true"
+          className="text-sm font-semibold text-foreground"
+        >
+          {label}
+        </span>
+      ) : null}
       <div
         className={cn(
           "grid min-w-0 gap-1 rounded-lg bg-foreground/[0.06] p-1",
+          inline && "justify-self-end",
           className,
         )}
       >
