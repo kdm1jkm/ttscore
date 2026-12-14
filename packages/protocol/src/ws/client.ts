@@ -13,7 +13,7 @@ import { z } from "zod";
 import { accessCodeSchema } from "../primitives.ts";
 import { presenceViewSchema } from "./room-state.ts";
 
-const setIndexSchema = z.number().int().min(0).max(6);
+const setIndexSchema = z.number().int().min(0);
 
 export const pointChangeSchema = z
   .object({
@@ -38,17 +38,15 @@ function hasUniqueTargets(changes: Array<z.infer<typeof pointChangeSchema>>) {
 const duplicateTargetMessage =
   "같은 점수 대상을 한 번에 여러 번 바꿀 수 없습니다.";
 
-/** 1..14개 변경. 같은 (setIndex, player) 대상은 한 번만 허용한다. */
+/** 같은 (setIndex, player) 대상은 한 번만 허용한다. */
 export const pointChangesSchema = z
   .array(pointChangeSchema)
   .min(1)
-  .max(14)
   .refine(hasUniqueTargets, { message: duplicateTargetMessage });
 
 /** 확정 세트 정정은 서브만 바꿀 수 있도록 빈 점수 변경을 허용한다. */
 const correctionChangesSchema = z
   .array(pointChangeSchema)
-  .max(14)
   .refine(hasUniqueTargets, { message: duplicateTargetMessage });
 
 const initialServersSchema = z
@@ -57,7 +55,7 @@ const initialServersSchema = z
       .object({ setIndex: setIndexSchema, initialServer: serveSideSchema })
       .strict(),
   )
-  .max(7)
+
   .refine(
     (entries) =>
       new Set(entries.map((entry) => entry.setIndex)).size === entries.length,
@@ -141,7 +139,7 @@ const roomCommandInputOptions = [
       type: z.literal("match.winner-sets"),
       matchId: uuidV7Schema,
       activeSetIndex: setIndexSchema,
-      sets: z.array(winnerOnlyDraftSetSchema).min(1).max(7),
+      sets: z.array(winnerOnlyDraftSetSchema).min(1),
     })
     .strict(),
 ] as const;
@@ -157,8 +155,8 @@ export const setCommitCommandSchema = z
   .object({
     type: z.literal("set.commit"),
     matchId: uuidV7Schema,
-    sets: z.array(detailedSetResultSchema).min(1).max(7),
-    remainingSets: z.array(detailedSetResultSchema).max(6).optional(),
+    sets: z.array(detailedSetResultSchema).min(1),
+    remainingSets: z.array(detailedSetResultSchema).optional(),
     activeSetIndex: setIndexSchema,
   })
   .strict();

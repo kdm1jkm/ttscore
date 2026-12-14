@@ -1,5 +1,9 @@
-import type { MatchFormat } from "@ttscore/domain/match/format";
-import { defaultSkillLevel } from "@ttscore/domain/room/handicap";
+import { isMatchFormat, type MatchFormat } from "@ttscore/domain/match/format";
+import { bestOfSetsForFormat } from "@ttscore/domain/match/rules";
+import {
+  defaultSkillLevel,
+  isHandicapFormula,
+} from "@ttscore/domain/room/handicap";
 import {
   displayNameInput,
   maximumRoundRobinMembers,
@@ -17,11 +21,11 @@ import {
   type HandicapMode,
   HandicapModePicker,
 } from "../../components/ttscore/handicap-formula-picker.tsx";
+import { createMatchFormatOptions } from "../../components/ttscore/match-format-options.ts";
 import { RoomMatchFormatControl } from "../../components/ttscore/room-setup/match-format-control.tsx";
 import { MaxHandicapPicker } from "../../components/ttscore/room-setup/max-handicap-picker.tsx";
 import { RoundRobinSchedulePicker } from "../../components/ttscore/room-setup/schedule-picker.tsx";
 import { SkillLevelButton } from "../../components/ttscore/room-setup/skill-level-picker.tsx";
-
 import {
   type CreateRoomDraft,
   type CreateRoomMember,
@@ -29,6 +33,7 @@ import {
   createRoomScheduleOptions,
   withDraftMembers,
 } from "./create-room-draft";
+import { CustomRulePicker } from "./custom-rule-picker";
 
 const initialState = { message: "" };
 
@@ -47,6 +52,16 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
     initialState,
   );
   const handicapEnabled = draft.handicap.enabled;
+  const formula = handicapEnabled ? draft.handicap.formula : "none";
+  const customWins = createMatchFormatOptions.some(
+    ({ value }) => value === draft.matchFormat,
+  )
+    ? null
+    : Number(draft.matchFormat.slice(2));
+  const customPoints =
+    formula === "none" || formula === "1+1" || formula === "2+1"
+      ? null
+      : Number(formula.slice(0, -2));
 
   function updateMatchFormat(matchFormat: MatchFormat) {
     setDraft((current) => ({ ...current, matchFormat }));
@@ -88,13 +103,10 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
 
   return (
     <Panel className="min-w-0">
-      <PanelBody className="grid min-w-0 gap-8 py-0">
-        <div className="grid min-w-0 items-start gap-8 min-[960px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <section className="grid min-w-0 gap-6 border-t border-line-strong pt-4">
-            <h2 className="m-0 text-base font-semibold text-foreground">
-              기본 설정
-            </h2>
-            <Label className="text-foreground">
+      <PanelBody className="grid min-w-0 gap-10 py-0 [&_legend]:text-sm [&_legend]:font-semibold [&_legend>span:first-child]:text-sm [&_legend>span:first-child]:font-semibold">
+        <div className="grid min-w-0 items-start gap-8 min-[960px]:gap-12 min-[960px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="grid min-w-0 gap-6">
+            <Label className="text-sm font-semibold text-foreground">
               <span className="flex items-baseline gap-2">
                 이름
                 <span className="font-normal text-muted-foreground">선택</span>
@@ -115,6 +127,19 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
               canChangeMatchSetup
               matchFormat={draft.matchFormat}
               onChange={updateMatchFormat}
+              custom={
+                <CustomRulePicker
+                  label="선승 수"
+                  selected={customWins}
+                  minimum={4}
+                  description={(wins) => `FT${wins}`}
+                  format={(wins) =>
+                    `${bestOfSetsForFormat(`FT${wins}`)}판 ${wins}선승`
+                  }
+                  canIncrease={isMatchFormat(`FT${(customWins ?? 4) + 1}`)}
+                  onChange={(wins) => updateMatchFormat(`FT${wins}`)}
+                />
+              }
             />
             <ChoiceGroup
               className="grid-cols-2"
@@ -134,8 +159,21 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
             <fieldset className="m-0 grid gap-4 border-0 p-0">
               <HandicapModePicker
                 name="createHandicapMode"
+                value={formula}
                 onChange={updateHandicapMode}
-                value={handicapEnabled ? draft.handicap.formula : "none"}
+                custom={
+                  <CustomRulePicker
+                    label="1부 차이 핸디"
+                    selected={customPoints}
+                    minimum={3}
+                    description={(points) => `부수 차이 +${points - 1}점`}
+                    format={(points) => `${points}+1`}
+                    canIncrease={isHandicapFormula(
+                      `${(customPoints ?? 3) + 1}+1`,
+                    )}
+                    onChange={(points) => updateHandicapMode(`${points}+1`)}
+                  />
+                }
               />
               {handicapEnabled ? (
                 <MaxHandicapPicker
@@ -144,27 +182,15 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
                 />
               ) : null}
             </fieldset>
-          </section>
-          <CreateParticipantsControl
-            handicapEnabled={handicapEnabled}
-            members={draft.members}
-            onChange={(members) =>
-              setDraft((current) => withDraftMembers(current, members))
-            }
-          />
-        </div>
-        <section className="grid min-w-0 gap-4 border-t border-line-strong pt-4">
-          <h2 className="m-0 text-base font-semibold text-foreground">
-            대진 설정
-          </h2>
-          <div className="grid min-w-0 items-start gap-8 min-[960px]:grid-cols-2">
-            {scheduleOptions.length > 1 ? (
-              <RoundRobinSchedulePicker
-                onSelect={updateScheduleVariant}
-                options={scheduleOptions}
-                selected={draft.scheduleVariant}
-              />
-            ) : null}
+          </div>
+          <div className="grid min-w-0 gap-6 max-[959px]:border-t max-[959px]:border-line-strong max-[959px]:pt-8">
+            <CreateParticipantsControl
+              handicapEnabled={handicapEnabled}
+              members={draft.members}
+              onChange={(members) =>
+                setDraft((current) => withDraftMembers(current, members))
+              }
+            />
             <ChoiceGroup
               className="grid-cols-2"
               label="참가자 셔플"
@@ -188,9 +214,16 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
               ]}
               value={draft.shuffleEnabled ? "enabled" : "disabled"}
             />
+            {scheduleOptions.length > 1 ? (
+              <RoundRobinSchedulePicker
+                onSelect={updateScheduleVariant}
+                options={scheduleOptions}
+                selected={draft.scheduleVariant}
+              />
+            ) : null}
           </div>
-        </section>
-        <div className="grid min-w-0 gap-4 border-t border-line-strong pt-4">
+        </div>
+        <div className="grid min-w-0 gap-4 min-[960px]:border-t min-[960px]:border-line-strong min-[960px]:pt-6">
           {state.message && !pending ? (
             <p
               className="m-0 text-sm font-semibold text-destructive"
@@ -206,7 +239,7 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
             <input name="draft" type="hidden" value={JSON.stringify(draft)} />
             <Button
               aria-busy={pending}
-              className="h-12 w-full min-[620px]:w-auto"
+              className="h-12 w-full min-[620px]:w-32"
               disabled={pending || draft.members.length < 2}
               title={
                 draft.members.length < 2
@@ -276,11 +309,9 @@ function CreateParticipantsControl({
   }
 
   return (
-    <section className="grid min-w-0 gap-4 border-t border-line-strong pt-4">
+    <section className="grid min-w-0 gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-base font-semibold text-foreground">
-          참가자 관리
-        </h2>
+        <h2 className="m-0 text-sm font-semibold text-foreground">참가자</h2>
         <span className="font-mono text-[13px] font-medium text-muted-foreground">
           {members.length}명
         </span>

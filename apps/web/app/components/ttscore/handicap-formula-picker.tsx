@@ -11,24 +11,33 @@ const handicapModeOptions = [
 
 export function HandicapModePicker({
   disabled = false,
+  custom,
   name,
   onChange,
   value,
 }: {
   disabled?: boolean;
+  custom?: React.ReactNode;
   name: string;
   onChange?: (mode: HandicapMode) => void;
   value: HandicapMode;
 }) {
+  const extra = !handicapModeOptions.some((option) => option.value === value);
   return (
-    <ChoiceGroup
-      className="grid-cols-3"
+    <ChoiceGroup<HandicapMode>
+      className={custom || extra ? "grid-cols-4 [&>*]:px-1" : "grid-cols-3"}
       disabled={disabled}
       label="핸디"
       name={name}
       onValueChange={(mode) => onChange?.(mode)}
-      options={handicapModeOptions}
+      options={
+        extra && !custom
+          ? [...handicapModeOptions, { label: value, value }]
+          : handicapModeOptions
+      }
       value={value}
-    />
+    >
+      {custom}
+    </ChoiceGroup>
   );
 }

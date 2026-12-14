@@ -657,10 +657,7 @@ export class RoomActor {
     return {
       ...live,
       committedSetCount: count,
-      activeSetIndex: Math.max(
-        live.activeSetIndex,
-        Math.min(prefix.activeSetIndex, 6),
-      ),
+      activeSetIndex: Math.max(live.activeSetIndex, prefix.activeSetIndex),
     };
   }
 
@@ -673,7 +670,7 @@ export class RoomActor {
     return {
       k: "live",
       matchId: live.matchId,
-      activeSetIndex: Math.min(live.activeSetIndex, 6),
+      activeSetIndex: live.activeSetIndex,
       committedSetCount: live.committedSetCount,
       cells: setIndexes.map((setIndex) => {
         const cell = live.cells.find(
@@ -995,7 +992,7 @@ export class RoomActor {
         ...(prefix.remainingSets.length
           ? { remainingSets: prefix.remainingSets }
           : {}),
-        activeSetIndex: Math.min(prefix.activeSetIndex, 6),
+        activeSetIndex: prefix.activeSetIndex,
       },
     };
   }
@@ -1304,7 +1301,7 @@ export class RoomActor {
         return [
           {
             matchId,
-            activeSetIndex: Math.min(live.activeSetIndex, 6),
+            activeSetIndex: live.activeSetIndex,
             cells: live.cells.map((cell) => ({ ...cell })),
             recentOpIds: live.appliedOpIds.slice(-64),
           },

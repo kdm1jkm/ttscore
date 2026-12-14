@@ -1,4 +1,9 @@
-import { maxSkillLevel, minSkillLevel } from "@ttscore/domain/room/handicap";
+import type { MatchFormat } from "@ttscore/domain/match/format";
+import {
+  type HandicapFormula,
+  maxSkillLevel,
+  minSkillLevel,
+} from "@ttscore/domain/room/handicap";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -267,13 +272,11 @@ export const rooms = sqliteTable(
   {
     id: text("id").primaryKey(),
     name: text("name").notNull(),
-    matchFormat: text("match_format", {
-      enum: ["FT1", "FT2", "FT3", "FT4"],
-    }).notNull(),
+    matchFormat: text("match_format").$type<MatchFormat>().notNull(),
     targetPoints: integer("target_points").notNull(),
     winBy: integer("win_by").notNull(),
     handicapEnabled: integer("handicap_enabled", { mode: "boolean" }).notNull(),
-    handicapFormula: text("handicap_formula", { enum: ["1+1", "2+1"] }),
+    handicapFormula: text("handicap_formula").$type<HandicapFormula>(),
     maxHandicap: integer("max_handicap"),
     phase: text("phase", { enum: ["setup", "league", "completed"] }).notNull(),
     scoreMode: text("score_mode", {
@@ -301,7 +304,7 @@ export const rooms = sqliteTable(
     check("rooms_name_length", sql`length(${table.name}) BETWEEN 1 AND 120`),
     check(
       "rooms_match_format",
-      sql`${table.matchFormat} IN ('FT1', 'FT2', 'FT3', 'FT4')`,
+      sql`${table.matchFormat} = printf('FT%d', CAST(substr(${table.matchFormat}, 3) AS INTEGER)) AND CAST(substr(${table.matchFormat}, 3) AS INTEGER) BETWEEN 1 AND 4503599627370496`,
     ),
     check(
       "rooms_point_rule",
@@ -309,7 +312,7 @@ export const rooms = sqliteTable(
     ),
     check(
       "rooms_handicap",
-      sql`(${table.handicapEnabled} = 0 AND ${table.handicapFormula} IS NULL AND ${table.maxHandicap} IS NULL) OR (${table.handicapEnabled} = 1 AND ${table.handicapFormula} IN ('1+1', '2+1') AND ${table.maxHandicap} BETWEEN 0 AND 10)`,
+      sql`(${table.handicapEnabled} = 0 AND ${table.handicapFormula} IS NULL AND ${table.maxHandicap} IS NULL) OR (${table.handicapEnabled} = 1 AND ${table.handicapFormula} IS NOT NULL AND ${table.handicapFormula} = printf('%d+1', CAST(${table.handicapFormula} AS INTEGER)) AND CAST(${table.handicapFormula} AS INTEGER) BETWEEN 1 AND 9007199254740991 AND ${table.maxHandicap} BETWEEN 0 AND 10)`,
     ),
     check(
       "rooms_phase",
@@ -475,7 +478,7 @@ export const matchSets = sqliteTable(
       columns: [table.roomId, table.matchId],
       foreignColumns: [matches.roomId, matches.id],
     }).onDelete("cascade"),
-    check("match_sets_index", sql`${table.setIndex} BETWEEN 0 AND 6`),
+    check("match_sets_index", sql`${table.setIndex} >= 0`),
     check(
       "match_sets_scores",
       sql`(${table.playerAScore} IS NULL OR ${table.playerAScore} BETWEEN 0 AND 99) AND (${table.playerBScore} IS NULL OR ${table.playerBScore} BETWEEN 0 AND 99)`,
@@ -504,10 +507,7 @@ export const matchLive = sqliteTable(
       columns: [table.roomId, table.matchId],
       foreignColumns: [matches.roomId, matches.id],
     }).onDelete("cascade"),
-    check(
-      "match_live_active_set",
-      sql`${table.activeSetIndex} BETWEEN 0 AND 6`,
-    ),
+    check("match_live_active_set", sql`${table.activeSetIndex} >= 0`),
   ],
 );
 
@@ -527,7 +527,7 @@ export const matchLiveCells = sqliteTable(
       columns: [table.roomId, table.matchId],
       foreignColumns: [matchLive.roomId, matchLive.matchId],
     }).onDelete("cascade"),
-    check("match_live_cells_index", sql`${table.setIndex} BETWEEN 0 AND 6`),
+    check("match_live_cells_index", sql`${table.setIndex} >= 0`),
   ],
 );
 

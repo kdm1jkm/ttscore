@@ -1,3 +1,4 @@
+import { visibleSetCount } from "@ttscore/domain/match/set-window";
 import type { ScoringRule } from "@ttscore/domain/match/types";
 import type { DraftSetScore } from "@ttscore/domain/room/scoring";
 import { hasDraftSetInput } from "@ttscore/domain/room/scoring";
@@ -17,20 +18,23 @@ function matchInputSetCards({
   sets: DraftSetScore[];
   swapped: boolean;
 }) {
-  return Array.from({ length: scoringRule.bestOfSets }, (_, index) => {
-    const set = sets[index] ?? {};
+  return Array.from(
+    { length: visibleSetCount(scoringRule.bestOfSets, sets.length) },
+    (_, index) => {
+      const set = sets[index] ?? {};
 
-    const entered = hasDraftSetInput(set);
-    return {
-      index,
-      leftScore: entered
-        ? (displayScore(set, swapped, "left") ?? 0)
-        : undefined,
-      rightScore: entered
-        ? (displayScore(set, swapped, "right") ?? 0)
-        : undefined,
-    };
-  });
+      const entered = hasDraftSetInput(set);
+      return {
+        index,
+        leftScore: entered
+          ? (displayScore(set, swapped, "left") ?? 0)
+          : undefined,
+        rightScore: entered
+          ? (displayScore(set, swapped, "right") ?? 0)
+          : undefined,
+      };
+    },
+  );
 }
 
 export function matchInputDisplay({
