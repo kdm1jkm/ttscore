@@ -257,7 +257,7 @@ function RoomDetailedScoreControl({
           },
           {
             description: "각 세트에서 이긴 참가자만 선택",
-            label: "승자만",
+            label: "세트만",
             value: "winner_only",
           },
         ]}
