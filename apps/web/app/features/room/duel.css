@@ -1,0 +1,266 @@
+.duel-room {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+body:has(.duel-room) > footer {
+  display: none;
+}
+
+.duel-header h1 {
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.duel-sets {
+  width: 100%;
+  margin-inline: auto;
+}
+
+.duel-sets button {
+  flex: 1 0 56px;
+  width: auto;
+  min-height: 64px;
+  padding-inline: 4px;
+  text-align: center;
+}
+
+.duel-sets button span {
+  font-size: 12px;
+}
+
+.duel-sets button strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* 선수와 점수 조작부는 모바일 세로 리그전 비율을 유지한다. */
+.score-input-panel {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  width: min(100%, 390px);
+  margin-inline: auto;
+}
+
+/* 확대 배율에서 밑줄의 소수점 반올림으로 생기는 세로 스크롤을 막는다. */
+.score-input-panel nav {
+  overflow-y: hidden;
+}
+
+.duel-input {
+  display: grid;
+  align-items: center;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.league-input {
+  position: fixed;
+  z-index: 80;
+  inset: auto 0 0;
+  max-height: 100dvh;
+  overflow-y: auto;
+  background: var(--background);
+  border-top: 1px solid var(--line-strong);
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+@media (width >= 640px), (orientation: landscape) {
+  .league-input {
+    inset: auto max(16px, env(safe-area-inset-right))
+      max(16px, env(safe-area-inset-bottom)) auto;
+    max-height: calc(100dvh - 32px);
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    box-shadow: var(--shadow-xs);
+  }
+  .league-input .score-input-panel {
+    width: 390px;
+  }
+}
+
+@media (width >= 640px) and (height > 520px) {
+  .duel-room .duel-header {
+    max-width: none;
+  }
+
+  .duel-input {
+    align-items: stretch;
+  }
+
+  .duel-input .score-input-panel {
+    width: 100%;
+    padding: 24px 48px;
+    grid-template-rows: minmax(160px, 1fr) auto;
+    gap: 16px;
+  }
+
+  .duel-input .editable-board,
+  .duel-input .point-button,
+  .duel-input .score-row > div {
+    height: 100%;
+  }
+
+  .duel-input .editable-board > :where(div) > div:first-child,
+  .duel-input .score-actions > div:first-child {
+    column-gap: calc(24% + 48px);
+  }
+
+  .duel-input .player-label strong {
+    font-size: clamp(20px, 2vw, 32px);
+    line-height: 1.2;
+  }
+
+  .duel-input .player-label span {
+    font-size: 16px;
+  }
+
+  .duel-input .score-row {
+    grid-template-columns: minmax(0, 1fr) 12% 12% minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+  }
+
+  .duel-input .point-button {
+    container-type: size;
+    padding: 8px;
+  }
+
+  .duel-input .point-value {
+    font-size: min(40cqw, 52cqh, 192px);
+  }
+
+  .duel-input .score-row .set-value {
+    container-type: size;
+    height: 56%;
+    transform: translateY(-12%);
+  }
+
+  .duel-input .set-value span[aria-hidden] {
+    font-size: min(44cqw, 56cqh, 80px);
+  }
+
+  .duel-input .score-actions > div:first-child > div {
+    width: min(100%, 320px);
+    justify-self: center;
+    gap: 8px;
+  }
+
+  .duel-input .score-actions > div:last-child {
+    width: min(100%, 560px);
+    justify-self: center;
+  }
+}
+@media (width >= 960px) and (height >= 680px) {
+  .league-input .score-input-panel {
+    zoom: 1.125;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  :is(.duel-room, main) .duel-header {
+    padding-block: 0;
+    min-height: 48px;
+  }
+
+  .duel-header div:has(> h1) {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .league-input {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    right: max(8px, env(safe-area-inset-right));
+    max-height: calc(100dvh - 16px);
+  }
+
+  @media (height < 400px) {
+    .score-input-panel {
+      zoom: 0.95;
+    }
+  }
+  @media (height < 368px) {
+    .score-input-panel {
+      zoom: 0.875;
+    }
+  }
+  @media (height < 344px) {
+    .score-input-panel {
+      zoom: 0.8;
+    }
+  }
+}
+
+@media (orientation: portrait) and (width < 640px) {
+  .duel-room {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto auto auto 1fr auto 1fr;
+    padding-inline: max(8px, env(safe-area-inset-left))
+      max(8px, env(safe-area-inset-right));
+    padding-block: max(8px, env(safe-area-inset-top))
+      max(8px, env(safe-area-inset-bottom));
+  }
+
+  .duel-room .duel-header,
+  .duel-room .duel-header > div:first-child {
+    display: contents;
+  }
+
+  .duel-room .duel-header button {
+    min-height: 48px;
+  }
+
+  .duel-room .duel-header a {
+    grid-area: 1 / 1;
+    align-self: center;
+    margin-left: 8px;
+  }
+
+  .duel-room .duel-header div:has(> h1) {
+    grid-area: 3 / 1 / auto / -1;
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding: 16px;
+  }
+
+  .duel-room .duel-header h1 {
+    max-width: 100%;
+    font-size: 24px;
+  }
+
+  .duel-room .duel-header > div:first-child > div:last-child {
+    grid-area: 1 / 2;
+    padding-right: 8px;
+    justify-content: end;
+    min-height: 48px;
+  }
+
+  .duel-room .duel-header [role="alert"] {
+    grid-area: 4 / 1 / auto / -1;
+    text-align: center;
+  }
+
+  .duel-sets {
+    grid-area: 5 / 1 / auto / -1;
+    max-width: 374px;
+    padding-inline: 8px;
+  }
+
+  .duel-sets button strong {
+    font-size: 18px;
+  }
+
+  .duel-input {
+    grid-area: 7 / 1 / auto / -1;
+    margin-inline: -8px;
+  }
+}

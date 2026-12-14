@@ -44,7 +44,7 @@ export function MatchSetStrip({
           return (
             <button
               aria-current={active ? "step" : undefined}
-              className={`-mb-px min-h-12 w-16 border-b-2 px-2 py-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring lg:w-20 lg:px-2 ${
+              className={`-mb-px min-h-12 w-16 border-b-2 px-2 py-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring ${
                 active
                   ? "border-foreground text-foreground"
                   : hasResult
@@ -164,16 +164,14 @@ export function MatchInputActions({
   status: { error: boolean; message: string };
 }) {
   const utilityButtonClassName =
-    "h-12 min-w-0 flex-col gap-1 px-1 text-[11px] leading-none phone-landscape:h-12 phone-landscape:flex-row phone-landscape:gap-2 phone-landscape:text-xs";
+    "h-12 min-w-0 flex-col gap-1 px-1 text-[11px] leading-none";
 
   return (
     <section
       aria-label="점수 입력 조작"
-      className="grid w-full gap-2 phone-landscape:h-full phone-landscape:grid-rows-[minmax(0,1fr)_auto_auto]"
+      className="score-actions grid w-full gap-2"
     >
-      <div className="grid grid-cols-2 gap-2 phone-landscape:h-full">
-        {children}
-      </div>
+      <div className="grid grid-cols-2 gap-2">{children}</div>
       <p
         aria-live="polite"
         className={`m-0 flex min-h-5 min-w-0 items-center gap-1 px-1 text-[13px] font-medium ${
@@ -188,7 +186,7 @@ export function MatchInputActions({
         ) : null}
         <span className="truncate">{status.message || "안내"}</span>
       </p>
-      <div className="grid grid-cols-4 gap-1 phone-landscape:grid-cols-2">
+      <div className="grid grid-cols-4 gap-1">
         <Button
           className={utilityButtonClassName}
           onClick={onSwap}
