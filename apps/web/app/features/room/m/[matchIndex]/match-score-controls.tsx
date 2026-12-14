@@ -23,11 +23,11 @@ export function ScoreSide({
   const displayScore = scoreControlDisplayValue(score);
 
   return (
-    <div className="grid min-h-0 min-w-0 phone-landscape:h-full">
+    <div className="grid min-h-0 min-w-0">
       <button
         aria-invalid={invalid || undefined}
         aria-label={`${label} 1점 추가, ${score === undefined ? "현재 입력 안 됨" : `현재 ${score}점`}`}
-        className={`${scoreboardPointCardClassName} h-20 w-full cursor-pointer phone-landscape:h-full grid-rows-[minmax(0,1fr)_auto] py-1 text-center outline-none transition-colors touch-manipulation hover:bg-muted active:bg-foreground/15 focus-visible:ring-3 focus-visible:ring-ring ${
+        className={`${scoreboardPointCardClassName} h-20 w-full cursor-pointer point-button grid-rows-[minmax(0,1fr)_auto] py-1 text-center outline-none transition-colors touch-manipulation hover:bg-muted active:bg-foreground/15 focus-visible:ring-3 focus-visible:ring-ring ${
           invalid
             ? "border-2 border-destructive"
             : "border border-border shadow-xs"
@@ -35,7 +35,10 @@ export function ScoreSide({
         onClick={onIncrement}
         type="button"
       >
-        <span className="self-center font-mono text-5xl font-bold leading-none phone-landscape:text-[clamp(48px,20vmin,96px)]">
+        <span
+          data-long={String(displayScore).length > 2 || undefined}
+          className="self-center font-mono point-value text-5xl data-[long]:text-4xl font-bold leading-none"
+        >
           {displayScore}
         </span>
         <span className="text-[11px] font-medium text-muted-foreground">
@@ -47,7 +50,7 @@ export function ScoreSide({
 }
 
 const correctionButtonClassName =
-  "h-14 min-w-0 touch-manipulation rounded-lg border border-border px-1 text-sm font-medium text-muted-foreground shadow-xs transition-colors hover:bg-muted active:bg-foreground/15 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring phone-landscape:h-auto";
+  "h-14 min-w-0 touch-manipulation rounded-lg border border-border px-1 text-sm font-medium text-muted-foreground shadow-xs transition-colors hover:bg-muted active:bg-foreground/15 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring";
 
 export function ScoreCorrections({
   label,
@@ -86,7 +89,7 @@ export function ScoreCorrections({
   }
 
   return (
-    <div className="grid grid-cols-2 gap-1 phone-landscape:grid-cols-1 phone-landscape:grid-rows-2">
+    <div className="grid grid-cols-2 gap-1">
       <button
         aria-label={`${label} 1점 빼기`}
         className={correctionButtonClassName}

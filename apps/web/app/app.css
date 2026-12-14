@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./features/room/duel.css";
 
 @source inline("matrix-members-{1..64}");
 
