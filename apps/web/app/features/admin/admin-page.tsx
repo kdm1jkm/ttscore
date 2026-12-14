@@ -53,7 +53,7 @@ export function AdminPage() {
 
   if (page !== "ready") {
     return (
-      <Shell className="grid min-h-dvh place-items-center py-10 max-[620px]:min-h-0 max-[620px]:place-items-stretch max-[620px]:py-6">
+      <Shell className="grid place-items-center py-10 max-[620px]:place-items-stretch max-[620px]:py-6">
         <div className="grid w-full max-w-sm gap-4 max-[620px]:max-w-none">
           {page === "setup" ? (
             <AdminSetupForm
@@ -91,7 +91,7 @@ export function AdminPage() {
   }
 
   return (
-    <Shell className="grid max-w-[960px] gap-8 py-8 max-[620px]:py-6">
+    <Shell className="grid content-start max-w-[960px] gap-8 py-8 max-[620px]:py-6">
       <header className="flex items-center justify-between gap-4">
         <h1 className="m-0 text-2xl font-semibold text-foreground">관리</h1>
         <Button onClick={logout} size="sm" type="button" variant="ghost">

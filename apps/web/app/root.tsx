@@ -17,25 +17,18 @@ export function Layout({ children }: { children: ReactNode }) {
         <Links />
       </head>
       <body className="flex min-h-dvh flex-col">
-        <div className="flex-1">{children}</div>
+        <div className="grid flex-1 grid-cols-1 max-[620px]:items-start">
+          {children}
+        </div>
         <footer className="px-4 py-4 text-center text-xs text-muted-foreground">
           <div className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
             <AppVersion />
             <span aria-hidden="true">|</span>
             <a
-              href="https://github.com/kdm1jkm/ttscore"
-              target="_blank"
-              rel="noreferrer"
+              href="mailto:ttscore@mail.kdm1jkm.com"
               className="inline-flex items-center hover:text-foreground pointer-coarse:min-h-12"
             >
-              GitHub
-            </a>
-            <span aria-hidden="true">|</span>
-            <a
-              href="mailto:me@kdm1jkm.com"
-              className="inline-flex items-center hover:text-foreground pointer-coarse:min-h-12"
-            >
-              me@kdm1jkm.com
+              ttscore@mail.kdm1jkm.com
             </a>
           </div>
         </footer>

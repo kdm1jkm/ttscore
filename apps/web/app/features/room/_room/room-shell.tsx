@@ -11,7 +11,7 @@ export function RoomShell({
   background?: boolean;
 }) {
   return (
-    <Shell className="grid w-[min(1440px,calc(100%_-_32px))] gap-4 py-6 pb-14 max-[620px]:w-[min(calc(100%_-_32px),1240px)] max-[620px]:gap-3 max-[620px]:py-3">
+    <Shell className="grid content-start w-[min(1440px,calc(100%_-_32px))] gap-4 py-6 pb-14 max-[620px]:w-[min(calc(100%_-_32px),1240px)] max-[620px]:gap-3 max-[620px]:py-3">
       <RoomClient activeTab={activeTab} background={background} />
     </Shell>
   );
