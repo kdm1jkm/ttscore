@@ -1,6 +1,6 @@
 import { canEditRoom } from "@ttscore/domain/room/access";
 import type { RoomSnapshot } from "@ttscore/domain/room/types";
-import { House } from "lucide-react";
+import { Eye, House, Pencil } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Notice, RoomHeader, RoomTitle } from "@/components/ttscore/app-chrome";
@@ -104,9 +104,17 @@ export function RoomIdentity() {
         </RoomTitle>
 
         {connection === "live" && presence.length > 0 && (
-          <span className="shrink-0 text-xs text-muted-foreground">
-            편집 {presence.filter((p) => p.access === "edit").length} · 보기{" "}
-            {presence.filter((p) => p.access === "view").length}
+          <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1">
+              <Pencil aria-hidden="true" className="size-3" />
+              <span className="sr-only">편집 접속자 수</span>
+              {presence.filter((p) => p.access === "edit").length}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Eye aria-hidden="true" className="size-3" />
+              <span className="sr-only">보기 접속자 수</span>
+              {presence.filter((p) => p.access === "view").length}
+            </span>
           </span>
         )}
       </div>

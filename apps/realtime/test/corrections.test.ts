@@ -328,6 +328,51 @@ describe("server choice, set correction and winner-only rooms", () => {
     assert.equal(reopened.draft?.sets[2].playerBScore, 5);
   });
 
+  for (const detailedScoreEnabled of [true, false]) {
+    test(`FT5 finishes 5:4 over realtime (detailed=${detailedScoreEnabled})`, async () => {
+      const room = await api.createRoom({
+        kind: "setup",
+        draft: {
+          name: "9판",
+          matchFormat: "FT5",
+          detailedScoreEnabled,
+          handicap: { enabled: false },
+          members: [
+            { displayName: "가", skillLevel: 5 },
+            { displayName: "나", skillLevel: 5 },
+          ],
+          scheduleVariant: 0,
+          shuffleEnabled: false,
+        },
+      });
+      const matchId = (await api.bootstrap(room.editCode)).state.matches[0].id;
+      const client = await join(room.roomId, room.editCode);
+      for (let setIndex = 0; setIndex < 9; setIndex++) {
+        const winner = setIndex % 2 ? "B" : "A";
+        const cmdId = uuid();
+        const { reply, since } = detailedScoreEnabled
+          ? await sendPoint(client, matchId, setIndex, winner, 11)
+          : await request(
+              client,
+              {
+                t: "cmd",
+                cmdId,
+                cmd: { type: "match.winner", matchId, setIndex, winner },
+              },
+              cmdId,
+            );
+        assert.equal(reply.t, "ack");
+        await client.waitFor(
+          (frame) => frame.t === "d" && frame.d.k === "durable",
+          { since },
+        );
+      }
+      const stored = (await api.bootstrap(room.editCode)).state.matches[0];
+      assert.equal(stored.status, "completed");
+      assert.equal(stored.sets.length, 9);
+    });
+  }
+
   test("winner-only rooms use match.winner commands", async () => {
     const room = await api.createRoom({
       kind: "setup",

@@ -57,8 +57,8 @@ export const internalLiveFlushBodySchema = z
       z
         .object({
           matchId: uuidV7Schema,
-          activeSetIndex: z.number().int().min(0).max(6),
-          cells: z.array(liveCellSchema).max(7),
+          activeSetIndex: z.number().int().min(0),
+          cells: z.array(liveCellSchema),
           recentOpIds: z.array(z.string().min(1).max(64)).max(64),
         })
         .strict(),

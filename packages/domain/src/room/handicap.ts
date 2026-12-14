@@ -53,7 +53,11 @@ export function normalizeHandicapSettings(
 }
 
 export function isHandicapFormula(value: unknown): value is HandicapFormula {
-  return value === "1+1" || value === "2+1";
+  return (
+    typeof value === "string" &&
+    /^[1-9]\d*\+1$/.test(value) &&
+    Number.isSafeInteger(Number(value.slice(0, -2)))
+  );
 }
 
 export function clampSkillLevel(value: unknown) {
@@ -136,7 +140,7 @@ export function matchHandicapFromSkillLevels({
     return emptyMatchHandicap();
   }
 
-  const formulaBonus = settings.formula === "2+1" ? 1 : 0;
+  const formulaBonus = Number(settings.formula.slice(0, -2)) - 1;
   const handicap = Math.min(settings.maxHandicap, diff + formulaBonus);
 
   return playerASkill > playerBSkill

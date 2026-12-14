@@ -44,7 +44,11 @@ export function equals(a: MatchSnapshot, b: MatchSnapshot): boolean {
 }
 
 function replace<T>(values: readonly T[], index: number, value: T, empty: T) {
-  if (!Number.isInteger(index) || index < 0 || index >= 7)
+  if (
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= Math.max(7, values.length + 1)
+  )
     throw new RangeError("Invalid set index");
   const sets = values.slice();
   while (sets.length < index) sets.push(empty);

@@ -17,14 +17,14 @@ describe("ui / build info", () => {
 
   test("main falls back to the commit before the tag exists", () => {
     assert.deepEqual(describeBuild({ channel: "main", sha }, { tag: null }), {
-      text: "main · a1b2c3d",
+      text: "main | a1b2c3d",
       href: `${repo}/commit/${sha}`,
     });
   });
 
   test("dev shows the commit", () => {
     assert.deepEqual(describeBuild({ channel: "dev", sha }), {
-      text: "dev · a1b2c3d",
+      text: "dev | a1b2c3d",
       href: `${repo}/commit/${sha}`,
     });
   });
@@ -38,13 +38,13 @@ describe("ui / build info", () => {
         { channel: "pr", sha },
         { hostname: "pr-241.ttscore.c.kdm1jkm.com" },
       ),
-      { text: "PR #241 · a1b2c3d", href: `${repo}/pull/241` },
+      { text: "PR #241 | a1b2c3d", href: `${repo}/pull/241` },
     );
   });
 
   test("pr preview before the hostname is known links the commit", () => {
     assert.deepEqual(describeBuild({ channel: "pr", sha }), {
-      text: "PR · a1b2c3d",
+      text: "PR | a1b2c3d",
       href: `${repo}/commit/${sha}`,
     });
   });

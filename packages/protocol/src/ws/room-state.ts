@@ -17,7 +17,7 @@ import {
   revisionSchema,
 } from "../primitives.ts";
 
-const setIndexSchema = z.number().int().min(0).max(6);
+const setIndexSchema = z.number().int().min(0);
 const rawScoreSchema = z.number().int().min(-1_000_000).max(1_000_000);
 
 /** live cell. 원시 합이라 0..99 범위를 벗어날 수 있다. */
@@ -33,8 +33,8 @@ export const liveCellSchema = z
 export const liveMatchStateSchema = z
   .object({
     activeSetIndex: setIndexSchema,
-    committedSetCount: z.number().int().min(0).max(7),
-    cells: z.array(liveCellSchema).max(7),
+    committedSetCount: z.number().int().min(0),
+    cells: z.array(liveCellSchema),
   })
   .strict();
 
@@ -73,7 +73,7 @@ const matchDraftSchema = z
     roomCode: z.string().min(1),
     matchId: uuidV7Schema,
     activeSetIndex: setIndexSchema,
-    sets: z.array(draftSetSchema).max(7),
+    sets: z.array(draftSetSchema),
     updatedAt: z.number().int().nonnegative(),
   })
   .strict();
@@ -110,8 +110,8 @@ export const matchSnapshotSchema = z.discriminatedUnion("status", [
     .object({
       ...matchIdentity,
       status: z.enum(["completed", "corrected"]),
-      sets: z.array(setScoreSchema).min(1).max(7),
-      remainingSets: z.array(draftSetSchema).min(1).max(6).optional(),
+      sets: z.array(setScoreSchema).min(1),
+      remainingSets: z.array(draftSetSchema).min(1).optional(),
       draft: z.null(),
     })
     .strict(),

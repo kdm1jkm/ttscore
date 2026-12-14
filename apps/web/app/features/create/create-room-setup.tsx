@@ -1,5 +1,10 @@
-import type { MatchFormat } from "@ttscore/domain/match/format";
-import { defaultSkillLevel } from "@ttscore/domain/room/handicap";
+import { isMatchFormat, type MatchFormat } from "@ttscore/domain/match/format";
+import { bestOfSetsForFormat } from "@ttscore/domain/match/rules";
+import {
+  defaultSkillLevel,
+  isHandicapFormula,
+} from "@ttscore/domain/room/handicap";
+import { defaultRoomName } from "@ttscore/domain/room/model";
 import {
   displayNameInput,
   maximumRoundRobinMembers,
@@ -7,8 +12,7 @@ import {
 } from "@ttscore/domain/room/rules";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { type FormEvent, useActionState, useMemo, useState } from "react";
-import { Link } from "react-router";
-import { Notice, Panel, PanelBody } from "@/components/ttscore/app-chrome";
+import { Panel, PanelBody } from "@/components/ttscore/app-chrome";
 import { Button } from "@/components/ui/button";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { Input } from "@/components/ui/input";
@@ -18,11 +22,11 @@ import {
   type HandicapMode,
   HandicapModePicker,
 } from "../../components/ttscore/handicap-formula-picker.tsx";
+import { createMatchFormatOptions } from "../../components/ttscore/match-format-options.ts";
 import { RoomMatchFormatControl } from "../../components/ttscore/room-setup/match-format-control.tsx";
 import { MaxHandicapPicker } from "../../components/ttscore/room-setup/max-handicap-picker.tsx";
 import { RoundRobinSchedulePicker } from "../../components/ttscore/room-setup/schedule-picker.tsx";
 import { SkillLevelButton } from "../../components/ttscore/room-setup/skill-level-picker.tsx";
-
 import {
   type CreateRoomDraft,
   type CreateRoomMember,
@@ -30,6 +34,7 @@ import {
   createRoomScheduleOptions,
   withDraftMembers,
 } from "./create-room-draft";
+import { CustomRulePicker } from "./custom-rule-picker";
 
 const initialState = { message: "" };
 
@@ -48,6 +53,16 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
     initialState,
   );
   const handicapEnabled = draft.handicap.enabled;
+  const formula = handicapEnabled ? draft.handicap.formula : "none";
+  const customWins = createMatchFormatOptions.some(
+    ({ value }) => value === draft.matchFormat,
+  )
+    ? null
+    : Number(draft.matchFormat.slice(2));
+  const customPoints =
+    formula === "none" || formula === "1+1" || formula === "2+1"
+      ? null
+      : Number(formula.slice(0, -2));
 
   function updateMatchFormat(matchFormat: MatchFormat) {
     setDraft((current) => ({ ...current, matchFormat }));
@@ -89,76 +104,112 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
 
   return (
     <Panel className="min-w-0">
-      <PanelBody className="grid min-w-0 gap-8 py-0">
-        <div className="grid min-w-0 items-start gap-8 min-[960px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <section className="grid min-w-0 gap-6 border-t border-line-strong pt-4">
-            <h2 className="m-0 text-base font-semibold text-foreground">
-              기본 설정
-            </h2>
-            <Label className="text-foreground">
-              <span className="flex items-baseline gap-2">
+      <PanelBody className="grid min-w-0 gap-10 py-0 [&_legend]:text-sm [&_legend]:font-semibold [&_legend>span:first-child]:text-sm [&_legend>span:first-child]:font-semibold">
+        <div className="grid min-w-0 items-start gap-6 min-[960px]:gap-12 min-[960px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="grid min-w-0 gap-6">
+            <div className="grid min-w-0 gap-6">
+              <Label className="grid-cols-[auto_minmax(0,1fr)] items-center gap-4 text-sm font-semibold text-foreground">
                 이름
-                <span className="font-normal text-muted-foreground">선택</span>
-              </span>
-              <Input
-                autoComplete="off"
-                onChange={(event) =>
+                <Input
+                  autoComplete="off"
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      name: event.target.value,
+                    }))
+                  }
+                  placeholder={defaultRoomName(new Date())}
+                  value={draft.name}
+                />
+              </Label>
+              <ChoiceGroup
+                inline
+                className="w-44 max-w-full grid-cols-2"
+                label="점수 기록"
+                onValueChange={(value) =>
                   setDraft((current) => ({
                     ...current,
-                    name: event.target.value,
+                    detailedScoreEnabled: value === "detailed",
                   }))
                 }
-                placeholder="비워두면 날짜와 시간으로 만들어요"
-                value={draft.name}
+                options={[
+                  { label: "세부 점수", value: "detailed" },
+                  { label: "세트만", value: "sets-only" },
+                ]}
+                value={draft.detailedScoreEnabled ? "detailed" : "sets-only"}
               />
-            </Label>
-            <RoomMatchFormatControl
-              canChangeMatchSetup
-              matchFormat={draft.matchFormat}
-              onChange={updateMatchFormat}
-            />
-            <ChoiceGroup
-              className="grid-cols-2"
-              label="점수 기록"
-              onValueChange={(value) =>
-                setDraft((current) => ({
-                  ...current,
-                  detailedScoreEnabled: value === "detailed",
-                }))
-              }
-              options={[
-                { label: "세부 점수", value: "detailed" },
-                { label: "승자만", value: "sets-only" },
-              ]}
-              value={draft.detailedScoreEnabled ? "detailed" : "sets-only"}
-            />
-            <fieldset className="m-0 grid gap-4 border-0 p-0">
-              <HandicapModePicker
-                name="createHandicapMode"
-                onChange={updateHandicapMode}
-                value={handicapEnabled ? draft.handicap.formula : "none"}
+              <ChoiceGroup
+                inline
+                className="w-44 max-w-full grid-cols-2"
+                label="참가자 셔플"
+                onValueChange={(value) =>
+                  setDraft((current) => ({
+                    ...current,
+                    shuffleEnabled: value === "enabled",
+                  }))
+                }
+                options={[
+                  { label: "켜기", value: "enabled" },
+                  { label: "끄기", value: "disabled" },
+                ]}
+                value={draft.shuffleEnabled ? "enabled" : "disabled"}
               />
-              {handicapEnabled ? (
-                <MaxHandicapPicker
-                  onChange={updateMaxHandicap}
-                  value={draft.handicap.maxHandicap}
+            </div>
+            <div className="grid min-w-0 gap-6 border-t border-line-strong pt-6">
+              <RoomMatchFormatControl
+                canChangeMatchSetup
+                matchFormat={draft.matchFormat}
+                onChange={updateMatchFormat}
+                custom={
+                  <CustomRulePicker
+                    label="선승 수"
+                    selected={customWins}
+                    minimum={4}
+                    description={(wins) => `FT${wins}`}
+                    format={(wins) =>
+                      `${bestOfSetsForFormat(`FT${wins}`)}판 ${wins}선승`
+                    }
+                    canIncrease={isMatchFormat(`FT${(customWins ?? 4) + 1}`)}
+                    onChange={(wins) => updateMatchFormat(`FT${wins}`)}
+                  />
+                }
+              />
+              <fieldset className="m-0 grid gap-4 border-0 p-0">
+                <HandicapModePicker
+                  name="createHandicapMode"
+                  value={formula}
+                  onChange={updateHandicapMode}
+                  custom={
+                    <CustomRulePicker
+                      label="1부 차이 핸디"
+                      selected={customPoints}
+                      minimum={3}
+                      description={(points) => `부수 차이 +${points - 1}점`}
+                      format={(points) => `${points}+1`}
+                      canIncrease={isHandicapFormula(
+                        `${(customPoints ?? 3) + 1}+1`,
+                      )}
+                      onChange={(points) => updateHandicapMode(`${points}+1`)}
+                    />
+                  }
                 />
-              ) : null}
-            </fieldset>
-          </section>
-          <CreateParticipantsControl
-            handicapEnabled={handicapEnabled}
-            members={draft.members}
-            onChange={(members) =>
-              setDraft((current) => withDraftMembers(current, members))
-            }
-          />
-        </div>
-        <section className="grid min-w-0 gap-4 border-t border-line-strong pt-4">
-          <h2 className="m-0 text-base font-semibold text-foreground">
-            대진 설정
-          </h2>
-          <div className="grid min-w-0 items-start gap-8 min-[960px]:grid-cols-2">
+                {handicapEnabled ? (
+                  <MaxHandicapPicker
+                    onChange={updateMaxHandicap}
+                    value={draft.handicap.maxHandicap}
+                  />
+                ) : null}
+              </fieldset>
+            </div>
+          </div>
+          <div className="grid min-w-0 gap-6 max-[959px]:border-t max-[959px]:border-line-strong max-[959px]:pt-6">
+            <CreateParticipantsControl
+              handicapEnabled={handicapEnabled}
+              members={draft.members}
+              onChange={(members) =>
+                setDraft((current) => withDraftMembers(current, members))
+              }
+            />
             {scheduleOptions.length > 1 ? (
               <RoundRobinSchedulePicker
                 onSelect={updateScheduleVariant}
@@ -166,35 +217,9 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
                 selected={draft.scheduleVariant}
               />
             ) : null}
-            <ChoiceGroup
-              className="grid-cols-2"
-              label="참가자 셔플"
-              onValueChange={(value) =>
-                setDraft((current) => ({
-                  ...current,
-                  shuffleEnabled: value === "enabled",
-                }))
-              }
-              options={[
-                {
-                  description: "시작 때 무작위 배치",
-                  label: "켜기",
-                  value: "enabled",
-                },
-                {
-                  description: "현재 입력 순서로 배치",
-                  label: "끄기",
-                  value: "disabled",
-                },
-              ]}
-              value={draft.shuffleEnabled ? "enabled" : "disabled"}
-            />
           </div>
-        </section>
-        <div className="grid min-w-0 gap-4 border-t border-line-strong pt-4">
-          <Notice className="text-[13px] font-normal text-muted-foreground">
-            시작하면 공유 링크가 만들어집니다.
-          </Notice>
+        </div>
+        <div className="grid min-w-0 gap-4 min-[960px]:border-t min-[960px]:border-line-strong min-[960px]:pt-6">
           {state.message && !pending ? (
             <p
               className="m-0 text-sm font-semibold text-destructive"
@@ -203,32 +228,25 @@ export function CreateRoomSetup({ initialName }: { initialName: string }) {
               {state.message}
             </p>
           ) : null}
-          <div className="grid grid-cols-2 gap-2 min-[620px]:flex min-[620px]:items-center min-[620px]:justify-between">
+          <form
+            action={action}
+            className="min-w-0 min-[620px]:justify-self-end"
+          >
+            <input name="draft" type="hidden" value={JSON.stringify(draft)} />
             <Button
-              asChild
-              className="h-12 w-full min-[620px]:w-auto"
-              type="button"
-              variant="outline"
+              aria-busy={pending}
+              className="h-12 w-full min-[620px]:w-32"
+              disabled={pending || draft.members.length < 2}
+              title={
+                draft.members.length < 2
+                  ? "참가자를 2명 이상 추가해 주세요."
+                  : undefined
+              }
+              type="submit"
             >
-              <Link to="/">메인으로</Link>
+              {pending ? "만드는 중" : "시작"}
             </Button>
-            <form action={action} className="min-w-0">
-              <input name="draft" type="hidden" value={JSON.stringify(draft)} />
-              <Button
-                aria-busy={pending}
-                className="h-12 w-full min-[620px]:w-auto"
-                disabled={pending || draft.members.length < 2}
-                title={
-                  draft.members.length < 2
-                    ? "참가자를 2명 이상 추가해 주세요."
-                    : undefined
-                }
-                type="submit"
-              >
-                {pending ? "만드는 중" : "시작"}
-              </Button>
-            </form>
-          </div>
+          </form>
         </div>
       </PanelBody>
     </Panel>
@@ -287,29 +305,22 @@ function CreateParticipantsControl({
   }
 
   return (
-    <section className="grid min-w-0 gap-4 border-t border-line-strong pt-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-base font-semibold text-foreground">
-          참가자 관리
-        </h2>
-        <span className="font-mono text-[13px] font-medium text-muted-foreground">
-          {members.length}명
-        </span>
-      </div>
+    <section className="grid min-w-0 gap-2">
       <form
-        className="grid min-w-0 w-full grid-cols-[minmax(0,1fr)_auto] items-end gap-2"
+        className="grid min-w-0 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2"
         onSubmit={addMember}
       >
-        <Label className="min-w-0 text-[13px] font-medium text-foreground">
-          참가자 추가
-          <Input
-            autoComplete="off"
-            onChange={(event) => setDisplayName(event.target.value)}
-            placeholder="이름 입력 후 Enter"
-            required
-            value={displayName}
-          />
-        </Label>
+        <h2 className="m-0 mr-2 text-sm font-semibold text-foreground">
+          참가자
+        </h2>
+        <Input
+          aria-label="참가자 추가"
+          autoComplete="off"
+          onChange={(event) => setDisplayName(event.target.value)}
+          placeholder="예: 김동민"
+          required
+          value={displayName}
+        />
         <Button
           className="h-10 self-end pointer-coarse:h-12"
           type="submit"
@@ -320,7 +331,7 @@ function CreateParticipantsControl({
         {message ? (
           <p
             aria-live="polite"
-            className="col-span-2 m-0 text-sm font-semibold text-destructive"
+            className="col-span-full m-0 text-sm font-semibold text-destructive"
           >
             {message}
           </p>
@@ -400,11 +411,7 @@ function CreateParticipantsControl({
             </li>
           ))}
         </ul>
-      ) : (
-        <p className="m-0 py-2 text-[13px] text-muted-foreground">
-          참가자를 추가하면 이곳에 표시됩니다.
-        </p>
-      )}
+      ) : null}
     </section>
   );
 }

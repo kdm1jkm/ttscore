@@ -2,6 +2,7 @@ import { clampScoreValue } from "@ttscore/domain/match/score-value";
 import {
   detailedResult,
   detailedSnapshot,
+  visibleSetCount,
 } from "@ttscore/domain/match/set-window";
 import { scoreAt } from "@ttscore/domain/match/snapshot";
 import type {
@@ -30,8 +31,9 @@ export function editableSetsForMatch(
   scoringRule: ScoringRule,
 ) {
   const raw = detailedSnapshot(sourceSetsForMatch(match, matchDrafts));
-  return Array.from({ length: scoringRule.bestOfSets }, (_, index) =>
-    detailedResult(scoreAt(raw, index)),
+  return Array.from(
+    { length: visibleSetCount(scoringRule.bestOfSets, raw.sets.length) },
+    (_, index) => detailedResult(scoreAt(raw, index)),
   );
 }
 

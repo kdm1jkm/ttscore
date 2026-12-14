@@ -10,7 +10,7 @@ import type { RoomScheduleKind } from "./document.ts";
 import type { LiveMatchState } from "./live-score.ts";
 import type { DraftSetScore } from "./scoring.ts";
 
-export type HandicapFormula = "1+1" | "2+1";
+export type HandicapFormula = `${number}+1`;
 
 export type HandicapSettings =
   | {
