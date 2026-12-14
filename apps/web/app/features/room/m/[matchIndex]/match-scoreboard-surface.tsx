@@ -49,15 +49,16 @@ export function ScoreboardPlayerHeader({
   name: string;
 }) {
   return (
-    <div className="player-label flex min-w-0 items-center justify-center gap-2 px-1 text-center sm:gap-2">
-      {isServing ? (
-        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] font-medium leading-none text-foreground not-in-[.score-input-panel]:sm:text-xs">
-          현재 서브
-        </span>
-      ) : null}
-      <strong className="min-w-0 truncate text-sm font-medium text-foreground not-in-[.score-input-panel]:sm:text-xl not-in-[.score-input-panel]:[@media(max-height:520px)]:text-xs">
+    <div className="player-label flex min-w-0 flex-col px-1 text-center">
+      <strong className="truncate text-sm font-medium text-foreground not-in-[.score-input-panel]:sm:text-xl not-in-[.score-input-panel]:[@media(max-height:520px)]:text-xs">
         {name}
       </strong>
+      <span
+        aria-hidden={!isServing}
+        className="text-xs text-muted-foreground aria-hidden:invisible"
+      >
+        서브
+      </span>
     </div>
   );
 }
