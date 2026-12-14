@@ -1,14 +1,9 @@
 import { idIndexById } from "@ttscore/domain/lib/id-index";
 import { canEditRoom } from "@ttscore/domain/room/access";
-import { House } from "lucide-react";
-import { type ReactNode, useEffect, useMemo } from "react";
-import { Link } from "react-router";
-import {
-  Notice,
-  Panel,
-  PanelBody,
-  RoomTitle,
-} from "@/components/ttscore/app-chrome";
+
+import { useEffect, useMemo } from "react";
+
+import { Notice, Panel, PanelBody } from "@/components/ttscore/app-chrome";
 import { RoomControlPanel } from "../_controls/room-controls";
 import { matchDraftsFromSnapshot } from "../_matches/room-match-utils";
 import { roomConnectionMessage } from "../sync/connection-message";
@@ -16,7 +11,7 @@ import {
   useRoomSyncActions,
   useRoomSyncState,
 } from "../sync/room-sync-provider";
-import { RoomPageHeader } from "./room-page-header";
+import { RoomIdentity, RoomPageHeader } from "./room-page-header";
 import type { RoomTab } from "./room-tabs";
 import { RoomTabContent } from "./room-view-sections";
 import { useRoomSortPreferences } from "./use-room-sort-preferences";
@@ -31,7 +26,7 @@ export function RoomClient({
   activeTab = "status",
   background = false,
 }: Props) {
-  const { snapshot, connection, lastError, presence } = useRoomSyncState();
+  const { snapshot, connection, lastError } = useRoomSyncState();
   const { updatePresence } = useRoomSyncActions();
   useEffect(() => {
     if (!background) updatePresence({ view: activeTab });
@@ -65,16 +60,7 @@ export function RoomClient({
         canEdit={canEdit}
         hasMatches={snapshot.matches.length > 0}
         isSetupPhase={isSetupPhase}
-        identity={
-          <RoomIdentity name={snapshot.room.name}>
-            {connection === "live" && presence.length > 0 && (
-              <span className="shrink-0 text-xs text-muted-foreground">
-                편집 {presence.filter((p) => p.access === "edit").length} · 보기{" "}
-                {presence.filter((p) => p.access === "view").length}
-              </span>
-            )}
-          </RoomIdentity>
-        }
+        identity={<RoomIdentity />}
         matchSortMode={matchSortMode}
         memberCount={snapshot.members.length}
         onMatchSortModeChange={setMatchSortMode}
@@ -113,32 +99,6 @@ export function RoomClient({
           </PanelBody>
         </Panel>
       )}
-    </>
-  );
-}
-
-function RoomIdentity({
-  name,
-  children,
-}: {
-  name: string;
-  children: ReactNode;
-}) {
-  return (
-    <>
-      <Link
-        aria-label="메인 화면으로 이동"
-        className="grid size-10 shrink-0 place-items-center rounded-lg pointer-coarse:size-12 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"
-        to="/"
-      >
-        <House className="h-4 w-4" />
-      </Link>
-      <div className="min-w-0">
-        <RoomTitle className="min-w-0 truncate text-[clamp(22px,3vw,34px)]">
-          {name}
-        </RoomTitle>
-        {children}
-      </div>
     </>
   );
 }

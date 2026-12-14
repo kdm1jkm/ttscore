@@ -7,6 +7,7 @@ import {
   detailedResult,
   detailedSnapshot,
   recordedServeOffset,
+  visibleSetCount,
   winnerSnapshot,
 } from "../match/set-window.ts";
 import {
@@ -467,13 +468,14 @@ function correctMatchSets(
           changes: command.changes,
         });
   const committed = committedSetsOf(match, rule) as DetailedSetResult[];
+  const source = effectiveMatchSets(match);
+  const editableCount =
+    "sets" in match
+      ? visibleSetCount(rule.bestOfSets, source.length)
+      : committed.length;
   if (
     committed.length === 0 ||
-    op.changes.some(
-      (change) =>
-        change.setIndex >=
-        ("sets" in match ? rule.bestOfSets : committed.length),
-    ) ||
+    op.changes.some((change) => change.setIndex >= editableCount) ||
     servers.some(
       (entry) =>
         !Number.isInteger(entry.setIndex) ||
@@ -486,7 +488,6 @@ function correctMatchSets(
     throw new DomainError("validation", roomMessages.invalidScoreOperation);
   }
 
-  const source = effectiveMatchSets(match);
   const original = detailedSnapshot(source);
   let edited = original;
   for (const { setIndex, player, delta } of op.changes) {
@@ -554,12 +555,15 @@ function selectSetWinner(
     throw new DomainError("validation", roomMessages.invalidRequest);
   }
   const rule = effectiveScoringRule(document);
-  const setIndex = clampDraftIndex(command.setIndex, rule.bestOfSets);
-  const raw = setWinner(
-    winnerSnapshot(effectiveMatchSets(match)),
-    setIndex,
-    command.winner === "B",
-  );
+  const snapshot = winnerSnapshot(effectiveMatchSets(match));
+  const setIndex = command.setIndex;
+  if (
+    !Number.isSafeInteger(setIndex) ||
+    setIndex < 0 ||
+    setIndex >= visibleSetCount(rule.bestOfSets, snapshot.sets.length)
+  )
+    throw new DomainError("validation", roomMessages.invalidRequest);
+  const raw = setWinner(snapshot, setIndex, command.winner === "B");
   const sets = raw.sets.map(
     (value): DraftSetScore =>
       value === null ? {} : { winner: value ? "B" : "A" },

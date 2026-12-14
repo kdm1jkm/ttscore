@@ -3,7 +3,6 @@ import { maximumAffiliationLength } from "@ttscore/domain/room/rules";
 import { useActionState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import type { RoomFormState } from "@/lib/form-actions";
 import { useRoomFormActions } from "../sync/room-form-actions";
 
@@ -45,42 +44,38 @@ export function AddMemberForm({ roomCode }: { roomCode: string }) {
     >
       <input type="hidden" name="roomCode" value={roomCode} />
       <input type="hidden" name="skillLevel" value={defaultSkillLevel} />
-      <Label className="text-[13px] font-medium text-foreground">
-        참가자 추가
-        <Input
-          autoComplete="off"
-          name="displayName"
-          onKeyDown={(event) => {
-            if (event.key !== "Enter") {
-              return;
-            }
+      <Input
+        aria-label="참가자 추가"
+        autoComplete="off"
+        name="displayName"
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") {
+            return;
+          }
 
+          event.preventDefault();
+
+          if (!pending) {
+            event.currentTarget.form?.requestSubmit();
+          }
+        }}
+        placeholder="예: 김동민"
+        ref={inputRef}
+        required
+      />
+      <Input
+        aria-label="소속"
+        autoComplete="organization"
+        maxLength={maximumAffiliationLength}
+        name="affiliation"
+        onKeyDown={(event) => {
+          if (pending && event.key === "Enter") {
             event.preventDefault();
-
-            if (!pending) {
-              event.currentTarget.form?.requestSubmit();
-            }
-          }}
-          placeholder="이름 입력 후 Enter"
-          ref={inputRef}
-          required
-        />
-      </Label>
-      <Label className="text-[13px] font-medium text-foreground">
-        소속
-        <Input
-          autoComplete="organization"
-          maxLength={maximumAffiliationLength}
-          name="affiliation"
-          onKeyDown={(event) => {
-            if (pending && event.key === "Enter") {
-              event.preventDefault();
-            }
-          }}
-          placeholder="선택 입력"
-          ref={affiliationInputRef}
-        />
-      </Label>
+          }
+        }}
+        placeholder="소속 (선택)"
+        ref={affiliationInputRef}
+      />
       <Button
         className="h-10 self-end pointer-coarse:h-12"
         disabled={pending}

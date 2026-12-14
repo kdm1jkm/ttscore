@@ -19,21 +19,19 @@ export const roomDeltaSchema = z.discriminatedUnion("k", [
     .object({
       k: z.literal("live"),
       matchId: uuidV7Schema,
-      activeSetIndex: z.number().int().min(0).max(6),
-      committedSetCount: z.number().int().min(0).max(7),
+      activeSetIndex: z.number().int().min(0),
+      committedSetCount: z.number().int().min(0),
       /** 적용 후 바뀐 cell의 절대 원시 값. */
-      cells: z
-        .array(
-          z
-            .object({
-              i: z.number().int().min(0).max(6),
-              a: rawScoreSchema.optional(),
-              b: rawScoreSchema.optional(),
-              s: serveSideSchema.optional(),
-            })
-            .strict(),
-        )
-        .max(7),
+      cells: z.array(
+        z
+          .object({
+            i: z.number().int().min(0),
+            a: rawScoreSchema.optional(),
+            b: rawScoreSchema.optional(),
+            s: serveSideSchema.optional(),
+          })
+          .strict(),
+      ),
       status: z.enum(["scheduled", "in_progress"]),
       opId: z.string().min(1).max(64).optional(),
       by: uuidV7Schema.optional(),

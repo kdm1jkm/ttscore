@@ -109,12 +109,18 @@ export function validSetSlots(
   return validSetWindow(sets, scoringRule).validSets;
 }
 
+/** 기본 방식은 모두 표시하고, 긴 경기는 기록된 세트 다음 칸까지 확장한다. */
+export function visibleSetCount(bestOfSets: number, recorded: number) {
+  return Math.min(bestOfSets, Math.max(7, recorded + 1));
+}
+
 export function paddedSetSlots(
   sets: readonly SetScoreInput[],
   scoringRule: ScoringRule,
 ) {
   const slots = validSetSlots(sets, scoringRule);
-  while (slots.length < scoringRule.bestOfSets) slots.push(emptySetScore());
+  const count = visibleSetCount(scoringRule.bestOfSets, slots.length);
+  while (slots.length < count) slots.push(emptySetScore());
   return slots;
 }
 

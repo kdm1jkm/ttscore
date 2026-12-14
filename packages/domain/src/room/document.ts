@@ -1,10 +1,15 @@
 import { z } from "zod";
+import { isMatchFormat, type MatchFormat } from "../match/format.ts";
 import { bestOfSetsForFormat } from "../match/rules.ts";
 import {
   type RoomOwnership,
   roomOwnershipSchema,
 } from "../resource/ownership.ts";
-import { skillLevelSchema } from "./handicap.ts";
+import {
+  type HandicapFormula,
+  isHandicapFormula,
+  skillLevelSchema,
+} from "./handicap.ts";
 
 const invalidRoomMessage = "도메인 데이터를 읽을 수 없습니다.";
 const uuidV7Pattern =
@@ -15,7 +20,7 @@ export const maximumRoomMembers = 512;
 export const uuidV7Schema = z.string().regex(uuidV7Pattern);
 export const scoreModeSchema = z.enum(["detailed", "winner_only"]);
 export const roomPhaseSchema = z.enum(["setup", "league", "completed"]);
-export const matchFormatSchema = z.enum(["FT1", "FT2", "FT3", "FT4"]);
+export const matchFormatSchema = z.custom<MatchFormat>(isMatchFormat);
 export const pointRuleSchema = z
   .object({
     targetPoints: z.number().int().positive().max(99),
@@ -29,7 +34,7 @@ export const roomScheduleKindSchema = z.enum([
 export type RoomScheduleKind = z.infer<typeof roomScheduleKindSchema>;
 
 export const scoringRuleSchema = pointRuleSchema
-  .extend({ bestOfSets: z.number().int().min(1).max(7) })
+  .extend({ bestOfSets: z.number().int().min(1) })
   .strict()
   .refine((rule) => rule.bestOfSets % 2 === 1);
 
@@ -37,7 +42,7 @@ const disabledHandicapSchema = z.object({ enabled: z.literal(false) }).strict();
 const enabledHandicapSchema = z
   .object({
     enabled: z.literal(true),
-    formula: z.enum(["1+1", "2+1"]),
+    formula: z.custom<HandicapFormula>(isHandicapFormula),
     maxHandicap: z.number().int().min(0).max(10),
   })
   .strict();
@@ -77,8 +82,8 @@ export const winnerOnlyDraftSetSchema = z
 function draftSchema<Set extends z.ZodType>(setSchema: Set) {
   return z
     .object({
-      activeSetIndex: z.number().int().min(0).max(6),
-      sets: z.array(setSchema).min(1).max(7),
+      activeSetIndex: z.number().int().min(0),
+      sets: z.array(setSchema).min(1),
       updatedAt: z.iso.datetime(),
     })
     .strict();
@@ -140,8 +145,8 @@ function matchSchema<Result extends z.ZodType, DraftSet extends z.ZodType>(
       .object({
         ...matchIdentity,
         status: z.enum(["completed", "corrected"]),
-        sets: z.array(resultSchema).min(1).max(7),
-        remainingSets: z.array(draftSetSchema).min(1).max(6).optional(),
+        sets: z.array(resultSchema).min(1),
+        remainingSets: z.array(draftSetSchema).min(1).optional(),
       })
       .strict(),
   ]);

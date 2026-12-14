@@ -37,13 +37,13 @@ pnpm dev
 
 ## 버전
 
-`main`에 반영될 때마다 한국 시간 기준 `YY.MM.NN` 태그가 붙습니다(예: `26.12.04`는 2026년 12월의 네 번째 배포). 화면 하단에서 지금 보고 있는 배포를 확인할 수 있습니다.
+`main`에 반영될 때마다 `YY.MM-NN` 형식의 태그가 붙습니다. 배포 순번은 한국 시간 기준으로 매월 `01`부터 시작합니다. 예를 들어 `26.12-07`은 2026년 12월의 일곱 번째 배포입니다. 화면 하단에서 현재 버전을 확인할 수 있습니다.
 
 | 배포 | 주소 | 하단 표시 |
 |---|---|---|
-| 운영 (`main`) | https://ttscore.kro.kr | `26.12.04` |
-| 개발 (`dev`) | https://dev.ttscore.c.kdm1jkm.com | `dev · 커밋` |
-| PR 미리보기 | `pr-<번호>.ttscore.c.kdm1jkm.com` | `PR #번호 · 커밋` |
+| 운영 (`main`) | https://ttscore.kro.kr | `26.12-07` |
+| 개발 (`dev`) | https://dev.ttscore.c.kdm1jkm.com | `dev \| 커밋` |
+| PR 미리보기 | `pr-<번호>.ttscore.c.kdm1jkm.com` | `PR #번호 \| 커밋` |
 
 ## 라이선스
 

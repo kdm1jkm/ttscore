@@ -157,13 +157,13 @@ function RoundRobinMatrixHeader({
         </th>
         {sortedMembers.map((member) => (
           <th
-            className="px-1 py-1 text-center text-[11px] font-medium min-[621px]:px-2 min-[621px]:py-2 min-[621px]:text-xs"
+            className="px-1 py-1 text-center text-[11px] font-medium text-foreground min-[621px]:px-2 min-[621px]:py-2 min-[621px]:text-sm"
             key={member.id}
           >
             <RoomMemberLabel
               className="inline-flex max-w-full items-baseline justify-center gap-1 whitespace-nowrap"
               index={memberIndexById.get(member.id)}
-              indexClassName="text-muted-foreground"
+              indexClassName="text-[11px] text-muted-foreground"
               name={member.displayName}
               nameClassName="truncate"
             />

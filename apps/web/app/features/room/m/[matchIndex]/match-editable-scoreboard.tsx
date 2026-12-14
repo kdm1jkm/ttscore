@@ -11,7 +11,7 @@ export function MatchEditableScoreboard({
   leftName,
   leftScore,
   leftSetScore,
-  onScoreChange,
+  onIncrement,
   rightName,
   rightScore,
   rightSetScore,
@@ -22,17 +22,14 @@ export function MatchEditableScoreboard({
   leftName: string;
   leftScore: number | undefined;
   leftSetScore: number;
-  onScoreChange: (side: DisplaySide, score: number | undefined) => void;
+  onIncrement: (side: DisplaySide) => void;
   rightName: string;
   rightScore: number | undefined;
   rightSetScore: number;
   servingSide?: DisplaySide;
 }) {
   return (
-    <section
-      aria-label="상세 점수 입력"
-      className="min-w-0 phone-landscape:h-full"
-    >
+    <section aria-label="상세 점수 입력" className="editable-board min-w-0">
       <MatchScoreGrid
         leftHeader={
           <ScoreboardPlayerHeader
@@ -44,7 +41,7 @@ export function MatchEditableScoreboard({
           <ScoreSide
             invalid={invalid}
             label={leftName}
-            onScoreChange={(score) => onScoreChange("left", score)}
+            onIncrement={() => onIncrement("left")}
             score={leftScore}
           />
         }
@@ -66,7 +63,7 @@ export function MatchEditableScoreboard({
           <ScoreSide
             invalid={invalid}
             label={rightName}
-            onScoreChange={(score) => onScoreChange("right", score)}
+            onIncrement={() => onIncrement("right")}
             score={rightScore}
           />
         }

@@ -10,7 +10,8 @@ import {
   isFinalMatch,
   type MatchTableMatch,
 } from "../../_matches/room-match-utils";
-import { RoomPageView } from "../../_room/room-page";
+import { SingleMatchHeader } from "../../_room/room-page-header";
+import { RoomShell } from "../../_room/room-shell";
 import { type RoomTab, roomHref, roomTabHref } from "../../_room/room-tabs";
 import { matchInputConnectionMessage } from "../../sync/connection-message";
 import { MatchEditableScoreboard } from "./match-editable-scoreboard";
@@ -27,6 +28,7 @@ import {
   setWinsForDisplay,
 } from "./match-read-only-model";
 import { MatchReadOnlyScreen } from "./match-read-only-screen";
+import { ScoreCorrections } from "./match-score-controls";
 
 import { matchServeDisplay } from "./match-serve-display";
 import { useMatchInputSets } from "./use-match-input-sets";
@@ -40,12 +42,14 @@ type MatchInputRoom = Pick<
 >;
 
 export function MatchInputClient({
+  singleMatch,
   backgroundTab,
   match,
   room,
 }: {
   /** 점수 입력 패널 뒤에 보여 줄 탭. */
   backgroundTab: RoomTab;
+  singleMatch: boolean;
   match: MatchTableMatch;
   room: MatchInputRoom;
 }) {
@@ -198,7 +202,7 @@ export function MatchInputClient({
           error: false,
           message:
             connectionMessage ||
-            guidance.message ||
+            (!singleMatch && guidance.message) ||
             (serverPending ? "서브 정보를 준비하고 있습니다." : ""),
         };
   const readOnlyScreenProps = {
@@ -219,7 +223,8 @@ export function MatchInputClient({
     return (
       <MatchReadOnlyScreen
         {...readOnlyScreenProps}
-        onBack={goBackToPreviousView}
+        roomHeader={singleMatch ? <SingleMatchHeader /> : undefined}
+        onBack={singleMatch ? undefined : goBackToPreviousView}
         scoreboardScore={readOnlyScoreboardScore}
       />
     );
@@ -235,37 +240,35 @@ export function MatchInputClient({
     );
   }
 
-  return (
-    <>
-      {/* 가로 휴대폰에서는 패널이 화면 전체를 덮으므로 배경을 숨긴다. */}
-      <div className="phone-landscape:hidden">
-        <RoomPageView activeTab={backgroundTab} background />
-        {/* 패널에 가린 배경의 끝부분까지 스크롤할 수 있도록 패널 높이만큼 여백을 둔다. */}
-        <div aria-hidden="true" style={{ height: panelHeight }} />
-      </div>
-      <section
-        aria-label="점수 입력"
-        className="fixed inset-x-0 bottom-0 z-[80] grid max-h-dvh gap-2 overflow-y-auto border-t border-line-strong bg-background p-2 text-foreground [padding-bottom:max(.5rem,env(safe-area-inset-bottom))] [padding-left:max(.5rem,env(safe-area-inset-left))] [padding-right:max(.5rem,env(safe-area-inset-right))] sm:inset-x-auto sm:right-3 sm:bottom-3 sm:max-h-[calc(100dvh-1.5rem)] sm:w-[24rem] sm:border sm:p-3 phone-landscape:inset-0 phone-landscape:max-h-none phone-landscape:w-auto phone-landscape:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] phone-landscape:grid-rows-[auto_minmax(0,1fr)] phone-landscape:gap-x-3 phone-landscape:overflow-hidden phone-landscape:border-0 phone-landscape:p-2 phone-landscape:[padding-left:max(.5rem,env(safe-area-inset-left))] phone-landscape:[padding-right:max(.5rem,env(safe-area-inset-right))]"
-        ref={setPanel}
-      >
-        <div className="flex min-w-0 items-center gap-1">
-          <div className="min-w-0 flex-1">
-            <MatchSetStrip
-              activeSetIndex={activeSetIndex}
-              onSelectSet={goToSet}
-              sets={display.setCards}
-            />
+  const setsInHeader = singleMatch && !phoneLandscape;
+  const setStrip = (
+    <MatchSetStrip
+      activeSetIndex={activeSetIndex}
+      onSelectSet={goToSet}
+      sets={display.setCards}
+    />
+  );
+  const panelContent = (
+    <section
+      aria-label="점수 입력"
+      className={singleMatch ? "duel-input" : "league-input"}
+      ref={singleMatch ? undefined : setPanel}
+    >
+      <div className="score-input-panel">
+        {!setsInHeader && (
+          <div className="flex min-w-0 items-center gap-1">
+            <div className="min-w-0 flex-1">{setStrip}</div>
+            {!singleMatch && <MatchInputPanelClose onClose={closePanel} />}
           </div>
-          <MatchInputPanelClose onClose={closePanel} />
-        </div>
+        )}
 
-        <div className="min-w-0 phone-landscape:min-h-0">
+        <div className="min-w-0">
           <MatchEditableScoreboard
             invalid={guidance.invalid}
             leftName={display.leftName}
             leftScore={display.leftScore}
             leftSetScore={setScore.left}
-            onScoreChange={setDisplaySide}
+            onIncrement={(side) => stepDisplaySide(side, 1)}
             rightName={display.rightName}
             rightScore={display.rightScore}
             rightSetScore={setScore.right}
@@ -273,22 +276,50 @@ export function MatchInputClient({
           />
         </div>
 
-        {/* 가로 휴대폰에서는 오른쪽 열 전체를 조작 영역으로 쓴다. */}
-        <div className="min-w-0 phone-landscape:col-start-2 phone-landscape:row-span-2 phone-landscape:row-start-1 phone-landscape:min-h-0">
+        <div className="min-w-0">
           <MatchInputActions
-            leftName={display.leftName}
             nextSetIndex={nextSetIndex}
             onSelectSet={goToSet}
             onServerSwap={serveDisplay ? swapServer : undefined}
             onShowScoreboard={() => setViewMode("scoreboard")}
-            onStep={stepDisplaySide}
             onSwap={() => setSwapped((current) => !current)}
-            rightName={display.rightName}
             serverSwapDisabled={serverPending}
             status={status}
-          />
+          >
+            <ScoreCorrections
+              label={display.leftName}
+              onDecrement={() => stepDisplaySide("left", -1)}
+              onScoreChange={(score) => setDisplaySide("left", score)}
+              score={display.leftScore}
+            />
+            <ScoreCorrections
+              label={display.rightName}
+              onDecrement={() => stepDisplaySide("right", -1)}
+              onScoreChange={(score) => setDisplaySide("right", score)}
+              score={display.rightScore}
+            />
+          </MatchInputActions>
         </div>
-      </section>
+      </div>
+    </section>
+  );
+  if (singleMatch) {
+    return (
+      <main className="duel-room">
+        <SingleMatchHeader />
+        {setsInHeader && <div className="duel-sets">{setStrip}</div>}
+        {panelContent}
+      </main>
+    );
+  }
+  return (
+    <>
+      <div>
+        <RoomShell activeTab={backgroundTab} background />
+        {/* 패널에 가린 배경의 끝부분까지 스크롤할 수 있도록 패널 높이만큼 여백을 둔다. */}
+        <div aria-hidden="true" style={{ height: panelHeight + 16 }} />
+      </div>
+      {panelContent}
     </>
   );
 }

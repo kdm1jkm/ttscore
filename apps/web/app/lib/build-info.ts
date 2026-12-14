@@ -19,7 +19,7 @@ export function describeBuild(
 ): VersionLabel {
   const sha = build.sha.slice(0, 7);
   const commitHref = sha ? `${repositoryUrl}/commit/${build.sha}` : null;
-  const withSha = (prefix: string) => (sha ? `${prefix} · ${sha}` : prefix);
+  const withSha = (prefix: string) => (sha ? `${prefix} | ${sha}` : prefix);
 
   switch (build.channel) {
     case "main":

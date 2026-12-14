@@ -519,7 +519,8 @@ export function loadLiveMatches(
       appliedOpDigests: {},
     };
     const reconciled = reconcileLiveMatch(stored, document, match, rule);
-    if (reconciled && reconciled.activeSetIndex <= 6) result.push(reconciled);
+    if (reconciled && reconciled.activeSetIndex < rule.bestOfSets)
+      result.push(reconciled);
   }
   return result;
 }
@@ -569,10 +570,19 @@ export function applyLiveFlush(
       continue;
     }
     const committedSetCount = committedSetsOf(match, rule).length;
+    if (
+      entry.activeSetIndex >= rule.bestOfSets ||
+      entry.cells.some(
+        (cell) =>
+          cell.setIndex >= rule.bestOfSets ||
+          cell.setIndex >= committedSetCount + entry.cells.length + 7,
+      )
+    )
+      continue;
     const values = {
       activeSetIndex: Math.max(
         entry.activeSetIndex,
-        Math.min(committedSetCount, 6),
+        Math.min(committedSetCount, rule.bestOfSets - 1),
       ),
       recentOpIdsJson: JSON.stringify(entry.recentOpIds),
       epoch: body.epoch,

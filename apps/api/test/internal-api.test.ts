@@ -75,6 +75,91 @@ describe("internal API", () => {
     return state.revision;
   }
 
+  for (const detailedScoreEnabled of [true, false]) {
+    test(`custom rules persist the ninth set (detailed=${detailedScoreEnabled})`, async () => {
+      const handicap = { enabled: true, formula: "3+1", maxHandicap: 6 };
+      const created = createRoomResponseSchema.parse(
+        await readJson(
+          await ctx.request("POST", "/api/rooms", {
+            kind: "setup",
+            draft: {
+              name: "긴 경기",
+              matchFormat: "FT5",
+              detailedScoreEnabled,
+              handicap,
+              members: [
+                { displayName: "가", skillLevel: 3 },
+                { displayName: "나", skillLevel: 5 },
+              ],
+              scheduleVariant: 0,
+              shuffleEnabled: false,
+            },
+          }),
+        ),
+      );
+      const reload = async () =>
+        roomBootstrapResponseSchema.parse(
+          await readJson(
+            await ctx.request("GET", `/api/rooms/${created.viewCode}`),
+          ),
+        ).state;
+      const initial = await reload();
+      assert.equal(initial.room.scoringRule.bestOfSets, 9);
+      assert.deepEqual(initial.room.handicap, handicap);
+      const sets = Array.from({ length: 9 }, (_, i) =>
+        detailedScoreEnabled
+          ? { playerAScore: i % 2 ? 5 : 11, playerBScore: i % 2 ? 11 : 5 }
+          : { winner: i % 2 ? "B" : "A" },
+      );
+      const id = initial.matches[0].id;
+      const submit = async (count: number) => {
+        const response = await ctx.internal(
+          "POST",
+          `/internal/rooms/${created.roomId}/commands`,
+          {
+            commandId: newCommandId(),
+            expectedRevision: count === 8 ? 1 : 2,
+            command: {
+              type: detailedScoreEnabled ? "set.commit" : "match.winner-sets",
+              matchId: id,
+              activeSetIndex: 8,
+              sets: sets.slice(0, count),
+            },
+            ...(count === 8 && detailedScoreEnabled
+              ? {
+                  liveSnapshot: {
+                    epoch: "custom",
+                    liveVersion: 1,
+                    matches: [
+                      {
+                        matchId: id,
+                        activeSetIndex: 8,
+                        cells: [{ setIndex: 8, aRaw: 1 }],
+                        recentOpIds: [],
+                      },
+                    ],
+                  },
+                }
+              : {}),
+          },
+        );
+        assert.equal(response.status, 200, await response.text());
+      };
+      await submit(8);
+      const tied = await reload();
+      assert.equal(tied.matches[0].status, "in_progress");
+      if (detailedScoreEnabled) {
+        assert.equal(tied.live[id].activeSetIndex, 8);
+        assert.equal(tied.live[id].cells[0].setIndex, 8);
+      }
+      await submit(9);
+      const result = (await reload()).matches[0];
+      assert.equal(result.status, "completed");
+      assert.equal(result.sets.length, 9);
+      assert.deepEqual(result.sets[8], sets[8]);
+    });
+  }
+
   test("requires the internal bearer token", async () => {
     const missing = await ctx.request(
       "GET",

@@ -61,8 +61,10 @@ export type PointOp = {
 };
 
 export const appliedOpIdCapacity = 256;
-export const maximumPointChanges = 14;
-const maximumSetIndex = 6;
+// 빈 세트를 건너뛰는 편집은 허용하되 인덱스 하나로 거대한 배열을 만들지 않는다.
+function exceedsLiveWindow(match: LiveMatchState, index: number) {
+  return index >= match.committedSetCount + match.cells.length + 7;
+}
 
 export function createLiveMatch(input: {
   matchId: string;
@@ -123,17 +125,15 @@ export function normalizePointOp(op: PointOp): PointOp {
     op.opId.length === 0 ||
     typeof op.matchId !== "string" ||
     !Array.isArray(op.changes) ||
-    op.changes.length === 0 ||
-    op.changes.length > maximumPointChanges
+    op.changes.length === 0
   ) {
     throw invalidOperation();
   }
   const targets = new Set<string>();
   const changes = op.changes.map((change) => {
     if (
-      !Number.isInteger(change.setIndex) ||
+      !Number.isSafeInteger(change.setIndex) ||
       change.setIndex < 0 ||
-      change.setIndex > maximumSetIndex ||
       (change.player !== "A" && change.player !== "B") ||
       !Number.isSafeInteger(change.delta) ||
       change.delta === 0
@@ -175,7 +175,13 @@ export function applyPointOp(
     }
     return { match, duplicate: true };
   }
-  if (op.changes.some((change) => change.setIndex < match.committedSetCount)) {
+  if (
+    op.changes.some(
+      (change) =>
+        change.setIndex < match.committedSetCount ||
+        exceedsLiveWindow(match, change.setIndex),
+    )
+  ) {
     throw invalidOperation();
   }
 
@@ -258,7 +264,7 @@ export function setLiveInitialServer(
   if (
     !Number.isInteger(setIndex) ||
     setIndex < match.committedSetCount ||
-    setIndex > maximumSetIndex ||
+    exceedsLiveWindow(match, setIndex) ||
     !isServeSide(initialServer)
   ) {
     throw invalidOperation();
@@ -291,13 +297,13 @@ export function projectLiveSets(
     committed.length === 0 &&
     startingScore !== undefined &&
     "playerAScore" in startingScore;
-  const lastIndex = Math.max(
-    sets.length - 1,
-    seedsFirstSet ? 0 : -1,
-    ...cells.map((cell) => cell.setIndex),
+  const byIndex = new Map(cells.map((cell) => [cell.setIndex, cell]));
+  const lastIndex = cells.reduce(
+    (last, cell) => Math.max(last, cell.setIndex),
+    seedsFirstSet ? 0 : sets.length - 1,
   );
   for (let index = sets.length; index <= lastIndex; index += 1) {
-    const cell = cells.find((candidate) => candidate.setIndex === index);
+    const cell = byIndex.get(index);
     const baseline =
       index === 0 && startingScore && "playerAScore" in startingScore
         ? startingScore
