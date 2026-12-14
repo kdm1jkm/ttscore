@@ -41,7 +41,7 @@ pnpm dev
 
 | 배포 | 주소 | 하단 표시 |
 |---|---|---|
-| 운영 (`main`) | https://ttscore.kro.kr | `26.12-07` |
+| 운영 (`main`) | https://ttscore.kr | `26.12-07` |
 | 개발 (`dev`) | https://dev.ttscore.c.kdm1jkm.com | `dev \| 커밋` |
 | PR 미리보기 | `pr-<번호>.ttscore.c.kdm1jkm.com` | `PR #번호 \| 커밋` |
 
