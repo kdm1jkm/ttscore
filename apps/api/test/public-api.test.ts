@@ -19,6 +19,7 @@ import {
 import { hc } from "hono/client";
 import type { PublicApiType } from "../src/app.ts";
 import { createTestContext, readJson, type TestContext } from "./helpers.ts";
+import { twoPlayerSetup } from "./room-setup.ts";
 
 describe("public rooms API", () => {
   let ctx: TestContext;
@@ -65,16 +66,12 @@ describe("public rooms API", () => {
     assert.equal(viewBody.shareUrls, undefined);
   });
 
-  test("creates one-on-one and setup rooms with schedules", async () => {
-    const oneOnOne = createRoomResponseSchema.parse(
-      await readJson(
-        await ctx.request("POST", "/api/rooms", { kind: "one-on-one" }),
-      ),
+  test("creates scheduled rooms for two and four players", async () => {
+    const pair = createRoomResponseSchema.parse(
+      await readJson(await ctx.request("POST", "/api/rooms", twoPlayerSetup)),
     );
     const bootstrap = roomBootstrapResponseSchema.parse(
-      await readJson(
-        await ctx.request("GET", `/api/rooms/${oneOnOne.viewCode}`),
-      ),
+      await readJson(await ctx.request("GET", `/api/rooms/${pair.viewCode}`)),
     );
     assert.deepEqual(
       bootstrap.state.members.map((member) => [

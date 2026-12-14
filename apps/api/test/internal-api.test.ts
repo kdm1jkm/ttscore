@@ -19,6 +19,7 @@ import {
   readJson,
   type TestContext,
 } from "./helpers.ts";
+import { twoPlayerSetup } from "./room-setup.ts";
 
 describe("internal API", () => {
   let ctx: TestContext;
@@ -28,9 +29,7 @@ describe("internal API", () => {
   before(async () => {
     ctx = createTestContext();
     room = createRoomResponseSchema.parse(
-      await readJson(
-        await ctx.request("POST", "/api/rooms", { kind: "one-on-one" }),
-      ),
+      await readJson(await ctx.request("POST", "/api/rooms", twoPlayerSetup)),
     );
     const state = internalRoomStateResponseSchema.parse(
       await readJson(

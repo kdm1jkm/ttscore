@@ -1,11 +1,9 @@
-import { canEditRoom } from "@ttscore/domain/room/access";
 import type { RoomSnapshot } from "@ttscore/domain/room/types";
 import { Eye, House, Pencil } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { Notice, RoomHeader, RoomTitle } from "@/components/ttscore/app-chrome";
+import { RoomHeader, RoomTitle } from "@/components/ttscore/app-chrome";
 import { RunControls } from "../_controls/room-run-controls";
-import { roomConnectionMessage } from "../sync/connection-message";
 import { useRoomSyncState } from "../sync/room-sync-provider";
 import { RoomShare } from "./room-share";
 import type { RoomTab } from "./room-tabs";
@@ -119,38 +117,5 @@ export function RoomIdentity() {
         )}
       </div>
     </>
-  );
-}
-
-export function SingleMatchHeader() {
-  const { snapshot, connection, lastError } = useRoomSyncState();
-  const { room } = snapshot;
-  const canEdit = canEditRoom(room.access);
-  const message = lastError || roomConnectionMessage(connection);
-  return (
-    <RoomHeader className="duel-header mx-auto grid w-full max-w-xl gap-2 px-4 py-2 phone-landscape:max-w-none">
-      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
-        <RoomIdentity />
-        <div className="flex items-center gap-2">
-          {canEdit && room.shareUrls && (
-            <RoomShare shareUrls={room.shareUrls} />
-          )}
-          {canEdit && room.phase !== "completed" && (
-            <RunControls
-              hasMatches
-              isCompleted={false}
-              memberCount={snapshot.members.length}
-              roomCode={room.code}
-            />
-          )}
-        </div>
-      </div>
-      {room.phase === "completed" ? (
-        <Notice>종료되었습니다. 결과는 보존됩니다.</Notice>
-      ) : !canEdit ? (
-        <Notice>보기 전용 링크입니다.</Notice>
-      ) : null}
-      {message && <Notice>{message}</Notice>}
-    </RoomHeader>
   );
 }

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "./features/room/duel.css";
+@import "./features/room/match-input.css";
 
 @source inline("matrix-members-{1..64}");
 
@@ -29,7 +29,6 @@
 @custom-variant dark (&:is(.dark *));
 
 /* 가로로 눕힌 휴대폰. 점수 입력을 전체 화면으로 펼치고 조작 버튼을 오른쪽 열에 모은다. */
-@custom-variant phone-landscape (@media (orientation: landscape) and (max-height: 520px));
 
 :root {
   color-scheme: light;

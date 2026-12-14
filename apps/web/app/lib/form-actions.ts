@@ -49,9 +49,6 @@ export function useFormActions() {
     };
   }
   return {
-    createOneOnOneRoomAction: wrap(async () =>
-      go("r", await api.createRoom({ kind: "one-on-one" })),
-    ),
     createRoomWithSetupAction: wrap(async (f) =>
       go(
         "r",
