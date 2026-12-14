@@ -1,5 +1,12 @@
 import type { ReactNode } from "react";
-import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
+import {
+  Link,
+  Links,
+  Meta,
+  Outlet,
+  Scripts,
+  ScrollRestoration,
+} from "react-router";
 import { Shell } from "@/components/ttscore/app-chrome";
 import { AppVersion } from "@/components/ttscore/app-version";
 import { Button } from "@/components/ui/button";
@@ -23,6 +30,13 @@ export function Layout({ children }: { children: ReactNode }) {
         <footer className="px-4 py-4 text-center text-xs text-muted-foreground">
           <div className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
             <AppVersion />
+            <span aria-hidden="true">|</span>
+            <Link
+              to="/changelog"
+              className="inline-flex items-center hover:text-foreground pointer-coarse:min-h-12"
+            >
+              변경 이력
+            </Link>
             <span aria-hidden="true">|</span>
             <a
               href="mailto:ttscore@mail.kdm1jkm.com"
