@@ -21,7 +21,7 @@ export function MaxHandicapPicker({
 
   return (
     <div className="flex items-center justify-between gap-4">
-      <span className="text-[13px] font-medium text-foreground">최대 핸디</span>
+      <span className="text-sm font-semibold text-foreground">최대 핸디</span>
       <div className="flex items-center gap-2">
         <Button
           aria-label="최대 핸디 1점 줄이기"
