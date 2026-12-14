@@ -31,7 +31,7 @@ export function MatchScoreGrid({
         {leftHeader}
         {rightHeader}
       </div>
-      <div className="score-row grid min-h-0 items-start gap-1 [grid-template-columns:minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,0.6fr)_minmax(0,1fr)] not-in-[.score-input-panel]:sm:gap-2">
+      <div className="grid min-h-0 items-start gap-1 [grid-template-columns:minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,0.6fr)_minmax(0,1fr)] not-in-[.score-input-panel]:sm:gap-2">
         {leftPoint}
         {leftSet}
         {rightSet}
@@ -49,7 +49,7 @@ export function ScoreboardPlayerHeader({
   name: string;
 }) {
   return (
-    <div className="player-label flex min-w-0 flex-col px-1 text-center">
+    <div className="flex min-w-0 flex-col px-1 text-center">
       <strong className="truncate text-sm font-medium text-foreground not-in-[.score-input-panel]:sm:text-xl not-in-[.score-input-panel]:[@media(max-height:520px)]:text-xs">
         {name}
       </strong>
@@ -101,7 +101,7 @@ export function ScoreboardSetScoreCard({
   return (
     <div
       className={`grid min-h-0 min-w-0 place-items-center overflow-hidden rounded-lg border border-border px-1 text-foreground ${
-        variant === "editable" ? "set-value h-14" : "h-2/3"
+        variant === "editable" ? "h-14" : "h-2/3"
       }`}
     >
       <span className="sr-only">

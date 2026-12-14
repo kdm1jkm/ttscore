@@ -21,6 +21,7 @@ import {
   readJson,
   type TestContext,
 } from "./helpers.ts";
+import { twoPlayerSetup } from "./room-setup.ts";
 
 const origin = adminOrigin;
 const hourMs = 60 * 60 * 1000;
@@ -84,9 +85,7 @@ async function harness(): Promise<Harness> {
   async function createUsedRoom(at: number) {
     clock.now = at;
     const room = createRoomResponseSchema.parse(
-      await readJson(
-        await ctx.request("POST", "/api/rooms", { kind: "one-on-one" }),
-      ),
+      await readJson(await ctx.request("POST", "/api/rooms", twoPlayerSetup)),
     );
     const state = internalRoomStateResponseSchema.parse(
       await readJson(

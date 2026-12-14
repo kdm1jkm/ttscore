@@ -27,7 +27,7 @@ export function ScoreSide({
       <button
         aria-invalid={invalid || undefined}
         aria-label={`${label} 1점 추가, ${score === undefined ? "현재 입력 안 됨" : `현재 ${score}점`}`}
-        className={`${scoreboardPointCardClassName} h-20 w-full cursor-pointer point-button grid-rows-[minmax(0,1fr)_auto] py-1 text-center outline-none transition-colors touch-manipulation hover:bg-muted active:bg-foreground/15 focus-visible:ring-3 focus-visible:ring-ring ${
+        className={`${scoreboardPointCardClassName} h-20 w-full cursor-pointer grid-rows-[minmax(0,1fr)_auto] py-1 text-center outline-none transition-colors touch-manipulation hover:bg-muted active:bg-foreground/15 focus-visible:ring-3 focus-visible:ring-ring ${
           invalid
             ? "border-2 border-destructive"
             : "border border-border shadow-xs"
@@ -37,7 +37,7 @@ export function ScoreSide({
       >
         <span
           data-long={String(displayScore).length > 2 || undefined}
-          className="self-center font-mono point-value text-5xl data-[long]:text-4xl font-bold leading-none"
+          className="self-center font-mono text-5xl data-[long]:text-4xl font-bold leading-none"
         >
           {displayScore}
         </span>

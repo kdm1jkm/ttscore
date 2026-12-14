@@ -167,10 +167,7 @@ export function MatchInputActions({
     "h-12 min-w-0 flex-col gap-1 px-1 text-[11px] leading-none";
 
   return (
-    <section
-      aria-label="점수 입력 조작"
-      className="score-actions grid w-full gap-2"
-    >
+    <section aria-label="점수 입력 조작" className="grid w-full gap-2">
       <div className="grid grid-cols-2 gap-2">{children}</div>
       <p
         aria-live="polite"
