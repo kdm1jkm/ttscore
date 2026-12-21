@@ -63,6 +63,16 @@ describe("OG HTML shell", () => {
     }
   });
 
+  test("변경 이력은 직접 방문해도 같은 대표 주소로 열린다", async () => {
+    for (const path of ["/changelog", "/changelog/"]) {
+      const response = await ctx.request("GET", path);
+      assert.equal(response.status, 200);
+      const html = await response.text();
+      assert.match(html, /<title>변경 이력 · TTScore<\/title>/);
+      assert.match(html, /rel="canonical" href="[^"]+\/changelog"/);
+    }
+  });
+
   test("renders room metadata with XSS escaping, nonce and CSP", async () => {
     const room = createRoomResponseSchema.parse(
       await readJson(

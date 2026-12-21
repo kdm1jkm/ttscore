@@ -18,7 +18,6 @@ export function MatchReadOnlyScreen({
   fullscreenAvailable = false,
   isFullscreen = false,
   leftName,
-  roomHeader,
   onBack,
   onReturnToInput,
   onToggleFullscreen = () => undefined,
@@ -34,7 +33,6 @@ export function MatchReadOnlyScreen({
   fullscreenAvailable?: boolean;
   isFullscreen?: boolean;
   leftName: string;
-  roomHeader?: React.ReactNode;
   onBack?: () => void;
   onReturnToInput?: () => void | Promise<void>;
   onToggleFullscreen?: () => void;
@@ -49,15 +47,13 @@ export function MatchReadOnlyScreen({
   return (
     <main className="fixed inset-0 min-w-0 overflow-hidden bg-background p-2 text-foreground [padding-bottom:max(.5rem,env(safe-area-inset-bottom))] [padding-left:max(.5rem,env(safe-area-inset-left))] [padding-right:max(.5rem,env(safe-area-inset-right))] [padding-top:max(.5rem,env(safe-area-inset-top))] sm:p-3">
       <div className="grid h-full min-h-0 min-w-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)] [@media(max-height:520px)]:gap-2">
-        {roomHeader ?? (
-          <MatchScoreboardToolbar
-            fullscreenAvailable={fullscreenAvailable}
-            isFullscreen={isFullscreen}
-            onBack={onBack}
-            onReturnToInput={onReturnToInput}
-            onToggleFullscreen={onToggleFullscreen}
-          />
-        )}
+        <MatchScoreboardToolbar
+          fullscreenAvailable={fullscreenAvailable}
+          isFullscreen={isFullscreen}
+          onBack={onBack}
+          onReturnToInput={onReturnToInput}
+          onToggleFullscreen={onToggleFullscreen}
+        />
 
         <ReadOnlyMatchResult
           activeSetIndex={activeSetIndex}

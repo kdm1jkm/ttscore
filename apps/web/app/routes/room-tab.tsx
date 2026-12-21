@@ -1,5 +1,5 @@
 import { redirect } from "react-router";
-import { RoomPageView } from "../features/room/_room/room-page";
+import { RoomShell } from "../features/room/_room/room-shell";
 import { roomTabFromSegment } from "../features/room/_room/room-tabs";
 import type { Route } from "./+types/room-tab";
 export function clientLoader({ params }: Route.ClientLoaderArgs) {
@@ -8,5 +8,5 @@ export function clientLoader({ params }: Route.ClientLoaderArgs) {
   return tab;
 }
 export default function Screen({ loaderData }: Route.ComponentProps) {
-  return <RoomPageView activeTab={loaderData} />;
+  return <RoomShell activeTab={loaderData} />;
 }

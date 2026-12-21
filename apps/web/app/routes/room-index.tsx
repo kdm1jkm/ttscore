@@ -1,4 +1,4 @@
-import { RoomPageView } from "../features/room/_room/room-page";
+import { RoomShell } from "../features/room/_room/room-shell";
 export default function Screen() {
-  return <RoomPageView activeTab="status" />;
+  return <RoomShell activeTab="status" />;
 }

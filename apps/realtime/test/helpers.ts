@@ -10,6 +10,7 @@ import { roomBootstrapResponseSchema } from "@ttscore/protocol/http/rooms";
 import { WebSocket } from "ws";
 import { createDatabase } from "../../api/src/db/client.ts";
 import { createHttpNotifier, type Notifier } from "../../api/src/notify.ts";
+import { twoPlayerSetup } from "../../api/test/room-setup.ts";
 import {
   createRealtimeServer,
   type RealtimeServer,
@@ -111,7 +112,7 @@ export async function startApi(
         onFailure: () => {},
       });
     },
-    async createRoom(body: unknown = { kind: "one-on-one" }) {
+    async createRoom(body: unknown = twoPlayerSetup) {
       const created = await request("POST", "/api/rooms", body);
       if (created.status !== 201) {
         throw new Error(`room create failed: ${JSON.stringify(created.body)}`);

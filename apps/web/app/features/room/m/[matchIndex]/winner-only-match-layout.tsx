@@ -1,7 +1,4 @@
 import { CircleAlert } from "lucide-react";
-import { SingleMatchHeader } from "../../_room/room-page-header";
-import { isSingleMatchRoom } from "../../_room/single-match";
-import { useRoomSyncState } from "../../sync/room-sync-provider";
 import { MatchInputToolbar, MatchSetStrip } from "./match-input-layout";
 import type {
   WinnerOnlyMatchView,
@@ -19,15 +16,10 @@ export function WinnerOnlyMatchLayout({
   onSelectSet: (index: number) => void;
   view: WinnerOnlyMatchView;
 }) {
-  const { snapshot } = useRoomSyncState();
   return (
     <main className="fixed inset-0 overflow-hidden bg-background p-2 text-foreground [padding-bottom:max(.5rem,env(safe-area-inset-bottom))] [padding-left:max(.5rem,env(safe-area-inset-left))] [padding-right:max(.5rem,env(safe-area-inset-right))] [padding-top:max(.5rem,env(safe-area-inset-top))] sm:p-3">
       <div className="grid h-full min-h-0 gap-2 [grid-template-rows:auto_auto_auto_minmax(0,1fr)] [@media(max-height:520px)]:gap-2">
-        {isSingleMatchRoom(snapshot) ? (
-          <SingleMatchHeader />
-        ) : (
-          <MatchInputToolbar onBack={onBack} />
-        )}
+        <MatchInputToolbar onBack={onBack} />
         <MatchSetStrip
           activeSetIndex={view.activeSetIndex}
           onSelectSet={view.locked ? undefined : onSelectSet}

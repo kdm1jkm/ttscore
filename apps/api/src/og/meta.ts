@@ -77,6 +77,15 @@ export function resolveRouteMeta(
       noindex: false,
     };
   }
+  if (pathname === "/changelog" || pathname === "/changelog/") {
+    return {
+      status: 200,
+      title: `변경 이력 · ${siteName}`,
+      description: "TTScore의 버전별 변경 사항을 확인하세요.",
+      canonicalPath: "/changelog",
+      noindex: false,
+    };
+  }
   if (pathname === "/admin" || pathname === "/admin/") {
     return {
       status: 200,

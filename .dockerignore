@@ -3,7 +3,6 @@
 **/.next
 **/.react-router
 apps/web/build
-.specify
 **/*.sqlite*
 **/.env*
 .data

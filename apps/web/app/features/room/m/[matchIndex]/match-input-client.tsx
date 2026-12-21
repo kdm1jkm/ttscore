@@ -10,7 +10,6 @@ import {
   isFinalMatch,
   type MatchTableMatch,
 } from "../../_matches/room-match-utils";
-import { SingleMatchHeader } from "../../_room/room-page-header";
 import { RoomShell } from "../../_room/room-shell";
 import { type RoomTab, roomHref, roomTabHref } from "../../_room/room-tabs";
 import { matchInputConnectionMessage } from "../../sync/connection-message";
@@ -42,14 +41,12 @@ type MatchInputRoom = Pick<
 >;
 
 export function MatchInputClient({
-  singleMatch,
   backgroundTab,
   match,
   room,
 }: {
   /** 점수 입력 패널 뒤에 보여 줄 탭. */
   backgroundTab: RoomTab;
-  singleMatch: boolean;
   match: MatchTableMatch;
   room: MatchInputRoom;
 }) {
@@ -202,7 +199,7 @@ export function MatchInputClient({
           error: false,
           message:
             connectionMessage ||
-            (!singleMatch && guidance.message) ||
+            guidance.message ||
             (serverPending ? "서브 정보를 준비하고 있습니다." : ""),
         };
   const readOnlyScreenProps = {
@@ -223,8 +220,7 @@ export function MatchInputClient({
     return (
       <MatchReadOnlyScreen
         {...readOnlyScreenProps}
-        roomHeader={singleMatch ? <SingleMatchHeader /> : undefined}
-        onBack={singleMatch ? undefined : goBackToPreviousView}
+        onBack={goBackToPreviousView}
         scoreboardScore={readOnlyScoreboardScore}
       />
     );
@@ -240,78 +236,6 @@ export function MatchInputClient({
     );
   }
 
-  const setsInHeader = singleMatch && !phoneLandscape;
-  const setStrip = (
-    <MatchSetStrip
-      activeSetIndex={activeSetIndex}
-      onSelectSet={goToSet}
-      sets={display.setCards}
-    />
-  );
-  const panelContent = (
-    <section
-      aria-label="점수 입력"
-      className={singleMatch ? "duel-input" : "league-input"}
-      ref={singleMatch ? undefined : setPanel}
-    >
-      <div className="score-input-panel">
-        {!setsInHeader && (
-          <div className="flex min-w-0 items-center gap-1">
-            <div className="min-w-0 flex-1">{setStrip}</div>
-            {!singleMatch && <MatchInputPanelClose onClose={closePanel} />}
-          </div>
-        )}
-
-        <div className="min-w-0">
-          <MatchEditableScoreboard
-            invalid={guidance.invalid}
-            leftName={display.leftName}
-            leftScore={display.leftScore}
-            leftSetScore={setScore.left}
-            onIncrement={(side) => stepDisplaySide(side, 1)}
-            rightName={display.rightName}
-            rightScore={display.rightScore}
-            rightSetScore={setScore.right}
-            servingSide={serveDisplay?.side}
-          />
-        </div>
-
-        <div className="min-w-0">
-          <MatchInputActions
-            nextSetIndex={nextSetIndex}
-            onSelectSet={goToSet}
-            onServerSwap={serveDisplay ? swapServer : undefined}
-            onShowScoreboard={() => setViewMode("scoreboard")}
-            onSwap={() => setSwapped((current) => !current)}
-            serverSwapDisabled={serverPending}
-            status={status}
-          >
-            <ScoreCorrections
-              label={display.leftName}
-              onDecrement={() => stepDisplaySide("left", -1)}
-              onScoreChange={(score) => setDisplaySide("left", score)}
-              score={display.leftScore}
-            />
-            <ScoreCorrections
-              label={display.rightName}
-              onDecrement={() => stepDisplaySide("right", -1)}
-              onScoreChange={(score) => setDisplaySide("right", score)}
-              score={display.rightScore}
-            />
-          </MatchInputActions>
-        </div>
-      </div>
-    </section>
-  );
-  if (singleMatch) {
-    return (
-      <main className="duel-room">
-        <SingleMatchHeader />
-        {setsInHeader && <div className="duel-sets">{setStrip}</div>}
-        {panelContent}
-      </main>
-    );
-  }
   return (
     <>
       <div>
@@ -319,7 +243,59 @@ export function MatchInputClient({
         {/* 패널에 가린 배경의 끝부분까지 스크롤할 수 있도록 패널 높이만큼 여백을 둔다. */}
         <div aria-hidden="true" style={{ height: panelHeight + 16 }} />
       </div>
-      {panelContent}
+      <section aria-label="점수 입력" className="league-input" ref={setPanel}>
+        <div className="score-input-panel">
+          <div className="flex min-w-0 items-center gap-1">
+            <div className="min-w-0 flex-1">
+              <MatchSetStrip
+                activeSetIndex={activeSetIndex}
+                onSelectSet={goToSet}
+                sets={display.setCards}
+              />
+            </div>
+            <MatchInputPanelClose onClose={closePanel} />
+          </div>
+
+          <div className="min-w-0">
+            <MatchEditableScoreboard
+              invalid={guidance.invalid}
+              leftName={display.leftName}
+              leftScore={display.leftScore}
+              leftSetScore={setScore.left}
+              onIncrement={(side) => stepDisplaySide(side, 1)}
+              rightName={display.rightName}
+              rightScore={display.rightScore}
+              rightSetScore={setScore.right}
+              servingSide={serveDisplay?.side}
+            />
+          </div>
+
+          <div className="min-w-0">
+            <MatchInputActions
+              nextSetIndex={nextSetIndex}
+              onSelectSet={goToSet}
+              onServerSwap={serveDisplay ? swapServer : undefined}
+              onShowScoreboard={() => setViewMode("scoreboard")}
+              onSwap={() => setSwapped((current) => !current)}
+              serverSwapDisabled={serverPending}
+              status={status}
+            >
+              <ScoreCorrections
+                label={display.leftName}
+                onDecrement={() => stepDisplaySide("left", -1)}
+                onScoreChange={(score) => setDisplaySide("left", score)}
+                score={display.leftScore}
+              />
+              <ScoreCorrections
+                label={display.rightName}
+                onDecrement={() => stepDisplaySide("right", -1)}
+                onScoreChange={(score) => setDisplaySide("right", score)}
+                score={display.rightScore}
+              />
+            </MatchInputActions>
+          </div>
+        </div>
+      </section>
     </>
   );
 }

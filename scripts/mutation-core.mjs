@@ -154,6 +154,6 @@ console.log(`Errors: ${errors}`);
 console.log(`Mutation score: ${score}%`);
 console.log(`Duration: ${durationSeconds}s`);
 
-if (errors > 0 || mutations.length === 0) {
+if (errors > 0 || survived > 0 || mutations.length === 0) {
   process.exitCode = 1;
 }

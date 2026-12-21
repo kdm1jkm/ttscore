@@ -15,7 +15,6 @@ import { playerSnapshot } from "@ttscore/domain/room/elimination";
 import {
   clampSkillLevel,
   defaultHandicapSettings,
-  defaultSkillLevel,
   normalizeHandicapSettings,
 } from "@ttscore/domain/room/handicap";
 import { roomNameOrDefault } from "@ttscore/domain/room/model";
@@ -158,19 +157,6 @@ export function createRoomService(deps: RoomServiceDeps) {
         };
       case "setup":
         return { ...body.draft };
-      case "one-on-one":
-        return {
-          name: "",
-          matchFormat: "FT2",
-          detailedScoreEnabled: true,
-          handicap: { enabled: false },
-          members: [
-            { displayName: "참가자 1", skillLevel: defaultSkillLevel },
-            { displayName: "참가자 2", skillLevel: defaultSkillLevel },
-          ],
-          scheduleVariant: 0,
-          shuffleEnabled: false,
-        };
     }
   }
 

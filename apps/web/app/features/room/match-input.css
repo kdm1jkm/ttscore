@@ -1,0 +1,70 @@
+/* 선수와 점수 조작부는 모바일 세로 리그전 비율을 유지한다. */
+.score-input-panel {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  width: min(100%, 390px);
+  margin-inline: auto;
+}
+
+/* 확대 배율에서 밑줄의 소수점 반올림으로 생기는 세로 스크롤을 막는다. */
+.score-input-panel nav {
+  overflow-y: hidden;
+}
+
+.league-input {
+  position: fixed;
+  z-index: 80;
+  inset: auto 0 0;
+  max-height: 100dvh;
+  overflow-y: auto;
+  background: var(--background);
+  border-top: 1px solid var(--line-strong);
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+@media (width >= 640px), (orientation: landscape) {
+  .league-input {
+    inset: auto max(16px, env(safe-area-inset-right))
+      max(16px, env(safe-area-inset-bottom)) auto;
+    max-height: calc(100dvh - 32px);
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    box-shadow: var(--shadow-xs);
+  }
+  .league-input .score-input-panel {
+    width: 390px;
+  }
+}
+
+@media (width >= 960px) and (height >= 680px) {
+  .league-input .score-input-panel {
+    zoom: 1.125;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .league-input {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    right: max(8px, env(safe-area-inset-right));
+    max-height: calc(100dvh - 16px);
+  }
+
+  @media (height < 400px) {
+    .score-input-panel {
+      zoom: 0.95;
+    }
+  }
+  @media (height < 368px) {
+    .score-input-panel {
+      zoom: 0.875;
+    }
+  }
+  @media (height < 344px) {
+    .score-input-panel {
+      zoom: 0.8;
+    }
+  }
+}
