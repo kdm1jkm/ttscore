@@ -15,4 +15,4 @@ Node.js 24와 pnpm 11.7.0 환경에서 `pnpm verify`는 Biome, 각 워크스페�
 
 ## 커버리지와 변이 테스트
 
-`pnpm test:coverage`는 전체 줄 70%, 분기 60%를, `pnpm test:coverage:core`는 도메인 소스의 줄 90%, 분기 80%를 검사한다. `pnpm test:mutation`은 도메인의 점수·방 모델·결과 검증·방 명령을 변형하여 도메인 테스트의 검출력을 측정한다. 이 세 명령은 기본 검증과 별도로 실행한다.
+`pnpm test:coverage`는 전체 줄 70%, 분기 60%를, `pnpm test:coverage:core`는 도메인 소스의 줄 90%, 분기 80%를 검사한다. `pnpm test:mutation`은 도메인의 점수·방 모델·결과 검증·방 명령을 변형하여 도메인 테스트의 검출력을 측정한다. 이 세 명령은 기본 검증과 별도로 실행하며, CI의 `core-quality` 작업이 모든 PR에서 실행한다. 변이 테스트는 살아남은 변이가 하나라도 있으면 실패한다.
