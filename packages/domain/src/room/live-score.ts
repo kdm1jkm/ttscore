@@ -77,18 +77,15 @@ export function createLiveMatch(input: {
   const cells = (input.cells ?? [])
     .filter((cell) => cell.setIndex >= committedSetCount)
     .map(copyCell);
+  const startingScore = nonzeroStartingScore(input.startingScore);
   if (
-    committedSetCount === 0 &&
-    !cells.some((cell) => cell.setIndex === 0) &&
-    input.startingScore &&
-    "playerAScore" in input.startingScore &&
-    (input.startingScore.playerAScore !== 0 ||
-      input.startingScore.playerBScore !== 0)
+    startingScore &&
+    !cells.some((cell) => cell.setIndex === committedSetCount)
   ) {
     cells.push({
-      setIndex: 0,
-      aRaw: input.startingScore.playerAScore,
-      bRaw: input.startingScore.playerBScore,
+      setIndex: committedSetCount,
+      aRaw: startingScore.playerAScore,
+      bRaw: startingScore.playerBScore,
     });
   }
   return {
@@ -280,7 +277,7 @@ export function setLiveInitialServer(
 
 /**
  * 확정 세트 뒤에 live cell을 이어 붙여 화면용 세트를 만든다.
- * 핸디캡은 set 0 기준점에만 적용한다(기존 동작 유지).
+ * 핸디캡은 현재 진행 중인 미확정 세트의 기준점에 적용한다.
  */
 export function projectLiveSets(
   committed: readonly SetScore[],
@@ -293,21 +290,16 @@ export function projectLiveSets(
   const cells = (live?.cells ?? []).filter(
     (cell) => cell.setIndex >= committed.length,
   );
-  const seedsFirstSet =
-    committed.length === 0 &&
-    startingScore !== undefined &&
-    "playerAScore" in startingScore;
+  const baselineScore = nonzeroStartingScore(startingScore);
+  const seedsCurrentSet = baselineScore !== undefined;
   const byIndex = new Map(cells.map((cell) => [cell.setIndex, cell]));
   const lastIndex = cells.reduce(
     (last, cell) => Math.max(last, cell.setIndex),
-    seedsFirstSet ? 0 : sets.length - 1,
+    seedsCurrentSet ? sets.length : sets.length - 1,
   );
   for (let index = sets.length; index <= lastIndex; index += 1) {
     const cell = byIndex.get(index);
-    const baseline =
-      index === 0 && startingScore && "playerAScore" in startingScore
-        ? startingScore
-        : undefined;
+    const baseline = index === committed.length ? baselineScore : undefined;
     const set: DraftSetScore = {};
     if (cell?.initialServer) set.initialServer = cell.initialServer;
     const aRaw = cell?.aRaw ?? baseline?.playerAScore;
@@ -455,11 +447,24 @@ export function reconcileLiveMatch(
       .filter((cell) => cell.setIndex >= seeded.committedSetCount)
       .map((cell) => [cell.setIndex, copyCell(cell)]),
   );
-  if (hasDocumentTail) {
-    for (const cell of seeded.cells) {
-      // 정정으로 새로 열린 슬롯만 문서에서 복원한다. 이미 입력 중인 live를 과거 기준값으로 덮지 않는다.
-      if (!byIndex.has(cell.setIndex) || cell.setIndex < live.committedSetCount)
-        byIndex.set(cell.setIndex, cell);
+  for (const cell of seeded.cells) {
+    const existing = byIndex.get(cell.setIndex);
+    // 정정으로 새로 열린 슬롯은 문서에서 복원한다. 이미 입력 중인 live는 과거 기준값으로 덮지 않는다.
+    if (
+      !existing ||
+      (hasDocumentTail && cell.setIndex < live.committedSetCount)
+    ) {
+      byIndex.set(cell.setIndex, cell);
+    } else if (
+      existing.aRaw === undefined &&
+      existing.bRaw === undefined &&
+      (cell.aRaw !== undefined || cell.bRaw !== undefined)
+    ) {
+      byIndex.set(cell.setIndex, {
+        ...existing,
+        ...(cell.aRaw === undefined ? {} : { aRaw: cell.aRaw }),
+        ...(cell.bRaw === undefined ? {} : { bRaw: cell.bRaw }),
+      });
     }
   }
   const cells = [...byIndex.values()];
@@ -469,6 +474,14 @@ export function reconcileLiveMatch(
     activeSetIndex: Math.max(live.activeSetIndex, seeded.activeSetIndex),
     cells: sortCells(cells),
   };
+}
+
+function nonzeroStartingScore(startingScore: SetScore | undefined) {
+  return startingScore &&
+    "playerAScore" in startingScore &&
+    (startingScore.playerAScore !== 0 || startingScore.playerBScore !== 0)
+    ? startingScore
+    : undefined;
 }
 
 function toDetailedSet(set: DraftSetScore | undefined): DetailedSetResult {

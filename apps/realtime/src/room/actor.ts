@@ -547,7 +547,15 @@ export class RoomActor {
         ? this.randomServe()
         : initialServerAt(offset, first),
     );
+    const previousCommitted = next.committedSetCount;
     next = this.applyCompletion(match, next);
+    if (
+      next.committedSetCount > previousCommitted &&
+      next.cells.some((cell) => cell.setIndex === next.committedSetCount) &&
+      !touched.includes(next.committedSetCount)
+    ) {
+      touched.push(next.committedSetCount);
+    }
     this.live.set(match.id, next);
     this.markDirty(match.id);
     this.onChange(this.liveDelta(next, touched, message.opId, conn.clientId));
@@ -641,11 +649,12 @@ export class RoomActor {
     live: LiveMatch,
   ): LiveMatch {
     const rule = effectiveScoringRule(this.doc);
+    const startingScore = matchStartingScore(this.doc, match);
     const prefix = completedPrefixAfter(
       live,
       committedSetsOf(match, rule),
       rule,
-      matchStartingScore(this.doc, match),
+      startingScore,
     );
     if (prefix.newlyCompleted.length === 0) return live;
     const count = prefix.completedSets.length;
@@ -654,10 +663,40 @@ export class RoomActor {
       matchComplete: prefix.matchComplete,
     });
     this.enqueueCommit(match.id);
+    let cells = live.cells;
+    if (
+      !prefix.matchComplete &&
+      startingScore &&
+      "playerAScore" in startingScore &&
+      (startingScore.playerAScore !== 0 || startingScore.playerBScore !== 0)
+    ) {
+      const existing = cells.find((cell) => cell.setIndex === count);
+      if (!existing) {
+        cells = [
+          ...cells,
+          {
+            setIndex: count,
+            aRaw: startingScore.playerAScore,
+            bRaw: startingScore.playerBScore,
+          },
+        ].sort((left, right) => left.setIndex - right.setIndex);
+      } else if (existing.aRaw === undefined && existing.bRaw === undefined) {
+        cells = cells.map((cell) =>
+          cell.setIndex === count
+            ? {
+                ...cell,
+                aRaw: startingScore.playerAScore,
+                bRaw: startingScore.playerBScore,
+              }
+            : cell,
+        );
+      }
+    }
     return {
       ...live,
       committedSetCount: count,
       activeSetIndex: Math.max(live.activeSetIndex, prefix.activeSetIndex),
+      cells,
     };
   }
 
