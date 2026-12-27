@@ -3,9 +3,11 @@ import type { ReactNode } from "react";
 import { HandicapLabel } from "../../_room/handicap-label";
 
 export type ScoreboardSetCard = {
+  hasResult?: boolean;
   index: number;
   leftScore?: number;
   rightScore?: number;
+  resultLabel?: string;
 };
 
 export const scoreboardPointCardClassName =
@@ -21,18 +23,26 @@ export function MatchScoreGrid({
 }: {
   leftHeader: ReactNode;
   leftPoint: ReactNode;
-  leftSet: ReactNode;
+  leftSet?: ReactNode;
   rightHeader: ReactNode;
   rightPoint: ReactNode;
-  rightSet: ReactNode;
+  rightSet?: ReactNode;
 }) {
+  const showSetCards = leftSet !== undefined || rightSet !== undefined;
+
   return (
     <div className="grid h-full min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)] gap-2 not-in-[.score-input-panel]:sm:gap-3">
       <div className="grid min-w-0 grid-cols-2 gap-2 border-b border-border pb-2 not-in-[.score-input-panel]:sm:pb-3">
         {leftHeader}
         {rightHeader}
       </div>
-      <div className="grid min-h-0 items-start gap-1 [grid-template-columns:minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,0.6fr)_minmax(0,1fr)] not-in-[.score-input-panel]:sm:gap-2">
+      <div
+        className={`grid min-h-0 gap-1 not-in-[.score-input-panel]:sm:gap-2 ${
+          showSetCards
+            ? "items-start [grid-template-columns:minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,0.6fr)_minmax(0,1fr)]"
+            : "grid-cols-2 items-stretch"
+        }`}
+      >
         {leftPoint}
         {leftSet}
         {rightSet}
@@ -173,7 +183,8 @@ export function ScoreboardSetSummary({
         >
           <span className="font-sans text-[11px]">S{set.index + 1}</span>
           <span>
-            {set.leftScore ?? "-"}:{set.rightScore ?? "-"}
+            {set.resultLabel ??
+              `${set.leftScore ?? "-"}:${set.rightScore ?? "-"}`}
           </span>
         </li>
       ))}
