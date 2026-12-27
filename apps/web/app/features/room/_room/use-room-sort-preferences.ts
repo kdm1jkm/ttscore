@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import {
   type AggregateSortMode,
   defaultAggregateSortMode,
-  defaultMatchSortMode,
-  type MatchSortMode,
 } from "./sort-modes.ts";
 import {
   readRoomViewPreferences,
@@ -14,8 +12,6 @@ export function useRoomSortPreferences(roomCode: string, enabled = true) {
   const [statusSortMode, setStatusSortMode] = useState<AggregateSortMode>(
     defaultAggregateSortMode,
   );
-  const [matchSortMode, setMatchSortMode] =
-    useState<MatchSortMode>(defaultMatchSortMode);
   const [loadedRoomCode, setLoadedRoomCode] = useState("");
 
   useEffect(() => {
@@ -24,10 +20,6 @@ export function useRoomSortPreferences(roomCode: string, enabled = true) {
 
     if (preferences.statusSortMode) {
       setStatusSortMode(preferences.statusSortMode);
-    }
-
-    if (preferences.matchSortMode) {
-      setMatchSortMode(preferences.matchSortMode);
     }
 
     setLoadedRoomCode(roomCode);
@@ -39,14 +31,11 @@ export function useRoomSortPreferences(roomCode: string, enabled = true) {
     }
 
     updateRoomViewPreferences(roomCode, {
-      matchSortMode,
       statusSortMode,
     });
-  }, [enabled, loadedRoomCode, matchSortMode, roomCode, statusSortMode]);
+  }, [enabled, loadedRoomCode, roomCode, statusSortMode]);
 
   return {
-    matchSortMode,
-    setMatchSortMode,
     setStatusSortMode,
     statusSortMode,
   };

@@ -45,7 +45,10 @@ export function MatchTable({
               {scoreMode === "winner_only" ? "세트" : "스코어"}
             </th>
             {showMatchDetail ? (
-              <th aria-hidden className="w-10 bg-background px-2 py-2" />
+              <th
+                aria-hidden
+                className="w-7 bg-background px-1 py-2 min-[621px]:w-10 min-[621px]:px-2"
+              />
             ) : null}
           </tr>
         </thead>

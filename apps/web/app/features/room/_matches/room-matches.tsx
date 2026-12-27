@@ -1,12 +1,7 @@
 import type { ScoringRule } from "@ttscore/domain/match/types";
 import type { ScoreMode } from "@ttscore/domain/room/types";
-import {
-  Panel,
-  PanelBody,
-  SectionHeading,
-} from "@/components/ttscore/app-chrome";
+import { SectionHeading } from "@/components/ttscore/app-chrome";
 import type { MemberIndexById } from "../_matrix/room-aggregate-ranking";
-import type { MatchSortMode } from "../_room/sort-modes.ts";
 import { displayMatches } from "./room-match-display";
 import { MatchSetEditModal } from "./room-match-set-editor";
 import { MatchTable } from "./room-match-table";
@@ -22,8 +17,6 @@ export function MatchListSection({
   matchDrafts,
   scoringRule,
   scoreMode,
-  embedded = false,
-  sortMode = "index",
 }: {
   canEdit: boolean;
   isCompleted: boolean;
@@ -33,15 +26,13 @@ export function MatchListSection({
   matchDrafts: MatchDrafts;
   scoringRule: ScoringRule;
   scoreMode: ScoreMode;
-  embedded?: boolean;
-  sortMode?: MatchSortMode;
 }) {
   const matches = displayMatches({
     isCompleted,
     matchDrafts,
     matches: allMatches,
     scoringRule,
-    sortMode,
+    sortMode: "status",
   });
   const editor = useMatchSetEditor({
     roomCode,
@@ -53,23 +44,24 @@ export function MatchListSection({
     return null;
   }
 
-  const content = (
-    <MatchTable
-      allMatches={allMatches}
-      matchDrafts={matchDrafts}
-      matches={matches}
-      memberIndexById={memberIndexById}
-      onEditSet={editor.openSetEditor}
-      roomCode={roomCode}
-      scoringRule={scoringRule}
-      scoreMode={scoreMode}
-      canEdit={canEdit}
-      showMatchDetail={showMatchDetail}
-    />
-  );
-  const result = (
-    <>
-      {content}
+  return (
+    <section
+      className="min-w-0 border-t border-border pt-6 max-[620px]:pt-4"
+      id="matches"
+    >
+      <SectionHeading title="경기" meta={`${matches.length}경기`} />
+      <MatchTable
+        allMatches={allMatches}
+        matchDrafts={matchDrafts}
+        matches={matches}
+        memberIndexById={memberIndexById}
+        onEditSet={editor.openSetEditor}
+        roomCode={roomCode}
+        scoringRule={scoringRule}
+        scoreMode={scoreMode}
+        canEdit={canEdit}
+        showMatchDetail={showMatchDetail}
+      />
       {scoreMode === "detailed" && canEdit && editor.editTarget ? (
         <MatchSetEditModal
           keypadTarget={editor.keypadTarget}
@@ -85,23 +77,6 @@ export function MatchListSection({
           target={editor.editTarget}
         />
       ) : null}
-    </>
-  );
-
-  if (embedded) {
-    return result;
-  }
-
-  return (
-    <section className="min-w-0">
-      <Panel className="min-w-0 overflow-visible">
-        <PanelBody className="min-w-0 gap-0 p-0">
-          <div className="grid gap-2 py-3">
-            <SectionHeading title="경기" meta={`${matches.length}경기`} />
-          </div>
-          {result}
-        </PanelBody>
-      </Panel>
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import { useLocation, useNavigate } from "react-router";
-import { type RoomTab, roomHref } from "../../_room/room-tabs";
+import { useNavigate } from "react-router";
+import { roomHref } from "../../_room/room-tabs";
 import {
   useRoomSyncActions,
   useRoomSyncState,
@@ -16,7 +16,6 @@ export function MatchRouteClient({
   roomCode: string;
 }) {
   const navigate = useNavigate();
-  const backgroundTab = backgroundTabFromState(useLocation().state);
   const { snapshot } = useRoomSyncState();
   const match =
     Number.isSafeInteger(matchIndex) && matchIndex > 0
@@ -47,12 +46,7 @@ export function MatchRouteClient({
   if (!match) return null;
 
   return snapshot.room.scoreMode === "detailed" ? (
-    <MatchInputClient
-      key={match.id}
-      backgroundTab={backgroundTab}
-      match={match}
-      room={snapshot.room}
-    />
+    <MatchInputClient key={match.id} match={match} room={snapshot.room} />
   ) : (
     <WinnerOnlyMatchInput
       key={match.id}
@@ -63,14 +57,4 @@ export function MatchRouteClient({
       roomCode={snapshot.room.code}
     />
   );
-}
-
-/** 경기 링크가 넘긴 이전 탭. 직접 연 주소면 현황 탭을 배경으로 쓴다. */
-function backgroundTabFromState(state: unknown): RoomTab {
-  return typeof state === "object" &&
-    state !== null &&
-    "backgroundTab" in state &&
-    state.backgroundTab === "matches"
-    ? "matches"
-    : "status";
 }
