@@ -206,7 +206,7 @@ function setRailItems({
     const resultLabel = winnerName
       ? `${winnerName} 승`
       : index === activeSetIndex
-        ? "승자 선택"
+        ? "선택 중"
         : "선택 전";
 
     return {
