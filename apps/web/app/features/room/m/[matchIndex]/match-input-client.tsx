@@ -3,7 +3,11 @@ import {
   recordedServeOffset,
   validSetWindow,
 } from "@ttscore/domain/match/set-window";
-import type { RoomSnapshot } from "@ttscore/domain/room/types";
+import {
+  matchHandicap,
+  memberSkillLevelsById,
+} from "@ttscore/domain/room/handicap";
+import type { MemberSnapshot, RoomSnapshot } from "@ttscore/domain/room/types";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -13,6 +17,7 @@ import {
 import { RoomShell } from "../../_room/room-shell";
 import { type RoomTab, roomHref, roomTabHref } from "../../_room/room-tabs";
 import { matchInputConnectionMessage } from "../../sync/connection-message";
+import { playerForDisplaySide } from "./match-display-side";
 import { MatchEditableScoreboard } from "./match-editable-scoreboard";
 import { matchInputDisplay } from "./match-input-draft";
 import {
@@ -37,17 +42,19 @@ import { useScoreboardFullscreen } from "./use-scoreboard-fullscreen.ts";
 
 type MatchInputRoom = Pick<
   RoomSnapshot["room"],
-  "access" | "code" | "phase" | "scoringRule"
+  "access" | "code" | "handicap" | "phase" | "scoringRule"
 >;
 
 export function MatchInputClient({
   backgroundTab,
   match,
+  members,
   room,
 }: {
   /** 점수 입력 패널 뒤에 보여 줄 탭. */
   backgroundTab: RoomTab;
   match: MatchTableMatch;
+  members: MemberSnapshot[];
   room: MatchInputRoom;
 }) {
   const navigate = useNavigate();
@@ -202,12 +209,27 @@ export function MatchInputClient({
             guidance.message ||
             (serverPending ? "서브 정보를 준비하고 있습니다." : ""),
         };
+  const handicap = matchHandicap({
+    match,
+    settings: room.handicap,
+    skillLevelsById: memberSkillLevelsById(members),
+  });
+  const leftHandicap =
+    playerForDisplaySide(swapped, "left") === "A"
+      ? handicap.playerA
+      : handicap.playerB;
+  const rightHandicap =
+    playerForDisplaySide(swapped, "right") === "A"
+      ? handicap.playerA
+      : handicap.playerB;
   const readOnlyScreenProps = {
     activeSetIndex: shownIndex,
     fullscreenAvailable,
     isFullscreen,
+    leftHandicap,
     leftName: display.leftName,
     onToggleFullscreen: toggleFullscreen,
+    rightHandicap,
     rightName: display.rightName,
     scoringRule: room.scoringRule,
     setCards: display.setCards,
@@ -259,10 +281,12 @@ export function MatchInputClient({
           <div className="min-w-0">
             <MatchEditableScoreboard
               invalid={guidance.invalid}
+              leftHandicap={leftHandicap}
               leftName={display.leftName}
               leftScore={display.leftScore}
               leftSetScore={setScore.left}
               onIncrement={(side) => stepDisplaySide(side, 1)}
+              rightHandicap={rightHandicap}
               rightName={display.rightName}
               rightScore={display.rightScore}
               rightSetScore={setScore.right}

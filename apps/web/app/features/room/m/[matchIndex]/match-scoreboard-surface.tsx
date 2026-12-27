@@ -1,5 +1,6 @@
 import type { ScoringRule } from "@ttscore/domain/match/types";
 import type { ReactNode } from "react";
+import { HandicapLabel } from "../../_room/handicap-label";
 
 export type ScoreboardSetCard = {
   index: number;
@@ -42,17 +43,25 @@ export function MatchScoreGrid({
 }
 
 export function ScoreboardPlayerHeader({
+  handicap,
   isServing,
   name,
 }: {
+  handicap?: number;
   isServing: boolean;
   name: string;
 }) {
   return (
     <div className="flex min-w-0 flex-col px-1 text-center">
-      <strong className="truncate text-sm font-medium text-foreground not-in-[.score-input-panel]:sm:text-xl not-in-[.score-input-panel]:[@media(max-height:520px)]:text-xs">
-        {name}
-      </strong>
+      <div className="flex min-w-0 items-baseline justify-center gap-1">
+        <strong className="truncate text-sm font-medium text-foreground not-in-[.score-input-panel]:sm:text-xl not-in-[.score-input-panel]:[@media(max-height:520px)]:text-xs">
+          {name}
+        </strong>
+        <HandicapLabel
+          className="shrink-0 font-mono text-xs font-medium text-muted-foreground not-in-[.score-input-panel]:sm:text-sm"
+          value={handicap}
+        />
+      </div>
       <span
         aria-hidden={!isServing}
         className="text-xs text-muted-foreground aria-hidden:invisible"

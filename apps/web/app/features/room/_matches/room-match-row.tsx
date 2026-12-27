@@ -1,10 +1,12 @@
 import type { ScoringRule } from "@ttscore/domain/match/types";
+import type { MatchHandicap } from "@ttscore/domain/room/handicap";
 import type { DraftSetScore } from "@ttscore/domain/room/scoring";
 import type { ScoreMode } from "@ttscore/domain/room/types";
 import { ChevronRight } from "lucide-react";
 import type { MouseEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import type { MemberIndexById } from "../_matrix/room-aggregate-ranking";
+import { HandicapLabel } from "../_room/handicap-label";
 import { RoomMemberLabel } from "../_room/room-member-label";
 import { roomMatchHref } from "../_room/room-tabs";
 import { matchDisplay } from "./room-match-summary";
@@ -17,6 +19,7 @@ import { setScoreDisplay } from "./set-score-label";
 
 export function MatchRow({
   canEdit,
+  handicap,
   match,
   matchDrafts,
   matchIndex,
@@ -28,6 +31,7 @@ export function MatchRow({
   showMatchDetail,
 }: {
   canEdit: boolean;
+  handicap?: MatchHandicap;
   match: MatchTableMatch;
   matchDrafts: MatchDrafts;
   matchIndex: number;
@@ -46,11 +50,12 @@ export function MatchRow({
   const href = roomMatchHref({ matchIndex, roomCode });
   const linkState = { backgroundTab: "matches" };
   const label = (
-    <span className="flex min-w-0 items-baseline gap-2 whitespace-nowrap">
-      <span className="shrink-0 font-mono text-[13px] text-muted-foreground">
+    <span className="grid w-full min-w-max grid-cols-[auto_minmax(0,1fr)] items-baseline gap-2 whitespace-nowrap">
+      <span className="w-7 shrink-0 font-mono text-[13px] text-muted-foreground">
         M{matchIndex}
       </span>
       <MatchMemberPair
+        handicap={handicap}
         match={match}
         memberIndexById={memberIndexById}
         winner={winner}
@@ -79,7 +84,7 @@ export function MatchRow({
       onClick={openMatch}
     >
       <td
-        className={`sticky left-0 z-[60] min-w-[176px] overflow-hidden border-r border-border px-2 py-1 max-[620px]:min-w-[160px] ${rowSurface(showMatchDetail)} ${tone.stickyCellClass}`}
+        className={`sticky left-0 z-[60] min-w-[176px] whitespace-nowrap border-r border-border px-2 py-1 max-[620px]:min-w-[160px] ${rowSurface(showMatchDetail)} ${tone.stickyCellClass}`}
       >
         {showMatchDetail ? (
           <Link
@@ -136,29 +141,37 @@ function rowSurface(interactive: boolean) {
 }
 
 function MatchMemberPair({
+  handicap,
   match,
   memberIndexById,
   winner,
 }: {
+  handicap?: MatchHandicap;
   match: MatchTableMatch;
   memberIndexById: MemberIndexById;
   winner: "A" | "B" | null;
 }) {
   return (
-    <span className="flex min-w-0 items-baseline gap-2 truncate">
-      <RoomMemberLabel
-        className="inline-flex min-w-0 max-w-[8rem] items-baseline gap-1 whitespace-nowrap align-bottom"
-        index={memberIndexById.get(match.player_a_member_id)}
-        name={match.player_a_name}
-        nameClassName={`truncate ${playerNameClass(winner, "A")}`}
-      />
+    <span className="grid min-w-0 grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-baseline gap-2">
+      <span className="inline-flex min-w-0 max-w-[9rem] items-baseline gap-1 whitespace-nowrap">
+        <RoomMemberLabel
+          className="inline-flex min-w-0 items-baseline gap-1 whitespace-nowrap align-bottom"
+          index={memberIndexById.get(match.player_a_member_id)}
+          name={match.player_a_name}
+          nameClassName={`truncate ${playerNameClass(winner, "A")}`}
+        />
+        <HandicapLabel value={handicap?.playerA} />
+      </span>
       <span className="text-[13px] text-muted-foreground">vs</span>
-      <RoomMemberLabel
-        className="inline-flex min-w-0 max-w-[8rem] items-baseline gap-1 whitespace-nowrap align-bottom"
-        index={memberIndexById.get(match.player_b_member_id)}
-        name={match.player_b_name}
-        nameClassName={`truncate ${playerNameClass(winner, "B")}`}
-      />
+      <span className="inline-flex min-w-0 max-w-[9rem] items-baseline gap-1 whitespace-nowrap">
+        <RoomMemberLabel
+          className="inline-flex min-w-0 items-baseline gap-1 whitespace-nowrap align-bottom"
+          index={memberIndexById.get(match.player_b_member_id)}
+          name={match.player_b_name}
+          nameClassName={`truncate ${playerNameClass(winner, "B")}`}
+        />
+        <HandicapLabel value={handicap?.playerB} />
+      </span>
     </span>
   );
 }
