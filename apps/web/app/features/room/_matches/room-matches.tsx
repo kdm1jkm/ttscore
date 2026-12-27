@@ -1,5 +1,6 @@
 import type { ScoringRule } from "@ttscore/domain/match/types";
-import type { ScoreMode } from "@ttscore/domain/room/types";
+import type { HandicapSettings } from "@ttscore/domain/room/handicap";
+import type { MemberSnapshot, ScoreMode } from "@ttscore/domain/room/types";
 import { SectionHeading } from "@/components/ttscore/app-chrome";
 import type { MemberIndexById } from "../_matrix/room-aggregate-ranking";
 import { displayMatches } from "./room-match-display";
@@ -10,8 +11,10 @@ import { useMatchSetEditor } from "./use-match-set-editor";
 
 export function MatchListSection({
   canEdit,
+  handicap,
   isCompleted,
   matches: allMatches,
+  members = [],
   roomCode,
   memberIndexById,
   matchDrafts,
@@ -19,8 +22,10 @@ export function MatchListSection({
   scoreMode,
 }: {
   canEdit: boolean;
+  handicap?: HandicapSettings;
   isCompleted: boolean;
   matches: MatchTableMatch[];
+  members?: MemberSnapshot[];
   roomCode: string;
   memberIndexById: MemberIndexById;
   matchDrafts: MatchDrafts;
@@ -52,8 +57,10 @@ export function MatchListSection({
       <SectionHeading title="경기" meta={`${matches.length}경기`} />
       <MatchTable
         allMatches={allMatches}
+        handicap={handicap}
         matchDrafts={matchDrafts}
         matches={matches}
+        members={members}
         memberIndexById={memberIndexById}
         onEditSet={editor.openSetEditor}
         roomCode={roomCode}

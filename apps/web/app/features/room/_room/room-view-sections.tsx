@@ -1,4 +1,5 @@
 import type { ScoringRule } from "@ttscore/domain/match/types";
+import type { HandicapSettings } from "@ttscore/domain/room/handicap";
 import type {
   MemberSnapshot,
   RoomPhase,
@@ -21,6 +22,7 @@ type RoomContentSnapshot = {
   members: MemberSnapshot[];
   room: {
     code: string;
+    handicap: HandicapSettings;
     phase: RoomPhase;
     scoringRule: ScoringRule;
     scoreMode: ScoreMode;
@@ -85,10 +87,12 @@ export function RoomUnifiedContent({
       </section>
       <MatchListSection
         canEdit={canEdit}
+        handicap={snapshot.room.handicap}
         isCompleted={snapshot.room.phase === "completed"}
         matchDrafts={matchDrafts}
         memberIndexById={memberIndexById}
         matches={snapshot.matches}
+        members={snapshot.members}
         roomCode={roomCode}
         scoringRule={snapshot.room.scoringRule}
         scoreMode={snapshot.room.scoreMode}
