@@ -1,5 +1,6 @@
 import type { ScoringRule } from "@ttscore/domain/match/types";
-import type { ScoreMode } from "@ttscore/domain/room/types";
+import type { HandicapSettings } from "@ttscore/domain/room/handicap";
+import type { MemberSnapshot, ScoreMode } from "@ttscore/domain/room/types";
 import {
   Panel,
   PanelBody,
@@ -15,8 +16,10 @@ import { useMatchSetEditor } from "./use-match-set-editor";
 
 export function MatchListSection({
   canEdit,
+  handicap,
   isCompleted,
   matches: allMatches,
+  members = [],
   roomCode,
   memberIndexById,
   matchDrafts,
@@ -26,8 +29,10 @@ export function MatchListSection({
   sortMode = "index",
 }: {
   canEdit: boolean;
+  handicap?: HandicapSettings;
   isCompleted: boolean;
   matches: MatchTableMatch[];
+  members?: MemberSnapshot[];
   roomCode: string;
   memberIndexById: MemberIndexById;
   matchDrafts: MatchDrafts;
@@ -56,8 +61,10 @@ export function MatchListSection({
   const content = (
     <MatchTable
       allMatches={allMatches}
+      handicap={handicap}
       matchDrafts={matchDrafts}
       matches={matches}
+      members={members}
       memberIndexById={memberIndexById}
       onEditSet={editor.openSetEditor}
       roomCode={roomCode}

@@ -51,6 +51,7 @@ export function MatchRouteClient({
       key={match.id}
       backgroundTab={backgroundTab}
       match={match}
+      members={snapshot.members}
       room={snapshot.room}
     />
   ) : (
@@ -58,8 +59,10 @@ export function MatchRouteClient({
       key={match.id}
       access={snapshot.room.access}
       bestOfSets={snapshot.room.scoringRule.bestOfSets}
+      handicap={snapshot.room.handicap}
       initialRoomCompleted={snapshot.room.phase === "completed"}
       match={match}
+      members={snapshot.members}
       roomCode={snapshot.room.code}
     />
   );

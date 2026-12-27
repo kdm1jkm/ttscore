@@ -13,9 +13,11 @@ type WinnerOnlyMatchViewInput = {
   activeSetIndex: number;
   bestOfSets: number;
   connectionMessage?: string;
+  leftHandicap?: number;
   leftName: string;
   pending?: boolean;
   readOnly: boolean;
+  rightHandicap?: number;
   rightName: string;
   roomCompleted: boolean;
   saveError?: string;
@@ -35,6 +37,7 @@ export type WinnerOnlySetRailItem = {
 
 export type WinnerOnlyPlayerView = {
   accessibilityLabel: string;
+  handicap: number;
   name: string;
   selected: boolean;
   setsWon: number;
@@ -58,9 +61,11 @@ export function winnerOnlyMatchView({
   activeSetIndex,
   bestOfSets,
   connectionMessage = "",
+  leftHandicap = 0,
   leftName,
   pending = false,
   readOnly,
+  rightHandicap = 0,
   rightName,
   roomCompleted,
   saveError = "",
@@ -105,6 +110,7 @@ export function winnerOnlyMatchView({
     interactionDisabled,
     left: playerView({
       activeSetIndex: safeActiveSetIndex,
+      handicap: leftHandicap,
       name: leftName,
       selected: slots[safeActiveSetIndex]?.winner === "A",
       setsWon: leftSets,
@@ -116,6 +122,7 @@ export function winnerOnlyMatchView({
     overallLabel: `${leftSets}:${rightSets}`,
     right: playerView({
       activeSetIndex: safeActiveSetIndex,
+      handicap: rightHandicap,
       name: rightName,
       selected: slots[safeActiveSetIndex]?.winner === "B",
       setsWon: rightSets,
@@ -139,6 +146,7 @@ export function winnerOnlyMatchView({
 
 function playerView({
   activeSetIndex,
+  handicap,
   name,
   selected,
   setsWon,
@@ -146,6 +154,7 @@ function playerView({
   winnerSide,
 }: {
   activeSetIndex: number;
+  handicap: number;
   name: string;
   selected: boolean;
   setsWon: number;
@@ -154,6 +163,7 @@ function playerView({
 }): WinnerOnlyPlayerView {
   return {
     accessibilityLabel: `${name}, ${activeSetIndex + 1}세트 승리 선택`,
+    handicap,
     name,
     selected,
     setsWon,

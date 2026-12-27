@@ -8,10 +8,12 @@ import {
 
 export function MatchEditableScoreboard({
   invalid,
+  leftHandicap,
   leftName,
   leftScore,
   leftSetScore,
   onIncrement,
+  rightHandicap,
   rightName,
   rightScore,
   rightSetScore,
@@ -19,10 +21,12 @@ export function MatchEditableScoreboard({
 }: {
   /** 현재 세트 점수가 규칙에 맞지 않으면 점수 칸을 오류로 표시한다. */
   invalid: boolean;
+  leftHandicap?: number;
   leftName: string;
   leftScore: number | undefined;
   leftSetScore: number;
   onIncrement: (side: DisplaySide) => void;
+  rightHandicap?: number;
   rightName: string;
   rightScore: number | undefined;
   rightSetScore: number;
@@ -33,6 +37,7 @@ export function MatchEditableScoreboard({
       <MatchScoreGrid
         leftHeader={
           <ScoreboardPlayerHeader
+            handicap={leftHandicap}
             isServing={servingSide === "left"}
             name={leftName}
           />
@@ -69,6 +74,7 @@ export function MatchEditableScoreboard({
         }
         rightHeader={
           <ScoreboardPlayerHeader
+            handicap={rightHandicap}
             isServing={servingSide === "right"}
             name={rightName}
           />

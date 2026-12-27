@@ -1,5 +1,10 @@
 import type { ScoringRule } from "@ttscore/domain/match/types";
-import type { ScoreMode } from "@ttscore/domain/room/types";
+import {
+  type HandicapSettings,
+  matchHandicap,
+  memberSkillLevelsById,
+} from "@ttscore/domain/room/handicap";
+import type { MemberSnapshot, ScoreMode } from "@ttscore/domain/room/types";
 import type { MemberIndexById } from "../_matrix/room-aggregate-ranking";
 import { MatchRow } from "./room-match-row";
 import {
@@ -11,8 +16,10 @@ import {
 export function MatchTable({
   allMatches,
   canEdit,
+  handicap,
   matchDrafts,
   matches,
+  members = [],
   memberIndexById,
   onEditSet,
   roomCode,
@@ -22,8 +29,10 @@ export function MatchTable({
 }: {
   allMatches: MatchTableMatch[];
   canEdit: boolean;
+  handicap?: HandicapSettings;
   matchDrafts: MatchDrafts;
   matches: MatchTableMatch[];
+  members?: MemberSnapshot[];
   memberIndexById: MemberIndexById;
   onEditSet: (match: MatchTableMatch, setIndex: number) => void;
   roomCode: string;
@@ -32,6 +41,9 @@ export function MatchTable({
   showMatchDetail: boolean;
 }) {
   const matchIndexById = matchOrderIndexById(allMatches);
+  const skillLevelsById = handicap?.enabled
+    ? memberSkillLevelsById(members)
+    : null;
 
   return (
     <div className="isolate mx-auto w-full min-w-0 max-w-[64rem] overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-xl border border-border bg-card shadow-xs [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
@@ -53,6 +65,15 @@ export function MatchTable({
           {matches.map((match) => (
             <MatchRow
               key={match.id}
+              handicap={
+                handicap && skillLevelsById
+                  ? matchHandicap({
+                      match,
+                      settings: handicap,
+                      skillLevelsById,
+                    })
+                  : undefined
+              }
               match={match}
               matchDrafts={matchDrafts}
               matchIndex={matchIndexById.get(match.id) ?? 1}
