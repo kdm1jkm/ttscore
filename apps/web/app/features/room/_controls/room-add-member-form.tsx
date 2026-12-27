@@ -1,8 +1,9 @@
 import { defaultSkillLevel } from "@ttscore/domain/room/handicap";
 import { maximumAffiliationLength } from "@ttscore/domain/room/rules";
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import type { RoomFormState } from "@/lib/form-actions";
 import { useRoomFormActions } from "../sync/room-form-actions";
 
@@ -10,6 +11,8 @@ const joinInitialState: RoomFormState = { message: "" };
 
 export function AddMemberForm({ roomCode }: { roomCode: string }) {
   const { addMemberAction } = useRoomFormActions();
+  const displayNameId = useId();
+  const affiliationId = useId();
   const [state, action, pending] = useActionState(
     addMemberAction,
     joinInitialState,
@@ -40,13 +43,20 @@ export function AddMemberForm({ roomCode }: { roomCode: string }) {
   return (
     <form
       action={action}
-      className="grid w-full max-w-[42rem] grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_auto] items-end gap-2 pt-1 max-[620px]:grid-cols-1"
+      className="grid w-full max-w-[42rem] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 pt-1"
     >
       <input type="hidden" name="roomCode" value={roomCode} />
       <input type="hidden" name="skillLevel" value={defaultSkillLevel} />
+      <Label
+        className="whitespace-nowrap text-sm font-medium text-foreground"
+        htmlFor={displayNameId}
+      >
+        이름:
+      </Label>
       <Input
-        aria-label="참가자 추가"
         autoComplete="off"
+        className="col-span-2"
+        id={displayNameId}
         name="displayName"
         onKeyDown={(event) => {
           if (event.key !== "Enter") {
@@ -59,13 +69,18 @@ export function AddMemberForm({ roomCode }: { roomCode: string }) {
             event.currentTarget.form?.requestSubmit();
           }
         }}
-        placeholder="예: 김동민"
         ref={inputRef}
         required
       />
+      <Label
+        className="whitespace-nowrap text-sm font-medium text-foreground"
+        htmlFor={affiliationId}
+      >
+        소속 (선택):
+      </Label>
       <Input
-        aria-label="소속"
         autoComplete="organization"
+        id={affiliationId}
         maxLength={maximumAffiliationLength}
         name="affiliation"
         onKeyDown={(event) => {
@@ -73,11 +88,10 @@ export function AddMemberForm({ roomCode }: { roomCode: string }) {
             event.preventDefault();
           }
         }}
-        placeholder="소속 (선택)"
         ref={affiliationInputRef}
       />
       <Button
-        className="h-10 self-end pointer-coarse:h-12"
+        className="h-10 pointer-coarse:h-12"
         disabled={pending}
         type="submit"
         variant="outline"
@@ -85,7 +99,7 @@ export function AddMemberForm({ roomCode }: { roomCode: string }) {
         추가
       </Button>
       {state.message ? (
-        <p className="col-span-3 m-0 text-sm font-semibold text-destructive max-[620px]:col-span-1">
+        <p className="col-span-3 m-0 text-sm font-semibold text-destructive">
           {state.message}
         </p>
       ) : null}

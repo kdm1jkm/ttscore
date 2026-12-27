@@ -8,37 +8,27 @@ import {
   memberSkillLevelsById,
 } from "@ttscore/domain/room/handicap";
 import type { MemberSnapshot, RoomSnapshot } from "@ttscore/domain/room/types";
-import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { useEffect, useRef } from "react";
 import {
   isFinalMatch,
   type MatchTableMatch,
 } from "../../_matches/room-match-utils";
-import { RoomShell } from "../../_room/room-shell";
-import { roomHref } from "../../_room/room-tabs";
 import { matchInputConnectionMessage } from "../../sync/connection-message";
 import { playerForDisplaySide } from "./match-display-side";
 import { MatchEditableScoreboard } from "./match-editable-scoreboard";
 import { matchInputDisplay } from "./match-input-draft";
-import {
-  MatchInputActions,
-  MatchInputPanelClose,
-  MatchSetStrip,
-} from "./match-input-layout";
 import { nextMatchInputSetIndex } from "./match-input-sets-model";
+import { MatchInputShell, usePhoneLandscape } from "./match-input-shell";
 import { matchInputGuidance } from "./match-input-validation";
 import {
   scoreboardPointScore,
   setWinsForDisplay,
 } from "./match-read-only-model";
-import { MatchReadOnlyScreen } from "./match-read-only-screen";
 import { ScoreCorrections } from "./match-score-controls";
-
 import { matchServeDisplay } from "./match-serve-display";
 import { useMatchInputSets } from "./use-match-input-sets";
 import { useMatchInputSwapPreference } from "./use-match-input-swap-preference";
 import { useMatchScoreSync } from "./use-match-score-sync";
-import { useScoreboardFullscreen } from "./use-scoreboard-fullscreen.ts";
 
 type MatchInputRoom = Pick<
   RoomSnapshot["room"],
@@ -54,8 +44,6 @@ export function MatchInputClient({
   members: MemberSnapshot[];
   room: MatchInputRoom;
 }) {
-  const navigate = useNavigate();
-  const [viewMode, setViewMode] = useState<"input" | "scoreboard">("input");
   const initialIsFinal = isFinalMatch(match.status);
   const roomCode = room.code;
   const { setSwapped, swapped } = useMatchInputSwapPreference({
@@ -68,8 +56,6 @@ export function MatchInputClient({
     scoringRule: room.scoringRule,
   });
   const serverInitializationRef = useRef("");
-  const [panel, setPanel] = useState<HTMLElement | null>(null);
-  const panelHeight = useElementHeight(panel);
   const phoneLandscape = usePhoneLandscape();
   const {
     connection,
@@ -86,7 +72,6 @@ export function MatchInputClient({
     match,
     optimisticEnabled: room.access === "edit",
     roomCompleted: room.phase === "completed",
-
     swapped,
   });
 
@@ -126,60 +111,47 @@ export function MatchInputClient({
     scoringRule: room.scoringRule,
     sets,
   });
-  const scoreboardActive =
-    viewMode === "scoreboard" && !isRoomCompleted && room.access !== "view";
-  const {
-    exitFullscreen,
-    fullscreenAvailable,
-    isFullscreen,
-    toggleFullscreen,
-  } = useScoreboardFullscreen(scoreboardActive);
-
-  function goBackToPreviousView() {
-    if (window.history.length > 1) {
-      window.history.back();
-      return;
-    }
-
-    navigate(roomHref(roomCode));
-  }
-
-  function closePanel() {
-    navigate(roomHref(roomCode), { preventScrollReset: true });
-  }
-
-  async function returnToInput() {
-    await exitFullscreen();
-    setViewMode("input");
-  }
-
-  const outputOnly =
-    isRoomCompleted || room.access === "view" || scoreboardActive;
-  const projection = validSetWindow(sets, room.scoringRule);
-  const shownSets = outputOnly ? projection.validSets : sets;
-  const shownIndex = outputOnly ? projection.currentSetIndex : activeSetIndex;
-  const shownSet = shownSets[shownIndex] ?? {};
   const display = matchInputDisplay({
-    currentSet: shownSet,
+    currentSet,
     match,
     scoringRule: room.scoringRule,
-    sets: shownSets,
+    sets,
     swapped,
   });
-  const scoreboardScore = scoreboardPointScore(shownSet, swapped);
+  const projection = validSetWindow(sets, room.scoringRule);
+  const projectionSet = projection.validSets[projection.currentSetIndex] ?? {};
+  const readOnlyDisplay = matchInputDisplay({
+    currentSet: projectionSet,
+    match,
+    scoringRule: room.scoringRule,
+    sets: projection.validSets,
+    swapped,
+  });
   const setScore = setWinsForDisplay(sets, room.scoringRule, swapped);
   const readOnlyScoreboardScore =
-    room.access === "view" && !isRoomCompleted && !projection.matchComplete
-      ? scoreboardScore
+    !isRoomCompleted && (room.access !== "view" || !projection.matchComplete)
+      ? scoreboardPointScore(projectionSet, swapped)
       : undefined;
   // 서브는 점수·승패와 무관하므로 확정된 세트와 끝난 경기에서도 표시하고 바꿀 수 있다.
   const serveDisplay = !isRoomCompleted
     ? matchServeDisplay({
         snapshot: {
           serveOffset: offset ?? false,
-          sets: detailedSnapshot(shownSets).sets,
+          sets: detailedSnapshot(sets).sets,
         },
-        setIndex: shownIndex,
+        setIndex: activeSetIndex,
+        match,
+        scoringRule: room.scoringRule,
+        swapped,
+      })
+    : null;
+  const readOnlyServeDisplay = !isRoomCompleted
+    ? matchServeDisplay({
+        snapshot: {
+          serveOffset: offset ?? false,
+          sets: detailedSnapshot(projection.validSets).sets,
+        },
+        setIndex: projection.currentSetIndex,
         match,
         scoringRule: room.scoringRule,
         swapped,
@@ -214,140 +186,63 @@ export function MatchInputClient({
     playerForDisplaySide(swapped, "right") === "A"
       ? handicap.playerA
       : handicap.playerB;
-  const readOnlyScreenProps = {
-    activeSetIndex: shownIndex,
-    fullscreenAvailable,
-    isFullscreen,
-    leftHandicap,
-    leftName: display.leftName,
-    onToggleFullscreen: toggleFullscreen,
-    rightHandicap,
-    rightName: display.rightName,
-    scoringRule: room.scoringRule,
-    setCards: display.setCards,
-    sets: shownSets,
-    servingSide: serveDisplay?.side,
-    swapped,
-  };
-
-  if (isRoomCompleted || room.access === "view") {
-    return (
-      <MatchReadOnlyScreen
-        {...readOnlyScreenProps}
-        onBack={goBackToPreviousView}
-        scoreboardScore={readOnlyScoreboardScore}
-      />
-    );
-  }
-
-  if (scoreboardActive) {
-    return (
-      <MatchReadOnlyScreen
-        {...readOnlyScreenProps}
-        onReturnToInput={returnToInput}
-        scoreboardScore={scoreboardScore}
-      />
-    );
-  }
 
   return (
-    <>
-      <div>
-        <RoomShell background />
-        {/* 패널에 가린 배경의 끝부분까지 스크롤할 수 있도록 패널 높이만큼 여백을 둔다. */}
-        <div aria-hidden="true" style={{ height: panelHeight + 16 }} />
-      </div>
-      <section aria-label="점수 입력" className="league-input" ref={setPanel}>
-        <div className="score-input-panel">
-          <div className="flex min-w-0 items-center gap-1">
-            <div className="min-w-0 flex-1">
-              <MatchSetStrip
-                activeSetIndex={activeSetIndex}
-                onSelectSet={goToSet}
-                sets={display.setCards}
-              />
-            </div>
-            <MatchInputPanelClose onClose={closePanel} />
-          </div>
-
-          <div className="min-w-0">
-            <MatchEditableScoreboard
-              invalid={guidance.invalid}
-              leftHandicap={leftHandicap}
-              leftName={display.leftName}
-              leftScore={display.leftScore}
-              leftSetScore={setScore.left}
-              onIncrement={(side) => stepDisplaySide(side, 1)}
-              rightHandicap={rightHandicap}
-              rightName={display.rightName}
-              rightScore={display.rightScore}
-              rightSetScore={setScore.right}
-              servingSide={serveDisplay?.side}
-            />
-          </div>
-
-          <div className="min-w-0">
-            <MatchInputActions
-              nextSetIndex={nextSetIndex}
-              onSelectSet={goToSet}
-              onServerSwap={serveDisplay ? swapServer : undefined}
-              onShowScoreboard={() => setViewMode("scoreboard")}
-              onSwap={() => setSwapped((current) => !current)}
-              serverSwapDisabled={serverPending}
-              status={status}
-            >
-              <ScoreCorrections
-                label={display.leftName}
-                onDecrement={() => stepDisplaySide("left", -1)}
-                onScoreChange={(score) => setDisplaySide("left", score)}
-                score={display.leftScore}
-              />
-              <ScoreCorrections
-                label={display.rightName}
-                onDecrement={() => stepDisplaySide("right", -1)}
-                onScoreChange={(score) => setDisplaySide("right", score)}
-                score={display.rightScore}
-              />
-            </MatchInputActions>
-          </div>
-        </div>
-      </section>
-    </>
+    <MatchInputShell
+      activeSetIndex={activeSetIndex}
+      corrections={
+        <>
+          <ScoreCorrections
+            label={display.leftName}
+            onDecrement={() => stepDisplaySide("left", -1)}
+            onScoreChange={(score) => setDisplaySide("left", score)}
+            score={display.leftScore}
+          />
+          <ScoreCorrections
+            label={display.rightName}
+            onDecrement={() => stepDisplaySide("right", -1)}
+            onScoreChange={(score) => setDisplaySide("right", score)}
+            score={display.rightScore}
+          />
+        </>
+      }
+      isRoomCompleted={isRoomCompleted}
+      nextSetIndex={nextSetIndex}
+      onSelectSet={goToSet}
+      onServerSwap={serveDisplay ? swapServer : undefined}
+      onSwap={() => setSwapped((current) => !current)}
+      readOnly={{
+        activeSetIndex: projection.currentSetIndex,
+        leftHandicap,
+        leftName: readOnlyDisplay.leftName,
+        rightHandicap,
+        rightName: readOnlyDisplay.rightName,
+        scoreboardScore: readOnlyScoreboardScore,
+        scoringRule: room.scoringRule,
+        setCards: readOnlyDisplay.setCards,
+        sets: projection.validSets,
+        servingSide: readOnlyServeDisplay?.side,
+        swapped,
+      }}
+      roomAccess={room.access}
+      roomCode={roomCode}
+      serverSwapDisabled={serverPending}
+      setCards={display.setCards}
+      status={status}
+    >
+      <MatchEditableScoreboard
+        invalid={guidance.invalid}
+        leftHandicap={leftHandicap}
+        leftName={display.leftName}
+        leftScore={display.leftScore}
+        leftSetScore={setScore.left}
+        onIncrement={(side) => stepDisplaySide(side, 1)}
+        rightHandicap={rightHandicap}
+        rightName={display.rightName}
+        rightScore={display.rightScore}
+        rightSetScore={setScore.right}
+        servingSide={serveDisplay?.side}
+      />
+    </MatchInputShell>
   );
-}
-
-/** 요소의 높이를 따라간다. 요소가 없으면 0이다. */
-function useElementHeight(element: HTMLElement | null) {
-  const [height, setHeight] = useState(0);
-
-  useEffect(() => {
-    if (!element) {
-      setHeight(0);
-      return;
-    }
-
-    const observer = new ResizeObserver(() => {
-      setHeight(element.offsetHeight);
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [element]);
-
-  return height;
-}
-
-const phoneLandscapeQuery = "(orientation: landscape) and (max-height: 520px)";
-
-function usePhoneLandscape() {
-  const [matches, setMatches] = useState(false);
-
-  useEffect(() => {
-    const media = window.matchMedia(phoneLandscapeQuery);
-    const sync = () => setMatches(media.matches);
-    sync();
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
-  }, []);
-
-  return matches;
 }

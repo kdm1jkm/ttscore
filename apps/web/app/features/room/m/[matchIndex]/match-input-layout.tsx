@@ -59,7 +59,7 @@ export function MatchSetStrip({
               <span className="block text-[11px] font-medium">
                 {set.index + 1}세트
               </span>
-              <strong className="mt-1 block font-mono text-[13px] font-medium leading-none">
+              <strong className="mt-1 block truncate font-mono text-[13px] font-medium leading-none">
                 {resultLabel}
               </strong>
             </button>
@@ -67,24 +67,6 @@ export function MatchSetStrip({
         })}
       </div>
     </nav>
-  );
-}
-
-export function MatchInputToolbar({ onBack }: { onBack: () => void }) {
-  return (
-    <div className="flex min-w-0 items-center gap-2">
-      <Button
-        aria-label="돌아가기"
-        className="size-12"
-        onClick={onBack}
-        size="icon"
-        title="돌아가기"
-        type="button"
-        variant="ghost"
-      >
-        <CornerUpLeft />
-      </Button>
-    </div>
   );
 }
 
@@ -154,7 +136,7 @@ export function MatchInputActions({
   serverSwapDisabled = false,
   status,
 }: {
-  children: ReactNode;
+  children?: ReactNode;
   nextSetIndex: number | null;
   onSelectSet: (index: number) => void;
   onServerSwap?: () => void;
@@ -168,7 +150,9 @@ export function MatchInputActions({
 
   return (
     <section aria-label="점수 입력 조작" className="grid w-full gap-2">
-      <div className="grid grid-cols-2 gap-2">{children}</div>
+      {children ? (
+        <div className="grid grid-cols-2 gap-2">{children}</div>
+      ) : null}
       <p
         aria-live="polite"
         className={`m-0 flex min-h-5 min-w-0 items-center gap-1 px-1 text-[13px] font-medium ${
@@ -183,7 +167,9 @@ export function MatchInputActions({
         ) : null}
         <span className="truncate">{status.message || "안내"}</span>
       </p>
-      <div className="grid grid-cols-4 gap-1">
+      <div
+        className={`grid gap-1 ${onServerSwap ? "grid-cols-4" : "grid-cols-3"}`}
+      >
         <Button
           className={utilityButtonClassName}
           onClick={onSwap}
@@ -193,17 +179,19 @@ export function MatchInputActions({
           <ArrowLeftRight />
           <span>좌우 교체</span>
         </Button>
-        <Button
-          aria-label="서브 바꾸기"
-          className={utilityButtonClassName}
-          disabled={!onServerSwap || serverSwapDisabled}
-          onClick={onServerSwap}
-          type="button"
-          variant="ghost"
-        >
-          <Repeat2 />
-          <span>서브 바꾸기</span>
-        </Button>
+        {onServerSwap ? (
+          <Button
+            aria-label="서브 바꾸기"
+            className={utilityButtonClassName}
+            disabled={serverSwapDisabled}
+            onClick={onServerSwap}
+            type="button"
+            variant="ghost"
+          >
+            <Repeat2 />
+            <span>서브 바꾸기</span>
+          </Button>
+        ) : null}
         <Button
           aria-label="점수판으로 전환"
           className={utilityButtonClassName}

@@ -13,6 +13,26 @@ import {
   ScoreboardSetSummary,
 } from "./match-scoreboard-surface";
 
+export type MatchReadOnlyScreenProps = {
+  activeSetIndex: number;
+  fullscreenAvailable?: boolean;
+  isFullscreen?: boolean;
+  leftHandicap?: number;
+  leftName: string;
+  onBack?: () => void;
+  onReturnToInput?: () => void | Promise<void>;
+  onToggleFullscreen?: () => void;
+  rightHandicap?: number;
+  rightName: string;
+  scoreboardScore?: ReadOnlyScore;
+  scoringRule: ScoringRule;
+  sets: DraftSetScore[];
+  setCards: ScoreboardSetCard[];
+  servingSide?: DisplaySide;
+  showScoringRule?: boolean;
+  swapped: boolean;
+};
+
 export function MatchReadOnlyScreen({
   activeSetIndex,
   fullscreenAvailable = false,
@@ -29,25 +49,9 @@ export function MatchReadOnlyScreen({
   sets,
   setCards,
   servingSide,
+  showScoringRule = true,
   swapped,
-}: {
-  activeSetIndex: number;
-  fullscreenAvailable?: boolean;
-  isFullscreen?: boolean;
-  leftHandicap?: number;
-  leftName: string;
-  onBack?: () => void;
-  onReturnToInput?: () => void | Promise<void>;
-  onToggleFullscreen?: () => void;
-  rightHandicap?: number;
-  rightName: string;
-  scoreboardScore?: ReadOnlyScore;
-  scoringRule: ScoringRule;
-  sets: DraftSetScore[];
-  setCards: ScoreboardSetCard[];
-  servingSide?: DisplaySide;
-  swapped: boolean;
-}) {
+}: MatchReadOnlyScreenProps) {
   return (
     <main className="fixed inset-0 min-w-0 overflow-hidden bg-background p-2 text-foreground [padding-bottom:max(.5rem,env(safe-area-inset-bottom))] [padding-left:max(.5rem,env(safe-area-inset-left))] [padding-right:max(.5rem,env(safe-area-inset-right))] [padding-top:max(.5rem,env(safe-area-inset-top))] sm:p-3">
       <div className="grid h-full min-h-0 min-w-0 gap-2 [grid-template-rows:auto_minmax(0,1fr)] [@media(max-height:520px)]:gap-2">
@@ -70,6 +74,7 @@ export function MatchReadOnlyScreen({
           setCards={setCards}
           sets={sets}
           servingSide={servingSide}
+          showScoringRule={showScoringRule}
           swapped={swapped}
         />
       </div>
@@ -88,6 +93,7 @@ function ReadOnlyMatchResult({
   setCards,
   sets,
   servingSide,
+  showScoringRule,
   swapped,
 }: {
   activeSetIndex: number;
@@ -100,6 +106,7 @@ function ReadOnlyMatchResult({
   setCards: ScoreboardSetCard[];
   sets: DraftSetScore[];
   servingSide?: DisplaySide;
+  showScoringRule: boolean;
   swapped: boolean;
 }) {
   const setScore = setWinsForDisplay(sets, scoringRule, swapped);
@@ -129,10 +136,17 @@ function ReadOnlyMatchResult({
               />
             }
             leftSet={
-              <ScoreboardSetScoreCard name={leftName} score={setScore.left} />
+              scoreboardScore ? (
+                <ScoreboardSetScoreCard name={leftName} score={setScore.left} />
+              ) : undefined
             }
             rightSet={
-              <ScoreboardSetScoreCard name={rightName} score={setScore.right} />
+              scoreboardScore ? (
+                <ScoreboardSetScoreCard
+                  name={rightName}
+                  score={setScore.right}
+                />
+              ) : undefined
             }
             rightPoint={
               <ReadOnlyPointScoreCard
@@ -154,7 +168,7 @@ function ReadOnlyMatchResult({
         <div className="grid min-w-0 gap-2 border-t border-border p-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-3 sm:p-3 [@media(max-height:520px)]:gap-2 [@media(max-height:520px)]:py-2">
           <ScoreboardMatchMeta
             activeSetIndex={activeSetIndex}
-            scoringRule={scoringRule}
+            scoringRule={showScoringRule ? scoringRule : undefined}
           />
           <ScoreboardSetSummary
             activeSetIndex={activeSetIndex}

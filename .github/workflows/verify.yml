@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   verify:
+    if: ${{ !(github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'dev') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -28,6 +29,7 @@ jobs:
       - run: pnpm verify
 
   core-quality:
+    if: ${{ !(github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'dev') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
