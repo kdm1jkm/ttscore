@@ -64,15 +64,15 @@ export function RoundRobinSummary({
   return (
     <div className="min-w-0 overflow-hidden">
       <div className="w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-xl border border-border bg-card shadow-xs [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
-        <table className="w-full min-w-[352px] table-auto border-separate border-spacing-0 text-[13px] [&_tbody_td]:border-b [&_tbody_td]:border-border [&_tbody_tr:last-child>td]:border-b-0 [&_thead_th]:border-b [&_thead_th]:border-border min-[621px]:text-sm">
+        <table className="w-full table-auto border-separate border-spacing-0 text-[13px] [&_tbody_td]:border-b [&_tbody_td]:border-border [&_tbody_tr:last-child>td]:border-b-0 [&_thead_th]:border-b [&_thead_th]:border-border min-[621px]:text-sm">
           <colgroup>
-            <col className="w-px" />
-            <col className="w-14 min-[621px]:w-[11%]" />
+            <col />
+            <col className="w-10 min-[621px]:w-14" />
+            <col className="w-16 min-[621px]:w-24" />
+            <col className="w-14 min-[621px]:w-20" />
             {detailedScoreEnabled ? (
-              <col className="w-20 min-[621px]:w-[16%]" />
+              <col className="w-14 min-[621px]:w-20" />
             ) : null}
-            <col className="w-20 min-[621px]:w-[16%]" />
-            <col className="w-20 min-[621px]:w-[16%]" />
           </colgroup>
           <thead className="text-muted-foreground">
             <tr>
@@ -82,6 +82,7 @@ export function RoundRobinSummary({
               <AggregateHeaderCells
                 className="px-1 py-2 text-center font-semibold min-[621px]:px-2 min-[621px]:py-2"
                 includePointDiff={detailedScoreEnabled}
+                secondaryDividerClassName="border-l border-border"
               />
             </tr>
           </thead>
@@ -136,7 +137,10 @@ function RoundRobinAggregateRow({
       </td>
       <AggregateRankCell standing={aggregate.standing} />
       <AggregateWinLossCell losses={aggregate.losses} wins={aggregate.wins} />
-      <AggregateDiffCell totals={aggregate.setTotals} />
+      <AggregateDiffCell
+        className="border-l border-border px-1 py-2 text-center min-[621px]:px-2 min-[621px]:py-2"
+        totals={aggregate.setTotals}
+      />
       {detailedScoreEnabled ? (
         <AggregateDiffCell totals={aggregate.pointTotals} />
       ) : null}
