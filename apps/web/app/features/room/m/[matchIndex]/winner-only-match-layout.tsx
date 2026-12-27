@@ -1,4 +1,5 @@
 import { CircleAlert } from "lucide-react";
+import { HandicapLabel } from "../../_room/handicap-label";
 import { MatchInputToolbar, MatchSetStrip } from "./match-input-layout";
 import type {
   WinnerOnlyMatchView,
@@ -103,9 +104,15 @@ function WinnerOnlyInputSide({
 }) {
   return (
     <div className="grid min-h-0 min-w-0 self-center gap-2 text-foreground [grid-template-rows:auto_auto] [@media(max-height:520px)]:gap-1">
-      <strong className="min-w-0 truncate text-center text-lg font-semibold sm:text-xl [@media(max-height:520px)]:text-sm">
-        {player.name}
-      </strong>
+      <div className="flex min-w-0 items-baseline justify-center gap-1">
+        <strong className="min-w-0 truncate text-center text-lg font-semibold sm:text-xl [@media(max-height:520px)]:text-sm">
+          {player.name}
+        </strong>
+        <HandicapLabel
+          className="shrink-0 font-mono text-sm font-medium text-muted-foreground [@media(max-height:520px)]:text-xs"
+          value={player.handicap}
+        />
+      </div>
       <button
         aria-label={player.accessibilityLabel}
         aria-pressed={player.selected}
@@ -132,6 +139,7 @@ function WinnerOnlyResult({ view }: { view: WinnerOnlyMatchView }) {
     >
       <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch">
         <WinnerOnlyResultSide
+          handicap={view.left.handicap}
           name={view.left.name}
           setsWon={view.left.setsWon}
           winner={view.winnerSide === "A"}
@@ -140,6 +148,7 @@ function WinnerOnlyResult({ view }: { view: WinnerOnlyMatchView }) {
           :
         </span>
         <WinnerOnlyResultSide
+          handicap={view.right.handicap}
           name={view.right.name}
           setsWon={view.right.setsWon}
           winner={view.winnerSide === "B"}
@@ -150,10 +159,12 @@ function WinnerOnlyResult({ view }: { view: WinnerOnlyMatchView }) {
 }
 
 function WinnerOnlyResultSide({
+  handicap,
   name,
   setsWon,
   winner,
 }: {
+  handicap: number;
   name: string;
   setsWon: number;
   winner: boolean;
@@ -164,9 +175,15 @@ function WinnerOnlyResultSide({
         winner ? "text-foreground" : "text-muted-foreground"
       }`}
     >
-      <strong className="max-w-full truncate text-lg font-semibold sm:text-2xl">
-        {name}
-      </strong>
+      <div className="flex max-w-full min-w-0 items-baseline justify-center gap-1">
+        <strong className="min-w-0 truncate text-lg font-semibold sm:text-2xl">
+          {name}
+        </strong>
+        <HandicapLabel
+          className="shrink-0 font-mono text-sm font-medium text-muted-foreground sm:text-base"
+          value={handicap}
+        />
+      </div>
       <span className="font-mono text-[clamp(56px,18vmin,132px)] font-bold leading-none">
         {setsWon}
       </span>
