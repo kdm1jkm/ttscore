@@ -29,9 +29,7 @@ function DisabledResourceLauncher() {
         <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
         <span>행사·대회 만들기</span>
       </span>
-      <span className="shrink-0 font-mono text-[11px] font-medium">
-        개발 중
-      </span>
+      <span className="shrink-0 text-[11px] font-medium">개발 중</span>
     </button>
   );
 }
@@ -56,9 +54,7 @@ function EnabledResourceLauncher() {
           />
           <span>행사·대회 만들기</span>
         </span>
-        <span className="shrink-0 font-mono text-[11px] font-medium">
-          개발 중
-        </span>
+        <span className="shrink-0 text-[11px] font-medium">개발 중</span>
       </summary>
       <div className="grid gap-3 pt-3 min-[680px]:grid-cols-2">
         <ResourceForm

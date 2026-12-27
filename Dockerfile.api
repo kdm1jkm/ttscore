@@ -1,5 +1,8 @@
-FROM node:24-bookworm-slim AS builder
+# syntax=docker/dockerfile:1.7
+FROM node:24-bookworm-slim AS base
 WORKDIR /app
+ENV PNPM_HOME=/pnpm \
+    PATH=/pnpm:$PATH
 RUN corepack enable && corepack install --global pnpm@11.7.0
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY packages/domain/package.json packages/domain/
@@ -7,31 +10,45 @@ COPY packages/protocol/package.json packages/protocol/
 COPY apps/api/package.json apps/api/
 COPY apps/realtime/package.json apps/realtime/
 COPY apps/web/package.json apps/web/
-RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && rm -rf /var/lib/apt/lists/*
-FROM builder AS web
-RUN pnpm --filter @ttscore/web... install --frozen-lockfile
-COPY packages packages
-COPY apps/api apps/api
-COPY apps/web apps/web
+
+FROM base AS web-deps
+# web은 api 런타임(better-sqlite3 등)을 쓰지 않으므로 필요한 워크스페이스만 설치한다.
+RUN --mount=type=cache,id=ttscore-pnpm-store,target=/pnpm/store \
+    pnpm --filter @ttscore/web --filter @ttscore/domain --filter @ttscore/protocol \
+    install --frozen-lockfile --store-dir=/pnpm/store
+
+FROM web-deps AS web
 COPY tsconfig.base.json CHANGELOG.md ./
-# 커밋마다 바뀌는 값이므로 의존성 설치 뒤에 받아 설치 캐시를 유지한다.
+COPY packages/domain/src packages/domain/src
+COPY packages/protocol/src packages/protocol/src
+COPY apps/web apps/web
+# 커밋마다 바뀌는 값이므로 의존성 설치·소스 복사 뒤에 받아 캐시를 유지한다.
 ARG APP_CHANNEL=""
 ARG SOURCE_COMMIT=""
 ENV APP_CHANNEL=${APP_CHANNEL} SOURCE_COMMIT=${SOURCE_COMMIT}
 RUN pnpm --filter @ttscore/web build
 
-FROM builder AS runtime-deps
-RUN pnpm --filter @ttscore/api... install --prod --frozen-lockfile
-COPY packages packages
-COPY apps/api apps/api
+FROM base AS api-deps
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && rm -rf /var/lib/apt/lists/*
+RUN --mount=type=cache,id=ttscore-pnpm-store,target=/pnpm/store \
+    pnpm --filter @ttscore/api... install --prod --frozen-lockfile --store-dir=/pnpm/store
 
-FROM node:24-bookworm-slim
+FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
-COPY --from=runtime-deps /app/node_modules node_modules
-COPY --from=runtime-deps /app/packages packages
-COPY --from=runtime-deps /app/apps/api apps/api
-COPY --from=web /app/apps/web/build/client apps/web/build/client
+COPY --from=api-deps /app/node_modules node_modules
+COPY --from=api-deps /app/packages/domain/node_modules packages/domain/node_modules
+COPY --from=api-deps /app/packages/domain/package.json packages/domain/package.json
+COPY --from=api-deps /app/packages/protocol/node_modules packages/protocol/node_modules
+COPY --from=api-deps /app/packages/protocol/package.json packages/protocol/package.json
+COPY --from=api-deps /app/apps/api/node_modules apps/api/node_modules
+COPY --from=api-deps /app/apps/api/package.json apps/api/package.json
+# 네이티브 모듈 로드는 소스 복사 전에 검증해 코드 변경 시 재실행을 피한다.
 RUN cd apps/api && node -e "new (require('better-sqlite3'))(':memory:').prepare('SELECT 1').get()"
+COPY packages/domain/src packages/domain/src
+COPY packages/protocol/src packages/protocol/src
+COPY apps/api/drizzle apps/api/drizzle
+COPY apps/api/src apps/api/src
+COPY --from=web /app/apps/web/build/client apps/web/build/client
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080 WEB_DIST=/app/apps/web/build/client DB_PATH=/data/ttscore.sqlite BACKUP_DIR=/data/backups
 EXPOSE 8080
 HEALTHCHECK CMD node -e "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
