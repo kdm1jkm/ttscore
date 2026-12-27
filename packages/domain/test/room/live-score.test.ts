@@ -132,7 +132,7 @@ describe("domain / room / live score", () => {
     }
   });
 
-  test("handicap seeds the set 0 baseline only", () => {
+  test("handicap seeds the current uncommitted set baseline", () => {
     const live = createLiveMatch({
       matchId,
       startingScore: set(3, 0),
@@ -143,6 +143,26 @@ describe("domain / room / live score", () => {
     assert.deepEqual(projectLiveSets([], next, set(3, 0)), [
       set(3, 0),
       { playerBScore: 1 },
+    ]);
+
+    const secondSet = createLiveMatch({
+      matchId,
+      committedSetCount: 1,
+      startingScore: set(3, 0),
+    });
+    assert.deepEqual(secondSet.cells, [{ setIndex: 1, aRaw: 3, bRaw: 0 }]);
+    assert.deepEqual(projectLiveSets([set(11, 7)], undefined, set(3, 0)), [
+      set(11, 7),
+      set(3, 0),
+    ]);
+    assert.deepEqual(projectLiveSets([set(11, 7)], secondSet, set(3, 0)), [
+      set(11, 7),
+      set(3, 0),
+    ]);
+    const scored = applyPointOp(secondSet, point(2, 1, "A", 1)).match;
+    assert.deepEqual(projectLiveSets([set(11, 7)], scored, set(3, 0)), [
+      set(11, 7),
+      set(4, 0),
     ]);
   });
 
@@ -204,6 +224,46 @@ describe("domain / room / live score", () => {
     };
     const seeded = liveMatchFromDocument(skewed, skewed.matches[0], rule);
     assert.deepEqual(seeded?.cells, [{ setIndex: 0, aRaw: 2, bRaw: 0 }]);
+
+    const skewedInProgress = {
+      ...skewed.matches[0],
+      status: "in_progress" as const,
+      draft: {
+        activeSetIndex: 1,
+        sets: [set(11, 5)],
+        updatedAt: "2026-12-06T00:00:00.000Z",
+      },
+    };
+    assert.deepEqual(
+      liveMatchFromDocument(skewed, skewedInProgress, rule)?.cells,
+      [{ setIndex: 1, aRaw: 2, bRaw: 0 }],
+    );
+    assert.deepEqual(
+      reconcileLiveMatch(
+        createLiveMatch({
+          matchId: match.id,
+          committedSetCount: 1,
+          cells: [{ setIndex: 1, initialServer: "B" }],
+        }),
+        skewed,
+        skewedInProgress,
+        rule,
+      )?.cells,
+      [{ setIndex: 1, initialServer: "B", aRaw: 2, bRaw: 0 }],
+    );
+    assert.deepEqual(
+      reconcileLiveMatch(
+        createLiveMatch({
+          matchId: match.id,
+          committedSetCount: 1,
+          cells: [{ setIndex: 1, aRaw: 5, bRaw: 1 }],
+        }),
+        skewed,
+        skewedInProgress,
+        rule,
+      )?.cells,
+      [{ setIndex: 1, aRaw: 5, bRaw: 1 }],
+    );
 
     const inProgress = {
       ...match,

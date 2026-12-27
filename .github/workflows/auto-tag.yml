@@ -21,20 +21,21 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
-      - name: Create YY.MM-NN tag
+      - name: Create vYY.MMDD.R tag
         run: |
-          # Count legacy YY.MM.NN tags for both reruns and monthly numbering.
-          release_pattern='^[0-9]{2}\.[0-9]{2}[.-]([0-9]{2,})$'
-          existing=$(git tag --points-at HEAD | grep -E "$release_pattern" || true)
+          # Skip HEAD if it already has a current vYY.MMDD.R or legacy YY.MM[.-]NN tag.
+          release_pattern='^v[0-9]{2}\.[0-9]{4}\.([0-9]+)$'
+          legacy_pattern='^[0-9]{2}\.[0-9]{2}[.-][0-9]{2,}$'
+          existing=$(git tag --points-at HEAD | grep -E "${release_pattern}|${legacy_pattern}" || true)
           if [ -n "$existing" ]; then
             echo "HEAD already tagged: $existing"
             exit 0
           fi
 
-          prefix=$(TZ=Asia/Seoul date +%y.%m)
-          last=$(git tag -l "${prefix}[.-]*" | sed -nE "s/${release_pattern}/\1/p" | sort -n | tail -n 1)
+          prefix="v$(TZ=Asia/Seoul date +%y.%m%d)"
+          last=$(git tag -l "${prefix}.*" | sed -nE "s/${release_pattern}/\1/p" | sort -n | tail -n 1 || true)
           next=$((10#${last:-0} + 1))
-          tag=$(printf "%s-%02d" "$prefix" "$next")
+          tag="${prefix}.${next}"
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

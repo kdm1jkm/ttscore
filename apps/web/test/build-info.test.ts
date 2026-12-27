@@ -6,7 +6,7 @@ const sha = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
 
 describe("ui / build info", () => {
   test("main preserves current and legacy release tags", () => {
-    for (const tag of ["26.12-07", "26.12.06"]) {
+    for (const tag of ["v26.1227.1", "26.12-07", "26.12.06"]) {
       assert.equal(describeBuild({ channel: "main", sha }, { tag }), tag);
     }
   });
