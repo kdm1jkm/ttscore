@@ -84,7 +84,7 @@ export function RoundRobinCell({
 function DiagonalMatrixCell() {
   return (
     <td
-      className={`${matrixCellSizeClass} bg-muted text-center font-mono text-base font-medium text-muted-foreground/45 max-[620px]:text-[11px]`}
+      className={`${matrixCellSizeClass} matrix-diagonal-cell text-center font-mono text-base font-medium text-muted-foreground/45 max-[620px]:text-[11px]`}
     >
       X
     </td>
@@ -107,17 +107,9 @@ function EmptyMatrixCell() {
   return (
     <td
       aria-label="미실시"
-      className={`${matrixCellSizeClass} bg-background text-center`}
+      className={`${matrixCellSizeClass} bg-background text-center font-mono text-base font-medium text-muted-foreground max-[620px]:text-[11px]`}
     >
-      <div className="grid h-full place-items-center gap-1">
-        <span
-          aria-hidden="true"
-          className={matrixCellTone("not-played").markerClass}
-        />
-        <span className="font-mono text-base font-medium text-muted-foreground max-[620px]:text-[11px]">
-          -
-        </span>
-      </div>
+      -
     </td>
   );
 }

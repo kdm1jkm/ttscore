@@ -49,6 +49,7 @@
   --primary: #0d74ce;
   --primary-hover: color-mix(in srgb, #0d74ce 80%, #113264);
   --primary-foreground: oklch(1 0 0);
+  --matrix-win: color-mix(in srgb, var(--primary) 8%, var(--background));
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
@@ -79,6 +80,7 @@
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
+  --color-matrix-win: var(--matrix-win);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -191,6 +193,17 @@
 
   .round-robin-grid tbody tr:last-child > :last-child {
     border-bottom-right-radius: calc(var(--radius-xl) - 1px);
+  }
+
+  .matrix-diagonal-cell {
+    background-color: var(--muted);
+    background-image: repeating-linear-gradient(
+      -45deg,
+      transparent 0,
+      transparent 5px,
+      var(--border) 5px,
+      var(--border) 6px
+    );
   }
 
   .competition-node {
