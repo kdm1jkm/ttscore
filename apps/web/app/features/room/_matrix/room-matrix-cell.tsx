@@ -1,4 +1,5 @@
 import type { ScoringRule } from "@ttscore/domain/match/types";
+import { ChevronRight } from "lucide-react";
 import { Link } from "react-router";
 import type { MatchDrafts, MatchWithSets } from "../_matches/room-match-utils";
 import { roomMatchHref } from "../_room/room-tabs";
@@ -71,9 +72,10 @@ export function RoundRobinCell({
             preventScrollReset
             to={roomMatchHref({ matchIndex, roomCode })}
           >
-            <span className="absolute right-0 bottom-0 px-1 text-[11px] font-medium leading-4 text-muted-foreground underline underline-offset-2 transition-colors group-hover:text-foreground max-[620px]:hidden">
-              {canEdit ? "결과 입력" : "결과 보기"}
-            </span>
+            <ChevronRight
+              aria-hidden="true"
+              className="absolute right-0 bottom-0 size-4 text-muted-foreground transition-colors group-hover:text-foreground max-[620px]:size-3.5"
+            />
           </Link>
         ) : null}
       </div>

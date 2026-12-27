@@ -48,7 +48,6 @@ export function MatchRow({
   const winner = display.isDone ? display.setDisplay.winner : null;
   const sets = scoreMode === "detailed" ? display.setDisplay.sets : [];
   const href = roomMatchHref({ matchIndex, roomCode });
-  const linkState = { backgroundTab: "matches" };
   const label = (
     <span className="grid w-full min-w-max grid-cols-[auto_minmax(0,1fr)] items-baseline gap-2 whitespace-nowrap">
       <span className="w-7 shrink-0 font-mono text-[13px] text-muted-foreground">
@@ -74,7 +73,7 @@ export function MatchRow({
         ) {
           return;
         }
-        navigate(href, { preventScrollReset: true, state: linkState });
+        navigate(href, { preventScrollReset: true });
       }
     : undefined;
 
@@ -84,13 +83,12 @@ export function MatchRow({
       onClick={openMatch}
     >
       <td
-        className={`sticky left-0 z-[60] min-w-[176px] whitespace-nowrap border-r border-border px-2 py-1 max-[620px]:min-w-[160px] ${rowSurface(showMatchDetail)} ${tone.stickyCellClass}`}
+        className={`sticky left-0 z-[60] min-w-[176px] whitespace-nowrap border-r border-border px-2 py-1 max-[620px]:min-w-0 max-[620px]:px-1.5 max-[620px]:text-[13px] ${rowSurface(showMatchDetail)} ${tone.stickyCellClass}`}
       >
         {showMatchDetail ? (
           <Link
             className="flex min-h-10 items-center rounded-md px-1 outline-offset-0 pointer-coarse:min-h-12"
             preventScrollReset
-            state={linkState}
             to={href}
           >
             {label}
@@ -102,9 +100,9 @@ export function MatchRow({
         )}
       </td>
       <td
-        className={`whitespace-nowrap px-2 py-1 align-middle ${rowSurface(showMatchDetail)}`}
+        className={`whitespace-nowrap px-2 py-1 align-middle max-[620px]:px-1.5 ${rowSurface(showMatchDetail)}`}
       >
-        <div className="flex min-w-max items-center gap-2">
+        <div className="flex min-w-max items-center gap-2 max-[620px]:gap-1.5">
           <strong
             className={`inline-flex min-w-12 justify-center font-mono text-base max-[620px]:min-w-10 font-semibold ${tone.scoreClass}`}
           >
@@ -125,9 +123,9 @@ export function MatchRow({
       {showMatchDetail ? (
         <td
           aria-hidden
-          className={`w-10 px-2 py-1 text-right align-middle text-muted-foreground group-hover:text-foreground ${rowSurface(showMatchDetail)}`}
+          className={`w-7 px-1 py-1 text-right align-middle text-muted-foreground group-hover:text-foreground min-[621px]:w-10 min-[621px]:px-2 ${rowSurface(showMatchDetail)}`}
         >
-          <ChevronRight className="inline size-4" />
+          <ChevronRight className="inline size-4 max-[620px]:size-3.5" />
         </td>
       ) : null}
     </tr>

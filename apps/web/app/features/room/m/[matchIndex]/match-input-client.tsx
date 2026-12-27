@@ -15,7 +15,7 @@ import {
   type MatchTableMatch,
 } from "../../_matches/room-match-utils";
 import { RoomShell } from "../../_room/room-shell";
-import { type RoomTab, roomHref, roomTabHref } from "../../_room/room-tabs";
+import { roomHref } from "../../_room/room-tabs";
 import { matchInputConnectionMessage } from "../../sync/connection-message";
 import { playerForDisplaySide } from "./match-display-side";
 import { MatchEditableScoreboard } from "./match-editable-scoreboard";
@@ -46,13 +46,10 @@ type MatchInputRoom = Pick<
 >;
 
 export function MatchInputClient({
-  backgroundTab,
   match,
   members,
   room,
 }: {
-  /** 점수 입력 패널 뒤에 보여 줄 탭. */
-  backgroundTab: RoomTab;
   match: MatchTableMatch;
   members: MemberSnapshot[];
   room: MatchInputRoom;
@@ -148,12 +145,7 @@ export function MatchInputClient({
   }
 
   function closePanel() {
-    navigate(
-      backgroundTab === "status"
-        ? roomHref(roomCode)
-        : roomTabHref({ roomCode, tab: backgroundTab }),
-      { preventScrollReset: true },
-    );
+    navigate(roomHref(roomCode), { preventScrollReset: true });
   }
 
   async function returnToInput() {
@@ -261,7 +253,7 @@ export function MatchInputClient({
   return (
     <>
       <div>
-        <RoomShell activeTab={backgroundTab} background />
+        <RoomShell background />
         {/* 패널에 가린 배경의 끝부분까지 스크롤할 수 있도록 패널 높이만큼 여백을 둔다. */}
         <div aria-hidden="true" style={{ height: panelHeight + 16 }} />
       </div>

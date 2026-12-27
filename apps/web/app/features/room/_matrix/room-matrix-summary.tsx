@@ -63,7 +63,7 @@ export function RoundRobinSummary({
 
   return (
     <div className="min-w-0 overflow-hidden">
-      <div className="mx-auto w-0 min-w-[min(100%,34rem)] max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-xl border border-border bg-card shadow-xs [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
+      <div className="w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-xl border border-border bg-card shadow-xs [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]">
         <table className="w-full min-w-[352px] table-auto border-separate border-spacing-0 text-[13px] [&_tbody_td]:border-b [&_tbody_td]:border-border [&_tbody_tr:last-child>td]:border-b-0 [&_thead_th]:border-b [&_thead_th]:border-border min-[621px]:text-sm">
           <colgroup>
             <col className="w-px" />
