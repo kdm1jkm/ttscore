@@ -317,7 +317,6 @@ function CreateParticipantsControl({
           aria-label="참가자 추가"
           autoComplete="off"
           onChange={(event) => setDisplayName(event.target.value)}
-          placeholder="예: 김동민"
           required
           value={displayName}
         />
