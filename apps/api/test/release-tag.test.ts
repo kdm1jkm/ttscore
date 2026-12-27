@@ -23,8 +23,8 @@ describe("release tag resolver", () => {
   test("finds the tag that points at the deployed commit and keeps it", async () => {
     const github = fakeGitHub([
       [
-        ["26.12.02", "ffff"],
-        ["26.12-07", deployed],
+        ["26.12-09", "ffff"],
+        ["v26.1227.1", deployed],
       ],
     ]);
     const resolve = createReleaseTagResolver({
@@ -32,19 +32,19 @@ describe("release tag resolver", () => {
       fetch: github.fetchImpl,
     });
 
-    assert.equal(await resolve(), "26.12-07");
-    assert.equal(await resolve(), "26.12-07");
+    assert.equal(await resolve(), "v26.1227.1");
+    assert.equal(await resolve(), "v26.1227.1");
     assert.equal(github.calls.length, 1);
     assert.match(github.calls[0] ?? "", /repos\/kdm1jkm\/ttscore\/tags/);
   });
 
   test("matches a short commit sha", async () => {
-    const github = fakeGitHub([[["26.12-07", deployed]]]);
+    const github = fakeGitHub([[["v26.1227.1", deployed]]]);
     const resolve = createReleaseTagResolver({
       sourceCommit: deployed.slice(0, 7),
       fetch: github.fetchImpl,
     });
-    assert.equal(await resolve(), "26.12-07");
+    assert.equal(await resolve(), "v26.1227.1");
   });
 
   test("waits before asking again when the tag is missing or GitHub fails", async () => {
@@ -81,12 +81,12 @@ describe("release tag resolver", () => {
 
 describe("GET /api/version", () => {
   test("responds with the resolved release tag", async () => {
-    const ctx = createTestContext({ releaseTag: async () => "26.12-07" });
+    const ctx = createTestContext({ releaseTag: async () => "v26.1227.1" });
     try {
       const response = await ctx.request("GET", "/api/version");
       assert.equal(response.status, 200);
       assert.deepEqual(versionResponseSchema.parse(await readJson(response)), {
-        tag: "26.12-07",
+        tag: "v26.1227.1",
       });
     } finally {
       ctx.cleanup();
