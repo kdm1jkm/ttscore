@@ -18,4 +18,4 @@
 
 ## 확인 경로
 
-<!-- https://pr-<PR번호>.ttscore.c.kdm1jkm.com 에서 확인할 화면 경로. 화면 변경이 없으면 "없음". -->
+<!-- https://pr-<PR번호>.ttscore.c.kdm1jkm.com 에서 확인할 화면 경로와 스크린샷. 화면 변경이 없으면 "없음". -->
