@@ -27,4 +27,23 @@ describe("domain / room / room matrix cell tone", () => {
       "text-muted-foreground",
     );
   });
+
+  test("matrix cell tone separates win, loss, and unfinished backgrounds", () => {
+    assert.equal(
+      matrixCellTone("completed-win").toneClass,
+      "bg-matrix-win text-foreground",
+    );
+    assert.equal(
+      matrixCellTone("completed-loss").toneClass,
+      "bg-muted text-foreground",
+    );
+    assert.equal(
+      matrixCellTone("in-progress").toneClass,
+      "bg-card text-foreground",
+    );
+    assert.equal(
+      matrixCellTone("not-played").toneClass,
+      "bg-card text-foreground",
+    );
+  });
 });
