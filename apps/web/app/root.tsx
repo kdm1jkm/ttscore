@@ -68,8 +68,8 @@ export function ErrorBoundary() {
       role="alert"
     >
       <div className="grid w-full max-w-[480px] gap-6">
-        <h1 className="m-0 text-2xl font-semibold text-foreground [word-break:keep-all]">
-          페이지를 불러올 수 없습니다.
+        <h1 className="m-0 text-2xl font-semibold text-foreground">
+          페이지를 불러올 수 없습니다
         </h1>
         <div className="flex flex-wrap gap-2">
           <Button asChild className="h-12">

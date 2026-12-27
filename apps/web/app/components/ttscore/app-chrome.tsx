@@ -23,7 +23,7 @@ export function RoomTitle({ className, ...props }: React.ComponentProps<"h1">) {
   return (
     <h1
       className={cn(
-        "m-0 max-w-[816px] text-[clamp(24px,3.2vw,40px)] font-semibold leading-[1.1] text-foreground [word-break:keep-all]",
+        "m-0 max-w-[816px] text-[clamp(24px,3.2vw,40px)] font-semibold leading-[1.1] text-foreground",
         className,
       )}
       {...props}

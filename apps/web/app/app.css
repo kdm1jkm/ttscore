@@ -122,6 +122,8 @@
   h2,
   h3 {
     letter-spacing: -0.015em;
+    word-break: keep-all;
+    text-wrap: balance;
   }
 
   ::selection {
