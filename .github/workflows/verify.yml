@@ -19,10 +19,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - uses: pnpm/action-setup@v4
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify
 
@@ -31,11 +32,35 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - uses: pnpm/action-setup@v4
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test:coverage
-      - run: pnpm test:coverage:core
-      - run: pnpm test:mutation
+      - name: Run coverage and mutation checks in parallel
+        run: |
+          pnpm test:coverage > coverage.log 2>&1 &
+          cov_pid=$!
+          pnpm test:coverage:core > coverage-core.log 2>&1 &
+          core_pid=$!
+          pnpm test:mutation > mutation.log 2>&1 &
+          mut_pid=$!
+
+          status=0
+          wait "$cov_pid" || status=1
+          echo "::group::test:coverage"
+          cat coverage.log
+          echo "::endgroup::"
+
+          wait "$core_pid" || status=1
+          echo "::group::test:coverage:core"
+          cat coverage-core.log
+          echo "::endgroup::"
+
+          wait "$mut_pid" || status=1
+          echo "::group::test:mutation"
+          cat mutation.log
+          echo "::endgroup::"
+
+          exit "$status"

@@ -45,7 +45,6 @@ describe("ui / room view preferences", () => {
       () => {
         assert.deepEqual(readRoomViewPreferences("room"), {
           matchInputSwaps: { keep: true },
-          matchSortMode: "status",
           statusSortMode: "rank",
         });
       },
@@ -82,7 +81,6 @@ describe("ui / room view preferences", () => {
       () => {
         assert.deepEqual(readRoomViewPreferences("room"), {
           matchInputSwaps: { keep: true },
-          matchSortMode: "status",
           statusSortMode: "rank",
         });
       },
@@ -94,7 +92,6 @@ describe("ui / room view preferences", () => {
       {
         "ttscore:room-view:room": JSON.stringify({
           matchInputSwaps: { keep: true, update: false },
-          matchSortMode: "status",
         }),
       },
       (values) => {
@@ -104,7 +101,6 @@ describe("ui / room view preferences", () => {
         });
         assert.deepEqual(JSON.parse(values["ttscore:room-view:room"] ?? ""), {
           matchInputSwaps: { keep: true, update: true },
-          matchSortMode: "status",
           statusSortMode: "rank",
         });
       },

@@ -69,7 +69,7 @@ export function RoundRobinMatrix({
   return (
     <div className="w-0 min-w-full max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] min-[960px]:mx-auto min-[960px]:w-fit min-[960px]:min-w-0">
       <table
-        className={`round-robin-grid matrix-members-${members.length} mx-auto w-[min(100%,var(--matrix-mobile-width))] table-auto border-separate border-spacing-0 bg-transparent text-sm [min-width:var(--matrix-min-width)] max-[620px]:text-xs min-[621px]:w-[min(100%,var(--matrix-comfort-width))] min-[960px]:[min-width:var(--matrix-wide-min-width)] ${
+        className={`round-robin-grid matrix-members-${members.length} w-full table-auto border-separate border-spacing-0 bg-transparent text-sm [min-width:var(--matrix-min-width)] max-[620px]:text-xs min-[960px]:w-[min(100%,var(--matrix-comfort-width))] min-[960px]:[min-width:var(--matrix-wide-min-width)] ${
           showAggregateColumns ? "matrix-aggregate-columns" : ""
         }`}
       >
@@ -127,11 +127,11 @@ function RoundRobinMatrixColGroup({
       {showAggregateColumns ? (
         <>
           <col className="hidden w-16 min-[960px]:table-column" />
+          <col className="hidden w-24 min-[960px]:table-column" />
+          <col className="hidden w-[72px] min-[960px]:table-column" />
           {detailedScoreEnabled ? (
-            <col className="hidden w-20 min-[960px]:table-column" />
+            <col className="hidden w-[72px] min-[960px]:table-column" />
           ) : null}
-          <col className="hidden w-20 min-[960px]:table-column" />
-          <col className="hidden w-20 min-[960px]:table-column" />
         </>
       ) : null}
     </colgroup>

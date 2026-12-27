@@ -17,10 +17,12 @@ export function MatchReadOnlyScreen({
   activeSetIndex,
   fullscreenAvailable = false,
   isFullscreen = false,
+  leftHandicap,
   leftName,
   onBack,
   onReturnToInput,
   onToggleFullscreen = () => undefined,
+  rightHandicap,
   rightName,
   scoreboardScore,
   scoringRule,
@@ -32,10 +34,12 @@ export function MatchReadOnlyScreen({
   activeSetIndex: number;
   fullscreenAvailable?: boolean;
   isFullscreen?: boolean;
+  leftHandicap?: number;
   leftName: string;
   onBack?: () => void;
   onReturnToInput?: () => void | Promise<void>;
   onToggleFullscreen?: () => void;
+  rightHandicap?: number;
   rightName: string;
   scoreboardScore?: ReadOnlyScore;
   scoringRule: ScoringRule;
@@ -57,7 +61,9 @@ export function MatchReadOnlyScreen({
 
         <ReadOnlyMatchResult
           activeSetIndex={activeSetIndex}
+          leftHandicap={leftHandicap}
           leftName={leftName}
+          rightHandicap={rightHandicap}
           rightName={rightName}
           scoreboardScore={scoreboardScore}
           scoringRule={scoringRule}
@@ -73,7 +79,9 @@ export function MatchReadOnlyScreen({
 
 function ReadOnlyMatchResult({
   activeSetIndex,
+  leftHandicap,
   leftName,
+  rightHandicap,
   rightName,
   scoreboardScore,
   scoringRule,
@@ -83,7 +91,9 @@ function ReadOnlyMatchResult({
   swapped,
 }: {
   activeSetIndex: number;
+  leftHandicap?: number;
   leftName: string;
+  rightHandicap?: number;
   rightName: string;
   scoreboardScore?: ReadOnlyScore;
   scoringRule: ScoringRule;
@@ -106,6 +116,7 @@ function ReadOnlyMatchResult({
           <MatchScoreGrid
             leftHeader={
               <ScoreboardPlayerHeader
+                handicap={leftHandicap}
                 isServing={servingSide === "left"}
                 name={leftName}
               />
@@ -132,6 +143,7 @@ function ReadOnlyMatchResult({
             }
             rightHeader={
               <ScoreboardPlayerHeader
+                handicap={rightHandicap}
                 isServing={servingSide === "right"}
                 name={rightName}
               />

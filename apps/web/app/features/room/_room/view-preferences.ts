@@ -1,15 +1,9 @@
 import { parseJsonOrNull } from "@ttscore/domain/lib/json";
 import { isRecord } from "@ttscore/domain/lib/type-guards";
-import {
-  type AggregateSortMode,
-  isAggregateSortMode,
-  isMatchSortMode,
-  type MatchSortMode,
-} from "./sort-modes.ts";
+import { type AggregateSortMode, isAggregateSortMode } from "./sort-modes.ts";
 
 export type RoomViewPreferences = {
   matchInputSwaps?: Record<string, boolean>;
-  matchSortMode?: MatchSortMode;
   statusSortMode?: AggregateSortMode;
 };
 
@@ -80,10 +74,6 @@ function normalizeRoomViewPreferences(value: unknown): RoomViewPreferences {
 
   if (isAggregateSortMode(value.statusSortMode)) {
     preferences.statusSortMode = value.statusSortMode;
-  }
-
-  if (isMatchSortMode(value.matchSortMode)) {
-    preferences.matchSortMode = value.matchSortMode;
   }
 
   if (isRecord(value.matchInputSwaps)) {

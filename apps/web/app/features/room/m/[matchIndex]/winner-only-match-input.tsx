@@ -1,6 +1,12 @@
 import type { SetScore } from "@ttscore/domain/match/types";
 import type { RoomAccessMode } from "@ttscore/domain/room/access";
+import {
+  type HandicapSettings,
+  matchHandicap,
+  memberSkillLevelsById,
+} from "@ttscore/domain/room/handicap";
 import type { DraftSetScore } from "@ttscore/domain/room/scoring";
+import type { MemberSnapshot } from "@ttscore/domain/room/types";
 import { useState, useTransition } from "react";
 import { useNavigate } from "react-router";
 import type { MatchTableMatch } from "../../_matches/room-match-utils";
@@ -18,14 +24,18 @@ import {
 
 export function WinnerOnlyMatchInput({
   access,
+  handicap,
   initialRoomCompleted,
   match,
+  members,
   roomCode,
   bestOfSets,
 }: {
   access: RoomAccessMode;
+  handicap: HandicapSettings;
   initialRoomCompleted: boolean;
   match: MatchTableMatch;
+  members: MemberSnapshot[];
   roomCode: string;
   bestOfSets: number;
 }) {
@@ -70,13 +80,20 @@ export function WinnerOnlyMatchInput({
     });
   }
 
+  const matchHandicapValues = matchHandicap({
+    match,
+    settings: handicap,
+    skillLevelsById: memberSkillLevelsById(members),
+  });
   const view = winnerOnlyMatchView({
     activeSetIndex,
     bestOfSets,
     connectionMessage: roomConnectionMessage(connection),
+    leftHandicap: matchHandicapValues.playerA,
     leftName: match.player_a_name,
     pending,
     readOnly: access === "view",
+    rightHandicap: matchHandicapValues.playerB,
     rightName: match.player_b_name,
     roomCompleted: initialRoomCompleted,
     saveError,

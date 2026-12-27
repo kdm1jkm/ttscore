@@ -1,5 +1,8 @@
-FROM node:24-bookworm-slim AS builder
+# syntax=docker/dockerfile:1.7
+FROM node:24-bookworm-slim AS deps
 WORKDIR /app
+ENV PNPM_HOME=/pnpm \
+    PATH=/pnpm:$PATH
 RUN corepack enable && corepack install --global pnpm@11.7.0
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY packages/domain/package.json packages/domain/
@@ -7,16 +10,22 @@ COPY packages/protocol/package.json packages/protocol/
 COPY apps/api/package.json apps/api/
 COPY apps/realtime/package.json apps/realtime/
 COPY apps/web/package.json apps/web/
-RUN pnpm --filter @ttscore/realtime --filter @ttscore/domain --filter @ttscore/protocol install --prod --ignore-scripts --frozen-lockfile
-COPY packages packages
-COPY apps/realtime apps/realtime
-COPY apps/api/src/app.ts apps/api/src/app.ts
+RUN --mount=type=cache,id=ttscore-pnpm-store,target=/pnpm/store \
+    pnpm --filter @ttscore/realtime --filter @ttscore/domain --filter @ttscore/protocol \
+    install --prod --ignore-scripts --frozen-lockfile --store-dir=/pnpm/store
 
-FROM node:24-bookworm-slim
+FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
-COPY --from=builder /app/node_modules node_modules
-COPY --from=builder /app/packages packages
-COPY --from=builder /app/apps apps
+COPY --from=deps /app/node_modules node_modules
+COPY --from=deps /app/packages/domain/node_modules packages/domain/node_modules
+COPY --from=deps /app/packages/domain/package.json packages/domain/package.json
+COPY --from=deps /app/packages/protocol/node_modules packages/protocol/node_modules
+COPY --from=deps /app/packages/protocol/package.json packages/protocol/package.json
+COPY --from=deps /app/apps/realtime/node_modules apps/realtime/node_modules
+COPY --from=deps /app/apps/realtime/package.json apps/realtime/package.json
+COPY packages/domain/src packages/domain/src
+COPY packages/protocol/src packages/protocol/src
+COPY apps/realtime/src apps/realtime/src
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8081
 EXPOSE 8081
 HEALTHCHECK CMD node -e "fetch('http://127.0.0.1:8081/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
